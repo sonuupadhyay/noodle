@@ -2,6 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import { ENV } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -15,11 +18,16 @@ import deliveryRoutes from './routes/deliveryRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '../../');
+
 const app = express();
 
-// Security Middlewares
+// Security Middlewares - CSP disabled to permit external Google fonts, maps & images
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: false
 }));
 
 const allowedOrigins = [
@@ -83,8 +91,53 @@ app.use('/api/delivery', deliveryRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 
+// Unmatched API routes return 404 JSON instead of HTML
+app.all('/api/*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `API endpoint ${req.method} ${req.originalUrl} not found`
+  });
+});
+
+// Helper to mount an SPA sub-app
+const mountSpa = (prefix, distPath) => {
+  if (fs.existsSync(distPath)) {
+    app.use(prefix, express.static(distPath));
+
+    app.get([prefix, `${prefix}/*`], (req, res, next) => {
+      if (req.originalUrl.startsWith('/api')) return next();
+      if (path.extname(req.path)) {
+        return res.status(404).send('Asset not found');
+      }
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+};
+
+// Mount 4 Frontend Portals
+const adminDist = path.join(rootDir, 'apps/admin/dist');
+const deliveryDist = path.join(rootDir, 'apps/delivery/dist');
+const vendorDist = path.join(rootDir, 'apps/vendor/dist');
+const customerDist = path.join(rootDir, 'apps/customer/dist');
+
+mountSpa('/admin', adminDist);
+mountSpa('/delivery', deliveryDist);
+mountSpa('/vendor', vendorDist);
+
+// Root Customer Portal SPA
+if (fs.existsSync(customerDist)) {
+  app.use(express.static(customerDist));
+
+  app.get('*', (req, res, next) => {
+    if (req.originalUrl.startsWith('/api')) return next();
+    if (path.extname(req.path)) {
+      return res.status(404).send('Asset not found');
+    }
+    res.sendFile(path.join(customerDist, 'index.html'));
+  });
+}
+
 // Error Handling Middleware
 app.use(errorHandler);
 
 export default app;
-
