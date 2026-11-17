@@ -9,6 +9,8 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "npm --workspace=backend run dev",
     "dev:backend": "npm --workspace=backend run dev",
     "dev:admin": "npm --workspace=apps/admin run dev",
     "dev:customer": "npm --workspace=apps/customer run dev",
@@ -16,7 +18,7 @@
     "dev:delivery": "npm --workspace=apps/delivery run dev",
     "seed": "npm --workspace=backend run seed",
     "test": "npm --workspace=backend test",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces"
   },
   "keywords": [
     "jain-food",

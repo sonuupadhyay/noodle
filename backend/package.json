@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
+    "build": "echo 'Backend build completed'",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
     "test": "node --test src/tests/*.test.js"
