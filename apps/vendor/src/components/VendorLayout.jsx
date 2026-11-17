@@ -1,0 +1,266 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  ChefHat,
+  ShoppingBag,
+  Clock,
+  PackageCheck,
+  CheckCircle2,
+  XCircle,
+  History,
+  UtensilsCrossed,
+  Layers,
+  Boxes,
+  ToggleRight,
+  Hourglass,
+  Bike,
+  DollarSign,
+  FileSpreadsheet,
+  Star,
+  AlertOctagon,
+  LifeBuoy,
+  Bell,
+  UserCheck,
+  FileText,
+  LogOut,
+  Menu,
+  X,
+  ShieldCheck,
+  Train
+} from 'lucide-react';
+import api from '../services/api';
+
+export default function VendorLayout({ children }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isKitchenOpen, setIsKitchenOpen] = useState(true);
+  const [togglingKitchen, setTogglingKitchen] = useState(false);
+
+  const vendorUser = JSON.parse(localStorage.getItem('pjm_vendor_user') || '{}');
+
+  useEffect(() => {
+    // Check initial kitchen open status from profile
+    api.get('/vendor/profile')
+      .then((res) => {
+        if (res.success && res.data?.operatingHours) {
+          setIsKitchenOpen(res.data.operatingHours.isOpen !== false);
+        }
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
+  const handleToggleKitchen = async () => {
+    setTogglingKitchen(true);
+    try {
+      const nextStatus = !isKitchenOpen;
+      const res = await api.put('/vendor/availability', { isOpen: nextStatus });
+      if (res.success) {
+        setIsKitchenOpen(nextStatus);
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to toggle kitchen status');
+    } finally {
+      setTogglingKitchen(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('pjm_vendor_token');
+    localStorage.removeItem('pjm_vendor_user');
+    navigate('/vendor/login');
+  };
+
+  // 24 Full Vendor Navigation Items grouped cleanly
+  const navSections = [
+    {
+      title: 'OPERATIONS & ORDERS',
+      items: [
+        { name: '1. Dashboard', path: '/vendor', icon: LayoutDashboard },
+        { name: '2. New Orders', path: '/vendor/orders?tab=new', icon: ShoppingBag },
+        { name: '3. Upcoming Orders', path: '/vendor/orders?tab=upcoming', icon: Clock },
+        { name: '4. Active Orders', path: '/vendor/orders?tab=active', icon: ChefHat },
+        { name: '5. Cooking Orders', path: '/vendor/orders?tab=cooking', icon: Hourglass },
+        { name: '6. Packed Orders', path: '/vendor/orders?tab=packed', icon: PackageCheck },
+        { name: '7. Completed Orders', path: '/vendor/orders?tab=completed', icon: CheckCircle2 },
+        { name: '8. Cancelled Orders', path: '/vendor/orders?tab=cancelled', icon: XCircle },
+        { name: '15. Order History', path: '/vendor/orders?tab=history', icon: History }
+      ]
+    },
+    {
+      title: 'KITCHEN & LOGISTICS',
+      items: [
+        { name: '9. Food Menu', path: '/vendor/menu', icon: UtensilsCrossed },
+        { name: '10. Categories', path: '/vendor/menu?tab=categories', icon: Layers },
+        { name: '11. Inventory', path: '/vendor/inventory', icon: Boxes },
+        { name: '12. Kitchen Availability', path: '/vendor/availability', icon: ToggleRight },
+        { name: '13. Cooking Timer', path: '/vendor/timer', icon: Hourglass },
+        { name: '14. Delivery Pickup', path: '/vendor/pickup', icon: Bike }
+      ]
+    },
+    {
+      title: 'FINANCE & EARNINGS',
+      items: [
+        { name: '16. Earnings', path: '/vendor/earnings', icon: DollarSign },
+        { name: '17. Settlement History', path: '/vendor/settlements', icon: FileSpreadsheet }
+      ]
+    },
+    {
+      title: 'FEEDBACK & SUPPORT',
+      items: [
+        { name: '18. Reviews', path: '/vendor/reviews', icon: Star },
+        { name: '19. Complaints', path: '/vendor/complaints', icon: AlertOctagon },
+        { name: '20. Notifications', path: '/vendor/notifications', icon: Bell },
+        { name: '21. Support', path: '/vendor/support', icon: LifeBuoy }
+      ]
+    },
+    {
+      title: 'PROFILE & LEGAL',
+      items: [
+        { name: '22. Profile', path: '/vendor/profile', icon: UserCheck },
+        { name: '23. Documents', path: '/vendor/documents', icon: FileText }
+      ]
+    }
+  ];
+
+  const currentFullUrl = location.pathname + location.search;
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans">
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-maroon text-white flex flex-col transition-transform duration-300 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* Sidebar Brand Header */}
+        <div className="h-16 flex items-center justify-between px-4 border-b border-maroon-dark bg-maroon-dark/70 shrink-0">
+          <div className="flex items-center space-x-3">
+            <img
+              src="/logo.jpg"
+              alt="Pavitra Jain Meals"
+              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-saffron/40"
+            />
+            <div>
+              <h1 className="font-bold text-xs tracking-wider text-white">JAIN RAIL BHOJAN</h1>
+              <p className="text-[10px] text-saffron uppercase font-semibold">KITCHEN PANEL</p>
+            </div>
+          </div>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/80">
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Navigation List */}
+        <nav className="flex-1 p-3 space-y-4 text-xs overflow-y-auto">
+          {navSections.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <p className="text-[10px] font-bold text-saffron/80 uppercase tracking-wider px-3 mb-1">
+                {section.title}
+              </p>
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = item.path.includes('?')
+                  ? currentFullUrl === item.path
+                  : location.pathname === item.path;
+
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.path}
+                    onClick={() => setSidebarOpen(false)}
+                    className={`flex items-center space-x-2.5 px-3 py-2 rounded-xl font-medium transition ${
+                      isActive
+                        ? 'bg-saffron text-maroon font-bold shadow'
+                        : 'text-white/85 hover:bg-maroon-dark hover:text-white'
+                    }`}
+                  >
+                    <Icon size={16} className="shrink-0" />
+                    <span className="truncate">{item.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer User Info & Logout (Item 24) */}
+        <div className="p-3 border-t border-maroon-dark bg-maroon-dark/50 shrink-0">
+          <div className="flex items-center space-x-2.5 mb-2.5 px-1 text-xs">
+            <div className="w-8 h-8 rounded-full bg-saffron text-maroon font-bold flex items-center justify-center text-xs shadow">
+              {(vendorUser.name || 'J')[0].toUpperCase()}
+            </div>
+            <div className="truncate flex-1">
+              <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Verified Jain Kitchen'}</p>
+              <p className="text-[10px] text-green-300 flex items-center space-x-1">
+                <ShieldCheck size={11} />
+                <span>100% Ahimsa Satvik</span>
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full py-1.5 px-3 text-xs font-semibold text-red-200 hover:text-white hover:bg-red-900/40 rounded-lg flex items-center justify-center space-x-2 transition"
+          >
+            <LogOut size={14} />
+            <span>24. Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Top Navbar */}
+        <header className="h-16 bg-white border-b sticky top-0 z-30 flex items-center justify-between px-4 lg:px-8">
+          <div className="flex items-center space-x-3">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-gray-600">
+              <Menu size={20} />
+            </button>
+            <span className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-semibold text-gray-700 bg-cream px-3 py-1 rounded-full border border-saffron/40">
+              <span>🌿</span>
+              <span>Shuddh Jain Bhojan • No Onion • No Garlic • Zero Root Veg</span>
+            </span>
+          </div>
+
+          <div className="flex items-center space-x-3">
+            {/* Live Kitchen Status Switch */}
+            <button
+              onClick={handleToggleKitchen}
+              disabled={togglingKitchen}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-xs ${
+                isKitchenOpen
+                  ? 'bg-green-100 text-green-800 border border-green-300 hover:bg-green-200'
+                  : 'bg-red-100 text-red-800 border border-red-300 hover:bg-red-200'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${isKitchenOpen ? 'bg-green-600 animate-pulse' : 'bg-red-600'}`} />
+              <span>{isKitchenOpen ? 'KITCHEN OPEN' : 'KITCHEN CLOSED'}</span>
+            </button>
+
+            {/* Notifications shortcut */}
+            <Link
+              to="/vendor/notifications"
+              className="p-2 text-gray-600 hover:text-maroon hover:bg-cream rounded-full transition relative"
+            >
+              <Bell size={18} />
+              <span className="absolute top-1 right-1 w-2 h-2 bg-saffron rounded-full" />
+            </Link>
+          </div>
+        </header>
+
+        {/* Content body */}
+        <main className="flex-1 p-4 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

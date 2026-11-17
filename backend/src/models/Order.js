@@ -1,0 +1,196 @@
+import mongoose from 'mongoose';
+
+const OrderItemSchema = new mongoose.Schema({
+  foodItem: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'FoodItem',
+    required: true
+  },
+  name: {
+    type: String,
+    required: true
+  },
+  quantity: {
+    type: Number,
+    required: true,
+    min: 1
+  },
+  pricePaise: {
+    type: Number,
+    required: true
+  },
+  subtotalPaise: {
+    type: Number,
+    required: true
+  },
+  specialInstructions: {
+    type: String,
+    default: ''
+  }
+}, { _id: false });
+
+const OrderSchema = new mongoose.Schema({
+  orderNumber: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true,
+    index: true
+  },
+  customer: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+    index: true
+  },
+  vendor: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Vendor',
+    required: true,
+    index: true
+  },
+  deliveryPartner: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DeliveryPartner',
+    index: true
+  },
+  trainNumber: {
+    type: String,
+    required: true,
+    index: true
+  },
+  trainName: {
+    type: String,
+    required: true
+  },
+  deliveryStationCode: {
+    type: String,
+    required: true,
+    uppercase: true,
+    index: true
+  },
+  deliveryStationName: {
+    type: String,
+    required: true
+  },
+  coach: {
+    type: String,
+    required: true
+  },
+  seat: {
+    type: String,
+    required: true
+  },
+  passengerName: {
+    type: String,
+    required: true
+  },
+  passengerPhone: {
+    type: String,
+    required: true
+  },
+  alternatePhone: {
+    type: String
+  },
+  journeyDate: {
+    type: Date,
+    required: true
+  },
+  expectedArrival: {
+    type: String
+  },
+  scheduledArrival: {
+    type: String
+  },
+  currentDelayMinutes: {
+    type: Number,
+    default: 0
+  },
+  items: [OrderItemSchema],
+  pricing: {
+    foodSubtotalPaise: { type: Number, required: true },
+    platformCommissionPercent: { type: Number, default: 20 },
+    platformCommissionPaise: { type: Number, required: true },
+    vendorPayablePaise: { type: Number, required: true },
+    deliveryFeePaise: { type: Number, default: 5000 },
+    deliveryPartnerPayablePaise: { type: Number, default: 3500 },
+    platformFeePaise: { type: Number, default: 1000 },
+    taxPaise: { type: Number, default: 0 },
+    discountPaise: { type: Number, default: 0 },
+    totalPayablePaise: { type: Number, required: true }
+  },
+  orderStatus: {
+    type: String,
+    enum: [
+      'ORDER_PLACED',
+      'PAYMENT_PENDING',
+      'PAYMENT_CONFIRMED',
+      'VENDOR_ACCEPTED',
+      'PREPARING',
+      'PACKED',
+      'READY_FOR_PICKUP',
+      'PICKED_UP',
+      'IN_TRANSIT',
+      'ARRIVED_AT_STATION',
+      'DELIVERED',
+      'VENDOR_REJECTED',
+      'CANCELLED',
+      'DELIVERY_FAILED',
+      'REFUND_INITIATED',
+      'REFUNDED'
+    ],
+    default: 'ORDER_PLACED',
+    index: true
+  },
+  statusHistory: [{
+    status: { type: String, required: true },
+    timestamp: { type: Date, default: Date.now },
+    changedBy: { type: String, default: 'SYSTEM' },
+    note: { type: String, default: '' }
+  }],
+  deliveryOTP: {
+    code: { type: String, select: false },
+    devDisplayOtp: { type: String }, // For development and demo verification
+    attemptCount: { type: Number, default: 0 },
+    verifiedAt: { type: Date },
+    isVerified: { type: Boolean, default: false }
+  },
+  vendorPickupOTP: {
+    code: { type: String, select: false },
+    devDisplayOtp: { type: String },
+    verifiedAt: { type: Date },
+    isVerified: { type: Boolean, default: false }
+  },
+  paymentStatus: {
+    type: String,
+    enum: ['PENDING', 'PAID', 'FAILED', 'REFUNDED'],
+    default: 'PENDING',
+    index: true
+  },
+  payment: {
+    gateway: { type: String, default: 'RAZORPAY_MOCK' },
+    transactionId: String,
+    paidAt: Date
+  },
+  refund: {
+    refundId: String,
+    amountPaise: Number,
+    reason: String,
+    status: String,
+    processedAt: Date
+  },
+  cancellationReason: String,
+  rejectionReason: String,
+  deliveryFailureReason: String,
+  deliveryNotes: String
+}, {
+  timestamps: true
+});
+
+OrderSchema.index({ customer: 1, createdAt: -1 });
+OrderSchema.index({ vendor: 1, orderStatus: 1 });
+OrderSchema.index({ deliveryPartner: 1, orderStatus: 1 });
+OrderSchema.index({ deliveryStationCode: 1, journeyDate: 1 });
+
+export const Order = mongoose.model('Order', OrderSchema);
+

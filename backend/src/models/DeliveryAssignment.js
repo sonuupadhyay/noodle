@@ -1,0 +1,52 @@
+import mongoose from 'mongoose';
+
+const DeliveryAssignmentSchema = new mongoose.Schema({
+  order: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Order',
+    required: true,
+    index: true
+  },
+  deliveryPartner: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DeliveryPartner',
+    required: true,
+    index: true
+  },
+  stationCode: {
+    type: String,
+    required: true,
+    index: true
+  },
+  status: {
+    type: String,
+    enum: ['OFFERED', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'COMPLETED', 'CANCELLED'],
+    default: 'OFFERED',
+    index: true
+  },
+  payoutPaise: {
+    type: Number,
+    default: 3500 // ₹35
+  },
+  offeredAt: {
+    type: Date,
+    default: Date.now
+  },
+  expiresAt: {
+    type: Date,
+    required: true
+  },
+  respondedAt: {
+    type: Date
+  },
+  rejectionReason: {
+    type: String
+  }
+}, {
+  timestamps: true
+});
+
+DeliveryAssignmentSchema.index({ deliveryPartner: 1, status: 1 });
+
+export const DeliveryAssignment = mongoose.model('DeliveryAssignment', DeliveryAssignmentSchema);
+

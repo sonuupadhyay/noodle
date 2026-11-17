@@ -1,0 +1,1071 @@
+import { User } from '../models/User.js';
+import { CustomerProfile } from '../models/CustomerProfile.js';
+import { Vendor } from '../models/Vendor.js';
+import { DeliveryPartner } from '../models/DeliveryPartner.js';
+import { Order } from '../models/Order.js';
+import { Train } from '../models/Train.js';
+import { Station } from '../models/Station.js';
+import { TrainRoute } from '../models/TrainRoute.js';
+import { FoodCategory } from '../models/FoodCategory.js';
+import { FoodItem } from '../models/FoodItem.js';
+import { Payment } from '../models/Payment.js';
+import { Refund } from '../models/Refund.js';
+import { VendorSettlement } from '../models/VendorSettlement.js';
+import { DeliverySettlement } from '../models/DeliverySettlement.js';
+import { Ledger } from '../models/Ledger.js';
+import { SupportTicket } from '../models/SupportTicket.js';
+import { AuditLog } from '../models/AuditLog.js';
+import { SystemSetting } from '../models/SystemSetting.js';
+import { RailwayApiLog } from '../models/RailwayApiLog.js';
+import { CmsPage } from '../models/CmsPage.js';
+import { Banner } from '../models/Banner.js';
+import { Coupon } from '../models/Coupon.js';
+import { auditService } from '../services/auditService.js';
+import { orderEngine } from '../services/orderEngine.js';
+import { sendSuccess, sendError } from '../utils/responseHandler.js';
+import { broadcastEvent } from '../utils/socket.js';
+
+// ==========================================
+// 1. DASHBOARD & KPIS
+// ==========================================
+export async function getDashboardStats(req, res, next) {
+  try {
+    const { range = 'last30days' } = req.query;
+
+    const now = new Date();
+    let startDate = new Date();
+    if (range === 'today') {
+      startDate.setHours(0, 0, 0, 0);
+    } else if (range === 'yesterday') {
+      startDate.setDate(startDate.getDate() - 1);
+      startDate.setHours(0, 0, 0, 0);
+    } else if (range === 'last7days') {
+      startDate.setDate(startDate.getDate() - 7);
+    } else {
+      startDate.setDate(startDate.getDate() - 30);
+    }
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [
+      totalCustomers,
+      activeCustomers,
+      totalVendors,
+      pendingVendors,
+      activeKitchens,
+      totalDeliveryPartners,
+      onlineDeliveryPartners,
+      todayOrders,
+      pendingOrders,
+      completedOrders,
+      cancelledOrders,
+      liveDeliveries,
+      allOrdersInRange
+    ] = await Promise.all([
+      User.countDocuments({ role: 'CUSTOMER' }),
+      User.countDocuments({ role: 'CUSTOMER', isBlocked: false, isActive: true }),
+      Vendor.countDocuments(),
+      Vendor.countDocuments({ status: 'PENDING_VERIFICATION' }),
+      Vendor.countDocuments({ status: 'APPROVED', 'operatingHours.isOpen': true }),
+      DeliveryPartner.countDocuments(),
+      DeliveryPartner.countDocuments({ isOnline: true, status: 'APPROVED' }),
+      Order.countDocuments({ createdAt: { $gte: todayStart } }),
+      Order.countDocuments({ orderStatus: { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'] } }),
+      Order.countDocuments({ orderStatus: 'DELIVERED' }),
+      Order.countDocuments({ orderStatus: { $in: ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'] } }),
+      Order.countDocuments({ orderStatus: { $in: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] } }),
+      Order.find({ createdAt: { $gte: startDate } })
+    ]);
+
+    // Financial KPIs
+    let grossOrderValuePaise = 0;
+    let platformCommissionPaise = 0;
+    let vendorPayablesPaise = 0;
+    let deliveryPayablesPaise = 0;
+    let refundsPaise = 0;
+
+    for (const ord of allOrdersInRange) {
+      if (ord.paymentStatus === 'PAID') {
+        grossOrderValuePaise += ord.pricing?.totalPayablePaise || 0;
+        platformCommissionPaise += ord.pricing?.platformCommissionPaise || 0;
+        vendorPayablesPaise += ord.pricing?.vendorPayablePaise || 0;
+        deliveryPayablesPaise += ord.pricing?.deliveryPartnerPayablePaise || 0;
+      }
+      if (ord.orderStatus === 'REFUNDED' || ord.refund?.amountPaise) {
+        refundsPaise += ord.refund?.amountPaise || 0;
+      }
+    }
+
+    const netPlatformRevenuePaise = platformCommissionPaise - refundsPaise;
+
+    // Daily breakdown for charts
+    const dailyMap = {};
+    for (const ord of allOrdersInRange) {
+      const day = ord.createdAt.toISOString().slice(0, 10);
+      if (!dailyMap[day]) {
+        dailyMap[day] = { date: day, orders: 0, revenue: 0, commission: 0 };
+      }
+      dailyMap[day].orders += 1;
+      if (ord.paymentStatus === 'PAID') {
+        dailyMap[day].revenue += (ord.pricing?.totalPayablePaise || 0) / 100;
+        dailyMap[day].commission += (ord.pricing?.platformCommissionPaise || 0) / 100;
+      }
+    }
+    const dailyOrdersChart = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
+
+    // Station-wise distribution
+    const stationMap = {};
+    for (const ord of allOrdersInRange) {
+      const stn = ord.deliveryStationCode || 'OTHER';
+      stationMap[stn] = (stationMap[stn] || 0) + 1;
+    }
+    const stationWiseOrders = Object.entries(stationMap).map(([station, count]) => ({ station, count }));
+
+    return sendSuccess(res, {
+      kpis: {
+        totalCustomers,
+        activeCustomers,
+        totalVendors,
+        pendingVendors,
+        activeKitchens,
+        totalDeliveryPartners,
+        onlineDeliveryPartners,
+        todayOrders,
+        pendingOrders,
+        completedOrders,
+        cancelledOrders,
+        liveDeliveries,
+        grossOrderValuePaise,
+        platformCommissionPaise,
+        vendorPayablesPaise,
+        deliveryPayablesPaise,
+        refundsPaise,
+        netPlatformRevenuePaise
+      },
+      charts: {
+        dailyOrders: dailyOrdersChart,
+        stationWiseOrders: stationWiseOrders.slice(0, 10)
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 2. CUSTOMER MANAGEMENT
+// ==========================================
+export async function getCustomers(req, res, next) {
+  try {
+    const { search = '', isBlocked } = req.query;
+    const query = { role: 'CUSTOMER' };
+
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    if (typeof isBlocked === 'string') {
+      query.isBlocked = isBlocked === 'true';
+    }
+
+    const customers = await User.find(query).sort({ createdAt: -1 });
+
+    // Mask sensitive details per prompt
+    const masked = customers.map(c => ({
+      _id: c._id,
+      name: c.name,
+      phone: c.phone.slice(0, 2) + '******' + c.phone.slice(-2),
+      email: c.email ? c.email.replace(/(.{2})(.*)(?=@)/, '$1***') : '',
+      role: c.role,
+      isBlocked: c.isBlocked,
+      createdAt: c.createdAt
+    }));
+
+    return sendSuccess(res, masked);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function toggleBlockCustomer(req, res, next) {
+  try {
+    const customer = await User.findById(req.params.id);
+    if (!customer) return sendError(res, 'Customer not found', 404);
+
+    const prev = customer.isBlocked;
+    customer.isBlocked = !customer.isBlocked;
+    await customer.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name || 'Super Admin',
+      role: req.user.role,
+      action: customer.isBlocked ? 'BLOCK_CUSTOMER' : 'UNBLOCK_CUSTOMER',
+      entity: 'Customer',
+      entityId: customer._id,
+      previousValue: { isBlocked: prev },
+      newValue: { isBlocked: customer.isBlocked },
+      ipAddress: req.ip
+    });
+
+    return sendSuccess(res, customer, `Customer ${customer.isBlocked ? 'blocked' : 'unblocked'}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 3. VENDOR MANAGEMENT
+// ==========================================
+export async function getVendors(req, res, next) {
+  try {
+    const { status, search } = req.query;
+    const query = {};
+
+    if (status) query.status = status;
+    if (search) {
+      query.$or = [
+        { kitchenName: { $regex: search, $options: 'i' } },
+        { ownerName: { $regex: search, $options: 'i' } },
+        { 'address.city': { $regex: search, $options: 'i' } },
+        { deliveryStations: search.toUpperCase() }
+      ];
+    }
+
+    const vendors = await Vendor.find(query).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 });
+    return sendSuccess(res, vendors);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateVendorStatus(req, res, next) {
+  try {
+    const { status, reason = '' } = req.body;
+    const vendor = await Vendor.findById(req.params.id);
+    if (!vendor) return sendError(res, 'Vendor not found', 404);
+
+    const prevStatus = vendor.status;
+    vendor.status = status;
+    vendor.statusReason = reason;
+
+    if (status === 'APPROVED') {
+      vendor.jainDeclaration.verifiedByAdmin = true;
+    }
+
+    await vendor.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name || 'Super Admin',
+      role: req.user.role,
+      action: `VENDOR_STATUS_CHANGE_${status}`,
+      entity: 'Vendor',
+      entityId: vendor._id,
+      previousValue: { status: prevStatus },
+      newValue: { status, reason },
+      ipAddress: req.ip
+    });
+
+    // Real-Time Multi-Portal Broadcast
+    broadcastEvent('vendor_status_updated', {
+      vendorId: vendor._id,
+      userId: vendor.user,
+      status,
+      reason,
+      kitchenName: vendor.kitchenName,
+      jainVerified: vendor.jainDeclaration?.verifiedByAdmin || false
+    });
+    broadcastEvent('dashboard_stats_updated', { trigger: 'vendor_status_change' });
+
+    return sendSuccess(res, vendor, `Vendor status updated to ${status}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 4. DELIVERY PARTNER MANAGEMENT
+// ==========================================
+export async function getDeliveryPartners(req, res, next) {
+  try {
+    const { status, isOnline } = req.query;
+    const query = {};
+
+    if (status) query.status = status;
+    if (typeof isOnline === 'string') query.isOnline = isOnline === 'true';
+
+    const partners = await DeliveryPartner.find(query).populate('user', 'name phone email').sort({ createdAt: -1 });
+    return sendSuccess(res, partners);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateDeliveryPartnerStatus(req, res, next) {
+  try {
+    const { status } = req.body;
+    const partner = await DeliveryPartner.findById(req.params.id);
+    if (!partner) return sendError(res, 'Delivery partner not found', 404);
+
+    const prev = partner.status;
+    partner.status = status;
+    await partner.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name || 'Super Admin',
+      role: req.user.role,
+      action: `DELIVERY_PARTNER_STATUS_${status}`,
+      entity: 'DeliveryPartner',
+      entityId: partner._id,
+      previousValue: { status: prev },
+      newValue: { status },
+      ipAddress: req.ip
+    });
+
+    // Real-Time Multi-Portal Broadcast
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      status,
+      fullName: partner.fullName
+    });
+    broadcastEvent('dashboard_stats_updated', { trigger: 'delivery_partner_status_change' });
+
+    return sendSuccess(res, partner, `Partner status set to ${status}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 5. TRAINS & STATIONS MANAGEMENT
+// ==========================================
+export async function getTrainsMaster(req, res, next) {
+  try {
+    const trains = await Train.find().sort({ trainNumber: 1 });
+    return sendSuccess(res, trains);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createTrainMaster(req, res, next) {
+  try {
+    const { trainNumber, trainName, trainType, sourceStation, destinationStation, operatingDays } = req.body;
+    const train = await Train.create({
+      trainNumber,
+      trainName,
+      trainType,
+      sourceStation,
+      destinationStation,
+      operatingDays
+    });
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'CREATE_TRAIN_MASTER',
+      entity: 'Train',
+      entityId: train._id,
+      newValue: train
+    });
+
+    return sendSuccess(res, train, 'Train added to Master.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getStationsMaster(req, res, next) {
+  try {
+    const stations = await Station.find().sort({ stationCode: 1 });
+    return sendSuccess(res, stations);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createStationMaster(req, res, next) {
+  try {
+    const { stationCode, stationName, city, state, coordinates, platforms } = req.body;
+    const station = await Station.create({
+      stationCode: stationCode.toUpperCase(),
+      stationName,
+      city,
+      state,
+      location: coordinates ? { type: 'Point', coordinates } : undefined,
+      platforms
+    });
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'CREATE_STATION_MASTER',
+      entity: 'Station',
+      entityId: station._id,
+      newValue: station
+    });
+
+    return sendSuccess(res, station, 'Station added to Master.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 6. ORDER MANAGEMENT & LIVE OPERATIONS
+// ==========================================
+export async function getAllOrders(req, res, next) {
+  try {
+    const { status, vendorId, stationCode, search } = req.query;
+    const query = {};
+
+    if (status) query.orderStatus = status;
+    if (vendorId) query.vendor = vendorId;
+    if (stationCode) query.deliveryStationCode = stationCode.toUpperCase();
+    if (search) {
+      query.$or = [
+        { orderNumber: { $regex: search, $options: 'i' } },
+        { trainNumber: { $regex: search, $options: 'i' } },
+        { passengerName: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const orders = await Order.find(query)
+      .populate('customer', 'name phone')
+      .populate('vendor', 'kitchenName address')
+      .populate('deliveryPartner', 'fullName vehicle rating')
+      .sort({ createdAt: -1 });
+
+    return sendSuccess(res, orders);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function reassignDeliveryPartner(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { newPartnerId, reason = 'Admin reassignment' } = req.body;
+
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    const prevPartner = order.deliveryPartner;
+    order.deliveryPartner = newPartnerId;
+    await order.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'REASSIGN_DELIVERY_PARTNER',
+      entity: 'Order',
+      entityId: order._id,
+      previousValue: { partner: prevPartner },
+      newValue: { partner: newPartnerId, reason }
+    });
+
+    return sendSuccess(res, order, 'Delivery partner reassigned.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getLiveDeliveriesMap(req, res, next) {
+  try {
+    const activeOrders = await Order.find({
+      orderStatus: { $in: ['READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+    })
+      .populate('vendor', 'kitchenName address')
+      .populate('deliveryPartner', 'fullName currentLocation vehicle');
+
+    return sendSuccess(res, activeOrders);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 7. FINANCIAL MANAGEMENT & SETTLEMENTS
+// ==========================================
+export async function getFinancialSummary(req, res, next) {
+  try {
+    const ledgers = await Ledger.find().sort({ createdAt: -1 }).limit(100);
+    const settlements = await VendorSettlement.find().populate('vendor', 'kitchenName').sort({ createdAt: -1 });
+    const refunds = await Refund.find().populate('customer', 'name phone').sort({ createdAt: -1 });
+
+    return sendSuccess(res, {
+      ledgers,
+      settlements,
+      refunds
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function approveVendorSettlement(req, res, next) {
+  try {
+    const { settlementId } = req.params;
+    const { utrNumber } = req.body;
+
+    const settlement = await VendorSettlement.findById(settlementId);
+    if (!settlement) return sendError(res, 'Settlement not found', 404);
+
+    settlement.status = 'PROCESSED';
+    settlement.utrNumber = utrNumber || `UTR${Date.now()}`;
+    settlement.approvedBy = req.user._id;
+    settlement.settledAt = new Date();
+    await settlement.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'APPROVE_VENDOR_SETTLEMENT',
+      entity: 'VendorSettlement',
+      entityId: settlement._id,
+      newValue: { utr: settlement.utrNumber, amount: settlement.netPayablePaise }
+    });
+
+    return sendSuccess(res, settlement, 'Vendor settlement approved & marked paid.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 8. SYSTEM SETTINGS & AUDIT LOGS
+// ==========================================
+export async function getSystemSettings(req, res, next) {
+  try {
+    let settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    if (!settings) {
+      settings = await SystemSetting.create({ key: 'GLOBAL_SETTINGS' });
+    }
+    return sendSuccess(res, settings);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSystemSettings(req, res, next) {
+  try {
+    let settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    if (!settings) settings = new SystemSetting({ key: 'GLOBAL_SETTINGS' });
+
+    const prev = settings.toObject();
+    if (req.body.general) settings.general = { ...settings.general, ...req.body.general };
+    if (req.body.financial) settings.financial = { ...settings.financial, ...req.body.financial };
+    if (req.body.bookingRules) settings.bookingRules = { ...settings.bookingRules, ...req.body.bookingRules };
+    if (req.body.roundpay) settings.roundpay = { ...settings.roundpay, ...req.body.roundpay };
+
+    await settings.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'UPDATE_SYSTEM_SETTINGS',
+      entity: 'SystemSetting',
+      entityId: settings._id,
+      previousValue: prev,
+      newValue: settings.toObject()
+    });
+
+    return sendSuccess(res, settings, 'System settings updated.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAuditLogs(req, res, next) {
+  try {
+    const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(100);
+    return sendSuccess(res, logs);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getRailwayApiLogs(req, res, next) {
+  try {
+    const logs = await RailwayApiLog.find().sort({ timestamp: -1 }).limit(100);
+    return sendSuccess(res, logs);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Support Tickets
+export async function getSupportTickets(req, res, next) {
+  try {
+    const tickets = await SupportTicket.find().populate('raisedBy', 'name phone email').sort({ createdAt: -1 });
+    return sendSuccess(res, tickets);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resolveSupportTicket(req, res, next) {
+  try {
+    const { ticketId } = req.params;
+    const { resolutionText, status = 'RESOLVED' } = req.body;
+
+    const ticket = await SupportTicket.findById(ticketId);
+    if (!ticket) return sendError(res, 'Ticket not found', 404);
+
+    ticket.status = status;
+    ticket.resolution = {
+      resolutionText,
+      resolvedAt: new Date(),
+      resolvedBy: req.user._id
+    };
+    await ticket.save();
+
+    return sendSuccess(res, ticket, 'Ticket updated.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// CMS & Banners
+export async function getCmsPages(req, res, next) {
+  try {
+    const pages = await CmsPage.find();
+    return sendSuccess(res, pages);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateCmsPage(req, res, next) {
+  try {
+    const { slug } = req.params;
+    const { title, content, seoTitle, metaDescription } = req.body;
+
+    let page = await CmsPage.findOne({ slug });
+    if (!page) {
+      page = new CmsPage({ slug, title, content });
+    } else {
+      if (title) page.title = title;
+      if (content) page.content = content;
+    }
+    if (seoTitle) page.seoTitle = seoTitle;
+    if (metaDescription) page.metaDescription = metaDescription;
+    page.lastUpdatedBy = req.user._id;
+    await page.save();
+
+    return sendSuccess(res, page, 'CMS page updated.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 9. REPORTS & ANALYTICS
+// ==========================================
+export async function getAdminReports(req, res, next) {
+  try {
+    const { range = '30days' } = req.query;
+    let days = 30;
+    if (range === '7days') days = 7;
+    if (range === '90days') days = 90;
+    if (range === '1year') days = 365;
+
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const [orders, settlements, vendors, foodItems, users] = await Promise.all([
+      Order.find({ createdAt: { $gte: startDate } })
+        .populate('vendor', 'kitchenName')
+        .populate('customer', 'name phone')
+        .sort({ createdAt: -1 }),
+      VendorSettlement.find({ createdAt: { $gte: startDate } })
+        .populate('vendor', 'kitchenName')
+        .sort({ createdAt: -1 }),
+      Vendor.find().select('kitchenName status cookingCapacity'),
+      FoodItem.find().populate('category', 'name'),
+      User.find({ createdAt: { $gte: startDate } }).select('role createdAt')
+    ]);
+
+    // Financial aggregation
+    let totalGrossSalesPaise = 0;
+    let totalPlatformCommissionPaise = 0;
+    let totalVendorPayablePaise = 0;
+    let totalDeliveryPayablePaise = 0;
+    let totalRefundsPaise = 0;
+    let deliveredCount = 0;
+    let cancelledCount = 0;
+
+    const stationAggregation = {};
+    const dailySalesMap = {};
+    const categoryCountMap = {};
+
+    for (const o of orders) {
+      const subtotal = o.pricing?.foodSubtotalPaise || 0;
+      const comm = o.pricing?.platformCommissionPaise || 0;
+      const vPay = o.pricing?.vendorPayablePaise || 0;
+      const dPay = o.pricing?.deliveryPartnerPayablePaise || 0;
+
+      if (o.paymentStatus === 'PAID') {
+        totalGrossSalesPaise += subtotal;
+        totalPlatformCommissionPaise += comm;
+        totalVendorPayablePaise += vPay;
+        totalDeliveryPayablePaise += dPay;
+      }
+
+      if (o.orderStatus === 'DELIVERED') deliveredCount++;
+      if (['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus)) cancelledCount++;
+      if (o.refund?.amountPaise) totalRefundsPaise += o.refund.amountPaise;
+
+      // Station aggregation
+      const stn = o.deliveryStationCode || 'UNKNOWN';
+      if (!stationAggregation[stn]) {
+        stationAggregation[stn] = { stationCode: stn, orders: 0, salesPaise: 0 };
+      }
+      stationAggregation[stn].orders++;
+      stationAggregation[stn].salesPaise += subtotal;
+
+      // Daily trend
+      const dayKey = o.createdAt.toISOString().slice(0, 10);
+      if (!dailySalesMap[dayKey]) {
+        dailySalesMap[dayKey] = { date: dayKey, orders: 0, grossSales: 0, commission: 0 };
+      }
+      dailySalesMap[dayKey].orders++;
+      dailySalesMap[dayKey].grossSales += subtotal / 100;
+      dailySalesMap[dayKey].commission += comm / 100;
+
+      // Category / Item aggregation
+      for (const item of o.items || []) {
+        const name = item.name || 'Pure Jain Thali';
+        categoryCountMap[name] = (categoryCountMap[name] || 0) + (item.quantity || 1);
+      }
+    }
+
+    const stationReports = Object.values(stationAggregation).sort((a, b) => b.orders - a.orders);
+    const dailyReports = Object.values(dailySalesMap).sort((a, b) => a.date.localeCompare(b.date));
+    const topDishes = Object.entries(categoryCountMap)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    return sendSuccess(res, {
+      summary: {
+        totalOrders: orders.length,
+        deliveredCount,
+        cancelledCount,
+        cancellationRate: orders.length ? ((cancelledCount / orders.length) * 100).toFixed(1) : 0,
+        totalGrossSalesPaise,
+        totalPlatformCommissionPaise,
+        totalVendorPayablePaise,
+        totalDeliveryPayablePaise,
+        totalRefundsPaise,
+        newCustomersCount: users.filter(u => u.role === 'CUSTOMER').length
+      },
+      dailyReports,
+      stationReports,
+      topDishes,
+      settlements
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 10. MARKETING & PROMOTIONS (COUPONS & BANNERS)
+// ==========================================
+export async function getMarketingData(req, res, next) {
+  try {
+    const [banners, coupons] = await Promise.all([
+      Banner.find().sort({ sortOrder: 1, createdAt: -1 }),
+      Coupon.find().sort({ createdAt: -1 })
+    ]);
+    return sendSuccess(res, { banners, coupons });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createMarketingBanner(req, res, next) {
+  try {
+    const { title, subtitle, imageUrl, targetUrl, targetAudience, sortOrder, isActive } = req.body;
+    if (!title || !imageUrl) return sendError(res, 'Title and image are required.', 400);
+
+    const banner = await Banner.create({
+      title,
+      subtitle: subtitle || '',
+      imageUrl,
+      targetUrl: targetUrl || '/explore',
+      targetAudience: targetAudience || 'ALL',
+      sortOrder: sortOrder || 0,
+      isActive: isActive !== undefined ? isActive : true
+    });
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'CREATE_MARKETING_BANNER',
+      entity: 'Banner',
+      entityId: banner._id,
+      newValue: banner
+    });
+
+    return sendSuccess(res, banner, 'Promotional banner created.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteMarketingBanner(req, res, next) {
+  try {
+    await Banner.findByIdAndDelete(req.params.id);
+    return sendSuccess(res, null, 'Banner removed.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createCoupon(req, res, next) {
+  try {
+    const { code, discountType = 'PERCENTAGE', discountValue, maxDiscountRupees, minOrderRupees, validUntil } = req.body;
+    if (!code || !discountValue) return sendError(res, 'Coupon code and discount value required.', 400);
+
+    const coupon = await Coupon.create({
+      code: code.toUpperCase().trim(),
+      discountType,
+      discountValue: Number(discountValue),
+      maxDiscountPaise: maxDiscountRupees ? Math.round(maxDiscountRupees * 100) : undefined,
+      minOrderPaise: minOrderRupees ? Math.round(minOrderRupees * 100) : 0,
+      validFrom: new Date(),
+      validUntil: validUntil ? new Date(validUntil) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    });
+
+    return sendSuccess(res, coupon, 'Coupon created.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function toggleCoupon(req, res, next) {
+  try {
+    const coupon = await Coupon.findById(req.params.id);
+    if (!coupon) return sendError(res, 'Coupon not found.', 404);
+    coupon.isActive = !coupon.isActive;
+    await coupon.save();
+    return sendSuccess(res, coupon, `Coupon ${coupon.isActive ? 'activated' : 'paused'}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteCoupon(req, res, next) {
+  try {
+    await Coupon.findByIdAndDelete(req.params.id);
+    return sendSuccess(res, null, 'Coupon deleted.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 11. FOOD ITEM APPROVAL & AUDIT
+// ==========================================
+export async function updateFoodItemStatus(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { approvalStatus, rejectionReason } = req.body;
+
+    const item = await FoodItem.findById(id);
+    if (!item) return sendError(res, 'Food item not found', 404);
+
+    const prev = item.approvalStatus;
+    item.approvalStatus = approvalStatus;
+    if (rejectionReason) item.rejectionReason = rejectionReason;
+    await item.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: `FOOD_APPROVAL_${approvalStatus}`,
+      entity: 'FoodItem',
+      entityId: item._id,
+      previousValue: { status: prev },
+      newValue: { status: approvalStatus, rejectionReason }
+    });
+
+    return sendSuccess(res, item, `Food item listing marked ${approvalStatus}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 12. ORDER CANCEL & REFUND
+// ==========================================
+export async function adminCancelAndRefundOrder(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { reason = 'Super Admin manual intervention', refundPercent = 100 } = req.body;
+
+    const order = await Order.findById(id);
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    const refundAmountPaise = Math.round((order.pricing?.totalPayablePaise || 0) * (refundPercent / 100));
+
+    // Transition status to CANCELLED
+    await orderEngine.transitionStatus(order._id, 'CANCELLED', req.user.role, reason);
+
+    // Create Refund record
+    const refund = await Refund.create({
+      refundId: `RFD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`,
+      order: order._id,
+      customer: order.customer,
+      amountPaise: refundAmountPaise,
+      reason,
+      status: 'PROCESSED',
+      processedAt: new Date()
+    });
+
+    order.refund = {
+      amountPaise: refundAmountPaise,
+      reason,
+      processedAt: new Date()
+    };
+    order.orderStatus = 'REFUNDED';
+    await order.save();
+
+    // Create Ledger entry for financial reconciliation
+    await Ledger.create({
+      transactionType: 'REFUND',
+      order: order._id,
+      debitPaise: refundAmountPaise,
+      creditPaise: 0,
+      balancePaise: 0,
+      description: `Refund for Order #${order.orderNumber} - ${reason}`
+    });
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'ADMIN_CANCEL_AND_REFUND',
+      entity: 'Order',
+      entityId: order._id,
+      newValue: { refundId: refund.refundId, amountPaise: refundAmountPaise, reason }
+    });
+
+    return sendSuccess(res, { order, refund }, 'Order cancelled and refund processed.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 13. COMMISSION CONFIGURATION
+// ==========================================
+export async function updateCommissionConfig(req, res, next) {
+  try {
+    const { platformCommissionPercent = 20, platformFeeRupees = 10, deliveryFeeRupees = 50 } = req.body;
+    let settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    if (!settings) settings = new SystemSetting({ key: 'GLOBAL_SETTINGS' });
+
+    settings.financial.platformCommissionPercent = Number(platformCommissionPercent);
+    settings.financial.platformFeePaise = Math.round(Number(platformFeeRupees) * 100);
+    settings.financial.defaultDeliveryFeePaise = Math.round(Number(deliveryFeeRupees) * 100);
+    await settings.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'UPDATE_COMMISSION_CONFIG',
+      entity: 'SystemSetting',
+      entityId: settings._id,
+      newValue: settings.financial
+    });
+
+    return sendSuccess(res, settings.financial, 'Commission & financial parameters updated.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ==========================================
+// 14. ENTERPRISE TEAM & ROLE MANAGEMENT
+// ==========================================
+export async function getAdminTeam(req, res, next) {
+  try {
+    const adminRoles = [
+      'SUPER_ADMIN',
+      'OPERATIONS_MANAGER',
+      'VENDOR_MANAGER',
+      'DELIVERY_MANAGER',
+      'CUSTOMER_SUPPORT',
+      'FINANCE_MANAGER',
+      'RAILWAY_OPERATIONS_MANAGER',
+      'MARKETING_MANAGER'
+    ];
+    const team = await User.find({ role: { $in: adminRoles } }).select('name email phone role isActive lastLoginAt createdAt');
+    return sendSuccess(res, team);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateAdminUserRole(req, res, next) {
+  try {
+    const { userId } = req.params;
+    const { role } = req.body;
+
+    const validRoles = [
+      'SUPER_ADMIN',
+      'OPERATIONS_MANAGER',
+      'VENDOR_MANAGER',
+      'DELIVERY_MANAGER',
+      'CUSTOMER_SUPPORT',
+      'FINANCE_MANAGER',
+      'RAILWAY_OPERATIONS_MANAGER',
+      'MARKETING_MANAGER'
+    ];
+
+    if (!validRoles.includes(role)) {
+      return sendError(res, 'Invalid enterprise admin role specified.', 400);
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return sendError(res, 'Team member not found', 404);
+
+    const prevRole = user.role;
+    user.role = role;
+    await user.save();
+
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name,
+      role: req.user.role,
+      action: 'UPDATE_ADMIN_ROLE',
+      entity: 'User',
+      entityId: user._id,
+      previousValue: { role: prevRole },
+      newValue: { role }
+    });
+
+    return sendSuccess(res, user, `Team member assigned to role: ${role}`);
+  } catch (err) {
+    next(err);
+  }
+}
+

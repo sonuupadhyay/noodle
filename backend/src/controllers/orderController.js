@@ -1,0 +1,260 @@
+import { Order } from '../models/Order.js';
+import { Cart } from '../models/Cart.js';
+import { FoodItem } from '../models/FoodItem.js';
+import { Payment } from '../models/Payment.js';
+import { Notification } from '../models/Notification.js';
+import { feasibilityEngine } from '../services/feasibilityEngine.js';
+import { commissionEngine } from '../services/commissionEngine.js';
+import { orderEngine } from '../services/orderEngine.js';
+import { deliveryAssignmentEngine } from '../services/deliveryAssignmentEngine.js';
+import { generateOrderNumber, generateNumericOTP, hashString } from '../utils/helpers.js';
+import { sendSuccess, sendError } from '../utils/responseHandler.js';
+import { notifyOrderChange } from '../utils/socket.js';
+
+export async function validateOrderFeasibility(req, res, next) {
+  try {
+    const { vendorId, stationCode, trainEtaMinutes = 90, itemsCount = 1 } = req.body;
+
+    const result = await feasibilityEngine.checkFeasibility({
+      trainEtaMinutesFromNow: trainEtaMinutes,
+      vendorId,
+      stationCode,
+      orderQuantity: itemsCount
+    });
+
+    return sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createOrder(req, res, next) {
+  try {
+    const {
+      vendorId,
+      trainNumber,
+      trainName,
+      deliveryStationCode,
+      deliveryStationName,
+      coach,
+      seat,
+      passengerName,
+      passengerPhone,
+      alternatePhone,
+      journeyDate,
+      expectedArrival,
+      scheduledArrival,
+      items,
+      couponCode
+    } = req.body;
+
+    if (!items || items.length === 0) {
+      return sendError(res, 'Order must contain at least one food item.', 400);
+    }
+
+    // 1. Calculate Food Subtotal
+    let foodSubtotalPaise = 0;
+    const orderItems = [];
+
+    for (const item of items) {
+      const food = await FoodItem.findById(item.foodItemId);
+      if (!food) {
+        return sendError(res, `Food item ${item.name || item.foodItemId} not found.`, 404);
+      }
+      const price = food.discountPricePaise || food.pricePaise;
+      const subtotal = price * item.quantity;
+      foodSubtotalPaise += subtotal;
+
+      orderItems.push({
+        foodItem: food._id,
+        name: food.name,
+        quantity: item.quantity,
+        pricePaise: price,
+        subtotalPaise: subtotal,
+        specialInstructions: item.specialInstructions || ''
+      });
+    }
+
+    // 2. Compute Pricing via Commission Engine
+    const pricing = await commissionEngine.calculateOrderPricing({
+      foodSubtotalPaise,
+      vendorId,
+      customDiscountPaise: 0
+    });
+
+    const orderNumber = generateOrderNumber();
+
+    // 3. Generate initial Pickup OTP and Delivery OTP
+    const rawDeliveryOtp = generateNumericOTP(4);
+    const rawPickupOtp = generateNumericOTP(4);
+
+    const order = await Order.create({
+      orderNumber,
+      customer: req.user._id,
+      vendor: vendorId,
+      trainNumber,
+      trainName: trainName || `Train ${trainNumber}`,
+      deliveryStationCode: deliveryStationCode.toUpperCase(),
+      deliveryStationName: deliveryStationName || deliveryStationCode,
+      coach: coach.toUpperCase(),
+      seat: seat.toUpperCase(),
+      passengerName: passengerName || req.user.name,
+      passengerPhone: passengerPhone || req.user.phone,
+      alternatePhone,
+      journeyDate: new Date(journeyDate || Date.now()),
+      expectedArrival: expectedArrival || '18:30',
+      scheduledArrival: scheduledArrival || '18:30',
+      items: orderItems,
+      pricing,
+      orderStatus: 'ORDER_PLACED',
+      statusHistory: [{
+        status: 'ORDER_PLACED',
+        timestamp: new Date(),
+        changedBy: 'CUSTOMER',
+        note: 'Order placed by customer at seat ' + seat
+      }],
+      deliveryOTP: {
+        code: hashString(rawDeliveryOtp),
+        devDisplayOtp: rawDeliveryOtp
+      },
+      vendorPickupOTP: {
+        code: hashString(rawPickupOtp),
+        devDisplayOtp: rawPickupOtp
+      },
+      paymentStatus: 'PENDING'
+    });
+
+    // Create payment intent
+    const payment = await Payment.create({
+      order: order._id,
+      customer: req.user._id,
+      amountPaise: pricing.totalPayablePaise,
+      gateway: 'RAZORPAY_MOCK',
+      gatewayOrderId: `pay_ord_${orderNumber}`,
+      status: 'CREATED'
+    });
+
+    // Clear cart on successful order placement
+    await Cart.findOneAndUpdate({ customer: req.user._id }, { items: [], vendor: undefined });
+
+    notifyOrderChange(order, 'order_created');
+
+    return sendSuccess(res, {
+      order,
+      paymentOrderId: payment.gatewayOrderId,
+      amountPaise: pricing.totalPayablePaise
+    }, 'Order created successfully. Please complete payment.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyPayment(req, res, next) {
+  try {
+    const { orderId, paymentOrderId, transactionId, method = 'UPI' } = req.body;
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found.', 404);
+
+    // Update payment record
+    const payment = await Payment.findOne({ order: order._id });
+    if (payment) {
+      payment.status = 'CAPTURED';
+      payment.gatewayPaymentId = transactionId || `txn_${Date.now()}`;
+      payment.method = method;
+      await payment.save();
+    }
+
+    order.payment = {
+      gateway: 'RAZORPAY_MOCK',
+      transactionId: transactionId || `txn_${Date.now()}`,
+      paidAt: new Date()
+    };
+    order.paymentStatus = 'PAID';
+    await order.save();
+
+    // Transition state machine to PAYMENT_CONFIRMED & trigger ledgers
+    await orderEngine.transitionStatus(order._id, 'PAYMENT_CONFIRMED', 'PAYMENT_GATEWAY', 'Payment verified successfully');
+
+    // Notify customer
+    await Notification.create({
+      recipient: order.customer,
+      role: 'CUSTOMER',
+      title: 'Order Confirmed!',
+      message: `Your Jain food order #${order.orderNumber} for train ${order.trainNumber} has been confirmed. Kitchen has been notified.`,
+      type: 'ORDER_UPDATE',
+      orderId: order._id
+    });
+
+    // Automatically trigger delivery partner assignment
+    await deliveryAssignmentEngine.assignDeliveryPartner(order._id);
+
+    return sendSuccess(res, { order }, 'Payment verified and order confirmed.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getCustomerOrders(req, res, next) {
+  try {
+    const { status } = req.query;
+    const query = { customer: req.user._id };
+
+    if (status === 'upcoming') {
+      query.orderStatus = { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'] };
+    } else if (status === 'active') {
+      query.orderStatus = { $in: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] };
+    } else if (status === 'completed') {
+      query.orderStatus = 'DELIVERED';
+    } else if (status === 'cancelled') {
+      query.orderStatus = { $in: ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED', 'REFUNDED'] };
+    }
+
+    const orders = await Order.find(query)
+      .populate('vendor', 'kitchenName address rating ownerName')
+      .populate('deliveryPartner', 'fullName')
+      .sort({ createdAt: -1 });
+
+    return sendSuccess(res, orders);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getOrderDetail(req, res, next) {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate('vendor', 'kitchenName address rating ownerName fssaiNumber jainDeclaration')
+      .populate('deliveryPartner', 'fullName vehicle rating')
+      .populate('customer', 'name phone');
+
+    if (!order) return sendError(res, 'Order not found.', 404);
+
+    return sendSuccess(res, order);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function cancelOrder(req, res, next) {
+  try {
+    const { reason = 'Cancelled by passenger' } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) return sendError(res, 'Order not found.', 404);
+
+    if (['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION', 'DELIVERED'].includes(order.orderStatus)) {
+      return sendError(res, 'Cannot cancel order once preparation has reached packing or dispatch stage.', 400);
+    }
+
+    order.cancellationReason = reason;
+    await orderEngine.transitionStatus(order._id, 'CANCELLED', 'CUSTOMER', reason);
+
+    if (order.paymentStatus === 'PAID') {
+      await orderEngine.transitionStatus(order._id, 'REFUND_INITIATED', 'SYSTEM', 'Automatic refund on cancellation');
+    }
+
+    return sendSuccess(res, order, 'Order cancelled successfully.');
+  } catch (err) {
+    next(err);
+  }
+}
+

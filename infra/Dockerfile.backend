@@ -1,0 +1,16 @@
+FROM node:24-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY backend/package*.json ./backend/
+COPY packages ./packages
+
+RUN npm install --workspace=backend --omit=dev
+
+COPY backend ./backend
+
+EXPOSE 5000
+
+CMD ["npm", "--workspace=backend", "start"]
+

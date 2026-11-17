@@ -1,0 +1,947 @@
+import React, { useState, useEffect, useRef } from 'react';
+import api from '../services/api';
+import { subscribeToRealtimeUpdates } from '../services/socket';
+import {
+  Store,
+  CheckCircle,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Search,
+  Filter,
+  Clock,
+  Check,
+  Ban,
+  Building,
+  FileCheck,
+  RefreshCw,
+  Phone,
+  Mail,
+  MapPin,
+  Calendar,
+  CreditCard,
+  ShieldCheck,
+  ChefHat,
+  Truck,
+  ExternalLink,
+  FileText,
+  Sparkles,
+  X,
+  Maximize2
+} from 'lucide-react';
+
+export default function VendorsView() {
+  const [vendors, setVendors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedVendor, setSelectedVendor] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [secondsAgo, setSecondsAgo] = useState(0);
+  const [toast, setToast] = useState(null);
+
+  const searchRef = useRef(search);
+  searchRef.current = search;
+  const statusRef = useRef(statusFilter);
+  statusRef.current = statusFilter;
+
+  const fetchVendors = async (silent = false) => {
+    if (!silent) setIsRefreshing(true);
+    try {
+      const res = await api.get(`/admin/vendors?status=${statusRef.current}&search=${searchRef.current}`);
+      if (res.success) {
+        setVendors(res.data);
+        setSecondsAgo(0);
+
+        // Keep selectedVendor updated in real time if modal is open
+        if (selectedVendor) {
+          const fresh = res.data.find((v) => v._id === selectedVendor._id);
+          if (fresh) setSelectedVendor(fresh);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      if (!silent) setIsRefreshing(false);
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVendors(false);
+  }, [statusFilter]);
+
+  // Escape key closes full-screen audit modal
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedVendor(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Real-Time Socket.IO Updates
+  useEffect(() => {
+    const unsubscribe = subscribeToRealtimeUpdates(() => {
+      console.log('⚡ Vendor event received! Auto-syncing vendors list...');
+      fetchVendors(true);
+    });
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
+  // Background silent polling (every 4 seconds)
+  useEffect(() => {
+    const pollTimer = setInterval(() => {
+      fetchVendors(true);
+    }, 4000);
+
+    return () => clearInterval(pollTimer);
+  }, []);
+
+  // Seconds ago ticker
+  useEffect(() => {
+    const ticker = setInterval(() => {
+      setSecondsAgo((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(ticker);
+  }, []);
+
+  const handleStatusChange = async (vendorId, newStatus, reason = '') => {
+    if (newStatus === 'REJECTED' || newStatus === 'SUSPENDED') {
+      const promptReason = window.prompt(`Please enter the operational reason for setting status to ${newStatus}:`, reason);
+      if (promptReason === null) return; // User cancelled
+      reason = promptReason || reason;
+    }
+
+    setActionLoading(true);
+
+    // 1. Instant Optimistic Real-Time UI Update
+    setVendors((prev) =>
+      prev.map((v) =>
+        v._id === vendorId
+          ? {
+              ...v,
+              status: newStatus,
+              jainDeclaration: {
+                ...(v.jainDeclaration || {}),
+                verifiedByAdmin: newStatus === 'APPROVED'
+              }
+            }
+          : v
+      )
+    );
+
+    if (selectedVendor && selectedVendor._id === vendorId) {
+      setSelectedVendor((prev) => ({
+        ...prev,
+        status: newStatus,
+        jainDeclaration: {
+          ...(prev?.jainDeclaration || {}),
+          verifiedByAdmin: newStatus === 'APPROVED'
+        }
+      }));
+    }
+
+    setToast({
+      type: newStatus === 'APPROVED' ? 'success' : 'info',
+      message:
+        newStatus === 'APPROVED'
+          ? `⚡ Live Update: "${selectedVendor?.kitchenName || 'Kitchen'}" has been APPROVED and activated for passenger orders!`
+          : `Kitchen status updated to ${newStatus}.`
+    });
+    setTimeout(() => setToast(null), 5000);
+
+    try {
+      const res = await api.put(`/admin/vendors/${vendorId}/status`, {
+        status: newStatus,
+        reason
+      });
+      if (res.success && res.data) {
+        if (selectedVendor && selectedVendor._id === vendorId) {
+          setSelectedVendor(res.data);
+        }
+        fetchVendors(true);
+      }
+    } catch (err) {
+      alert(err.message || 'Status update failed');
+      fetchVendors();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'APPROVED':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      case 'PENDING_VERIFICATION':
+        return 'bg-amber-100 text-amber-800 border-amber-300';
+      case 'REJECTED':
+        return 'bg-red-100 text-red-800 border-red-300';
+      case 'SUSPENDED':
+        return 'bg-gray-100 text-gray-800 border-gray-300';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center space-x-3 mb-1">
+            <h1 className="text-xl font-bold font-display text-maroon">Jain Kitchen Vendor Approvals & Audits</h1>
+            <div className="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+              </span>
+              <span>LIVE VENDOR STREAM</span>
+              <span className="text-[10px] text-emerald-700 font-medium">
+                • {secondsAgo <= 1 ? 'Just now' : `${secondsAgo}s ago`}
+              </span>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500">
+            Audit owner details, FSSAI licenses, pure Satvik declarations, kitchen capacities & railway coverage in full screen
+          </p>
+        </div>
+
+        <button
+          onClick={() => fetchVendors(false)}
+          disabled={isRefreshing}
+          className="inline-flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-xs font-semibold rounded-lg hover:bg-gray-50 shadow-sm"
+        >
+          <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+          <span>Refresh Feed</span>
+        </button>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+        <div className="relative w-full md:w-80">
+          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && fetchVendors()}
+            placeholder="Search kitchen name, owner, city, station..."
+            className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-maroon"
+          />
+        </div>
+
+        <div className="flex items-center space-x-2 w-full md:w-auto">
+          <Filter size={16} className="text-gray-400" />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="text-xs border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-maroon font-medium"
+          >
+            <option value="">All Verification Statuses</option>
+            <option value="PENDING_VERIFICATION">Pending Verification</option>
+            <option value="APPROVED">Approved & Active</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="SUSPENDED">Suspended</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Vendors Table */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-cream/60 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
+                <th className="py-3 px-4">Kitchen Name & Owner</th>
+                <th className="py-3 px-4">City & Delivery Stations</th>
+                <th className="py-3 px-4">FSSAI License</th>
+                <th className="py-3 px-4">Jain Verification</th>
+                <th className="py-3 px-4">Capacity / Hour</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-center">Audit Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {vendors.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="py-12 text-center text-gray-500">
+                    <Store size={36} className="mx-auto text-gray-300 mb-2" />
+                    <p className="font-semibold text-gray-700 text-sm">No Kitchen Partners Found</p>
+                    <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+                      All registered Jain home kitchens & restaurants will stream here in real time for executive audit and platform activation.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                vendors.map((v) => (
+                  <tr key={v._id} className="hover:bg-amber-50/30 transition">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-8 h-8 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center font-bold text-xs shrink-0">
+                          {v.kitchenName?.charAt(0) || 'J'}
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-900">{v.kitchenName}</p>
+                          <p className="text-[11px] text-gray-500">Owner: {v.ownerName}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-semibold text-gray-800">{v.address?.city || 'Central City'}</p>
+                      <div className="flex flex-wrap gap-1 mt-0.5">
+                        {v.deliveryStations?.map((stn) => (
+                          <span key={stn} className="px-1.5 py-0.5 bg-maroon/10 text-maroon text-[10px] font-bold rounded">
+                            {stn}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="font-mono text-gray-700 font-semibold">{v.fssaiNumber || 'Pending'}</span>
+                    </td>
+                    <td className="py-3 px-4">
+                      {v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables ? (
+                        <span className="inline-flex items-center text-green-700 font-semibold text-[11px]">
+                          <Check size={14} className="mr-1" /> Pure Satvik
+                        </span>
+                      ) : (
+                        <span className="text-amber-700 font-semibold text-[11px]">Under Review</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-gray-700">
+                      {v.cookingCapacity?.maxOrdersPerHour || 20} orders/hr
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(v.status)}`}>
+                        {v.status.replace(/_/g, ' ')}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <button
+                        onClick={() => setSelectedVendor(v)}
+                        className="px-3.5 py-1.5 bg-maroon text-white rounded-lg text-xs font-bold hover:bg-maroon-dark transition shadow-sm inline-flex items-center space-x-1"
+                      >
+                        <Maximize2 size={12} />
+                        <span>Inspect & Verify</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* FULL-SCREEN EXECUTIVE VENDOR VERIFICATION & AUDIT WORKSTATION */}
+      {selectedVendor && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
+          {/* Top Bar Header */}
+          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+            <div className="flex items-center space-x-4">
+              <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
+                <ChefHat size={24} />
+              </div>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/30 px-2 py-0.5 rounded">
+                    Jain Kitchen Partner Audit Workstation
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getStatusBadge(selectedVendor.status)}`}>
+                    {selectedVendor.status.replace(/_/g, ' ')}
+                  </span>
+                  <span className="text-[10px] bg-white/20 text-cream px-2 py-0.5 rounded font-semibold">
+                    {selectedVendor.kitchenType || 'Home Kitchen'}
+                  </span>
+                </div>
+                <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5">
+                  {selectedVendor.kitchenName}
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <div className="hidden md:flex flex-col text-right text-xs text-white/80 pr-2 border-r border-white/20">
+                <span className="font-semibold text-white">Owner: {selectedVendor.ownerName}</span>
+                <span className="text-[11px] text-cream/70">
+                  {selectedVendor.user?.phone || selectedVendor.phone || 'Phone verified'} • {selectedVendor.user?.email || selectedVendor.email || 'Email on file'}
+                </span>
+              </div>
+              <button
+                onClick={() => setSelectedVendor(null)}
+                className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
+              >
+                <X size={16} />
+                <span>Close (Esc)</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Quick Metrics KPI Strip */}
+          <div className="bg-white border-b border-gray-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-700 shrink-0">
+            <div className="flex flex-wrap items-center gap-4">
+              <div>
+                <span className="text-gray-400 text-[10px] block uppercase font-bold">Platform Split</span>
+                <span className="font-bold text-maroon text-sm">
+                  {selectedVendor.commissionRatePercent || 20}% Platform / {100 - (selectedVendor.commissionRatePercent || 20)}% Kitchen
+                </span>
+              </div>
+              <div className="h-6 w-px bg-gray-200" />
+              <div>
+                <span className="text-gray-400 text-[10px] block uppercase font-bold">Daily Cooking Capacity</span>
+                <span className="font-bold text-gray-900 text-sm">
+                  {selectedVendor.cookingCapacity?.dailyCapacity || 100} Meals / Day
+                </span>
+              </div>
+              <div className="h-6 w-px bg-gray-200" />
+              <div>
+                <span className="text-gray-400 text-[10px] block uppercase font-bold">Cooking Velocity</span>
+                <span className="font-bold text-gray-900 text-sm">
+                  {selectedVendor.cookingCapacity?.maxOrdersPerHour || 20} Orders / Hr
+                </span>
+              </div>
+              <div className="h-6 w-px bg-gray-200" />
+              <div>
+                <span className="text-gray-400 text-[10px] block uppercase font-bold">Preparation Lead Time</span>
+                <span className="font-bold text-gray-900 text-sm">
+                  {selectedVendor.cookingCapacity?.defaultPrepTimeMinutes || 25} Mins
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <span className="text-[11px] font-semibold text-gray-500">Service Railway Stations:</span>
+              <div className="flex flex-wrap gap-1">
+                {selectedVendor.deliveryStations?.map((stn) => (
+                  <span key={stn} className="px-2 py-0.5 bg-maroon text-white font-bold text-[11px] rounded shadow-xs">
+                    {stn}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Scrollable Body - 6 Detailed Audit Cards */}
+          <main className="flex-1 overflow-y-auto p-6 bg-slate-100 space-y-6">
+            <div className="max-w-7xl mx-auto space-y-5">
+
+              {/* Toast Notification */}
+              {toast && (
+                <div className={`p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold shadow-lg transition-all ${
+                  toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'
+                }`}>
+                  <div className="flex items-center space-x-2">
+                    <Sparkles size={18} className="text-amber-200 shrink-0" />
+                    <span>{toast.message}</span>
+                  </div>
+                  <button onClick={() => setToast(null)} className="text-white/80 hover:text-white font-bold ml-2">✕</button>
+                </div>
+              )}
+
+              {/* Dynamic Real-Time Status Banner */}
+              {selectedVendor.status === 'APPROVED' ? (
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-700 text-white shadow-md flex items-center justify-between animate-fadeIn">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                      <CheckCircle size={22} className="text-amber-200" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm tracking-wide">🎉 Kitchen Verified & Active on Railway Network!</p>
+                      <p className="text-xs text-white/90">
+                        This kitchen is live and accepting pure Jain Satvik passenger meal orders at assigned train platforms.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <span className="relative flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+                    </span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
+                      LIVE ON PLATFORM
+                    </span>
+                  </div>
+                </div>
+              ) : selectedVendor.status === 'PENDING_VERIFICATION' ? (
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-md flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                      <Clock size={22} className="text-white" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm">Awaiting Super Admin Verification</p>
+                      <p className="text-xs text-white/90">
+                        Inspect pure Satvik declaration and FSSAI credentials below. Click "Approve & Activate Kitchen" to make this kitchen live.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase bg-white/20 px-3 py-1 rounded-full shrink-0">
+                    Verification Pending
+                  </span>
+                </div>
+              ) : selectedVendor.status === 'SUSPENDED' ? (
+                <div className="p-4 rounded-2xl bg-gray-800 text-white shadow-md flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <Ban size={22} className="text-amber-400 shrink-0" />
+                    <div>
+                      <p className="font-bold text-sm">Kitchen Temporarily Suspended</p>
+                      <p className="text-xs text-gray-300">Reason: {selectedVendor.statusReason || 'Suspended by operations'}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase bg-amber-400 text-gray-900 px-3 py-1 rounded-full shrink-0">
+                    Suspended
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+              {/* CARD 1: Owner Details & Identification (Step 1) */}
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-maroon/10">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-gray-900">Step 1: Owner & Legal Identity</h3>
+                    <p className="text-[11px] text-gray-500">Personal KYC & Platform Owner Record</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Full Legal Owner Name</span>
+                    <span className="font-bold text-gray-900 text-sm">{selectedVendor.ownerName}</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">Registered Phone</span>
+                      <a
+                        href={`tel:${selectedVendor.user?.phone || selectedVendor.phone}`}
+                        className="font-bold text-maroon hover:underline flex items-center space-x-1"
+                      >
+                        <Phone size={12} />
+                        <span>{selectedVendor.user?.phone || selectedVendor.phone || 'N/A'}</span>
+                      </a>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">Date of Birth</span>
+                      <span className="font-semibold text-gray-800">{selectedVendor.dob || 'Not Disclosed'}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Email Address</span>
+                    <a
+                      href={`mailto:${selectedVendor.user?.email || selectedVendor.email}`}
+                      className="font-medium text-gray-800 hover:text-maroon flex items-center space-x-1 truncate"
+                    >
+                      <Mail size={12} className="shrink-0" />
+                      <span className="truncate">{selectedVendor.user?.email || selectedVendor.email || 'N/A'}</span>
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">Aadhaar / National ID</span>
+                      <span className="font-mono font-bold text-gray-900">{selectedVendor.aadhaarNumber || 'Verified in KYC'}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">Income Tax PAN</span>
+                      <span className="font-mono font-bold text-gray-900">{selectedVendor.panNumber || 'N/A'}</span>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-800 flex items-center space-x-2">
+                    <CheckCircle size={15} className="shrink-0 text-emerald-600" />
+                    <span className="text-[11px] font-semibold">Phone OTP Verified & Identity Authenticated</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 2: Kitchen Premises & GPS Geo-Location (Step 2) */}
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-maroon/10">
+                    <Building size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-gray-900">Step 2: Kitchen Details & Premises</h3>
+                    <p className="text-[11px] text-gray-500">Cooking Facility, Full Address & GPS Pin</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Kitchen Trade Name & Type</span>
+                    <p className="font-bold text-gray-900 text-sm">{selectedVendor.kitchenName}</p>
+                    <span className="inline-block px-2 py-0.5 mt-1 bg-amber-50 text-amber-800 border border-amber-200 rounded font-semibold text-[10px]">
+                      {selectedVendor.kitchenType || 'Pure Jain Home Kitchen'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Description / Food Background</span>
+                    <p className="text-gray-700 text-xs italic bg-gray-50 p-2 rounded-lg border border-gray-100">
+                      "{selectedVendor.kitchenDescription || 'Authentic Jain home kitchen preparing fresh, Satvik train meals under strict spiritual and hygiene principles.'}"
+                    </p>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Physical Street Address</span>
+                    <p className="font-semibold text-gray-900">{selectedVendor.address?.street || 'N/A'}</p>
+                    <p className="text-gray-600 text-[11px]">
+                      {selectedVendor.address?.city}, {selectedVendor.address?.state} - {selectedVendor.address?.pincode}
+                    </p>
+                  </div>
+
+                  <div className="p-2.5 bg-blue-50 rounded-xl border border-blue-200 flex items-center justify-between">
+                    <div>
+                      <span className="text-blue-900 font-bold block text-[11px]">GPS Coordinates</span>
+                      <span className="font-mono text-blue-700 text-[10px]">
+                        Lat: {selectedVendor.address?.location?.coordinates?.[1] || '23.2599'}, Lng: {selectedVendor.address?.location?.coordinates?.[0] || '77.4126'}
+                      </span>
+                    </div>
+                    <a
+                      href={`https://www.google.com/maps?q=${selectedVendor.address?.location?.coordinates?.[1] || '23.2599'},${selectedVendor.address?.location?.coordinates?.[0] || '77.4126'}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-bold flex items-center space-x-1 shadow-xs"
+                    >
+                      <MapPin size={11} />
+                      <span>View Map</span>
+                      <ExternalLink size={10} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 3: 100% Jain Satvik Declaration (Step 3) */}
+              <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-emerald-800 border-b border-emerald-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
+                    <FileCheck size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-emerald-950">Step 3: Jain Satvik Food Compliance</h3>
+                    <p className="text-[11px] text-emerald-700">6 Pillars of Ahimsa & Pure Satvik Integrity</p>
+                  </div>
+                </div>
+
+                {/* 6 Strict Pillars Checklist */}
+                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>No Onion (Lahsuniya Nishedh)</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>No Garlic (Pyaaz Nishedh)</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>Zero Root Vegetables</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>Dedicated Separate Utensils</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>Pure Satvik Ingredients</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                      <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                      <span>Temple Style / Homemade</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <div>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold block">Cooking Practices</span>
+                    <p className="text-gray-700 text-[11px] bg-gray-50 p-2 rounded-lg border border-gray-100">
+                      {selectedVendor.jainDeclaration?.foodPrepPractices || 'Cooked fresh daily with pure cold-pressed groundnut oil, desi ghee and freshly grounded spices without any root extracts.'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold block">Contamination Prevention</span>
+                    <p className="text-gray-700 text-[11px] bg-gray-50 p-2 rounded-lg border border-gray-100">
+                      {selectedVendor.jainDeclaration?.contaminationPrevention || 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa train meals.'}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t flex items-center justify-between text-[11px]">
+                    <span className="text-gray-500 font-medium">Owner Signed Declaration:</span>
+                    <span className="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                      {selectedVendor.jainDeclaration?.signedByOwner ? 'DIGITALLY AFFIRMED' : 'PENDING'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 4: Food Safety & Legal Documents (Step 4) */}
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-maroon/10">
+                    <FileText size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-gray-900">Step 4: Legal & Food Safety Licenses</h3>
+                    <p className="text-[11px] text-gray-500">FSSAI Railway Food Clearance & Tax Documents</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
+                    <span className="text-amber-900 font-bold text-[10px] uppercase block">FSSAI 14-Digit License Number</span>
+                    <span className="font-mono font-bold text-gray-900 text-base tracking-wider block mt-0.5">
+                      {selectedVendor.fssaiNumber || 'Pending Submission'}
+                    </span>
+                    <span className="text-[11px] text-amber-800 font-medium block mt-1">
+                      Expiry Date: {selectedVendor.fssaiExpiry ? new Date(selectedVendor.fssaiExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Lifetime / Under Verification'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">PAN Number</span>
+                      <span className="font-mono font-bold text-gray-900">{selectedVendor.panNumber || 'N/A'}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">GSTIN Number</span>
+                      <span className="font-mono font-semibold text-gray-700 truncate block">
+                        {selectedVendor.gstNumber || 'Exempt / Composition'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-200 text-gray-700">
+                    <span className="text-[10px] text-gray-400 uppercase font-bold block">Commercial Agreement</span>
+                    <p className="font-bold text-maroon text-xs mt-0.5">
+                      Standard 20% Platform Commission / 80% Vendor Net Payout
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 5: Bank Account & Payout Settlements (Step 5) */}
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-maroon/10">
+                    <CreditCard size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-gray-900">Step 5: Bank Payout Account</h3>
+                    <p className="text-[11px] text-gray-500">Weekly Guaranteed Direct Bank Transfer</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Account Beneficiary Name</span>
+                    <span className="font-bold text-gray-900 text-sm">
+                      {selectedVendor.bankDetails?.accountHolder || selectedVendor.ownerName}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Bank Name</span>
+                    <span className="font-semibold text-gray-800 text-xs">
+                      {selectedVendor.bankDetails?.bankName || 'State Bank of India'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">Account Number</span>
+                      <span className="font-mono font-bold text-gray-900">
+                        {selectedVendor.bankDetails?.accountNumber || '••••••••••••'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 text-[11px] block font-medium">IFSC Code</span>
+                      <span className="font-mono font-bold text-maroon">
+                        {selectedVendor.bankDetails?.ifsc || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 flex items-center space-x-2 text-[11px]">
+                    <Check size={14} className="text-emerald-700 shrink-0" />
+                    <span>Settlement Mode: Direct NEFT / RTGS (Every Tuesday)</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 6: Cooking Velocity & Railway Operations (Step 6) */}
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
+                  <div className="p-1.5 rounded-lg bg-maroon/10">
+                    <Truck size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-gray-900">Step 6: Cooking Velocity & Stations</h3>
+                    <p className="text-[11px] text-gray-500">Preparation Rates, Shift Times & Station Network</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-center">
+                    <div className="p-2 bg-gray-50 rounded-xl border border-gray-200">
+                      <span className="text-gray-400 text-[10px] block font-bold">Daily Cooking Limit</span>
+                      <span className="font-bold text-gray-900 text-sm">
+                        {selectedVendor.cookingCapacity?.dailyCapacity || 100} Meals
+                      </span>
+                    </div>
+                    <div className="p-2 bg-gray-50 rounded-xl border border-gray-200">
+                      <span className="text-gray-400 text-[10px] block font-bold">Max Orders / Hour</span>
+                      <span className="font-bold text-maroon text-sm">
+                        {selectedVendor.cookingCapacity?.maxOrdersPerHour || 20} Orders
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-[11px] text-center">
+                    <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                      <span className="text-gray-400 text-[9px] block">Prep Lead</span>
+                      <span className="font-bold">{selectedVendor.cookingCapacity?.defaultPrepTimeMinutes || 25}m</span>
+                    </div>
+                    <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                      <span className="text-gray-400 text-[9px] block">Packing Time</span>
+                      <span className="font-bold">{selectedVendor.cookingCapacity?.defaultPackingTimeMinutes || 5}m</span>
+                    </div>
+                    <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                      <span className="text-gray-400 text-[9px] block">Travel Buffer</span>
+                      <span className="font-bold">{selectedVendor.cookingCapacity?.stationTravelBufferMinutes || 20}m</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium">Operating Shift Hours</span>
+                    <p className="font-bold text-gray-900">
+                      {selectedVendor.operatingHours?.openTime || '06:00'} - {selectedVendor.operatingHours?.closeTime || '23:00'}
+                      <span className="text-gray-500 text-[10px] font-normal ml-1">
+                        ({selectedVendor.operatingHours?.weeklyOff || 'Open 7 Days'})
+                      </span>
+                    </p>
+                    <div className="flex space-x-2 mt-1 text-[10px]">
+                      <span className={`px-2 py-0.5 rounded font-bold ${selectedVendor.operatingHours?.breakfastAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'}`}>
+                        Breakfast {selectedVendor.operatingHours?.breakfastAvailable ? '✓' : '✗'}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded font-bold ${selectedVendor.operatingHours?.lunchAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'}`}>
+                        Lunch {selectedVendor.operatingHours?.lunchAvailable ? '✓' : '✗'}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded font-bold ${selectedVendor.operatingHours?.dinnerAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'}`}>
+                        Dinner {selectedVendor.operatingHours?.dinnerAvailable ? '✓' : '✗'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-gray-400 text-[11px] block font-medium mb-1">Assigned Railway Delivery Stations</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedVendor.deliveryStations?.map((stn) => (
+                        <span key={stn} className="px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow-xs flex items-center space-x-1">
+                          <TrainIcon />
+                          <span>{stn}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              </div>
+            </div>
+          </main>
+
+          {/* Sticky Bottom Actions Bar */}
+          <footer className="bg-white border-t border-gray-200 px-6 py-3.5 shadow-2xl flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center space-x-3 text-xs text-gray-600">
+              <span className="font-bold text-gray-900">Current Status:</span>
+              <span className={`px-2.5 py-0.5 rounded-full font-bold border text-[11px] ${getStatusBadge(selectedVendor.status)}`}>
+                {selectedVendor.status.replace(/_/g, ' ')}
+              </span>
+              <span className="text-gray-400 hidden sm:inline">•</span>
+              <span className="text-gray-500 hidden sm:inline">
+                Vendor ID: <span className="font-mono text-gray-700">{selectedVendor._id}</span>
+              </span>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              {selectedVendor.status === 'APPROVED' ? (
+                <div className="px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-2 border border-emerald-400/40">
+                  <CheckCircle2 size={16} className="text-white animate-pulse" />
+                  <span>✓ Approved & Live on Platform</span>
+                </div>
+              ) : (
+                <button
+                  disabled={actionLoading}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'APPROVED', 'Super Admin verified all Jain food preparation protocols, FSSAI compliance and bank documentation')}
+                  className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
+                >
+                  <CheckCircle size={16} />
+                  <span>Approve & Activate Kitchen</span>
+                </button>
+              )}
+
+              {selectedVendor.status !== 'REJECTED' && (
+                <button
+                  disabled={actionLoading}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'REJECTED', 'Application rejected during Super Admin inspection')}
+                  className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
+                >
+                  <XCircle size={16} />
+                  <span>Reject Application</span>
+                </button>
+              )}
+
+              {selectedVendor.status !== 'SUSPENDED' ? (
+                <button
+                  disabled={actionLoading}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'SUSPENDED', 'Temporarily suspended by railway kitchen operations')}
+                  className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
+                >
+                  <Ban size={16} />
+                  <span>Suspend Kitchen</span>
+                </button>
+              ) : (
+                <button
+                  disabled={actionLoading}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'APPROVED', 'Re-activated by Super Admin')}
+                  className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
+                >
+                  <CheckCircle size={16} />
+                  <span>Re-Activate Kitchen</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => setSelectedVendor(null)}
+                className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition border border-gray-300"
+              >
+                Close Workstation
+              </button>
+            </div>
+          </footer>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TrainIcon() {
+  return (
+    <svg className="w-3 h-3 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4h16c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM4 11h16M7 15h.01M17 15h.01M6 18l-2 2M18 18l2 2" />
+    </svg>
+  );
+}

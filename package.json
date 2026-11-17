@@ -1,0 +1,33 @@
+{
+  "name": "pavitra-jain-meals-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pavitra Jain Meals (Jain Rail Bhojan) - Complete 4-Portal Railway Jain Food Delivery Platform",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:admin": "npm --workspace=apps/admin run dev",
+    "dev:customer": "npm --workspace=apps/customer run dev",
+    "dev:vendor": "npm --workspace=apps/vendor run dev",
+    "dev:delivery": "npm --workspace=apps/delivery run dev",
+    "seed": "npm --workspace=backend run seed",
+    "test": "npm --workspace=backend test",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "keywords": [
+    "jain-food",
+    "railway-delivery",
+    "mern",
+    "super-admin",
+    "delivery-partner",
+    "vendor-portal",
+    "pavitra-jain-meals"
+  ],
+  "author": "Pavitra Jain Meals Platform Team",
+  "license": "UNLICENSED"
+}
+

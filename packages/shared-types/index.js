@@ -1,0 +1,131 @@
+export const ROLES = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  OPERATIONS_MANAGER: 'OPERATIONS_MANAGER',
+  VENDOR_MANAGER: 'VENDOR_MANAGER',
+  DELIVERY_MANAGER: 'DELIVERY_MANAGER',
+  CUSTOMER_SUPPORT: 'CUSTOMER_SUPPORT',
+  FINANCE_MANAGER: 'FINANCE_MANAGER',
+  RAILWAY_OPERATIONS_MANAGER: 'RAILWAY_OPERATIONS_MANAGER',
+  MARKETING_MANAGER: 'MARKETING_MANAGER',
+  CUSTOMER: 'CUSTOMER',
+  VENDOR: 'VENDOR',
+  DELIVERY_PARTNER: 'DELIVERY_PARTNER',
+};
+
+export const ORDER_STATUS = {
+  ORDER_PLACED: 'ORDER_PLACED',
+  PAYMENT_PENDING: 'PAYMENT_PENDING',
+  PAYMENT_CONFIRMED: 'PAYMENT_CONFIRMED',
+  VENDOR_ACCEPTED: 'VENDOR_ACCEPTED',
+  PREPARING: 'PREPARING',
+  PACKED: 'PACKED',
+  READY_FOR_PICKUP: 'READY_FOR_PICKUP',
+  PICKED_UP: 'PICKED_UP',
+  IN_TRANSIT: 'IN_TRANSIT',
+  ARRIVED_AT_STATION: 'ARRIVED_AT_STATION',
+  DELIVERED: 'DELIVERED',
+  VENDOR_REJECTED: 'VENDOR_REJECTED',
+  CANCELLED: 'CANCELLED',
+  DELIVERY_FAILED: 'DELIVERY_FAILED',
+  REFUND_INITIATED: 'REFUND_INITIATED',
+  REFUNDED: 'REFUNDED',
+};
+
+export const ORDER_STATUS_FLOW = [
+  'ORDER_PLACED',
+  'PAYMENT_PENDING',
+  'PAYMENT_CONFIRMED',
+  'VENDOR_ACCEPTED',
+  'PREPARING',
+  'PACKED',
+  'READY_FOR_PICKUP',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'ARRIVED_AT_STATION',
+  'DELIVERED'
+];
+
+export const VENDOR_STATUS = {
+  PENDING_VERIFICATION: 'PENDING_VERIFICATION',
+  UNDER_REVIEW: 'UNDER_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  SUSPENDED: 'SUSPENDED',
+};
+
+export const DELIVERY_PARTNER_STATUS = {
+  PENDING: 'PENDING',
+  UNDER_REVIEW: 'UNDER_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  SUSPENDED: 'SUSPENDED',
+};
+
+export const JAIN_TAGS = {
+  NO_ONION: 'No Onion',
+  NO_GARLIC: 'No Garlic',
+  NO_ROOT_VEGETABLES: 'No Root Vegetables',
+  PURE_SATVIK: 'Pure Satvik',
+  TEMPLE_STYLE: 'Temple Style',
+  SWAMIVATSALYA: 'Swamivatsalya',
+  HOMEMADE: 'Homemade',
+  LESS_OIL: 'Less Oil',
+  LESS_SPICY: 'Less Spicy',
+  FASTING_FOOD: 'Fasting Food',
+};
+
+export const FOOD_CATEGORIES = [
+  'Breakfast',
+  'Jain Thali',
+  'Lunch',
+  'Dinner',
+  'Mini Meal',
+  'Kids Meal',
+  'Senior Citizen Meal',
+  'Travel Snacks',
+  'Sweets',
+  'Fasting Food',
+  'Festival Special'
+];
+
+export const DELIVERY_FAILURE_REASONS = [
+  'Customer Not Reachable',
+  'Train Not Arrived',
+  'Train Arrived Early',
+  'Train Diverted',
+  'Platform Changed',
+  'Customer Not Found',
+  'Station Access Issue',
+  'Food Package Issue',
+  'Other'
+];
+
+export const TICKET_CATEGORIES = [
+  'Order Complaint',
+  'Payment Complaint',
+  'Refund Request',
+  'Missing Item',
+  'Food Quality',
+  'Delivery Delay',
+  'Vendor Complaint',
+  'Delivery Partner Complaint',
+  'Account Issue',
+  'Technical Issue'
+];
+
+export const TICKET_STATUS = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_CUSTOMER: 'WAITING_CUSTOMER',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED'
+};
+
+export const FINANCIAL_DEFAULTS = {
+  PLATFORM_COMMISSION_PERCENT: 20,
+  VENDOR_SHARE_PERCENT: 80,
+  PLATFORM_FEE_PAISE: 1000, // ₹10.00
+  DEFAULT_DELIVERY_FEE_PAISE: 5000, // ₹50.00
+  DEFAULT_GST_PERCENT: 5,
+};
+

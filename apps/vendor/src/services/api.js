@@ -1,0 +1,35 @@
+import axios from 'axios';
+
+export const API_BASE = 'http://localhost:5000/api';
+
+const api = axios.create({
+  baseURL: API_BASE,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('pjm_vendor_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('pjm_vendor_token');
+      localStorage.removeItem('pjm_vendor_user');
+      if (window.location.pathname !== '/vendor/login') {
+        window.location.href = '/vendor/login';
+      }
+    }
+    return Promise.reject(error.response?.data || error);
+  }
+);
+
+export default api;
+

@@ -1,0 +1,126 @@
+import express from 'express';
+import {
+  getDashboardStats,
+  getCustomers,
+  toggleBlockCustomer,
+  getVendors,
+  updateVendorStatus,
+  getDeliveryPartners,
+  updateDeliveryPartnerStatus,
+  getTrainsMaster,
+  createTrainMaster,
+  getStationsMaster,
+  createStationMaster,
+  getAllOrders,
+  reassignDeliveryPartner,
+  getLiveDeliveriesMap,
+  getFinancialSummary,
+  approveVendorSettlement,
+  getSystemSettings,
+  updateSystemSettings,
+  getAuditLogs,
+  getRailwayApiLogs,
+  getSupportTickets,
+  resolveSupportTicket,
+  getCmsPages,
+  updateCmsPage,
+  getAdminReports,
+  getMarketingData,
+  createMarketingBanner,
+  deleteMarketingBanner,
+  createCoupon,
+  toggleCoupon,
+  deleteCoupon,
+  updateFoodItemStatus,
+  adminCancelAndRefundOrder,
+  updateCommissionConfig,
+  getAdminTeam,
+  updateAdminUserRole
+} from '../controllers/adminController.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { authorizeRoles } from '../middleware/roleMiddleware.js';
+
+const router = express.Router();
+
+router.use(protect);
+router.use(authorizeRoles(
+  'SUPER_ADMIN',
+  'OPERATIONS_MANAGER',
+  'VENDOR_MANAGER',
+  'DELIVERY_MANAGER',
+  'CUSTOMER_SUPPORT',
+  'FINANCE_MANAGER',
+  'RAILWAY_OPERATIONS_MANAGER',
+  'MARKETING_MANAGER'
+));
+
+// Dashboard
+router.get('/dashboard', getDashboardStats);
+
+// Customers
+router.get('/customers', getCustomers);
+router.put('/customers/:id/toggle-block', toggleBlockCustomer);
+
+// Vendors
+router.get('/vendors', getVendors);
+router.put('/vendors/:id/status', updateVendorStatus);
+
+// Delivery Partners
+router.get('/delivery-partners', getDeliveryPartners);
+router.put('/delivery-partners/:id/status', updateDeliveryPartnerStatus);
+
+// Trains & Stations
+router.get('/trains', getTrainsMaster);
+router.post('/trains', createTrainMaster);
+router.get('/stations', getStationsMaster);
+router.post('/stations', createStationMaster);
+
+// Orders & Deliveries
+router.get('/orders', getAllOrders);
+router.put('/orders/:orderId/reassign-delivery', reassignDeliveryPartner);
+router.get('/deliveries/live', getLiveDeliveriesMap);
+
+// Financials & Settlements
+router.get('/financials', getFinancialSummary);
+router.put('/settlements/vendor/:settlementId/approve', approveVendorSettlement);
+
+// System Settings
+router.get('/settings', getSystemSettings);
+router.put('/settings', updateSystemSettings);
+
+// Logs
+router.get('/audit-logs', getAuditLogs);
+router.get('/railway/logs', getRailwayApiLogs);
+
+// Support & CMS
+router.get('/support/tickets', getSupportTickets);
+router.put('/support/tickets/:ticketId/resolve', resolveSupportTicket);
+router.get('/cms/pages', getCmsPages);
+router.put('/cms/pages/:slug', updateCmsPage);
+
+// Reports & Downloads (CSV / Excel / PDF)
+router.get('/reports', getAdminReports);
+
+// Marketing & Promotions (Coupons & Banners)
+router.get('/marketing', getMarketingData);
+router.post('/marketing/banners', createMarketingBanner);
+router.delete('/marketing/banners/:id', deleteMarketingBanner);
+router.post('/marketing/coupons', createCoupon);
+router.put('/marketing/coupons/:id/toggle', toggleCoupon);
+router.delete('/marketing/coupons/:id', deleteCoupon);
+
+// Food Item Oversight & Approvals
+router.put('/food/:id/status', updateFoodItemStatus);
+
+// Order Cancel & Refund
+router.post('/orders/:id/cancel-refund', adminCancelAndRefundOrder);
+
+// Commission Configuration
+router.put('/commissions', updateCommissionConfig);
+
+// Team & Enterprise Roles (8 Role Types)
+router.get('/team', getAdminTeam);
+router.put('/team/:userId/role', updateAdminUserRole);
+
+export default router;
+

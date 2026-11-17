@@ -1,0 +1,238 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import {
+  Bike,
+  LayoutDashboard,
+  ShoppingBag,
+  Navigation,
+  DollarSign,
+  User,
+  Power,
+  Bell,
+  Radio,
+  AlertTriangle,
+  Loader2,
+  Clock,
+  HelpCircle,
+  LogOut,
+  MapPin,
+  CheckCircle2
+} from 'lucide-react';
+
+export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, refreshing }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [partner, setPartner] = useState(partnerInfo || null);
+  const [toggling, setToggling] = useState(false);
+
+  useEffect(() => {
+    if (partnerInfo) {
+      setPartner(partnerInfo);
+    }
+  }, [partnerInfo]);
+
+  const handleToggleOnline = async () => {
+    if (onToggleStatus) {
+      onToggleStatus();
+      return;
+    }
+    setToggling(true);
+    try {
+      const res = await api.put('/delivery/availability');
+      if (res.success) {
+        setPartner((prev) => ({
+          ...prev,
+          isOnline: res.data.isOnline,
+          dutyStatus: res.data.dutyStatus
+        }));
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to update availability status.');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to log out from the delivery fleet?')) {
+      localStorage.removeItem('pjm_delivery_token');
+      localStorage.removeItem('pjm_delivery_user');
+      navigate('/delivery/login');
+    }
+  };
+
+  const navItems = [
+    { label: 'Radar', path: '/delivery', icon: LayoutDashboard },
+    { label: 'Tasks', path: '/delivery/assignments', icon: ShoppingBag },
+    { label: 'Map', path: '/delivery/navigation', icon: Navigation },
+    { label: 'Earnings', path: '/delivery/earnings', icon: DollarSign },
+    { label: 'History', path: '/delivery/history', icon: Clock },
+    { label: 'Support', path: '/delivery/support', icon: HelpCircle },
+    { label: 'Profile', path: '/delivery/profile', icon: User }
+  ];
+
+  // Mobile bottom bar items (top 5 essential)
+  const mobileNavItems = [
+    { label: 'Radar', path: '/delivery', icon: LayoutDashboard },
+    { label: 'Tasks', path: '/delivery/assignments', icon: ShoppingBag },
+    { label: 'Map', path: '/delivery/navigation', icon: Navigation },
+    { label: 'Earnings', path: '/delivery/earnings', icon: DollarSign },
+    { label: 'Profile', path: '/delivery/profile', icon: User }
+  ];
+
+  const isOnline = partner?.isOnline;
+  const isApproved = partner?.status === 'APPROVED';
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full relative">
+      {/* Top Header - Responsive for Big & Small Screens */}
+      <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-2.5 shadow-xs">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          
+          {/* Brand Logo & Rider Name */}
+          <Link to="/delivery" className="flex items-center space-x-3 shrink-0">
+            <img
+              src="/logo.jpg"
+              alt="Jain Rail Bhojan"
+              className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl p-0.5 border border-saffron/40 bg-white shadow-xs"
+            />
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="font-extrabold text-xs md:text-sm font-display text-maroon tracking-tight">
+                  JAIN RAIL BHOJAN
+                </span>
+                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded font-bold bg-maroon/10 text-maroon">
+                  FLEET
+                </span>
+              </div>
+              <div className="flex items-center space-x-1.5 text-[10px] md:text-xs text-gray-500 font-medium">
+                <span className="truncate max-w-[120px] md:max-w-[200px]">
+                  {partner?.fullName || 'Station Delivery Partner'}
+                </span>
+                {isApproved && (
+                  <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded text-[9px] font-bold hidden sm:inline">
+                    Verified
+                  </span>
+                )}
+              </div>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation Links (Visible on Tablet & Desktop >= 768px) */}
+          <nav className="hidden md:flex items-center space-x-1 lg:space-x-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    isActive
+                      ? 'bg-maroon text-white shadow-xs'
+                      : 'text-gray-600 hover:text-maroon hover:bg-gray-100 font-semibold'
+                  }`}
+                >
+                  <Icon size={15} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Action Controls */}
+          <div className="flex items-center space-x-2 md:space-x-3 shrink-0">
+            {/* Duty Switch Button (Online/Offline) */}
+            <button
+              onClick={handleToggleOnline}
+              disabled={toggling || !isApproved}
+              className={`px-3 md:px-4 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1.5 transition shadow-xs ${
+                !isApproved
+                  ? 'bg-amber-100 text-amber-800 border border-amber-300 opacity-80 cursor-not-allowed'
+                  : isOnline
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
+                  : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
+              }`}
+              title={isOnline ? 'Go Offline' : 'Go Online'}
+            >
+              {toggling ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <span className="relative flex h-2 w-2">
+                  {isOnline && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75"></span>
+                  )}
+                  <span
+                    className={`relative inline-flex rounded-full h-2 w-2 ${
+                      isOnline ? 'bg-white' : 'bg-gray-400'
+                    }`}
+                  ></span>
+                </span>
+              )}
+              <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+            </button>
+
+            {/* Notification Bell */}
+            <Link
+              to="/delivery/notifications"
+              className="p-2 text-gray-600 hover:text-maroon hover:bg-gray-100 rounded-full transition relative"
+              title="Notifications"
+            >
+              <Bell size={18} />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-maroon rounded-full"></span>
+            </Link>
+
+            {/* Desktop Logout Button */}
+            <button
+              onClick={handleLogout}
+              className="hidden md:flex p-2 text-gray-400 hover:text-red-700 hover:bg-red-50 rounded-full transition"
+              title="Logout from Fleet"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Verification Alert Banner if Not Approved */}
+        {partner && partner.status !== 'APPROVED' && (
+          <div className="max-w-7xl mx-auto mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center space-x-2 text-xs text-amber-900">
+            <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+            <div className="flex-1">
+              <span className="font-bold">Account Status: {partner.status.replace(/_/g, ' ')} — </span>
+              <span>Your registration and vehicle documents are under review. Delivery order dispatch unlocks automatically upon admin verification.</span>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content Body - Expands for Big Screens & Mobile */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-6 pb-24 md:pb-10">
+        {children}
+      </main>
+
+      {/* Sticky Bottom Android Thumb Navigation (Visible ONLY on Mobile < 768px) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 py-1.5 px-3 z-50 flex items-center justify-around shadow-lg">
+        {mobileNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = location.pathname === item.path;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
+                isActive
+                  ? 'text-maroon font-bold scale-105'
+                  : 'text-gray-400 hover:text-gray-700 font-medium'
+              }`}
+            >
+              <Icon size={20} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
+              <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
