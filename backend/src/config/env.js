@@ -33,9 +33,9 @@ export const ENV = {
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '1wf3CM1mA7AyJ1cA4iNf6_AcZlo',
   CLOUDINARY_URL: process.env.CLOUDINARY_URL || 'cloudinary://763487819993272:1wf3CM1mA7AyJ1cA4iNf6_AcZlo@oxftoxwi',
 
-  FRONTEND_CUSTOMER_URL: process.env.FRONTEND_CUSTOMER_URL || 'http://localhost:3000',
-  FRONTEND_VENDOR_URL: process.env.FRONTEND_VENDOR_URL || 'http://localhost:3001',
-  FRONTEND_DELIVERY_URL: process.env.FRONTEND_DELIVERY_URL || 'http://localhost:3002',
-  FRONTEND_ADMIN_URL: process.env.FRONTEND_ADMIN_URL || 'http://localhost:3003',
+  FRONTEND_CUSTOMER_URL: process.env.FRONTEND_CUSTOMER_URL || 'https://jaintrainfood.vercel.app',
+  FRONTEND_VENDOR_URL: process.env.FRONTEND_VENDOR_URL || 'https://jaintrainfood-x12g.vercel.app',
+  FRONTEND_DELIVERY_URL: process.env.FRONTEND_DELIVERY_URL || 'https://jaintrainfood-delivery.vercel.app',
+  FRONTEND_ADMIN_URL: process.env.FRONTEND_ADMIN_URL || 'https://jaintrainfood-admin.vercel.app',
 };
 

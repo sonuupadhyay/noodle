@@ -48,9 +48,9 @@ export default function Footer() {
             <ul className="space-y-2 text-white/80">
               <li><Link to="/become-vendor" className="hover:text-saffron transition font-semibold text-saffron">Become a Food Partner</Link></li>
               <li><Link to="/become-delivery-partner" className="hover:text-saffron transition">Become a Delivery Partner</Link></li>
-              <li><a href="/vendor" className="hover:text-saffron transition">Vendor Kitchen Portal</a></li>
-              <li><a href="/delivery" className="hover:text-saffron transition">Delivery Runner Panel</a></li>
-              <li><a href="/admin/login" className="hover:text-saffron transition font-bold text-saffron">Super Admin ERP Portal</a></li>
+              <li><a href="https://jaintrainfood-x12g.vercel.app/vendor/login" target="_blank" rel="noreferrer" className="hover:text-saffron transition">Vendor Kitchen Portal</a></li>
+              <li><a href="https://jaintrainfood-delivery.vercel.app/delivery/login" target="_blank" rel="noreferrer" className="hover:text-saffron transition">Delivery Runner Panel</a></li>
+              <li><a href="https://jaintrainfood-admin.vercel.app/admin/login" target="_blank" rel="noreferrer" className="hover:text-saffron transition font-bold text-saffron">Super Admin ERP Portal</a></li>
               <li><Link to="/about" className="hover:text-saffron transition">About Our Mission</Link></li>
               <li><Link to="/contact" className="hover:text-saffron transition">Contact Customer Support</Link></li>
             </ul>
