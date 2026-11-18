@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingBag, User, Menu, X, Train, Phone, ShieldCheck, Heart } from 'lucide-react';
+import { ShoppingBag, User, Menu, X, Train, Phone, ShieldCheck, Heart, Globe } from 'lucide-react';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { language, setLanguage, isTranslating } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
 
@@ -86,7 +88,39 @@ export default function Header() {
         </nav>
 
         {/* Right Action Buttons */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          {/* Real-Time Language Switcher (EN / हिन्दी) */}
+          <div
+            data-no-translate="true"
+            className="inline-flex items-center bg-cream border border-saffron/50 rounded-full p-0.5 shadow-sm"
+            role="group"
+            aria-label="Language Switcher"
+          >
+            <Globe size={13} className={`ml-2 mr-1 text-maroon hidden sm:inline ${isTranslating ? 'animate-spin' : ''}`} />
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                language === 'en'
+                  ? 'bg-maroon text-white shadow-sm'
+                  : 'text-maroon/80 hover:text-maroon'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('hi')}
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                language === 'hi'
+                  ? 'bg-maroon text-white shadow-sm'
+                  : 'text-maroon/80 hover:text-maroon'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+
           <Link
             to="/cart"
             className="relative p-2.5 rounded-full bg-cream hover:bg-saffron/20 text-maroon transition"
