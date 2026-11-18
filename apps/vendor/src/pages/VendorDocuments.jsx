@@ -54,9 +54,9 @@ export default function VendorDocuments() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('upload_preset', 'ml_default');
-      formData.append('cloud_name', 'df21o9qn5');
+      formData.append('cloud_name', 'oxftoxwi');
 
-      const res = await fetch('https://api.cloudinary.com/v1_1/df21o9qn5/image/upload', {
+      const res = await fetch('https://api.cloudinary.com/v1_1/oxftoxwi/image/upload', {
         method: 'POST',
         body: formData
       });

@@ -251,7 +251,7 @@ export default function SettingsView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
               <span className="text-[10px] text-gray-500 uppercase font-bold block">Cloud Name</span>
-              <span className="font-mono font-bold text-gray-800 text-sm">{cloudinaryStatus?.data?.cloudName || 'df21o9qn5'}</span>
+              <span className="font-mono font-bold text-gray-800 text-sm">{cloudinaryStatus?.data?.cloudName || 'oxftoxwi'}</span>
             </div>
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
               <span className="text-[10px] text-gray-500 uppercase font-bold block">API Key</span>
