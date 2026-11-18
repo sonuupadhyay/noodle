@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/vendor/',
+  base: process.env.VITE_BASE_PATH || (process.env.RENDER ? '/vendor/' : '/'),
   server: {
     port: 3001,
     host: true

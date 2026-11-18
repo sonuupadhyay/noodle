@@ -1,9 +1,13 @@
 import { io } from 'socket.io-client';
 
+const DEFAULT_PROD_BACKEND = 'https://jaintrainfood.onrender.com';
+
 const SOCKET_SERVER_URL = import.meta.env.VITE_SOCKET_URL ||
-  (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname)
-    ? window.location.origin
-    : 'http://localhost:5000');
+  (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:5000'
+    : (typeof window !== 'undefined' && window.location.hostname.endsWith('.onrender.com')
+      ? window.location.origin
+      : DEFAULT_PROD_BACKEND));
 
 let socket = null;
 

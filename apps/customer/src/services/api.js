@@ -1,9 +1,13 @@
 import axios from 'axios';
 
-export const API_BASE = import.meta.env.VITE_API_BASE || 
-  (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname)
-    ? `${window.location.origin}/api`
-    : 'http://localhost:5000/api');
+const DEFAULT_PROD_BACKEND = 'https://jaintrainfood.onrender.com';
+
+export const API_BASE = import.meta.env.VITE_API_BASE ||
+  (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:5000/api'
+    : (typeof window !== 'undefined' && window.location.hostname.endsWith('.onrender.com')
+      ? `${window.location.origin}/api`
+      : `${DEFAULT_PROD_BACKEND}/api`));
 
 const api = axios.create({
   baseURL: API_BASE,
