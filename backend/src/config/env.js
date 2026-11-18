@@ -6,7 +6,7 @@ export const ENV = {
   PORT: parseInt(process.env.PORT || '5000', 10),
   BRAND_NAME: process.env.BRAND_NAME || 'Pavitra Jain Meals',
   TAGLINE: process.env.TAGLINE || 'Shuddh Jain Bhojan, Ab Har Railway Safar Mein.',
-  MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://upadhyayasonu41_db_user:D5ePWEbeoBTmfUwv@cluster0.lwaoxct.mongodb.net/pavitra_jain_meals?retryWrites=true&w=majority',
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://pavitrajainmeal_db_user:ptOJG9EuG8QWRBno@cluster0.ozaohpo.mongodb.net/pavitrajainmeal?retryWrites=true&w=majority',
   REDIS_URL: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
   
   JWT_SECRET: process.env.JWT_SECRET || 'pavitra_jwt_super_secure_2026_production_key_443',
