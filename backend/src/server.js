@@ -6,6 +6,7 @@ import { ENV } from './config/env.js';
 import { logger } from './utils/logger.js';
 import { initSocket } from './utils/socket.js';
 import { trainDelayMonitor } from './services/trainDelayMonitor.js';
+import { ensureSuperAdmin } from './services/adminService.js';
 
 const server = http.createServer(app);
 
@@ -38,6 +39,7 @@ export { io };
 // Start Server
 async function start() {
   await connectDB();
+  await ensureSuperAdmin();
 
   server.listen(ENV.PORT, () => {
     logger.info(`=======================================================`);

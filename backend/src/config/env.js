@@ -37,5 +37,9 @@ export const ENV = {
   FRONTEND_VENDOR_URL: process.env.FRONTEND_VENDOR_URL || 'https://jaintrainfood-x12g.vercel.app',
   FRONTEND_DELIVERY_URL: process.env.FRONTEND_DELIVERY_URL || 'https://jaintrainfood-delivery.vercel.app',
   FRONTEND_ADMIN_URL: process.env.FRONTEND_ADMIN_URL || 'https://jaintrainfood-admin.vercel.app',
+
+  ADMIN_PHONE: process.env.ADMIN_PHONE || process.env.SUPER_ADMIN_PHONE || '8319955741',
+  SUPER_ADMIN_PHONE: process.env.SUPER_ADMIN_PHONE || process.env.ADMIN_PHONE || '8319955741',
+  ADMIN_EMAIL: process.env.ADMIN_EMAIL || 'admin@pavitrajainmeals.com',
 };
 

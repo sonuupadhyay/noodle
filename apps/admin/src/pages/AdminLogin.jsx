@@ -247,13 +247,21 @@ export default function AdminLogin() {
                         value={phone}
                         onChange={handlePhoneChange}
                         disabled={loading}
-                        placeholder="Enter 10-digit mobile number"
+                        placeholder="8319955741"
                         className="w-full pl-24 pr-4 py-3 text-base font-semibold tracking-wider text-gray-900 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-maroon focus:ring-2 focus:ring-maroon/20 transition disabled:bg-gray-100 placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                       />
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-2">
-                      Entering 10 digits will automatically generate & fetch OTP to sign in immediately.
-                    </p>
+                    <div className="flex items-center justify-between mt-2 text-[11px]">
+                      <span className="text-gray-500">Auto generates & logs in upon 10 digits.</span>
+                      <button
+                        type="button"
+                        onClick={() => { setPhone('8319955741'); triggerSendAndAutoLogin('8319955741'); }}
+                        className="text-maroon font-bold hover:underline inline-flex items-center space-x-1"
+                      >
+                        <Sparkles size={11} className="text-amber-600 mr-0.5" />
+                        <span>Fill: 831 995 5741</span>
+                      </button>
+                    </div>
                   </div>
 
                   {autoStatus === 'GENERATING_OTP' && (
@@ -401,7 +409,7 @@ export default function AdminLogin() {
                     value={emailOrPhone}
                     onChange={(e) => setEmailOrPhone(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:border-maroon focus:ring-1 focus:ring-maroon"
-                    placeholder="admin@pavitrajainmeals.com"
+                    placeholder="8319955741 or admin@pavitrajainmeals.com"
                   />
                 </div>
               </div>

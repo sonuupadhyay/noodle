@@ -84,8 +84,8 @@ async function seed() {
   const adminPasswordHash = await bcrypt.hash('AdminPassword@2026', salt);
 
   const superAdmin = await User.create({
-    phone: '9820011111',
-    email: 'admin@pavitrajainmeals.com',
+    phone: ENV.ADMIN_PHONE || '8319955741',
+    email: ENV.ADMIN_EMAIL || 'admin@pavitrajainmeals.com',
     password: adminPasswordHash,
     name: 'Pramod Jain (Super Admin)',
     role: 'SUPER_ADMIN',
@@ -797,7 +797,7 @@ async function seed() {
 
   logger.info('=======================================================');
   logger.info('✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!');
-  logger.info(`Super Admin Login: admin@pavitrajainmeals.com / AdminPassword@2026`);
+  logger.info(`Super Admin Login: ${ENV.ADMIN_PHONE || '8319955741'} (Mobile OTP) or ${ENV.ADMIN_EMAIL || 'admin@pavitrajainmeals.com'} / AdminPassword@2026`);
   logger.info(`Customer Test Login Phone: 9820099999`);
   logger.info(`Vendor Test Login Phone: 9820044441 (Shri Mahavir Kitchen)`);
   logger.info(`Delivery Partner Test Login Phone: 9820055551 (Rajesh Jain)`);
