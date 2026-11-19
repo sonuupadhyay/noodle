@@ -39,7 +39,7 @@ export default function App() {
     <LanguageProvider>
       <BrowserRouter>
         <LanguagePopup />
-        <div className="min-h-screen flex flex-col justify-between bg-sky-50/50">
+        <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC]">
         <Header />
         <main className="flex-1">
           <Routes>
