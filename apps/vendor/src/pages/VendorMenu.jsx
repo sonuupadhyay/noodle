@@ -12,11 +12,15 @@ import {
   Clock,
   Sparkles,
   ShieldCheck,
-  Tag
+  Tag,
+  Layers
 } from 'lucide-react';
 
-export default function VendorMenu() {
+export default function VendorMenu({ defaultTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const currentTab = searchParams.get('tab') || defaultTab || 'menu';
+  const isCategoriesTab = currentTab === 'categories';
+
   const [menu, setMenu] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -312,11 +316,46 @@ export default function VendorMenu() {
 
   return (
     <div className="space-y-6">
+      {/* Top Tab Bar: 9. Food Menu vs 10. Categories */}
+      <div className="flex border-b border-gray-200 gap-6 text-xs font-bold">
+        <button
+          onClick={() => {
+            setSearchParams({});
+            setSelectedCategory('ALL');
+          }}
+          className={`pb-3 px-1 border-b-2 transition flex items-center space-x-2 ${
+            !isCategoriesTab
+              ? 'border-maroon text-maroon font-extrabold'
+              : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <UtensilsCrossed size={16} />
+          <span>9. Food Menu ({menu.length} Dishes)</span>
+        </button>
+        <button
+          onClick={() => setSearchParams({ tab: 'categories' })}
+          className={`pb-3 px-1 border-b-2 transition flex items-center space-x-2 ${
+            isCategoriesTab
+              ? 'border-maroon text-maroon font-extrabold'
+              : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <Layers size={16} />
+          <span>10. Categories ({categories.length} Categories)</span>
+        </button>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-xl font-bold font-display text-maroon">Kitchen Menu & Food Catalog</h1>
-          <p className="text-xs text-gray-500">Manage pure Jain Satvik dishes, prices & instant availability</p>
+          <h1 className="text-xl font-bold font-display text-maroon">
+            {isCategoriesTab ? 'Pure Jain Food Categories' : 'Kitchen Menu & Food Catalog'}
+          </h1>
+          <p className="text-xs text-gray-500">
+            {isCategoriesTab
+              ? 'Browse certified Jain Satvik categories, view active dishes per category, and add menu items'
+              : 'Manage pure Jain Satvik dishes, prices & instant availability'}
+          </p>
         </div>
         <button
           onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
@@ -327,8 +366,80 @@ export default function VendorMenu() {
         </button>
       </div>
 
-      {/* Category Filter Pills (Navigation Item 10) */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-semibold">
+      {/* VIEW 1: CATEGORIES TAB (Item 10) */}
+      {isCategoriesTab ? (
+        <div className="space-y-6">
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {categories.map((c) => {
+                const count = menu.filter((item) => (item.category?._id || item.category) === c._id).length;
+                return (
+                  <div
+                    key={c._id}
+                    className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between text-xs group"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between">
+                        <div className="w-12 h-12 rounded-xl bg-cream border border-saffron/40 flex items-center justify-center text-xl font-bold text-maroon shadow-2xs group-hover:scale-105 transition">
+                          🍛
+                        </div>
+                        <span className="text-[10px] font-bold text-green-800 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span>🌿</span>
+                          <span>Satvik Verified</span>
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="font-extrabold text-sm text-gray-900 group-hover:text-maroon transition">{c.name}</h3>
+                        <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+                          {c.description || 'Strictly prepared with pure Satvik ingredients with Zero Onion, Zero Garlic and Zero Root Vegetables.'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1 text-[11px]">
+                        <span className={`font-bold px-2 py-0.5 rounded ${count > 0 ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-gray-100 text-gray-500'}`}>
+                          {count} {count === 1 ? 'Dish' : 'Dishes'} in Menu
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-gray-100 mt-3 flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedCategory(c._id);
+                          setSearchParams({});
+                        }}
+                        className="flex-1 py-1.5 px-2 bg-gray-50 hover:bg-gray-100 text-gray-800 rounded-lg text-center font-bold text-[11px] border border-gray-200 transition"
+                      >
+                        View Dishes ({count})
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingItem(null);
+                          setFormData({ ...initialFormState, categoryId: c._id });
+                          setShowAddModal(true);
+                        }}
+                        className="py-1.5 px-3 bg-maroon hover:bg-maroon-dark text-white rounded-lg text-center font-bold text-[11px] transition flex items-center gap-1 shadow-2xs"
+                      >
+                        <Plus size={12} />
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* VIEW 2: FOOD MENU DISHES (Item 9) */
+        <>
+          {/* Category Filter Pills (Navigation Item 10) */}
+          <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-semibold">
         <button
           onClick={() => setSelectedCategory('ALL')}
           className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
@@ -485,6 +596,8 @@ export default function VendorMenu() {
           );
         })}
         </div>
+      )}
+        </>
       )}
 
       {/* ADD / EDIT FOOD ITEM MODAL */}

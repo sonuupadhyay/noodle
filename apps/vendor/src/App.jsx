@@ -60,6 +60,14 @@ export default function App() {
           }
         />
         <Route
+          path="/vendor/categories"
+          element={
+            <ProtectedVendorRoute>
+              <VendorMenu defaultTab="categories" />
+            </ProtectedVendorRoute>
+          }
+        />
+        <Route
           path="/vendor/inventory"
           element={
             <ProtectedVendorRoute>

@@ -168,9 +168,19 @@ export default function VendorLayout({ children }) {
               </p>
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const isActive = item.path.includes('?')
-                  ? currentFullUrl === item.path
-                  : location.pathname === item.path;
+                
+                // Disambiguate Food Menu vs Categories so both are never clicked/active together
+                let isActive = false;
+                if (item.name.includes('Food Menu')) {
+                  isActive = location.pathname === '/vendor/menu' && !location.search.includes('tab=categories');
+                } else if (item.name.includes('Categories')) {
+                  isActive = (location.pathname === '/vendor/categories') || 
+                    (location.pathname === '/vendor/menu' && location.search.includes('tab=categories'));
+                } else if (item.path.includes('?')) {
+                  isActive = currentFullUrl === item.path;
+                } else {
+                  isActive = location.pathname === item.path && !location.search;
+                }
 
                 return (
                   <Link
