@@ -2,6 +2,7 @@ import { FoodCategory } from '../models/FoodCategory.js';
 import { FoodItem } from '../models/FoodItem.js';
 import { Vendor } from '../models/Vendor.js';
 import { Review } from '../models/Review.js';
+import { Station } from '../models/Station.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 
 export async function getCategories(req, res, next) {
@@ -148,15 +149,40 @@ export async function getFoodItems(req, res, next) {
       query.isFeatured = true;
     }
 
-    // If stationCode specified, only get items from approved vendors serving this station
+    // If stationCode specified, match items tagged with this station OR items from approved vendors serving this station
     if (stationCode) {
+      const cleanStation = String(stationCode).trim();
+      const upperStation = cleanStation.toUpperCase();
+
+      const matchedStations = await Station.find({
+        $or: [
+          { stationCode: upperStation },
+          { stationName: { $regex: cleanStation, $options: 'i' } },
+          { city: { $regex: cleanStation, $options: 'i' } }
+        ]
+      }).select('stationCode');
+
+      const allCodes = new Set([upperStation]);
+      matchedStations.forEach(s => allCodes.add(s.stationCode.toUpperCase()));
+      const codesList = Array.from(allCodes);
+
       const eligibleVendors = await Vendor.find({
-        deliveryStations: stationCode.toUpperCase(),
-        status: 'APPROVED',
-        'operatingHours.isOpen': true
+        deliveryStations: { $in: codesList },
+        status: 'APPROVED'
       }).select('_id');
       const vendorIds = eligibleVendors.map(v => v._id);
-      query.vendor = { $in: vendorIds };
+
+      const stationMatchConditions = [
+        { deliveryStations: { $in: codesList } },
+        { vendor: { $in: vendorIds }, $or: [{ deliveryStations: { $exists: false } }, { deliveryStations: { $size: 0 } }] }
+      ];
+
+      if (query.$or) {
+        query.$and = [{ $or: query.$or }, { $or: stationMatchConditions }];
+        delete query.$or;
+      } else {
+        query.$or = stationMatchConditions;
+      }
     }
 
     const items = await FoodItem.find(query)
@@ -193,25 +219,52 @@ export async function getFoodAvailableAtStation(req, res, next) {
     const { stationCode } = req.query;
     if (!stationCode) return sendError(res, 'Station code required.', 400);
 
+    const cleanStation = String(stationCode).trim();
+    const upperStation = cleanStation.toUpperCase();
+
+    const matchedStations = await Station.find({
+      $or: [
+        { stationCode: upperStation },
+        { stationName: { $regex: cleanStation, $options: 'i' } },
+        { city: { $regex: cleanStation, $options: 'i' } }
+      ]
+    }).select('stationCode');
+
+    const allCodes = new Set([upperStation]);
+    matchedStations.forEach(s => allCodes.add(s.stationCode.toUpperCase()));
+    const codesList = Array.from(allCodes);
+
+    const vendorIdsWithStationDishes = await FoodItem.find({
+      deliveryStations: { $in: codesList },
+      isAvailable: true,
+      approvalStatus: 'APPROVED'
+    }).distinct('vendor');
+
     const approvedVendors = await Vendor.find({
-      deliveryStations: stationCode.toUpperCase(),
-      status: 'APPROVED',
-      'operatingHours.isOpen': true
+      $or: [
+        { deliveryStations: { $in: codesList } },
+        { _id: { $in: vendorIdsWithStationDishes } }
+      ],
+      status: 'APPROVED'
     });
 
     const vendorIds = approvedVendors.map(v => v._id);
 
     const foodItems = await FoodItem.find({
-      vendor: { $in: vendorIds },
       isAvailable: true,
-      approvalStatus: 'APPROVED'
+      approvalStatus: 'APPROVED',
+      $or: [
+        { deliveryStations: { $in: codesList } },
+        { vendor: { $in: vendorIds }, $or: [{ deliveryStations: { $exists: false } }, { deliveryStations: { $size: 0 } }] }
+      ]
     })
       .populate('category', 'name slug')
-      .populate('vendor', 'kitchenName address rating cookingCapacity')
+      .populate('vendor', 'kitchenName address rating cookingCapacity deliveryStations')
       .sort({ 'rating.average': -1 });
 
     return sendSuccess(res, {
-      stationCode: stationCode.toUpperCase(),
+      stationCode: upperStation,
+      matchedStations: codesList,
       vendorCount: approvedVendors.length,
       vendors: approvedVendors,
       items: foodItems

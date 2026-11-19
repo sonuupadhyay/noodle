@@ -41,6 +41,12 @@ const FoodItemSchema = new mongoose.Schema({
     type: Number,
     default: 20
   },
+  deliveryStations: [{
+    type: String,
+    uppercase: true,
+    trim: true,
+    index: true
+  }],
   jainTags: [{
     type: String,
     enum: [

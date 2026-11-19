@@ -344,7 +344,8 @@ export async function addMenuItem(req, res, next) {
       jainTags = ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
       ingredients = [],
       portionSize,
-      imageUrl
+      imageUrl,
+      deliveryStations = []
     } = req.body;
 
     if (!name || !name.trim()) {
@@ -379,6 +380,24 @@ export async function addMenuItem(req, res, next) {
       ? ingredients.map(i => String(i).trim()).filter(Boolean)
       : (typeof ingredients === 'string' ? ingredients.split(',').map(i => i.trim()).filter(Boolean) : []);
 
+    const formattedStations = Array.isArray(deliveryStations)
+      ? deliveryStations.map(s => String(s).trim().toUpperCase()).filter(Boolean)
+      : (typeof deliveryStations === 'string' ? deliveryStations.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : []);
+
+    // Sync newly added dish stations to vendor's registered delivery stations if not already present
+    if (formattedStations.length > 0) {
+      let vendorUpdated = false;
+      formattedStations.forEach(stn => {
+        if (!vendor.deliveryStations.includes(stn)) {
+          vendor.deliveryStations.push(stn);
+          vendorUpdated = true;
+        }
+      });
+      if (vendorUpdated) {
+        await vendor.save();
+      }
+    }
+
     const item = await FoodItem.create({
       vendor: vendor._id,
       category: targetCategoryId,
@@ -387,6 +406,7 @@ export async function addMenuItem(req, res, next) {
       pricePaise: regularPaise,
       discountPricePaise: discountPaise,
       prepTimeMinutes: parseInt(prepTimeMinutes, 10) || 20,
+      deliveryStations: formattedStations,
       jainTags: Array.isArray(jainTags) && jainTags.length > 0 ? jainTags : ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
       ingredients: formattedIngredients,
       portionSize: portionSize || '1 Serving Box',
@@ -420,7 +440,8 @@ export async function updateMenuItem(req, res, next) {
       jainTags,
       ingredients,
       portionSize,
-      imageUrl
+      imageUrl,
+      deliveryStations
     } = req.body;
 
     if (name !== undefined) item.name = name;
@@ -454,6 +475,28 @@ export async function updateMenuItem(req, res, next) {
     if (ingredients !== undefined) item.ingredients = ingredients;
     if (portionSize !== undefined) item.portionSize = portionSize;
     if (imageUrl !== undefined) item.imageUrl = imageUrl;
+
+    if (deliveryStations !== undefined) {
+      const formattedStations = Array.isArray(deliveryStations)
+        ? deliveryStations.map(s => String(s).trim().toUpperCase()).filter(Boolean)
+        : (typeof deliveryStations === 'string' ? deliveryStations.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : []);
+      item.deliveryStations = formattedStations;
+      item.markModified('deliveryStations');
+
+      // Sync to vendor if new stations added
+      if (formattedStations.length > 0) {
+        let vendorUpdated = false;
+        formattedStations.forEach(stn => {
+          if (!vendor.deliveryStations.includes(stn)) {
+            vendor.deliveryStations.push(stn);
+            vendorUpdated = true;
+          }
+        });
+        if (vendorUpdated) {
+          await vendor.save();
+        }
+      }
+    }
 
     await item.save();
     return sendSuccess(res, item, 'Menu item updated.');

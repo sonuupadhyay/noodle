@@ -15,8 +15,23 @@ import {
   ShieldCheck,
   Clock,
   Plus,
-  Minus
+  Minus,
+  MapPin,
+  Train
 } from 'lucide-react';
+
+const POPULAR_EXPLORE_STATIONS = [
+  { code: 'NDLS', name: 'New Delhi' },
+  { code: 'BPL', name: 'Bhopal' },
+  { code: 'KOTA', name: 'Kota' },
+  { code: 'BRC', name: 'Vadodara' },
+  { code: 'ST', name: 'Surat' },
+  { code: 'MMCT', name: 'Mumbai' },
+  { code: 'ET', name: 'Itarsi' },
+  { code: 'NGP', name: 'Nagpur' },
+  { code: 'CNB', name: 'Kanpur' },
+  { code: 'PRYJ', name: 'Prayagraj' }
+];
 
 export default function ExploreFoodPage() {
   const location = useLocation();
@@ -88,7 +103,10 @@ export default function ExploreFoodPage() {
   };
 
   useEffect(() => {
-    fetchFoods();
+    const timer = setTimeout(() => {
+      fetchFoods();
+    }, 200);
+    return () => clearTimeout(timer);
   }, [selectedCategory, selectedTag, stationCode]);
 
   const handleAddToCart = async (food, qty = 1) => {
@@ -175,55 +193,116 @@ export default function ExploreFoodPage() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
-        <form onSubmit={(e) => { e.preventDefault(); fetchFoods(); }} className="relative w-full md:w-80">
-          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search dish name (e.g. Thali, Khichdi)..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon"
-          />
-        </form>
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm space-y-3.5">
+        <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
+          <form onSubmit={(e) => { e.preventDefault(); fetchFoods(); }} className="relative w-full md:w-72">
+            <Search size={16} className="absolute left-3 top-2.5 text-gray-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search dish name (e.g. Thali, Paneer)..."
+              className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon"
+            />
+          </form>
 
-        <div className="flex flex-wrap gap-2 w-full md:w-auto text-xs">
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
-          >
-            <option value="">All Food Categories</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
+          {/* Dynamic Station Search Input */}
+          <div className="relative w-full md:w-72">
+            <MapPin size={15} className="absolute left-3 top-2.5 text-maroon" />
+            <input
+              type="text"
+              value={stationCode}
+              onChange={(e) => setStationCode(e.target.value)}
+              placeholder="Enter Railway Station (e.g. BPL, NDLS, Kota)..."
+              className="w-full pl-9 pr-7 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon font-bold text-gray-900 bg-amber-50/20"
+            />
+            {stationCode && (
+              <button
+                type="button"
+                onClick={() => setStationCode('')}
+                className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 p-0.5 rounded"
+                title="Clear station"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
 
-          <select
-            value={selectedTag}
-            onChange={(e) => setSelectedTag(e.target.value)}
-            className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
-          >
-            <option value="">All Dietary Declarations</option>
-            <option value="Pure Satvik">Pure Satvik</option>
-            <option value="No Onion">No Onion</option>
-            <option value="No Garlic">No Garlic</option>
-            <option value="No Root Vegetables">No Root Vegetables</option>
-            <option value="Temple Style">Temple Style</option>
-            <option value="Swamivatsalya">Swamivatsalya</option>
-            <option value="Fasting Food">Fasting Food (Vrat Special)</option>
-            <option value="Less Oil">Less Oil</option>
-            <option value="Less Spicy">Less Spicy</option>
-          </select>
-
-          {stationCode && (
-            <button
-              onClick={() => setStationCode('')}
-              className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-xl font-semibold hover:bg-gray-200"
+          <div className="flex flex-wrap gap-2 w-full md:w-auto text-xs">
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
             >
-              Clear Station Filter ({stationCode})
-            </button>
-          )}
+              <option value="">All Food Categories</option>
+              {categories.map((c) => (
+                <option key={c._id} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+
+            <select
+              value={selectedTag}
+              onChange={(e) => setSelectedTag(e.target.value)}
+              className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
+            >
+              <option value="">All Dietary Declarations</option>
+              <option value="Pure Satvik">Pure Satvik</option>
+              <option value="No Onion">No Onion</option>
+              <option value="No Garlic">No Garlic</option>
+              <option value="No Root Vegetables">No Root Vegetables</option>
+              <option value="Temple Style">Temple Style</option>
+              <option value="Swamivatsalya">Swamivatsalya</option>
+              <option value="Fasting Food">Fasting Food (Vrat Special)</option>
+              <option value="Less Oil">Less Oil</option>
+              <option value="Less Spicy">Less Spicy</option>
+            </select>
+
+            {stationCode && (
+              <button
+                onClick={() => setStationCode('')}
+                className="px-3 py-1.5 bg-red-50 text-red-700 rounded-xl font-bold hover:bg-red-100 flex items-center gap-1 border border-red-200"
+              >
+                <X size={12} />
+                <span>Station: {stationCode.toUpperCase()}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Popular Station Quick Chips */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 text-xs">
+          <span className="text-gray-500 font-bold text-[11px] flex items-center gap-1 mr-1">
+            <Train size={12} className="text-maroon" />
+            <span>Filter Station:</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setStationCode('')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border ${
+              !stationCode
+                ? 'bg-maroon text-white border-maroon'
+                : 'bg-white hover:bg-gray-100 text-gray-700 border-gray-200'
+            }`}
+          >
+            All Stations
+          </button>
+          {POPULAR_EXPLORE_STATIONS.map((stn) => {
+            const isSelected = stationCode.trim().toUpperCase() === stn.code;
+            return (
+              <button
+                key={stn.code}
+                type="button"
+                onClick={() => setStationCode(stn.code)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border ${
+                  isSelected
+                    ? 'bg-maroon text-white border-maroon'
+                    : 'bg-white hover:bg-amber-50 text-gray-700 border-gray-200'
+                }`}
+              >
+                {stn.code} <span className="text-[10px] font-normal opacity-80">({stn.name})</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -297,6 +376,30 @@ export default function ExploreFoodPage() {
                           {tag}
                         </span>
                       ))}
+                    </div>
+
+                    {/* Delivery Stations Info */}
+                    <div className="pt-1.5 flex items-center gap-1.5 text-[10px] text-gray-600 border-t border-gray-100">
+                      <MapPin size={11} className="text-maroon shrink-0" />
+                      <span className="font-semibold text-gray-500">Delivers at:</span>
+                      {food.deliveryStations && food.deliveryStations.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {food.deliveryStations.slice(0, 3).map((stn) => (
+                            <span key={stn} className="px-1.5 py-0.2 bg-red-50 text-maroon font-bold rounded border border-red-200 text-[9px]">
+                              {stn}
+                            </span>
+                          ))}
+                          {food.deliveryStations.length > 3 && (
+                            <span className="text-[9px] text-gray-500 font-semibold">
+                              +{food.deliveryStations.length - 3} more
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 text-[9px]">
+                          All Route Stations
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -408,6 +511,28 @@ export default function ExploreFoodPage() {
                       ✓ {tag}
                     </span>
                   ))}
+                </div>
+              </div>
+
+              {/* Delivery Stations in Modal */}
+              <div>
+                <h4 className="font-bold text-gray-800 mb-1.5 uppercase text-[10px] tracking-wider flex items-center gap-1">
+                  <MapPin size={12} className="text-maroon" />
+                  <span>Delivery Available at Railway Stations:</span>
+                </h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedFoodDetail.deliveryStations && selectedFoodDetail.deliveryStations.length > 0 ? (
+                    selectedFoodDetail.deliveryStations.map((stn) => (
+                      <span key={stn} className="px-2 py-0.5 bg-red-50 text-maroon border border-red-200 rounded-lg text-[10px] font-bold flex items-center gap-1">
+                        <Train size={11} className="text-maroon" />
+                        <span>{stn}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-[10px] font-bold">
+                      ✓ Available at All Route Stations Served by Kitchen
+                    </span>
+                  )}
                 </div>
               </div>
 
