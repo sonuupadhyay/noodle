@@ -97,47 +97,47 @@ export default function HomePage() {
 
   return (
     <div className="space-y-14 pb-16 bg-[#F8FAFC]">
-      {/* 1. HERO SECTION - Sky Blue Gradient with Scenic Travel Background Image */}
+      {/* 1. HERO SECTION - Vibrant Sky Blue Gradient with Scenic Travel Background Image */}
       <section 
-        className="relative pt-10 pb-20 border-b border-sky-200/80 overflow-hidden"
+        className="relative pt-10 pb-20 border-b border-sky-300/50 overflow-hidden"
         style={{
-          background: `linear-gradient(135deg, rgba(224, 242, 254, 0.93) 0%, rgba(186, 230, 253, 0.86) 38%, rgba(207, 250, 254, 0.89) 68%, rgba(240, 249, 255, 0.95) 100%), url('https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=1800&auto=format&fit=crop&q=80') center/cover no-repeat`
+          background: `linear-gradient(135deg, rgba(2, 132, 199, 0.88) 0%, rgba(14, 165, 233, 0.80) 32%, rgba(56, 189, 248, 0.74) 65%, rgba(125, 211, 252, 0.84) 100%), url('https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=1800&auto=format&fit=crop&q=80') center/cover no-repeat`
         }}
       >
         {/* Soft Ambient Sky Blue Radial Glow Accents */}
-        <div className="absolute -top-32 -left-20 w-[450px] h-[450px] bg-sky-300/35 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-1/3 -right-20 w-[450px] h-[450px] bg-blue-300/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-[500px] h-32 bg-gradient-to-t from-sky-100/40 to-transparent pointer-events-none" />
+        <div className="absolute -top-32 -left-20 w-[450px] h-[450px] bg-sky-400/30 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/3 -right-20 w-[450px] h-[450px] bg-blue-400/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-32 bg-gradient-to-t from-sky-200/30 to-transparent pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               {/* Trust Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-sky-200 text-xs font-semibold text-gray-700 shadow-xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-white/80 text-xs font-bold text-gray-800 shadow-md">
                 <span className="text-sm">🖐️</span>
-                <span className="text-[#C62828] font-bold">100% Ahimsa Satvik Bhojan</span>
+                <span className="text-[#C62828] font-black">100% Ahimsa Satvik Bhojan</span>
                 <span className="text-gray-300">•</span>
-                <span className="text-[#15803D] font-bold">Delivered Hot at Train Berth</span>
+                <span className="text-[#15803D] font-black">Delivered Hot at Train Berth</span>
               </div>
 
-              {/* Headline with Solid, Crisp Typography */}
-              <h1 className="text-3xl sm:text-5xl lg:text-[50px] font-black font-display tracking-tight leading-[1.15]">
-                <span className="text-[#C62828] drop-shadow-xs">Pavitra Pure Jain</span>{' '}
-                <span className="text-[#15803D] drop-shadow-xs">Satvik Bhojan</span>
-                <span className="block text-gray-900 text-xl sm:text-3xl lg:text-4xl font-extrabold mt-2 tracking-tight font-sans">
+              {/* Headline with High Contrast on Gradient Sky Blue */}
+              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-black font-display tracking-tight leading-[1.15]">
+                <span className="text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]">Pavitra Pure Jain</span>{' '}
+                <span className="text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]">Satvik Bhojan</span>
+                <span className="block text-white text-xl sm:text-3xl lg:text-4xl font-extrabold mt-2 tracking-tight font-sans drop-shadow-[0_2px_4px_rgba(0,0,0,0.30)]">
                   Delivered Right at Your Train Seat
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-gray-700 leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium">
+              <p className="text-sm sm:text-base text-white/95 leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.30)]">
                 Ab train ke safar mein shuddh bhojan ki chinta nahi. Apne route ke kisi bhi railway station par mangwayein 100% Ahimsa parampara se bana fresh, hygienic aur shuddh Jain ghar ka bhojan directly to your coach & seat.
               </p>
 
               {/* The 4 Core Pillars with Real Photos (Zero Onion, Zero Garlic, No Root Veg, Seat Delivery) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
                 {/* Zero Onion */}
-                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-[#C62828] transition-all duration-200 text-center group">
+                <div className="p-3 bg-white rounded-2xl border border-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-red-50">
                     <img 
                       src="/images/zero-onion.jpg" 
@@ -151,11 +151,11 @@ export default function HomePage() {
                     </div>
                   </div>
                   <span className="font-bold text-[#C62828] block text-xs">Zero Onion</span>
-                  <span className="text-[10px] text-gray-500">Ahimsa Certified</span>
+                  <span className="text-[10px] text-gray-500 font-medium">Ahimsa Certified</span>
                 </div>
 
                 {/* Zero Garlic */}
-                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-[#15803D] transition-all duration-200 text-center group">
+                <div className="p-3 bg-white rounded-2xl border border-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-emerald-50">
                     <img 
                       src="/images/zero-garlic.jpg" 
@@ -169,11 +169,11 @@ export default function HomePage() {
                     </div>
                   </div>
                   <span className="font-bold text-[#15803D] block text-xs">Zero Garlic</span>
-                  <span className="text-[10px] text-gray-500">Pure Satvik Vow</span>
+                  <span className="text-[10px] text-gray-500 font-medium">Pure Satvik Vow</span>
                 </div>
 
                 {/* No Root Veg */}
-                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-amber-600 transition-all duration-200 text-center group">
+                <div className="p-3 bg-white rounded-2xl border border-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-amber-50">
                     <img 
                       src="/images/no-root-veg.jpg" 
@@ -187,11 +187,11 @@ export default function HomePage() {
                     </div>
                   </div>
                   <span className="font-bold text-amber-900 block text-xs">No Root Veg</span>
-                  <span className="text-[10px] text-gray-500">Zero Potato/Carrot</span>
+                  <span className="text-[10px] text-gray-500 font-medium">Zero Potato/Carrot</span>
                 </div>
 
                 {/* Seat Delivery */}
-                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-blue-600 transition-all duration-200 text-center group">
+                <div className="p-3 bg-white rounded-2xl border border-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-blue-50">
                     <img 
                       src="/images/train-delivery.jpg" 
@@ -205,14 +205,14 @@ export default function HomePage() {
                     </div>
                   </div>
                   <span className="font-bold text-blue-900 block text-xs">Seat Delivery</span>
-                  <span className="text-[10px] text-gray-500">At Train Coach</span>
+                  <span className="text-[10px] text-gray-500 font-medium">At Train Coach</span>
                 </div>
               </div>
             </div>
 
             {/* Right Hero Image Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-white/80 overflow-hidden shadow-xl bg-white ring-4 ring-sky-100/60">
+              <div className="rounded-3xl border-2 border-white/90 overflow-hidden shadow-2xl bg-white ring-4 ring-white/30">
                 <div className="relative h-80 sm:h-96">
                   <img
                     src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80"
@@ -256,7 +256,7 @@ export default function HomePage() {
           </div>
 
           {/* 2. PROMINENT TRAIN JOURNEY SEARCH WIDGET */}
-          <div className="mt-10 bg-white/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 shadow-xl border border-sky-100/90 relative">
+          <div className="mt-10 bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/90 relative">
             <div className="flex flex-col sm:flex-row items-center justify-between border-b border-gray-100 pb-5 mb-6 gap-3">
               <div className="flex items-center space-x-3">
                 <div className="w-12 h-12 rounded-xl bg-red-50 text-[#C62828] flex items-center justify-center font-bold text-xl border border-red-200">
