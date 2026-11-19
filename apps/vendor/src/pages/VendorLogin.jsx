@@ -45,6 +45,8 @@ export default function VendorLogin() {
         setUnregisteredPhone(phoneToVerify);
         setOtpSent(false);
         setError('This mobile number is not registered. Please register your kitchen first.');
+      } else if (err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
+        setError('Unable to reach server. Please check your internet connection or verify the backend is running.');
       } else {
         setError(err.message || 'Invalid verification OTP. Please try again.');
       }
@@ -92,6 +94,8 @@ export default function VendorLogin() {
       if (err.data?.isRegistered === false || err.message?.toLowerCase().includes('not registered') || err.message?.toLowerCase().includes('register your kitchen')) {
         setUnregisteredPhone(phone);
         setError('This mobile number is not registered as a kitchen partner. If you are a new vendor, you must register your kitchen first.');
+      } else if (err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
+        setError('Unable to reach backend server. Please verify your connection or ensure the backend is running.');
       } else {
         setError(err.message || 'Failed to send OTP. Please try again.');
       }
