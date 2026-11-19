@@ -41,8 +41,8 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-xs">
-      {/* Top Banner Ribbon - Solid Premium Brand Crimson with Saffron/Gold Highlights */}
-      <div className="bg-[#C62828] text-white text-[11px] py-1.5 px-4 text-center font-medium shadow-xs">
+      {/* Top Banner Ribbon - Solid Sky Blue Brand Ribbon with Saffron/Gold Highlights */}
+      <div className="bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0284C7] text-white text-[11px] py-1.5 px-4 text-center font-medium shadow-xs">
         <span className="font-extrabold mr-1.5 inline-flex items-center gap-1 text-amber-300">
           <span>🖐️</span>
           <span>卐 Ahimsa Paramo Dharma:</span>
@@ -61,7 +61,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
         {/* Brand Logo - Crisp Light Theme, Never Wraps */}
         <Link to="/" className="flex items-center space-x-2.5 sm:space-x-3 group shrink-0">
-          <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-white border border-amber-400/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#C62828] transition">
+          <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-white border border-amber-400/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#0284C7] transition">
             <img 
               src="/logo.jpg" 
               alt="Pavitra Jain Meals Official Logo" 
@@ -70,7 +70,7 @@ export default function Header() {
           </div>
           <div className="hidden sm:flex flex-col justify-center">
             <div className="flex items-center gap-1.5 leading-none whitespace-nowrap">
-              <span className="font-display font-black text-lg sm:text-xl text-[#C62828] tracking-tight">
+              <span className="font-display font-black text-lg sm:text-xl text-[#0284C7] tracking-tight">
                 Pavitra
               </span>
               <span className="font-display font-black text-lg sm:text-xl text-[#15803D] tracking-tight">
@@ -78,7 +78,7 @@ export default function Header() {
               </span>
             </div>
             <div className="mt-1 flex items-center">
-              <span className="text-[9px] font-black tracking-widest uppercase text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2 py-0.5 rounded-full whitespace-nowrap shadow-2xs">
+              <span className="text-[9px] font-black tracking-widest uppercase text-sky-900 bg-sky-100/90 border border-sky-300/80 px-2 py-0.5 rounded-full whitespace-nowrap shadow-2xs">
                 JAIN RAIL BHOJAN
               </span>
             </div>
@@ -91,8 +91,8 @@ export default function Header() {
             to="/"
             className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/'
-                ? 'text-[#C62828] font-black bg-red-50/80'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
+                ? 'text-[#0284C7] font-black bg-sky-50'
+                : 'text-gray-700 hover:text-[#0284C7] hover:bg-gray-50'
             }`}
           >
             Home
@@ -101,8 +101,8 @@ export default function Header() {
             to="/how-it-works"
             className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/how-it-works'
-                ? 'text-[#C62828] font-black bg-red-50/80'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
+                ? 'text-[#0284C7] font-black bg-sky-50'
+                : 'text-gray-700 hover:text-[#0284C7] hover:bg-gray-50'
             }`}
           >
             How It Works
@@ -121,8 +121,8 @@ export default function Header() {
             to="/jain-promise"
             className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/jain-promise'
-                ? 'text-[#C62828] font-black bg-red-50/80'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
+                ? 'text-[#0284C7] font-black bg-sky-50'
+                : 'text-gray-700 hover:text-[#0284C7] hover:bg-gray-50'
             }`}
           >
             Jain Food Promise
@@ -131,8 +131,8 @@ export default function Header() {
             to="/about"
             className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/about'
-                ? 'text-[#C62828] font-black bg-red-50/80'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
+                ? 'text-[#0284C7] font-black bg-sky-50'
+                : 'text-gray-700 hover:text-[#0284C7] hover:bg-gray-50'
             }`}
           >
             About Us
@@ -141,8 +141,8 @@ export default function Header() {
             to="/contact"
             className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/contact'
-                ? 'text-[#C62828] font-black bg-red-50/80'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
+                ? 'text-[#0284C7] font-black bg-sky-50'
+                : 'text-gray-700 hover:text-[#0284C7] hover:bg-gray-50'
             }`}
           >
             Contact
@@ -164,8 +164,8 @@ export default function Header() {
               onClick={() => setLanguage('en')}
               className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
                 language === 'en'
-                  ? 'bg-[#C62828] text-white shadow-xs'
-                  : 'text-gray-600 hover:text-[#C62828]'
+                  ? 'bg-[#0284C7] text-white shadow-xs'
+                  : 'text-gray-600 hover:text-[#0284C7]'
               }`}
             >
               EN
@@ -191,7 +191,7 @@ export default function Header() {
           >
             <ShoppingBag size={17} />
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#C62828] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs border-2 border-white">
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#0284C7] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs border-2 border-white">
                 {cartCount}
               </span>
             )}
@@ -201,7 +201,7 @@ export default function Header() {
             <div className="flex items-center space-x-2">
               <Link
                 to="/dashboard"
-                className="hidden sm:flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#C62828] hover:bg-[#B71C1C] text-white text-xs font-bold shadow-xs transition"
+                className="hidden sm:flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold shadow-xs transition"
               >
                 <User size={13} />
                 <span>My Dashboard</span>
@@ -217,7 +217,7 @@ export default function Header() {
             <div className="hidden sm:flex items-center space-x-2">
               <Link
                 to="/login"
-                className="px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#C62828] transition"
+                className="px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#0284C7] transition"
               >
                 Login
               </Link>
@@ -229,7 +229,7 @@ export default function Header() {
               </Link>
               <Link
                 to="/explore"
-                className="px-4 py-2 rounded-xl bg-[#C62828] hover:bg-[#B71C1C] text-white text-xs font-bold shadow-xs hover:shadow transition flex items-center space-x-1.5 shrink-0"
+                className="px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold shadow-xs hover:shadow transition flex items-center space-x-1.5 shrink-0"
               >
                 <span>Order Food</span>
               </Link>
@@ -239,16 +239,16 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-gray-700 hover:text-[#C62828]"
+            className="lg:hidden p-2 text-gray-700 hover:text-[#0284C7]"
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
-      {/* Tri-Color Bottom Stripe (Crimson - Gold - Satvik Emerald) */}
+      {/* Tri-Color Bottom Stripe (Sky Blue - Gold - Satvik Emerald) */}
       <div className="h-[2px] w-full flex">
-        <div className="h-full flex-1 bg-[#C62828]" />
+        <div className="h-full flex-1 bg-[#0284C7]" />
         <div className="h-full flex-1 bg-[#F59E0B]" />
         <div className="h-full flex-1 bg-[#15803D]" />
       </div>
@@ -256,7 +256,7 @@ export default function Header() {
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-gray-200 px-4 pt-2 pb-6 space-y-3 text-sm font-semibold">
-          <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#C62828]">
+          <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#0284C7]">
             Home
           </Link>
           <Link to="/how-it-works" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#15803D]">
@@ -268,14 +268,14 @@ export default function Header() {
           <Link to="/jain-promise" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-amber-800">
             Jain Food Promise
           </Link>
-          <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#C62828]">
+          <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#0284C7]">
             About Us
           </Link>
-          <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#C62828]">
+          <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-800 hover:text-[#0284C7]">
             Contact
           </Link>
           {token ? (
-            <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-[#C62828] font-bold">
+            <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-[#0284C7] font-bold">
               My Dashboard
             </Link>
           ) : (
@@ -283,7 +283,7 @@ export default function Header() {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2 border border-red-300 text-[#C62828] rounded-xl font-bold text-xs"
+                className="w-full text-center py-2 border border-sky-300 text-[#0284C7] rounded-xl font-bold text-xs"
               >
                 Login
               </Link>
@@ -297,7 +297,7 @@ export default function Header() {
               <Link
                 to="/explore"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2 bg-[#C62828] text-white rounded-xl font-bold text-xs"
+                className="w-full text-center py-2 bg-[#0284C7] text-white rounded-xl font-bold text-xs"
               >
                 Order Food
               </Link>

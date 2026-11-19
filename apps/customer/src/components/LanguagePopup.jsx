@@ -26,7 +26,7 @@ export default function LanguagePopup() {
     >
       <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-saffron/40 overflow-hidden">
         {/* Top Brand Banner - Matching Dual-Tone Logo */}
-        <div className="bg-gradient-to-r from-[#7B0813] via-[#8B0000] to-[#0A5326] text-white px-6 py-5 relative border-b-2 border-amber-400/60">
+        <div className="bg-gradient-to-r from-[#0C4A6E] via-[#0284C7] to-[#0A5326] text-white px-6 py-5 relative border-b-2 border-amber-400/60">
           <button
             type="button"
             onClick={closeLanguageModal}
@@ -68,19 +68,19 @@ export default function LanguagePopup() {
               onClick={() => selectLanguageFromModal('en')}
               className={`group relative text-left p-4 rounded-2xl border-2 transition-all duration-200 shadow-sm hover:shadow-md ${
                 language === 'en'
-                  ? 'bg-white border-[#8B0000] ring-2 ring-[#8B0000]/20'
-                  : 'bg-white border-gray-200 hover:border-red-300'
+                  ? 'bg-white border-[#0284C7] ring-2 ring-[#0284C7]/20'
+                  : 'bg-white border-gray-200 hover:border-sky-300'
               }`}
             >
               {language === 'en' && (
-                <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#8B0000] text-white flex items-center justify-center">
+                <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center">
                   <Check size={12} strokeWidth={3} />
                 </span>
               )}
-              <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-[#8B0000] font-extrabold text-lg flex items-center justify-center mb-3 group-hover:scale-105 transition">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#0284C7] font-extrabold text-lg flex items-center justify-center mb-3 group-hover:scale-105 transition">
                 A
               </div>
-              <div className="font-bold text-base text-[#8B0000]">English</div>
+              <div className="font-bold text-base text-[#0284C7]">English</div>
               <div className="text-[11px] font-semibold text-gray-500 mt-0.5">Continue in English</div>
               <div className="mt-2.5 pt-2 border-t border-gray-100 text-[10px] text-gray-500">
                 Pure Jain Satvik Food in Train

@@ -288,9 +288,9 @@ export default function DashboardView() {
                   <Line
                     type="monotone"
                     dataKey="orders"
-                    stroke="#800020"
+                    stroke="#0284C7"
                     strokeWidth={3}
-                    dot={{ r: 4, fill: '#800020' }}
+                    dot={{ r: 4, fill: '#0284C7' }}
                     activeDot={{ r: 6 }}
                   />
                 </LineChart>

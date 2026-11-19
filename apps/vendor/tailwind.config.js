@@ -8,9 +8,10 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#800020',
-          dark: '#5E0F14',
-          light: '#9E1B32',
+          DEFAULT: '#0284C7', // Sky Blue 600
+          dark: '#0369A1',    // Sky Blue 700
+          deep: '#0C4A6E',    // Sky Blue 900
+          light: '#38BDF8',   // Sky Blue 400
         },
         saffron: {
           DEFAULT: '#E6A23C',
@@ -19,8 +20,8 @@ export default {
           dark: '#B88230',
         },
         cream: {
-          DEFAULT: '#FFF8EC',
-          dark: '#F7E7CD',
+          DEFAULT: '#F0F9FF', // Sky 50
+          dark: '#E0F2FE',    // Sky 100
         },
         green: {
           DEFAULT: '#315B40',

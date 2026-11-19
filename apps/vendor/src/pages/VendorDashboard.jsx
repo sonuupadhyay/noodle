@@ -280,15 +280,15 @@ export default function VendorDashboard() {
             <AreaChart data={salesHistory} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#800020" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#800020" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#0284C7" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#0284C7" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="label" stroke="#888888" fontSize={11} />
               <YAxis stroke="#888888" fontSize={11} tickFormatter={(val) => `₹${val}`} />
               <Tooltip formatter={(value) => [`₹${value}`, 'Food Revenue']} />
-              <Area type="monotone" dataKey="sales" stroke="#800020" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+              <Area type="monotone" dataKey="sales" stroke="#0284C7" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

@@ -4,7 +4,7 @@ import { Phone, Mail, MapPin, ShieldCheck, Heart } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer className="bg-maroon-dark text-white pt-14 pb-8 border-t border-saffron/20">
+    <footer className="bg-gradient-to-br from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white pt-14 pb-8 border-t border-sky-300/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-white/10 text-xs">
           {/* Col 1: Brand & Sacred Mission */}

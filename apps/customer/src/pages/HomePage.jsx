@@ -116,7 +116,7 @@ export default function HomePage() {
               {/* Trust Pill */}
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-white/80 text-xs font-bold text-gray-800 shadow-md">
                 <span className="text-sm">🖐️</span>
-                <span className="text-[#C62828] font-black">100% Ahimsa Satvik Bhojan</span>
+                <span className="text-[#0284C7] font-black">100% Ahimsa Satvik Bhojan</span>
                 <span className="text-gray-300">•</span>
                 <span className="text-[#15803D] font-black">Delivered Hot at Train Berth</span>
               </div>
@@ -138,19 +138,19 @@ export default function HomePage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
                 {/* Zero Onion */}
                 <div className="p-3 bg-white rounded-2xl border border-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-200 text-center group">
-                  <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-red-50">
+                  <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-sky-50">
                     <img 
                       src="/images/zero-onion.jpg" 
                       alt="Zero Onion" 
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300" 
                     />
                     <div className="absolute inset-0 bg-black/30 flex items-end justify-center pb-0.5">
-                      <span className="text-[9px] font-extrabold tracking-wider text-white bg-[#C62828] px-1.5 py-0.2 rounded">
+                      <span className="text-[9px] font-extrabold tracking-wider text-white bg-[#0284C7] px-1.5 py-0.2 rounded">
                         NO ONION
                       </span>
                     </div>
                   </div>
-                  <span className="font-bold text-[#C62828] block text-xs">Zero Onion</span>
+                  <span className="font-bold text-[#0284C7] block text-xs">Zero Onion</span>
                   <span className="text-[10px] text-gray-500 font-medium">Ahimsa Certified</span>
                 </div>
 
@@ -222,7 +222,7 @@ export default function HomePage() {
                   {/* Top Badges */}
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
                     <div className="inline-flex items-center gap-1.5 p-1 bg-white/95 rounded-xl border border-gray-200 shadow-sm">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#C62828] text-white font-extrabold text-xs">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#0284C7] text-white font-extrabold text-xs">
                         Pavitra
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-[#15803D] text-white font-extrabold text-xs">
@@ -259,7 +259,7 @@ export default function HomePage() {
           <div className="mt-10 bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/90 relative">
             <div className="flex flex-col sm:flex-row items-center justify-between border-b border-gray-100 pb-5 mb-6 gap-3">
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 rounded-xl bg-red-50 text-[#C62828] flex items-center justify-center font-bold text-xl border border-red-200">
+                <div className="w-12 h-12 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center font-bold text-xl border border-sky-200">
                   🚆
                 </div>
                 <div>
@@ -279,7 +279,7 @@ export default function HomePage() {
                   onClick={() => setSearchMode('pnr')}
                   className={`px-4 py-2 rounded-lg transition ${
                     searchMode === 'pnr'
-                      ? 'bg-[#C62828] text-white shadow-xs font-black'
+                      ? 'bg-[#0284C7] text-white shadow-xs font-black'
                       : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
@@ -319,7 +319,7 @@ export default function HomePage() {
                       value={pnr}
                       onChange={(e) => setPnr(e.target.value.replace(/\D/g, ''))}
                       placeholder="e.g. 2415896321"
-                      className="w-full pl-11 pr-4 py-3 text-sm font-mono font-bold tracking-wider bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#C62828] focus:bg-white text-gray-900 transition"
+                      className="w-full pl-11 pr-4 py-3 text-sm font-mono font-bold tracking-wider bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:bg-white text-gray-900 transition"
                     />
                   </div>
                 </div>
@@ -335,7 +335,7 @@ export default function HomePage() {
                         value={trainNumber}
                         onChange={(e) => setTrainNumber(e.target.value)}
                         placeholder="e.g. 12952 (Rajdhani Express)"
-                        className="w-full pl-11 pr-4 py-3 text-sm font-bold bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#C62828] focus:bg-white text-gray-900 transition"
+                        className="w-full pl-11 pr-4 py-3 text-sm font-bold bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:bg-white text-gray-900 transition"
                       />
                     </div>
                   </div>
@@ -346,7 +346,7 @@ export default function HomePage() {
                       required
                       value={journeyDate}
                       onChange={(e) => setJourneyDate(e.target.value)}
-                      className="w-full px-3 py-3 text-sm font-semibold bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#C62828] focus:bg-white text-gray-900 transition"
+                      className="w-full px-3 py-3 text-sm font-semibold bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:bg-white text-gray-900 transition"
                     />
                   </div>
                 </>
@@ -356,7 +356,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={searchLoading}
-                  className="w-full py-3 px-6 bg-[#C62828] hover:bg-[#B71C1C] text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-50"
+                  className="w-full py-3 px-6 bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-sm rounded-xl shadow-xs hover:shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-50"
                 >
                   <Search size={16} />
                   <span>{searchLoading ? 'Locating Route...' : 'Find Food on My Route'}</span>
@@ -393,14 +393,14 @@ export default function HomePage() {
               <div className="mt-8 pt-6 border-t border-gray-200 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-200">
                   <div>
-                    <span className="text-[10px] font-bold text-[#C62828] px-2.5 py-0.5 bg-red-100 rounded uppercase">
+                    <span className="text-[10px] font-bold text-[#0284C7] px-2.5 py-0.5 bg-sky-100 rounded uppercase">
                       Journey Verified
                     </span>
                     <h3 className="font-extrabold text-base text-gray-900 mt-1">
                       {journeyData.trainNumber} - {journeyData.trainName}
                     </h3>
                     <p className="text-xs text-gray-600">
-                      Route: {journeyData.boardingStation} → {journeyData.destinationStation} • Coach: {journeyData.coach || 'B2'}, Berth: {journeyData.seat || '24'}
+                       Route: {journeyData.boardingStation} → {journeyData.destinationStation} • Coach: {journeyData.coach || 'B2'}, Berth: {journeyData.seat || '24'}
                     </p>
                   </div>
                   <div className="text-xs text-[#15803D] font-bold mt-2 sm:mt-0">
@@ -414,13 +414,13 @@ export default function HomePage() {
                     <button
                       key={stn.stationCode}
                       onClick={() => handleSelectStation(stn.stationCode)}
-                      className="p-3 rounded-xl border border-gray-200 bg-white hover:border-[#C62828] hover:shadow-xs text-left transition group"
+                      className="p-3 rounded-xl border border-gray-200 bg-white hover:border-[#0284C7] hover:shadow-xs text-left transition group"
                     >
                       <div className="flex justify-between items-center text-[10px] text-gray-400">
                         <span>Stop #{index + 1}</span>
-                        <span className="font-bold text-[#C62828]">{stn.scheduledArrival}</span>
+                        <span className="font-bold text-[#0284C7]">{stn.scheduledArrival}</span>
                       </div>
-                      <p className="font-bold text-sm text-gray-900 mt-1 group-hover:text-[#C62828] transition">
+                      <p className="font-bold text-sm text-gray-900 mt-1 group-hover:text-[#0284C7] transition">
                         {stn.stationCode}
                       </p>
                       <p className="text-[11px] text-gray-500 truncate">{stn.stationName}</p>
@@ -439,7 +439,7 @@ export default function HomePage() {
       {/* 3. HOW IT WORKS SECTION - Clean Light Theme Cards */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
-          <span className="px-3.5 py-1 bg-red-50 text-[#C62828] border border-red-200 rounded-full text-xs font-bold uppercase tracking-wider inline-block">
+          <span className="px-3.5 py-1 bg-sky-50 text-[#0284C7] border border-sky-200 rounded-full text-xs font-bold uppercase tracking-wider inline-block">
             Simple & Seamless 6-Step Delivery
           </span>
           <h2 className="text-2xl sm:text-3xl font-black font-display text-gray-900">
@@ -459,7 +459,7 @@ export default function HomePage() {
             { step: '05', title: 'Cooked Fresh', desc: 'Prepared in pure Satvik cookware strictly timed with train ETA.', image: '/images/steps/step-cooking.jpg' },
             { step: '06', title: 'Delivered at Seat', desc: 'Sealed & tamper-evident meal handed directly to your berth.', image: '/images/steps/step-delivery.jpg' }
           ].map((s) => (
-            <div key={s.step} className="p-3.5 rounded-2xl border border-gray-200 bg-white shadow-xs hover:shadow-md hover:border-[#C62828] relative text-center flex flex-col justify-between transition-all duration-200 group">
+            <div key={s.step} className="p-3.5 rounded-2xl border border-gray-200 bg-white shadow-xs hover:shadow-md hover:border-[#0284C7] relative text-center flex flex-col justify-between transition-all duration-200 group">
               <div>
                 <div className="relative w-full h-28 rounded-xl overflow-hidden mb-3 border border-gray-100 bg-gray-50 shadow-2xs">
                   <img
@@ -468,7 +468,7 @@ export default function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute top-2 left-2">
-                    <span className="text-[10px] font-black text-white bg-[#C62828] px-2 py-0.5 rounded shadow-xs">
+                    <span className="text-[10px] font-black text-white bg-[#0284C7] px-2 py-0.5 rounded shadow-xs">
                       STEP {s.step}
                     </span>
                   </div>
@@ -488,7 +488,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-black font-display text-gray-900">Pure Jain Food Categories</h2>
             <p className="text-xs text-gray-500">Every category strictly adheres to Jain Ahimsa principles</p>
           </div>
-          <Link to="/explore" className="text-xs font-bold text-[#C62828] hover:underline flex items-center space-x-1">
+          <Link to="/explore" className="text-xs font-bold text-[#0284C7] hover:underline flex items-center space-x-1">
             <span>View All</span>
             <ArrowRight size={14} />
           </Link>
@@ -499,22 +499,22 @@ export default function HomePage() {
             <Link
               key={cat._id}
               to={`/explore?category=${cat.slug}`}
-              className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:border-[#C62828] hover:shadow-sm transition group"
+              className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:border-[#0284C7] hover:shadow-sm transition group"
             >
               <div className="w-14 h-14 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mx-auto mb-2 text-2xl group-hover:scale-105 transition">
                 🍛
               </div>
-              <p className="font-bold text-gray-800 group-hover:text-[#C62828] transition">{cat.name}</p>
+              <p className="font-bold text-gray-800 group-hover:text-[#0284C7] transition">{cat.name}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 5. SACRED JAIN FOOD PROMISE BANNER - Solid Premium Crimson */}
+      {/* 5. SACRED JAIN FOOD PROMISE BANNER - Gradient Sky Blue */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#B91C1C] text-white rounded-2xl p-8 sm:p-10 shadow-md relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0C4A6E] via-[#0284C7] to-[#0EA5E9] text-white rounded-2xl p-8 sm:p-10 shadow-md relative overflow-hidden">
           <div className="relative z-10 max-w-2xl space-y-4">
-            <span className="px-3.5 py-1 bg-white text-[#B91C1C] text-xs font-black rounded-full uppercase tracking-wider shadow-xs inline-flex items-center gap-1.5">
+            <span className="px-3.5 py-1 bg-white text-[#0284C7] text-xs font-black rounded-full uppercase tracking-wider shadow-xs inline-flex items-center gap-1.5">
               <span>🖐️</span>
               <span>Sacred Ahimsa Promise • अहिंसा परमो धर्मः</span>
             </span>
@@ -528,7 +528,7 @@ export default function HomePage() {
             <div className="pt-2">
               <Link
                 to="/jain-promise"
-                className="inline-flex items-center space-x-2 px-5 py-2.5 bg-white hover:bg-gray-100 text-[#B91C1C] font-bold text-xs rounded-xl shadow-xs transition"
+                className="inline-flex items-center space-x-2 px-5 py-2.5 bg-white hover:bg-gray-100 text-[#0284C7] font-bold text-xs rounded-xl shadow-xs transition"
               >
                 <span>Read Full Satvik Declaration</span>
                 <ArrowRight size={14} />
@@ -545,7 +545,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-black font-display text-gray-900">Popular Passenger Choices</h2>
             <p className="text-xs text-gray-500">Most requested fresh Jain meals on major train routes</p>
           </div>
-          <Link to="/explore" className="text-xs font-bold text-[#C62828] hover:underline flex items-center space-x-1">
+          <Link to="/explore" className="text-xs font-bold text-[#0284C7] hover:underline flex items-center space-x-1">
             <span>Explore Full Menu</span>
             <ArrowRight size={14} />
           </Link>
@@ -566,7 +566,7 @@ export default function HomePage() {
                       🌿 Pure Satvik
                     </span>
                     {hasDiscount && (
-                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 bg-[#C62828] text-white text-[10px] font-black rounded shadow-xs">
+                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 bg-[#0284C7] text-white text-[10px] font-black rounded shadow-xs">
                         {discountPercent}% OFF
                       </span>
                     )}
@@ -609,7 +609,7 @@ export default function HomePage() {
                   <span className="text-[11px] text-gray-500 font-medium">⏱️ {food.prepTimeMinutes} mins prep</span>
                   <Link
                     to={`/explore?foodId=${food._id}`}
-                    className="px-4 py-2 bg-[#C62828] hover:bg-[#B71C1C] text-white rounded-xl text-xs font-bold shadow-xs hover:shadow-sm transition"
+                    className="px-4 py-2 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold shadow-xs hover:shadow-sm transition"
                   >
                     Order Now
                   </Link>

@@ -8,10 +8,10 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#8B0000',
-          deep: '#7B0813',
-          dark: '#5B0000',
-          light: '#9E0D1C',
+          DEFAULT: '#0284C7', // Sky Blue 600
+          deep: '#0369A1',    // Sky Blue 700
+          dark: '#0C4A6E',    // Sky Blue 900
+          light: '#38BDF8',   // Sky Blue 400
         },
         jainGreen: {
           DEFAULT: '#0A5C2C',
