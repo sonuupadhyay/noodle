@@ -10,14 +10,25 @@ export default function Footer() {
           {/* Col 1: Brand & Sacred Mission */}
           <div className="lg:col-span-2 space-y-3">
             <div className="flex items-center space-x-3">
-              <img 
-                src="/logo.jpg" 
-                alt="Jain Rail Bhojan Logo" 
-                className="h-12 w-auto object-contain rounded-xl bg-white p-1 shadow-md border border-saffron/40" 
-              />
+              <div className="p-1 rounded-2xl bg-gradient-to-tr from-amber-400 via-yellow-200 to-amber-500 shadow-md border border-amber-300">
+                <img 
+                  src="/logo.jpg" 
+                  alt="Pavitra Jain Meals Logo" 
+                  className="h-12 w-auto object-contain rounded-xl bg-white p-0.5" 
+                />
+              </div>
               <div>
-                <span className="font-display font-bold text-lg text-white block">Jain Rail Bhojan</span>
-                <span className="text-[10px] text-saffron tracking-wider uppercase block">Pavitra Jain Meals</span>
+                <div className="flex items-center gap-1.5 leading-none">
+                  <span className="font-display font-black text-lg text-amber-200 tracking-tight">
+                    Pavitra
+                  </span>
+                  <span className="font-display font-black text-lg text-emerald-300 tracking-tight">
+                    Jain Meals
+                  </span>
+                </div>
+                <span className="text-[10px] text-amber-400/90 font-bold tracking-widest uppercase block mt-1">
+                  Jain Rail Bhojan • 100% Satvik Train Delivery
+                </span>
               </div>
             </div>
             <p className="text-white/70 leading-relaxed max-w-sm">

@@ -25,7 +25,18 @@ export const HI_DICTIONARY = {
 
   // Hero Section
   '100% Guaranteed Pure Jain Food in Train': 'ट्रेन में 100% गारंटीड शुद्ध जैन भोजन',
+  '100% Guaranteed Ahimsa Satvik Bhojan in Train': 'ट्रेन में 100% गारंटीड अहिंसा सात्विक भोजन',
   'Pure Jain Satvik Food During Your Train Journey': 'आपकी ट्रेन यात्रा के दौरान शुद्ध जैन सात्विक भोजन',
+  'Pavitra Pure Jain': 'पवित्र शुद्ध जैन',
+  'Satvik Bhojan': 'सात्विक भोजन',
+  'Delivered Right at Your Train Seat': 'सीधे आपकी ट्रेन सीट पर डिलीवरी',
+  'Special Thali': 'स्पेशल थाली',
+  'Fresh On Order': 'ऑर्डर पर ताज़ा',
+  'Vande Bharat & Express Platform Delivery': 'वंदे भारत और एक्सप्रेस प्लेटफॉर्म डिलीवरी',
+  'Pure Satvik Vow': 'शुद्ध सात्विक संकल्प',
+  'At Train Coach': 'ट्रेन कोच में',
+  'Ab train ke safar mein shuddh bhojan ka vishwas. Apne route ke kisi bhi railway station par mangwayein 100% Ahimsa parampara se bana fresh, hygienic aur shuddh Jain ghar ka bhojan directly to your coach & seat.':
+    'अब ट्रेन के सफर में शुद्ध भोजन का विश्वास। अपने रूट के किसी भी रेलवे स्टेशन पर मंगवाएं 100% अहिंसा परंपरा से बना ताज़ा, स्वच्छ और शुद्ध जैन घर का भोजन सीधे अपने कोच और सीट पर।',
   'Ab train ke safar mein bhojan ki chinta nahi. Apne route ke kisi bhi selected railway station par mangwayein fresh, hygienic aur shuddh Jain ghar ka bana bhojan directly to your coach & seat.':
     'अब ट्रेन के सफर में भोजन की चिंता नहीं। अपने रूट के किसी भी चुने हुए रेलवे स्टेशन पर मंगवाएं ताज़ा, स्वच्छ और शुद्ध जैन घर का बना भोजन सीधे अपने कोच और सीट पर।',
   'Zero Onion': 'बिना प्याज',

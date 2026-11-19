@@ -19,6 +19,32 @@ html[lang="hi"] .font-display {
   font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
 }
 
+/* Pavitra Jain Meals - Logo Signature Brand Styles */
+.logo-crimson-gradient {
+  background: linear-gradient(135deg, #7A0813 0%, #9E0D1C 50%, #68040B 100%);
+}
+
+.logo-emerald-gradient {
+  background: linear-gradient(135deg, #0A5326 0%, #0F6B38 50%, #063819 100%);
+}
+
+.logo-gold-gradient {
+  background: linear-gradient(135deg, #D4AF37 0%, #FFDF73 50%, #B8860B 100%);
+}
+
+.logo-gold-border {
+  border: 2px solid #E5A93C;
+  box-shadow: 0 4px 18px rgba(229, 162, 60, 0.25);
+}
+
+.logo-badge-shadow {
+  box-shadow: 0 8px 24px -4px rgba(122, 8, 19, 0.2), 0 4px 12px -2px rgba(15, 107, 56, 0.15);
+}
+
+.logo-gold-glow {
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.35));
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
