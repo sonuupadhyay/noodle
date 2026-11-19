@@ -400,9 +400,6 @@ export async function addMenuItem(req, res, next) {
     next(err);
   }
 }
-    next(err);
-  }
-}
 
 export async function updateMenuItem(req, res, next) {
   try {
