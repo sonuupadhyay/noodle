@@ -122,35 +122,71 @@ export default function HomePage() {
                 Ab train ke safar mein shuddh bhojan ki chinta nahi. Apne route ke kisi bhi railway station par mangwayein 100% Ahimsa parampara se bana fresh, hygienic aur shuddh Jain ghar ka bhojan directly to your coach & seat.
               </p>
 
-              {/* The 4 Core Pillars of the Logo (Ahimsa Symbol, Fresh Leaf, Train Express, Royal Thali) */}
+              {/* The 4 Core Pillars with Real Photos (Zero Onion, Zero Garlic, No Root Veg, Seat Delivery) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 text-[#8B0000] font-black text-sm flex items-center justify-center mx-auto mb-1 border border-sky-200">
-                    🖐️
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition group">
+                  <div className="relative w-12 h-12 mx-auto mb-1.5 rounded-full overflow-hidden border-2 border-red-500 shadow-xs">
+                    <img 
+                      src="/images/zero-onion.jpg" 
+                      alt="Zero Onion" 
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-300" 
+                    />
+                    <span className="absolute inset-0 bg-red-950/20 flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[9px] font-black shadow border border-white">
+                        ✕
+                      </span>
+                    </span>
                   </div>
                   <span className="font-extrabold text-[#8B0000] block text-xs">Zero Onion</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Ahimsa Certified</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-emerald-400/60 shadow-sm text-center hover:border-emerald-500 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#0A5C2C] font-black text-sm flex items-center justify-center mx-auto mb-1 border border-emerald-300">
-                    🌱
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-emerald-400/60 shadow-sm text-center hover:border-emerald-500 hover:shadow-md transition group">
+                  <div className="relative w-12 h-12 mx-auto mb-1.5 rounded-full overflow-hidden border-2 border-emerald-600 shadow-xs">
+                    <img 
+                      src="/images/zero-garlic.jpg" 
+                      alt="Zero Garlic" 
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-300" 
+                    />
+                    <span className="absolute inset-0 bg-emerald-950/20 flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[9px] font-black shadow border border-white">
+                        ✕
+                      </span>
+                    </span>
                   </div>
                   <span className="font-extrabold text-[#0A5C2C] block text-xs">Zero Garlic</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Pure Satvik Vow</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-950 font-black text-sm flex items-center justify-center mx-auto mb-1 border border-sky-200">
-                    🌾
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition group">
+                  <div className="relative w-12 h-12 mx-auto mb-1.5 rounded-full overflow-hidden border-2 border-amber-600 shadow-xs">
+                    <img 
+                      src="/images/no-root-veg.jpg" 
+                      alt="No Root Vegetables" 
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-300" 
+                    />
+                    <span className="absolute inset-0 bg-amber-950/20 flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[9px] font-black shadow border border-white">
+                        ✕
+                      </span>
+                    </span>
                   </div>
                   <span className="font-extrabold text-sky-950 block text-xs">No Root Veg</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Zero Potato/Carrot</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-blue-400/60 shadow-sm text-center hover:border-blue-500 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-900 font-black text-sm flex items-center justify-center mx-auto mb-1 border border-blue-300">
-                    🚆
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-blue-400/60 shadow-sm text-center hover:border-blue-500 hover:shadow-md transition group">
+                  <div className="relative w-12 h-12 mx-auto mb-1.5 rounded-full overflow-hidden border-2 border-blue-600 shadow-xs">
+                    <img 
+                      src="/images/train-delivery.jpg" 
+                      alt="Seat Delivery at Train" 
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-300" 
+                    />
+                    <span className="absolute inset-0 bg-blue-950/15 flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] font-black shadow border border-white">
+                        ✓
+                      </span>
+                    </span>
                   </div>
                   <span className="font-extrabold text-blue-900 block text-xs">Seat Delivery</span>
                   <span className="text-[10px] text-gray-500 font-semibold">At Train Coach</span>
