@@ -58,115 +58,114 @@ export default function Header() {
         <span className="text-amber-200 font-bold">Delivered Hot at Your Train Seat</span>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Brand Logo - Crisp Light Theme with Warm Golden Border */}
-        <Link to="/" className="flex items-center space-x-3 group">
-          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white border-2 border-amber-400 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#C62828] transition">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        {/* Brand Logo - Crisp Light Theme, Never Wraps */}
+        <Link to="/" className="flex items-center space-x-2.5 sm:space-x-3 group shrink-0">
+          <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-white border border-amber-400/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#C62828] transition">
             <img 
               src="/logo.jpg" 
               alt="Pavitra Jain Meals Official Logo" 
               className="h-full w-full object-contain" 
             />
           </div>
-          <div className="hidden sm:block">
-            <div className="flex items-center gap-1.5 leading-none">
-              <span className="font-display font-black text-xl sm:text-2xl text-[#C62828] tracking-tight">
+          <div className="hidden sm:flex flex-col justify-center">
+            <div className="flex items-center gap-1.5 leading-none whitespace-nowrap">
+              <span className="font-display font-black text-lg sm:text-xl text-[#C62828] tracking-tight">
                 Pavitra
               </span>
-              <span className="font-display font-black text-xl sm:text-2xl text-[#15803D] tracking-tight">
+              <span className="font-display font-black text-lg sm:text-xl text-[#15803D] tracking-tight">
                 Jain Meals
               </span>
             </div>
-            <div className="mt-1">
-              <span className="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full tracking-wider uppercase inline-block shadow-2xs">
+            <div className="mt-1 flex items-center">
+              <span className="text-[9px] font-black tracking-widest uppercase text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2 py-0.5 rounded-full whitespace-nowrap shadow-2xs">
                 JAIN RAIL BHOJAN
               </span>
             </div>
           </div>
         </Link>
 
-        {/* Desktop Navigation - Colorful Food Delivery Style */}
-        <nav className="hidden lg:flex items-center space-x-2 text-xs font-bold">
+        {/* Desktop Navigation - Clean, Unified, Professional Food Delivery Style */}
+        <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2 text-xs font-bold">
           <Link
             to="/"
-            className={`px-3 py-1.5 rounded-full transition ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/'
-                ? 'bg-red-50 text-[#C62828] font-black border border-red-200 shadow-2xs'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-red-50/70'
+                ? 'text-[#C62828] font-black bg-red-50/80'
+                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
             }`}
           >
             Home
           </Link>
           <Link
             to="/how-it-works"
-            className={`px-3 py-1.5 rounded-full transition ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/how-it-works'
-                ? 'bg-emerald-50 text-[#15803D] font-black border border-emerald-200 shadow-2xs'
-                : 'text-gray-700 hover:text-[#15803D] hover:bg-emerald-50/70'
+                ? 'text-[#C62828] font-black bg-red-50/80'
+                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
             }`}
           >
             How It Works
           </Link>
           <Link
             to="/explore"
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/explore'
-                ? 'bg-[#15803D] text-white font-black shadow-xs'
-                : 'text-emerald-800 bg-emerald-50 border border-emerald-200/90 hover:bg-emerald-100 font-extrabold shadow-2xs'
+                ? 'text-[#15803D] font-black bg-emerald-50/80'
+                : 'text-gray-700 hover:text-[#15803D] hover:bg-emerald-50/50'
             }`}
           >
-            <span>🍛</span>
-            <span>Explore Food</span>
+            Explore Food
           </Link>
           <Link
             to="/jain-promise"
-            className={`px-3 py-1.5 rounded-full transition ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/jain-promise'
-                ? 'bg-amber-50 text-amber-900 font-black border border-amber-300 shadow-2xs'
-                : 'text-gray-700 hover:text-amber-900 hover:bg-amber-50/70'
+                ? 'text-[#C62828] font-black bg-red-50/80'
+                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
             }`}
           >
             Jain Food Promise
           </Link>
           <Link
             to="/about"
-            className={`px-3 py-1.5 rounded-full transition ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/about'
-                ? 'bg-red-50 text-[#C62828] font-black border border-red-200 shadow-2xs'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-red-50/70'
+                ? 'text-[#C62828] font-black bg-red-50/80'
+                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
             }`}
           >
             About Us
           </Link>
           <Link
             to="/contact"
-            className={`px-3 py-1.5 rounded-full transition ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
               location.pathname === '/contact'
-                ? 'bg-red-50 text-[#C62828] font-black border border-red-200 shadow-2xs'
-                : 'text-gray-700 hover:text-[#C62828] hover:bg-red-50/70'
+                ? 'text-[#C62828] font-black bg-red-50/80'
+                : 'text-gray-700 hover:text-[#C62828] hover:bg-gray-50'
             }`}
           >
             Contact
           </Link>
         </nav>
 
-        {/* Right Action Buttons - Colorful Food Delivery Style */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
+        {/* Right Action Buttons */}
+        <div className="flex items-center space-x-2 sm:space-x-2.5 shrink-0">
           {/* Real-Time Language Switcher (EN / हिन्दी) */}
           <div
             data-no-translate="true"
-            className="inline-flex items-center bg-amber-50/70 border border-amber-300 rounded-full p-0.5 shadow-2xs"
+            className="inline-flex items-center bg-gray-100 border border-gray-200 rounded-full p-0.5 shadow-2xs"
             role="group"
             aria-label="Language Switcher"
           >
-            <Globe size={13} className={`ml-2 mr-1 text-amber-700 hidden sm:inline ${isTranslating ? 'animate-spin' : ''}`} />
+            <Globe size={13} className={`ml-2 mr-1 text-gray-500 hidden sm:inline ${isTranslating ? 'animate-spin' : ''}`} />
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
                 language === 'en'
                   ? 'bg-[#C62828] text-white shadow-xs'
-                  : 'text-gray-700 hover:text-[#C62828]'
+                  : 'text-gray-600 hover:text-[#C62828]'
               }`}
             >
               EN
@@ -174,24 +173,25 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setLanguage('hi')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
                 language === 'hi'
                   ? 'bg-[#15803D] text-white shadow-xs'
-                  : 'text-gray-700 hover:text-[#15803D]'
+                  : 'text-gray-600 hover:text-[#15803D]'
               }`}
             >
               हिन्दी
             </button>
           </div>
 
+          {/* Cart Icon Button */}
           <Link
             to="/cart"
-            className="relative p-2.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition shadow-2xs"
+            className="relative p-2.5 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 transition shadow-2xs"
             title="Shopping Cart"
           >
-            <ShoppingBag size={18} />
+            <ShoppingBag size={17} />
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#C62828] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-xs border border-white">
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#C62828] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs border-2 border-white">
                 {cartCount}
               </span>
             )}
@@ -217,19 +217,19 @@ export default function Header() {
             <div className="hidden sm:flex items-center space-x-2">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-[#C62828] hover:bg-red-50 border border-red-200 transition"
+                className="px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#C62828] transition"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-red-950 font-black text-xs border border-amber-500 transition shadow-2xs"
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-gray-800 font-bold text-xs border border-gray-300 hover:border-gray-400 transition shadow-2xs"
               >
                 Register
               </Link>
               <Link
                 to="/explore"
-                className="px-5 py-2 rounded-xl bg-[#C62828] hover:bg-[#B71C1C] text-white text-xs font-bold shadow-xs hover:shadow transition flex items-center space-x-1 border border-red-700"
+                className="px-4 py-2 rounded-xl bg-[#C62828] hover:bg-[#B71C1C] text-white text-xs font-bold shadow-xs hover:shadow transition flex items-center space-x-1.5 shrink-0"
               >
                 <span>Order Food</span>
               </Link>
@@ -247,7 +247,7 @@ export default function Header() {
       </div>
 
       {/* Tri-Color Bottom Stripe (Crimson - Gold - Satvik Emerald) */}
-      <div className="h-[3px] w-full flex">
+      <div className="h-[2px] w-full flex">
         <div className="h-full flex-1 bg-[#C62828]" />
         <div className="h-full flex-1 bg-[#F59E0B]" />
         <div className="h-full flex-1 bg-[#15803D]" />
