@@ -540,7 +540,12 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {featuredFoods.map((food) => (
+          {featuredFoods.map((food) => {
+            const hasDiscount = food.discountPricePaise && food.discountPricePaise < food.pricePaise;
+            const savingsPaise = hasDiscount ? food.pricePaise - food.discountPricePaise : 0;
+            const discountPercent = hasDiscount ? Math.round((savingsPaise / food.pricePaise) * 100) : 0;
+
+            return (
             <div key={food._id} className="bg-white rounded-3xl border-2 border-sky-200 shadow-md overflow-hidden flex flex-col justify-between hover:border-sky-400 hover:shadow-xl transition">
               <div>
                 <div className="h-44 relative bg-sky-50">
@@ -548,15 +553,31 @@ export default function HomePage() {
                   <span className="absolute top-2 left-2 px-2.5 py-0.5 bg-gradient-to-r from-[#0A5326] to-[#0F6B38] text-amber-200 text-[10px] font-extrabold rounded-md shadow border border-amber-300/60">
                     🌿 Pure Satvik
                   </span>
-                  <span className="absolute bottom-2 right-2 px-3 py-1 bg-gradient-to-r from-[#8B0000] to-[#700000] text-amber-200 font-black text-xs rounded-lg shadow-md border border-amber-400/60">
-                    ₹{(food.discountPricePaise ? food.discountPricePaise / 100 : food.pricePaise / 100).toFixed(2)}
-                  </span>
+                  {hasDiscount && (
+                    <span className="absolute top-2 right-2 px-2.5 py-0.5 bg-gradient-to-r from-emerald-600 to-green-600 text-white text-[10px] font-black rounded-md shadow-md border border-emerald-300">
+                      {discountPercent}% OFF
+                    </span>
+                  )}
+                  <div className="absolute bottom-2 right-2 px-3 py-1 bg-gradient-to-r from-[#8B0000] to-[#700000] text-amber-200 font-black text-xs rounded-lg shadow-md border border-amber-400/60 flex items-baseline space-x-1.5">
+                    <span>₹{((hasDiscount ? food.discountPricePaise : food.pricePaise) / 100).toFixed(2)}</span>
+                    {hasDiscount && (
+                      <span className="text-[10px] text-amber-100/70 line-through font-normal">
+                        ₹{(food.pricePaise / 100).toFixed(2)}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="p-4 space-y-2">
                   <h3 className="font-extrabold text-sm text-gray-900 leading-snug">{food.name}</h3>
                   <p className="text-[11px] text-gray-500 line-clamp-2">{food.description}</p>
                   <p className="text-[10px] text-[#8B0000] font-bold">Kitchen: {food.vendor?.kitchenName}</p>
+
+                  {hasDiscount && (
+                    <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      <span>Save ₹{(savingsPaise / 100).toFixed(2)} ({discountPercent}% OFF)</span>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap gap-1 pt-1">
                     {food.jainTags?.slice(0, 3).map((tag) => (
@@ -578,7 +599,8 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-          ))}
+          );
+        })}
         </div>
       </section>
     </div>

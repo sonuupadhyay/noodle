@@ -31,6 +31,8 @@ export default function VendorMenu() {
     categoryId: '',
     priceRupees: '',
     discountPriceRupees: '',
+    discountOffRupees: '',
+    discountPercent: '',
     prepTimeMinutes: 20,
     portionSize: '1 Serving Box',
     imageUrl: '',
@@ -101,19 +103,133 @@ export default function VendorMenu() {
     }
   };
 
+  const handleRegularPriceChange = (val) => {
+    const reg = parseFloat(val);
+    setFormData((prev) => {
+      if (!val || isNaN(reg) || reg <= 0) {
+        return { ...prev, priceRupees: val, discountOffRupees: '', discountPriceRupees: '', discountPercent: '' };
+      }
+      if (prev.discountPercent && !isNaN(parseFloat(prev.discountPercent))) {
+        const pct = parseFloat(prev.discountPercent);
+        const off = ((reg * pct) / 100);
+        const sell = Math.max(0, reg - off);
+        return {
+          ...prev,
+          priceRupees: val,
+          discountOffRupees: off.toFixed(2),
+          discountPriceRupees: sell.toFixed(2)
+        };
+      } else if (prev.discountOffRupees && !isNaN(parseFloat(prev.discountOffRupees))) {
+        const off = parseFloat(prev.discountOffRupees);
+        const sell = Math.max(0, reg - off);
+        const pct = Math.round((off / reg) * 100);
+        return {
+          ...prev,
+          priceRupees: val,
+          discountPriceRupees: sell.toFixed(2),
+          discountPercent: pct > 0 ? pct.toString() : ''
+        };
+      } else if (prev.discountPriceRupees && !isNaN(parseFloat(prev.discountPriceRupees))) {
+        const sell = parseFloat(prev.discountPriceRupees);
+        if (sell < reg && sell > 0) {
+          const off = reg - sell;
+          const pct = Math.round((off / reg) * 100);
+          return {
+            ...prev,
+            priceRupees: val,
+            discountOffRupees: off.toFixed(2),
+            discountPercent: pct.toString()
+          };
+        }
+      }
+      return { ...prev, priceRupees: val };
+    });
+  };
+
+  const handleDiscountOffChange = (val) => {
+    setFormData((prev) => {
+      const reg = parseFloat(prev.priceRupees);
+      if (!val || isNaN(parseFloat(val)) || parseFloat(val) <= 0) {
+        return { ...prev, discountOffRupees: val, discountPriceRupees: '', discountPercent: '' };
+      }
+      const off = parseFloat(val);
+      if (!isNaN(reg) && reg > 0) {
+        const sell = Math.max(0, reg - off);
+        const pct = Math.round((off / reg) * 100);
+        return {
+          ...prev,
+          discountOffRupees: val,
+          discountPriceRupees: sell.toFixed(2),
+          discountPercent: pct.toString()
+        };
+      }
+      return { ...prev, discountOffRupees: val };
+    });
+  };
+
+  const handleSellingPriceChange = (val) => {
+    setFormData((prev) => {
+      const reg = parseFloat(prev.priceRupees);
+      if (!val || isNaN(parseFloat(val))) {
+        return { ...prev, discountPriceRupees: val, discountOffRupees: '', discountPercent: '' };
+      }
+      const sell = parseFloat(val);
+      if (!isNaN(reg) && reg > 0 && sell < reg && sell > 0) {
+        const off = reg - sell;
+        const pct = Math.round((off / reg) * 100);
+        return {
+          ...prev,
+          discountPriceRupees: val,
+          discountOffRupees: off.toFixed(2),
+          discountPercent: pct.toString()
+        };
+      }
+      return { ...prev, discountPriceRupees: val, discountOffRupees: '', discountPercent: '' };
+    });
+  };
+
+  const handlePresetDiscount = (pct) => {
+    const reg = parseFloat(formData.priceRupees);
+    if (isNaN(reg) || reg <= 0) {
+      alert('Please enter a valid regular price first.');
+      return;
+    }
+    const off = parseFloat(((reg * pct) / 100).toFixed(2));
+    const sell = parseFloat((reg - off).toFixed(2));
+    setFormData((prev) => ({
+      ...prev,
+      discountPercent: pct.toString(),
+      discountOffRupees: off.toString(),
+      discountPriceRupees: sell.toString()
+    }));
+  };
+
+  const handleClearDiscount = () => {
+    setFormData((prev) => ({
+      ...prev,
+      discountPercent: '',
+      discountOffRupees: '',
+      discountPriceRupees: ''
+    }));
+  };
+
   const handleSaveItem = async (e) => {
     e.preventDefault();
     try {
+      const regPrice = parseFloat(formData.priceRupees);
+      const sellPrice = formData.discountPriceRupees ? parseFloat(formData.discountPriceRupees) : null;
+      const validDiscount = sellPrice && !isNaN(sellPrice) && sellPrice > 0 && sellPrice < regPrice ? sellPrice : null;
+
       const payload = {
         name: formData.name,
         description: formData.description,
         categoryId: formData.categoryId,
-        priceRupees: parseFloat(formData.priceRupees),
-        discountPriceRupees: formData.discountPriceRupees ? parseFloat(formData.discountPriceRupees) : undefined,
+        priceRupees: regPrice,
+        discountPriceRupees: validDiscount,
         prepTimeMinutes: parseInt(formData.prepTimeMinutes, 10),
         portionSize: formData.portionSize,
         imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
-        ingredients: formData.ingredients.split(',').map(s => s.trim()).filter(Boolean),
+        ingredients: formData.ingredients ? formData.ingredients.split(',').map(s => s.trim()).filter(Boolean) : [],
         jainTags: formData.jainTags
       };
 
@@ -140,12 +256,20 @@ export default function VendorMenu() {
 
   const handleOpenEdit = (item) => {
     setEditingItem(item);
+    const regPrice = item.pricePaise ? (item.pricePaise / 100).toString() : '';
+    const hasDiscount = item.discountPricePaise && item.discountPricePaise < item.pricePaise;
+    const sellPrice = hasDiscount ? (item.discountPricePaise / 100).toString() : '';
+    const discountOff = hasDiscount ? (((item.pricePaise - item.discountPricePaise) / 100)).toFixed(2) : '';
+    const discountPct = hasDiscount ? Math.round(((item.pricePaise - item.discountPricePaise) / item.pricePaise) * 100).toString() : '';
+
     setFormData({
       name: item.name,
       description: item.description,
       categoryId: item.category?._id || item.category || '',
-      priceRupees: (item.pricePaise / 100).toString(),
-      discountPriceRupees: item.discountPricePaise ? (item.discountPricePaise / 100).toString() : '',
+      priceRupees: regPrice,
+      discountPriceRupees: sellPrice,
+      discountOffRupees: discountOff,
+      discountPercent: discountPct,
       prepTimeMinutes: item.prepTimeMinutes || 20,
       portionSize: item.portionSize || '1 Serving Box',
       imageUrl: item.imageUrl || '',
@@ -256,47 +380,77 @@ export default function VendorMenu() {
               if (selectedCategory === 'ALL') return true;
               return (item.category?._id || item.category) === selectedCategory;
             })
-            .map((item) => (
-            <div
-              key={item._id}
-              className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition text-xs"
-            >
-              <div>
-                <div className="h-44 relative bg-cream overflow-hidden">
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                  <span className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold shadow ${
-                    item.isAvailable ? 'bg-green-700 text-white' : 'bg-red-700 text-white'
-                  }`}>
-                    {item.isAvailable ? 'Available' : 'Out of Stock'}
-                  </span>
-                  <span className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow">
-                    ₹{((item.discountPricePaise || item.pricePaise) / 100).toFixed(2)}
-                  </span>
-                </div>
+            .map((item) => {
+              const hasDiscount = item.discountPricePaise && item.discountPricePaise < item.pricePaise;
+              const savingsPaise = hasDiscount ? item.pricePaise - item.discountPricePaise : 0;
+              const discountPercent = hasDiscount ? Math.round((savingsPaise / item.pricePaise) * 100) : 0;
 
-                <div className="p-4 space-y-2">
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-bold text-sm text-gray-900">{item.name}</h3>
-                    <span className="text-[10px] text-gray-400 uppercase font-semibold">{item.category?.name || 'Meal'}</span>
-                  </div>
-                  <p className="text-[11px] text-gray-500 line-clamp-2">{item.description}</p>
+              return (
+              <div
+                key={item._id}
+                className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition text-xs"
+              >
+                <div>
+                  <div className="h-44 relative bg-cream overflow-hidden">
+                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                    <span className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold shadow ${
+                      item.isAvailable ? 'bg-green-700 text-white' : 'bg-red-700 text-white'
+                    }`}>
+                      {item.isAvailable ? 'Available' : 'Out of Stock'}
+                    </span>
 
-                  <div className="flex items-center space-x-2 text-[10px] text-gray-400">
-                    <Clock size={12} className="text-maroon" />
-                    <span>Prep: {item.prepTimeMinutes} mins</span>
-                    <span>•</span>
-                    <span>Portion: {item.portionSize}</span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {item.jainTags?.map((tag) => (
-                      <span key={tag} className="px-1.5 py-0.5 bg-green-50 text-green-800 text-[9px] font-semibold rounded border border-green-200">
-                        {tag}
+                    {/* Discount Badge on Top Right */}
+                    {hasDiscount && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 bg-gradient-to-r from-emerald-600 to-green-600 text-white text-[10px] font-extrabold rounded-lg shadow-md border border-emerald-300 flex items-center space-x-1">
+                        <Tag size={10} className="fill-white" />
+                        <span>{discountPercent}% OFF</span>
                       </span>
-                    ))}
+                    )}
+
+                    {/* Price Tag with Strikethrough on Bottom Right */}
+                    <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon/95 backdrop-blur-sm text-white rounded-lg shadow-md flex items-baseline space-x-1.5">
+                      <span className="font-extrabold text-xs">
+                        ₹{((hasDiscount ? item.discountPricePaise : item.pricePaise) / 100).toFixed(2)}
+                      </span>
+                      {hasDiscount && (
+                        <span className="text-[10px] text-red-200 line-through font-normal">
+                          ₹{(item.pricePaise / 100).toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-2">
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-bold text-sm text-gray-900 leading-snug">{item.name}</h3>
+                      <span className="text-[10px] text-gray-400 uppercase font-semibold">{item.category?.name || 'Meal'}</span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 line-clamp-2">{item.description}</p>
+
+                    <div className="flex items-center space-x-2 text-[10px] text-gray-400">
+                      <Clock size={12} className="text-maroon" />
+                      <span>Prep: {item.prepTimeMinutes} mins</span>
+                      <span>•</span>
+                      <span>Portion: {item.portionSize}</span>
+                    </div>
+
+                    {/* Discount Savings Banner on Card */}
+                    {hasDiscount && (
+                      <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        <Sparkles size={11} className="text-emerald-600" />
+                        <span>Offer: Save ₹{(savingsPaise / 100).toFixed(2)} ({discountPercent}% OFF)</span>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {item.jainTags?.map((tag) => (
+                        <span key={tag} className="px-1.5 py-0.5 bg-green-50 text-green-800 text-[9px] font-semibold rounded border border-green-200">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
 
               <div className="p-4 pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
                 <button
@@ -328,7 +482,8 @@ export default function VendorMenu() {
                 </div>
               </div>
             </div>
-          ))}
+          );
+        })}
         </div>
       )}
 
@@ -395,37 +550,147 @@ export default function VendorMenu() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Regular Price (₹) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.priceRupees}
-                    onChange={(e) => setFormData({ ...formData, priceRupees: e.target.value })}
-                    placeholder="250"
-                    className="w-full p-2.5 border rounded-xl"
-                  />
+              {/* Pricing & Discount Configuration */}
+              <div className="bg-sky-50/50 p-3.5 rounded-2xl border border-sky-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-maroon flex items-center space-x-1.5">
+                    <Tag size={13} className="text-maroon" />
+                    <span>Price & Discount Configuration</span>
+                  </label>
+                  {(formData.discountPriceRupees || formData.discountOffRupees) && (
+                    <button
+                      type="button"
+                      onClick={handleClearDiscount}
+                      className="text-[10px] text-red-600 hover:text-red-800 font-bold hover:underline"
+                    >
+                      Clear Discount
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Discount Price (₹)</label>
-                  <input
-                    type="number"
-                    value={formData.discountPriceRupees}
-                    onChange={(e) => setFormData({ ...formData, discountPriceRupees: e.target.value })}
-                    placeholder="220"
-                    className="w-full p-2.5 border rounded-xl"
-                  />
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-1 text-[11px]">
+                      Regular Price (₹ MRP) *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={formData.priceRupees}
+                      onChange={(e) => handleRegularPriceChange(e.target.value)}
+                      placeholder="e.g. 456"
+                      className="w-full p-2 border rounded-xl font-bold text-gray-900 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-1 text-[11px]">
+                      Discount (₹ OFF)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={formData.discountOffRupees}
+                      onChange={(e) => handleDiscountOffChange(e.target.value)}
+                      placeholder="e.g. 90"
+                      className="w-full p-2 border rounded-xl text-emerald-700 font-bold bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-1 text-[11px]">
+                      Final Offer Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={formData.discountPriceRupees}
+                      onChange={(e) => handleSellingPriceChange(e.target.value)}
+                      placeholder="e.g. 366"
+                      className="w-full p-2 border-2 border-emerald-400 rounded-xl font-black text-maroon bg-white"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Prep Time (Mins)</label>
-                  <input
-                    type="number"
-                    value={formData.prepTimeMinutes}
-                    onChange={(e) => setFormData({ ...formData, prepTimeMinutes: e.target.value })}
-                    className="w-full p-2.5 border rounded-xl"
-                  />
+
+                {/* Quick Presets */}
+                <div className="flex items-center space-x-1.5 text-[10px] flex-wrap gap-y-1">
+                  <span className="text-gray-500 font-semibold">Quick Presets:</span>
+                  {[10, 15, 20, 25, 30, 50].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => handlePresetDiscount(pct)}
+                      className={`px-2 py-0.5 rounded-md font-bold transition border ${
+                        formData.discountPercent === pct.toString()
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white hover:bg-emerald-50 text-gray-700 border-gray-300'
+                      }`}
+                    >
+                      {pct}% OFF
+                    </button>
+                  ))}
                 </div>
+
+                {/* Live Calculation Preview Banner */}
+                {(() => {
+                  const reg = parseFloat(formData.priceRupees);
+                  const sell = parseFloat(formData.discountPriceRupees);
+                  const hasReg = !isNaN(reg) && reg > 0;
+                  const hasSell = !isNaN(sell) && sell > 0;
+
+                  if (hasReg && hasSell && sell >= reg) {
+                    return (
+                      <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-[11px] font-semibold">
+                        ⚠️ Discounted selling price (₹{sell}) must be less than regular price (₹{reg}).
+                      </div>
+                    );
+                  }
+
+                  if (hasReg && hasSell && sell < reg) {
+                    const savings = (reg - sell).toFixed(2);
+                    const pct = Math.round(((reg - sell) / reg) * 100);
+                    return (
+                      <div className="p-2.5 bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-300 rounded-xl text-xs space-y-1 shadow-sm">
+                        <div className="flex justify-between items-center text-emerald-900 font-extrabold text-[11px]">
+                          <span className="flex items-center space-x-1">
+                            <Sparkles size={12} className="text-emerald-600" />
+                            <span>Live Discount Summary</span>
+                          </span>
+                          <span className="px-2 py-0.5 bg-emerald-600 text-white rounded font-bold text-[10px]">
+                            {pct}% OFF
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-[11px] pt-1 border-t border-emerald-200 text-gray-700">
+                          <div>
+                            <span className="text-gray-400 text-[10px] block">Regular MRP:</span>
+                            <span className="font-semibold line-through text-gray-500">₹{reg.toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400 text-[10px] block">Customer Saves:</span>
+                            <span className="font-bold text-emerald-700">₹{savings} ({pct}%)</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400 text-[10px] block">Customer Pays:</span>
+                            <span className="font-extrabold text-maroon text-xs">₹{sell.toFixed(2)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })()}
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Prep Time (Mins)</label>
+                <input
+                  type="number"
+                  value={formData.prepTimeMinutes}
+                  onChange={(e) => setFormData({ ...formData, prepTimeMinutes: e.target.value })}
+                  className="w-full p-2.5 border rounded-xl"
+                />
               </div>
 
               <div>

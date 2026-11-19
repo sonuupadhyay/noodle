@@ -146,9 +146,19 @@ export default function FoodManagementView() {
                     <ShieldCheck size={11} />
                     <span>Pure Ahimsa</span>
                   </span>
-                  <span className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white text-xs font-bold rounded-lg shadow">
-                    ₹{((item.discountPricePaise || item.pricePaise) / 100).toFixed(2)}
-                  </span>
+                  {item.discountPricePaise && item.pricePaise > item.discountPricePaise && (
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-600 text-white shadow">
+                      {Math.round(((item.pricePaise - item.discountPricePaise) / item.pricePaise) * 100)}% OFF
+                    </span>
+                  )}
+                  <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white text-xs font-bold rounded-lg shadow flex items-baseline space-x-1">
+                    <span>₹{((item.discountPricePaise || item.pricePaise) / 100).toFixed(2)}</span>
+                    {item.discountPricePaise && item.pricePaise > item.discountPricePaise && (
+                      <span className="text-[10px] text-red-200 line-through font-normal">
+                        ₹{(item.pricePaise / 100).toFixed(2)}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="p-4 space-y-2">

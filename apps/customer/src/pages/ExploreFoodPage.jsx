@@ -251,9 +251,16 @@ export default function ExploreFoodPage() {
                       alt={food.name} 
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300" 
                     />
-                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-green-700 text-white text-[10px] font-bold rounded shadow">
-                      Pure Satvik
-                    </span>
+                    <div className="flex items-center space-x-1 absolute top-2 left-2">
+                      <span className="px-2 py-0.5 bg-green-700 text-white text-[10px] font-bold rounded shadow">
+                        Pure Satvik
+                      </span>
+                      {food.discountPricePaise && food.pricePaise > food.discountPricePaise && (
+                        <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-extrabold rounded shadow">
+                          {Math.round(((food.pricePaise - food.discountPricePaise) / food.pricePaise) * 100)}% OFF
+                        </span>
+                      )}
+                    </div>
                     <button
                       onClick={() => handleToggleFavorite(food._id)}
                       className="absolute top-2 right-2 p-1.5 bg-white/90 rounded-full shadow hover:bg-white transition"
@@ -261,11 +268,11 @@ export default function ExploreFoodPage() {
                     >
                       <Heart size={15} className={isFav ? 'fill-red-500 text-red-500' : 'text-gray-500'} />
                     </button>
-                    <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow">
-                      ₹{(food.discountPricePaise ? food.discountPricePaise / 100 : food.pricePaise / 100).toFixed(2)}
+                    <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow flex items-baseline space-x-1">
+                      <span>₹{(food.discountPricePaise ? food.discountPricePaise / 100 : food.pricePaise / 100).toFixed(2)}</span>
                       {food.discountPricePaise && food.pricePaise > food.discountPricePaise && (
-                        <span className="line-through text-[10px] text-white/70 ml-1">
-                          ₹{(food.pricePaise / 100).toFixed(0)}
+                        <span className="line-through text-[10px] text-white/70">
+                          ₹{(food.pricePaise / 100).toFixed(2)}
                         </span>
                       )}
                     </div>
@@ -346,10 +353,15 @@ export default function ExploreFoodPage() {
                     <span className="text-lg font-bold text-maroon block">
                       ₹{((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) / 100).toFixed(2)}
                     </span>
-                    {selectedFoodDetail.discountPricePaise && (
-                      <span className="text-[11px] text-gray-400 line-through">
-                        ₹{(selectedFoodDetail.pricePaise / 100).toFixed(2)}
-                      </span>
+                    {selectedFoodDetail.discountPricePaise && selectedFoodDetail.pricePaise > selectedFoodDetail.discountPricePaise && (
+                      <div className="flex items-center space-x-1 justify-end">
+                        <span className="text-[11px] text-gray-400 line-through">
+                          ₹{(selectedFoodDetail.pricePaise / 100).toFixed(2)}
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                          {Math.round(((selectedFoodDetail.pricePaise - selectedFoodDetail.discountPricePaise) / selectedFoodDetail.pricePaise) * 100)}% OFF
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>

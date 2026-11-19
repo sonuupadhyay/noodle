@@ -346,13 +346,22 @@ export async function addMenuItem(req, res, next) {
       imageUrl
     } = req.body;
 
+    const regularPaise = Math.round(parseFloat(priceRupees) * 100);
+    let discountPaise;
+    if (discountPriceRupees !== undefined && discountPriceRupees !== null && discountPriceRupees !== '' && !isNaN(discountPriceRupees)) {
+      const parsedDiscount = parseFloat(discountPriceRupees);
+      if (parsedDiscount > 0 && parsedDiscount < parseFloat(priceRupees)) {
+        discountPaise = Math.round(parsedDiscount * 100);
+      }
+    }
+
     const item = await FoodItem.create({
       vendor: vendor._id,
       category: categoryId,
       name,
       description,
-      pricePaise: Math.round(priceRupees * 100),
-      discountPricePaise: discountPriceRupees ? Math.round(discountPriceRupees * 100) : undefined,
+      pricePaise: regularPaise,
+      discountPricePaise: discountPaise,
       prepTimeMinutes,
       jainTags,
       ingredients,
@@ -376,13 +385,51 @@ export async function updateMenuItem(req, res, next) {
     const item = await FoodItem.findOne({ _id: req.params.id, vendor: vendor._id });
     if (!item) return sendError(res, 'Item not found in your menu.', 404);
 
-    const { name, description, priceRupees, isAvailable, prepTimeMinutes, jainTags } = req.body;
-    if (name) item.name = name;
-    if (description) item.description = description;
-    if (priceRupees) item.pricePaise = Math.round(priceRupees * 100);
+    const {
+      name,
+      description,
+      categoryId,
+      priceRupees,
+      discountPriceRupees,
+      isAvailable,
+      prepTimeMinutes,
+      jainTags,
+      ingredients,
+      portionSize,
+      imageUrl
+    } = req.body;
+
+    if (name !== undefined) item.name = name;
+    if (description !== undefined) item.description = description;
+    if (categoryId !== undefined) item.category = categoryId;
+    if (priceRupees !== undefined && !isNaN(priceRupees)) {
+      item.pricePaise = Math.round(parseFloat(priceRupees) * 100);
+    }
+    if (discountPriceRupees !== undefined) {
+      if (discountPriceRupees === null || discountPriceRupees === '' || isNaN(discountPriceRupees)) {
+        item.discountPricePaise = null;
+        item.markModified('discountPricePaise');
+      } else {
+        const parsedDiscount = parseFloat(discountPriceRupees);
+        const effectiveRegPrice = priceRupees !== undefined && !isNaN(priceRupees)
+          ? parseFloat(priceRupees)
+          : (item.pricePaise / 100);
+
+        if (parsedDiscount > 0 && parsedDiscount < effectiveRegPrice) {
+          item.discountPricePaise = Math.round(parsedDiscount * 100);
+          item.markModified('discountPricePaise');
+        } else {
+          item.discountPricePaise = null;
+          item.markModified('discountPricePaise');
+        }
+      }
+    }
     if (typeof isAvailable === 'boolean') item.isAvailable = isAvailable;
-    if (prepTimeMinutes) item.prepTimeMinutes = prepTimeMinutes;
-    if (jainTags) item.jainTags = jainTags;
+    if (prepTimeMinutes !== undefined) item.prepTimeMinutes = prepTimeMinutes;
+    if (jainTags !== undefined) item.jainTags = jainTags;
+    if (ingredients !== undefined) item.ingredients = ingredients;
+    if (portionSize !== undefined) item.portionSize = portionSize;
+    if (imageUrl !== undefined) item.imageUrl = imageUrl;
 
     await item.save();
     return sendSuccess(res, item, 'Menu item updated.');
