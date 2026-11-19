@@ -133,7 +133,7 @@ export default function HomePage() {
               {/* The 4 Core Pillars with Real Photos (Zero Onion, Zero Garlic, No Root Veg, Seat Delivery) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
                 {/* Zero Onion */}
-                <div className="p-3 bg-white/95 backdrop-blur-sm rounded-2xl border border-sky-200/80 shadow-xs hover:shadow-md hover:border-red-300 hover:-translate-y-0.5 transition-all duration-200 text-center group">
+                <div className="p-3 bg-gradient-to-b from-white via-red-50/25 to-white rounded-2xl border-2 border-red-200/90 shadow-xs hover:shadow-lg hover:border-[#8B0000] hover:-translate-y-1 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-2xl overflow-hidden shadow-xs border-2 border-red-500/80 bg-red-50">
                     <img 
                       src="/images/zero-onion.jpg" 
@@ -146,12 +146,12 @@ export default function HomePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="font-extrabold text-[#8B0000] block text-xs tracking-tight">Zero Onion</span>
+                  <span className="font-black text-[#8B0000] block text-xs tracking-tight">Zero Onion</span>
                   <span className="text-[10px] text-gray-500 font-medium">Ahimsa Certified</span>
                 </div>
 
                 {/* Zero Garlic */}
-                <div className="p-3 bg-white/95 backdrop-blur-sm rounded-2xl border border-sky-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-200 text-center group">
+                <div className="p-3 bg-gradient-to-b from-white via-emerald-50/25 to-white rounded-2xl border-2 border-emerald-200/90 shadow-xs hover:shadow-lg hover:border-[#0A5C2C] hover:-translate-y-1 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-2xl overflow-hidden shadow-xs border-2 border-emerald-500/80 bg-emerald-50">
                     <img 
                       src="/images/zero-garlic.jpg" 
@@ -164,12 +164,12 @@ export default function HomePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="font-extrabold text-[#0A5C2C] block text-xs tracking-tight">Zero Garlic</span>
+                  <span className="font-black text-[#0A5C2C] block text-xs tracking-tight">Zero Garlic</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Pure Satvik Vow</span>
                 </div>
 
                 {/* No Root Veg */}
-                <div className="p-3 bg-white/95 backdrop-blur-sm rounded-2xl border border-sky-200/80 shadow-xs hover:shadow-md hover:border-amber-300 hover:-translate-y-0.5 transition-all duration-200 text-center group">
+                <div className="p-3 bg-gradient-to-b from-white via-amber-50/25 to-white rounded-2xl border-2 border-amber-200/90 shadow-xs hover:shadow-lg hover:border-amber-500 hover:-translate-y-1 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-2xl overflow-hidden shadow-xs border-2 border-amber-500/80 bg-amber-50">
                     <img 
                       src="/images/no-root-veg.jpg" 
@@ -182,12 +182,12 @@ export default function HomePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="font-extrabold text-amber-900 block text-xs tracking-tight">No Root Veg</span>
+                  <span className="font-black text-amber-900 block text-xs tracking-tight">No Root Veg</span>
                   <span className="text-[10px] text-gray-500 font-medium">Zero Potato/Carrot</span>
                 </div>
 
                 {/* Seat Delivery */}
-                <div className="p-3 bg-white/95 backdrop-blur-sm rounded-2xl border border-sky-200/80 shadow-xs hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 text-center group">
+                <div className="p-3 bg-gradient-to-b from-white via-sky-50/25 to-white rounded-2xl border-2 border-sky-200/90 shadow-xs hover:shadow-lg hover:border-sky-600 hover:-translate-y-1 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-2xl overflow-hidden shadow-xs border-2 border-blue-500/80 bg-blue-50">
                     <img 
                       src="/images/train-delivery.jpg" 
@@ -200,7 +200,7 @@ export default function HomePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="font-extrabold text-blue-900 block text-xs tracking-tight">Seat Delivery</span>
+                  <span className="font-black text-sky-950 block text-xs tracking-tight">Seat Delivery</span>
                   <span className="text-[10px] text-gray-500 font-medium">At Train Coach</span>
                 </div>
               </div>
@@ -252,10 +252,10 @@ export default function HomePage() {
           </div>
 
           {/* 2. PROMINENT TRAIN JOURNEY SEARCH WIDGET */}
-          <div className="mt-12 bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-xl shadow-sky-900/8 border border-sky-200 relative">
+          <div className="mt-12 bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-xl shadow-sky-900/10 border-2 border-amber-300/60 relative">
             <div className="flex flex-col sm:flex-row items-center justify-between border-b border-sky-100 pb-5 mb-6 gap-3">
               <div className="flex items-center space-x-3">
-                <div className="w-11 h-11 rounded-2xl bg-sky-100 text-[#8B0000] flex items-center justify-center font-bold text-xl border border-sky-300 shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-300 to-amber-500 text-red-950 flex items-center justify-center font-bold text-xl border-2 border-amber-300 shadow-md">
                   🚆
                 </div>
                 <div>
@@ -275,7 +275,7 @@ export default function HomePage() {
                   onClick={() => setSearchMode('pnr')}
                   className={`px-4 py-2 rounded-xl transition ${
                     searchMode === 'pnr'
-                      ? 'bg-gradient-to-r from-[#8B0000] to-[#700000] text-white shadow-md'
+                      ? 'bg-gradient-to-r from-[#8B0000] via-[#9E0D1C] to-[#7B0813] text-white shadow-md border border-amber-400/60'
                       : 'text-gray-600 hover:text-[#8B0000]'
                   }`}
                 >
@@ -286,7 +286,7 @@ export default function HomePage() {
                   onClick={() => setSearchMode('train')}
                   className={`px-4 py-2 rounded-xl transition ${
                     searchMode === 'train'
-                      ? 'bg-gradient-to-r from-[#0A5C2C] to-[#063819] text-amber-200 shadow-md'
+                      ? 'bg-gradient-to-r from-[#0A5C2C] via-[#0F6B38] to-[#063819] text-amber-200 shadow-md border border-amber-400/60'
                       : 'text-gray-600 hover:text-[#0A5C2C]'
                   }`}
                 >
@@ -352,7 +352,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={searchLoading}
-                  className="w-full py-3 px-6 bg-gradient-to-r from-[#8B0000] via-[#9E0D1C] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white font-extrabold text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 hover:scale-[1.01]"
+                  className="w-full py-3 px-6 bg-gradient-to-r from-[#8B0000] via-[#9E0D1C] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white font-extrabold text-sm rounded-xl shadow-md hover:shadow-xl transition flex items-center justify-center space-x-2 disabled:opacity-50 hover:scale-[1.01] border border-amber-400/80"
                 >
                   <Search size={16} />
                   <span>{searchLoading ? 'Locating Route...' : 'Find Food on My Route'}</span>
@@ -448,24 +448,55 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           {[
-            { step: '01', title: 'Enter PNR / Train', desc: 'Provide your 10-digit PNR or select train number & date.', icon: '🎫' },
-            { step: '02', title: 'Select Station', desc: 'Choose an upcoming railway station along your journey route.', icon: '📍' },
-            { step: '03', title: 'Pick Pure Food', desc: 'Choose from certified Jain kitchens (Zero Onion, Garlic, Roots).', icon: '🍛' },
-            { step: '04', title: 'Pay Securely', desc: 'Instant confirmation via UPI, Cards or Netbanking with live receipt.', icon: '💳' },
-            { step: '05', title: 'Cooked Fresh', desc: 'Prepared in pure Satvik cookware strictly timed with train ETA.', icon: '🍳' },
-            { step: '06', title: 'Delivered at Seat', desc: 'Sealed & tamper-evident meal handed directly to your berth.', icon: '🚆' }
-          ].map((s) => (
-            <div key={s.step} className="bg-white p-5 rounded-3xl border border-sky-100 hover:border-sky-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 relative text-center flex flex-col justify-between transition-all duration-200 group">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 font-black text-lg shadow-2xs flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition duration-200">
-                  <span>{s.icon}</span>
+            { step: '01', title: 'Enter PNR / Train', desc: 'Provide your 10-digit PNR or select train number & date.', icon: '🎫', color: 'red' },
+            { step: '02', title: 'Select Station', desc: 'Choose an upcoming railway station along your journey route.', icon: '📍', color: 'emerald' },
+            { step: '03', title: 'Pick Pure Food', desc: 'Choose from certified Jain kitchens (Zero Onion, Garlic, Roots).', icon: '🍛', color: 'amber' },
+            { step: '04', title: 'Pay Securely', desc: 'Instant confirmation via UPI, Cards or Netbanking with live receipt.', icon: '💳', color: 'blue' },
+            { step: '05', title: 'Cooked Fresh', desc: 'Prepared in pure Satvik cookware strictly timed with train ETA.', icon: '🍳', color: 'emerald' },
+            { step: '06', title: 'Delivered at Seat', desc: 'Sealed & tamper-evident meal handed directly to your berth.', icon: '🚆', color: 'red' }
+          ].map((s) => {
+            const colorMap = {
+              red: {
+                border: 'border-red-200 hover:border-[#8B0000]',
+                bg: 'bg-gradient-to-b from-white via-red-50/20 to-white',
+                badge: 'text-[#8B0000] bg-red-100/90 font-bold',
+                iconBg: 'bg-red-50 border-red-200 text-[#8B0000]'
+              },
+              emerald: {
+                border: 'border-emerald-200 hover:border-[#0A5C2C]',
+                bg: 'bg-gradient-to-b from-white via-emerald-50/20 to-white',
+                badge: 'text-[#0A5C2C] bg-emerald-100/90 font-bold',
+                iconBg: 'bg-emerald-50 border-emerald-200 text-[#0A5C2C]'
+              },
+              amber: {
+                border: 'border-amber-200 hover:border-amber-500',
+                bg: 'bg-gradient-to-b from-white via-amber-50/20 to-white',
+                badge: 'text-amber-800 bg-amber-100/90 font-bold',
+                iconBg: 'bg-amber-50 border-amber-200 text-amber-800'
+              },
+              blue: {
+                border: 'border-sky-200 hover:border-sky-600',
+                bg: 'bg-gradient-to-b from-white via-sky-50/20 to-white',
+                badge: 'text-sky-900 bg-sky-100/90 font-bold',
+                iconBg: 'bg-sky-50 border-sky-200 text-sky-900'
+              }
+            };
+            const c = colorMap[s.color];
+            return (
+              <div key={s.step} className={`p-5 rounded-3xl border-2 ${c.border} ${c.bg} shadow-xs hover:shadow-lg hover:-translate-y-1 relative text-center flex flex-col justify-between transition-all duration-200 group`}>
+                <div>
+                  <div className={`w-12 h-12 rounded-2xl ${c.iconBg} border font-black text-lg shadow-2xs flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition duration-200`}>
+                    <span>{s.icon}</span>
+                  </div>
+                  <div className={`text-[10px] ${c.badge} px-2.5 py-0.5 rounded-full inline-block tracking-widest uppercase mb-1.5`}>
+                    Step {s.step}
+                  </div>
+                  <h3 className="font-extrabold text-sm text-gray-900 mb-1.5">{s.title}</h3>
+                  <p className="text-[11px] text-gray-500 leading-relaxed font-normal">{s.desc}</p>
                 </div>
-                <div className="text-[10px] font-black text-sky-600 tracking-widest uppercase mb-1">Step {s.step}</div>
-                <h3 className="font-extrabold text-sm text-gray-900 mb-1.5">{s.title}</h3>
-                <p className="text-[11px] text-gray-500 leading-relaxed font-normal">{s.desc}</p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

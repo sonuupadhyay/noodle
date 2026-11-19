@@ -8,22 +8,35 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#800020',
-          deep: '#8B1A1A',
-          dark: '#5E0F14',
-          light: '#9E1B32',
+          DEFAULT: '#8B0000',
+          deep: '#7B0813',
+          dark: '#5B0000',
+          light: '#9E0D1C',
+        },
+        jainGreen: {
+          DEFAULT: '#0A5C2C',
+          deep: '#063D1D',
+          dark: '#0A5326',
+          light: '#10B981',
+          bg: '#ECFDF5',
+        },
+        gold: {
+          DEFAULT: '#D4AF37',
+          amber: '#F59E0B',
+          light: '#FEF3C7',
+          dark: '#B45309',
         },
         saffron: {
-          DEFAULT: '#E6A23C',
-          gold: '#F2B84B',
-          light: '#FDF6EC',
-          dark: '#B88230',
+          DEFAULT: '#D4AF37',
+          gold: '#F59E0B',
+          light: '#FFFBEB',
+          dark: '#B45309',
         },
         green: {
-          DEFAULT: '#315B40',
-          pure: '#1F6B3A',
-          light: '#E8F5E9',
-          dark: '#144626',
+          DEFAULT: '#0A5C2C',
+          pure: '#0D6E33',
+          light: '#ECFDF5',
+          dark: '#063D1D',
         },
         cream: {
           DEFAULT: '#F0F9FF', // Sky Blue tint (replaces yellow background)
@@ -31,12 +44,12 @@ export default {
           light: '#F8FCFF',   // Subtle Sky 50
         },
         railBlue: {
-          DEFAULT: '#1E4FA3',
-          light: '#3B82F6',
-          dark: '#14356D',
+          DEFAULT: '#0284C7',
+          light: '#38BDF8',
+          dark: '#0369A1',
         },
         ink: {
-          DEFAULT: '#2B2B2B',
+          DEFAULT: '#1F2937',
           light: '#4B5563',
           dark: '#111827',
         }
