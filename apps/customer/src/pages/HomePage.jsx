@@ -107,31 +107,6 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              {/* Brand Emblem Card - Exactly matching the dual red-and-green ribbon from the logo */}
-              <div className="inline-flex items-center gap-3.5 p-2 pr-5 bg-white/95 backdrop-blur-md rounded-2xl border-2 border-sky-300 shadow-lg shadow-sky-500/10">
-                <div className="relative p-1 rounded-xl bg-gradient-to-tr from-amber-400 via-yellow-200 to-amber-500 shadow-xs border border-amber-300">
-                  <img 
-                    src="/logo.jpg" 
-                    alt="Pavitra Jain Meals Official Logo" 
-                    className="h-14 sm:h-16 w-auto object-contain rounded-lg bg-white p-0.5" 
-                  />
-                </div>
-                <div className="text-left">
-                  <div className="flex items-center gap-1.5 leading-none">
-                    <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#7B0813] to-[#9E0D1C] text-white font-display font-black text-sm tracking-wide border border-amber-300 shadow-2xs">
-                      Pavitra
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#0A5326] to-[#0F6B38] text-amber-200 font-display font-black text-sm tracking-wide border border-amber-300 shadow-2xs">
-                      Jain Meals
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-bold text-sky-950 tracking-wide mt-1.5 flex items-center gap-1">
-                    <span className="text-red-700">🖐️</span>
-                    <span>100% Guaranteed Ahimsa Satvik Bhojan in Train</span>
-                  </span>
-                </div>
-              </div>
-
               {/* Headline with Logo's signature Crimson & Emerald tones */}
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black font-display leading-[1.12] tracking-tight text-gray-900">
                 <span className="text-[#8B0000] drop-shadow-xs">Pavitra Pure Jain </span>
