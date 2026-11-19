@@ -25,14 +25,24 @@ router.get('/status', async (req, res) => {
 
 /**
  * POST /api/upload/image
- * Upload single image (Food item, banner, profile, kitchen photo)
+ * Upload single image (Food item, category, banner, profile, kitchen photo)
+ * Accepts either 'image' or 'file' field name
  */
-router.post('/image', uploadMiddleware.single('image'), async (req, res, next) => {
+router.post('/image', (req, res, next) => {
+  uploadMiddleware.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'file', maxCount: 1 }
+  ])(req, res, (err) => {
+    if (err) return next(err);
+    req.file = req.files?.image?.[0] || req.files?.file?.[0];
+    next();
+  });
+}, async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: 'No image file provided in "image" field.'
+        message: 'No image file provided in "image" or "file" field.'
       });
     }
 

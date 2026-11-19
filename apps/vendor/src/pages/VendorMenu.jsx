@@ -32,6 +32,7 @@ export default function VendorMenu({ defaultTab }) {
   // Category Creation Modal state
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
+  const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
   const [categoryFormData, setCategoryFormData] = useState({
     name: '',
     description: '',
@@ -102,6 +103,7 @@ export default function VendorMenu({ defaultTab }) {
 
     setUploadingImage(true);
     const data = new FormData();
+    data.append('image', file);
     data.append('file', file);
     data.append('folder', 'jain-food-menu');
 
@@ -113,9 +115,50 @@ export default function VendorMenu({ defaultTab }) {
         setFormData(prev => ({ ...prev, imageUrl: res.data.url }));
       }
     } catch (err) {
-      alert(err.message || 'Image upload failed. You can paste an image URL instead.');
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setFormData(prev => ({ ...prev, imageUrl: reader.result }));
+        };
+        reader.readAsDataURL(file);
+      } catch (readErr) {
+        alert(err.message || 'Image upload failed. Please try a different image.');
+      }
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleCategoryImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingCategoryImage(true);
+    setCategoryError('');
+    const data = new FormData();
+    data.append('image', file);
+    data.append('file', file);
+    data.append('folder', 'jain-categories');
+
+    try {
+      const res = await api.post('/upload/image', data, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.success && res.data?.url) {
+        setCategoryFormData(prev => ({ ...prev, imageUrl: res.data.url }));
+      }
+    } catch (err) {
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setCategoryFormData(prev => ({ ...prev, imageUrl: reader.result }));
+        };
+        reader.readAsDataURL(file);
+      } catch (readErr) {
+        setCategoryError(err.message || 'Image upload failed. Please try a different image.');
+      }
+    } finally {
+      setUploadingCategoryImage(false);
     }
   };
 
@@ -513,8 +556,12 @@ export default function VendorMenu({ defaultTab }) {
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between">
-                        <div className="w-12 h-12 rounded-xl bg-cream border border-saffron/40 flex items-center justify-center text-xl font-bold text-maroon shadow-2xs group-hover:scale-105 transition">
-                          🍛
+                        <div className="w-12 h-12 rounded-xl bg-cream border border-saffron/40 flex items-center justify-center text-xl font-bold text-maroon shadow-2xs group-hover:scale-105 transition overflow-hidden">
+                          {c.imageUrl ? (
+                            <img src={c.imageUrl} alt={c.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>🍛</span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -978,23 +1025,68 @@ export default function VendorMenu({ defaultTab }) {
                 />
               </div>
 
-              {/* Image Upload / URL */}
+              {/* Dish Photo Upload */}
               <div>
-                <label className="block text-gray-700 font-semibold mb-1">Dish Photo (Cloudinary Upload or URL)</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={formData.imageUrl}
-                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    placeholder="https://..."
-                    className="flex-1 p-2.5 border rounded-xl text-xs font-mono"
-                  />
-                  <label className="px-3 py-2 bg-cream hover:bg-saffron/20 border border-saffron/40 text-maroon rounded-xl font-bold cursor-pointer flex items-center space-x-1 shrink-0">
-                    <Upload size={14} />
-                    <span>{uploadingImage ? 'Uploading...' : 'Upload'}</span>
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                <label className="block text-gray-700 font-semibold mb-1.5">Dish Photo</label>
+                {formData.imageUrl ? (
+                  <div className="flex items-center gap-3 p-3 bg-cream/40 border border-saffron/40 rounded-2xl">
+                    <img
+                      src={formData.imageUrl}
+                      alt="Dish Preview"
+                      className="w-16 h-16 object-cover rounded-xl border border-gray-200 shadow-xs shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-gray-800 truncate">Photo Uploaded</p>
+                      <p className="text-[10px] text-green-700 font-medium">Ready for customer menu</p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <label className="px-2.5 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shadow-2xs">
+                          <Upload size={12} />
+                          <span>{uploadingImage ? 'Uploading...' : 'Change Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={uploadingImage}
+                            onChange={handleImageUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, imageUrl: '' }))}
+                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Trash2 size={12} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <label className={`border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer transition ${
+                    uploadingImage ? 'bg-gray-50 border-gray-300 opacity-60' : 'bg-cream/20 hover:bg-cream/50 border-saffron/50 hover:border-maroon'
+                  }`}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingImage}
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                    <div className="w-10 h-10 rounded-full bg-cream border border-saffron/40 flex items-center justify-center text-maroon mb-2">
+                      {uploadingImage ? (
+                        <div className="w-5 h-5 border-2 border-maroon border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        <Upload size={18} />
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-gray-800">
+                      {uploadingImage ? 'Uploading Photo to Cloud...' : 'Click to Upload Dish Photo'}
+                    </span>
+                    <span className="text-[10px] text-gray-500 mt-0.5">
+                      JPG, PNG, WebP up to 10MB
+                    </span>
                   </label>
-                </div>
+                )}
               </div>
 
               {/* Jain Ahimsa Declarations */}
@@ -1099,27 +1191,80 @@ export default function VendorMenu({ defaultTab }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Display Sort Order</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={categoryFormData.sortOrder}
-                    onChange={(e) => setCategoryFormData({ ...categoryFormData, sortOrder: parseInt(e.target.value, 10) || 0 })}
-                    className="w-full p-2.5 border rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Icon / Image URL (Optional)</label>
-                  <input
-                    type="text"
-                    value={categoryFormData.imageUrl}
-                    onChange={(e) => setCategoryFormData({ ...categoryFormData, imageUrl: e.target.value })}
-                    placeholder="https://... or leave empty"
-                    className="w-full p-2.5 border rounded-xl"
-                  />
-                </div>
+              {/* Category Image Upload */}
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1.5">Category Image</label>
+                {categoryFormData.imageUrl ? (
+                  <div className="flex items-center gap-3 p-3 bg-cream/40 border border-saffron/40 rounded-2xl">
+                    <img
+                      src={categoryFormData.imageUrl}
+                      alt="Category Preview"
+                      className="w-16 h-16 object-cover rounded-xl border border-gray-200 shadow-xs shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-gray-800 truncate">Category Image Uploaded</p>
+                      <p className="text-[10px] text-green-700 font-medium">Displayed on customer app & menu</p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <label className="px-2.5 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shadow-2xs">
+                          <Upload size={12} />
+                          <span>{uploadingCategoryImage ? 'Uploading...' : 'Change Image'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={uploadingCategoryImage}
+                            onChange={handleCategoryImageUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setCategoryFormData(prev => ({ ...prev, imageUrl: '' }))}
+                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Trash2 size={12} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <label className={`border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer transition ${
+                    uploadingCategoryImage ? 'bg-gray-50 border-gray-300 opacity-60' : 'bg-cream/20 hover:bg-cream/50 border-saffron/50 hover:border-maroon'
+                  }`}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingCategoryImage}
+                      onChange={handleCategoryImageUpload}
+                      className="hidden"
+                    />
+                    <div className="w-10 h-10 rounded-full bg-cream border border-saffron/40 flex items-center justify-center text-maroon mb-2">
+                      {uploadingCategoryImage ? (
+                        <div className="w-5 h-5 border-2 border-maroon border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        <Upload size={18} />
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-gray-800">
+                      {uploadingCategoryImage ? 'Uploading Category Image...' : 'Click to Upload Category Image'}
+                    </span>
+                    <span className="text-[10px] text-gray-500 mt-0.5">
+                      JPG, PNG, WebP up to 10MB
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Display Sort Order</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={categoryFormData.sortOrder}
+                  onChange={(e) => setCategoryFormData({ ...categoryFormData, sortOrder: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full p-2.5 border rounded-xl"
+                  placeholder="Order (e.g. 1, 2, 3)"
+                />
               </div>
 
               <div className="p-2.5 bg-green-50 border border-green-200 rounded-xl text-[11px] text-green-800 flex items-center space-x-2">
