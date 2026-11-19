@@ -442,20 +442,26 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           {[
-            { step: '01', title: 'Enter PNR / Train', desc: 'Provide your 10-digit PNR or select train number & date.', icon: '🎫' },
-            { step: '02', title: 'Select Station', desc: 'Choose an upcoming railway station along your journey route.', icon: '📍' },
-            { step: '03', title: 'Pick Pure Food', desc: 'Choose from certified Jain kitchens (Zero Onion, Garlic, Roots).', icon: '🍛' },
-            { step: '04', title: 'Pay Securely', desc: 'Instant confirmation via UPI, Cards or Netbanking with live receipt.', icon: '💳' },
-            { step: '05', title: 'Cooked Fresh', desc: 'Prepared in pure Satvik cookware strictly timed with train ETA.', icon: '🍳' },
-            { step: '06', title: 'Delivered at Seat', desc: 'Sealed & tamper-evident meal handed directly to your berth.', icon: '🚆' }
+            { step: '01', title: 'Enter PNR / Train', desc: 'Provide your 10-digit PNR or select train number & date.', image: '/images/steps/step-pnr.jpg' },
+            { step: '02', title: 'Select Station', desc: 'Choose an upcoming railway station along your journey route.', image: '/images/steps/step-station.jpg' },
+            { step: '03', title: 'Pick Pure Food', desc: 'Choose from certified Jain kitchens (Zero Onion, Garlic, Roots).', image: '/images/steps/step-food.jpg' },
+            { step: '04', title: 'Pay Securely', desc: 'Instant confirmation via UPI, Cards or Netbanking with live receipt.', image: '/images/steps/step-payment.jpg' },
+            { step: '05', title: 'Cooked Fresh', desc: 'Prepared in pure Satvik cookware strictly timed with train ETA.', image: '/images/steps/step-cooking.jpg' },
+            { step: '06', title: 'Delivered at Seat', desc: 'Sealed & tamper-evident meal handed directly to your berth.', image: '/images/steps/step-delivery.jpg' }
           ].map((s) => (
-            <div key={s.step} className="p-5 rounded-2xl border border-gray-200 bg-white shadow-xs hover:shadow-md hover:border-[#C62828] relative text-center flex flex-col justify-between transition-all duration-200 group">
+            <div key={s.step} className="p-3.5 rounded-2xl border border-gray-200 bg-white shadow-xs hover:shadow-md hover:border-[#C62828] relative text-center flex flex-col justify-between transition-all duration-200 group">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 font-bold text-xl flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition duration-200">
-                  <span>{s.icon}</span>
-                </div>
-                <div className="text-[10px] font-bold text-[#C62828] bg-red-50 px-2.5 py-0.5 rounded-full inline-block tracking-wider uppercase mb-1.5">
-                  Step {s.step}
+                <div className="relative w-full h-28 rounded-xl overflow-hidden mb-3 border border-gray-100 bg-gray-50 shadow-2xs">
+                  <img
+                    src={s.image}
+                    alt={s.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                  <div className="absolute top-2 left-2">
+                    <span className="text-[10px] font-black text-white bg-[#C62828] px-2 py-0.5 rounded shadow-xs">
+                      STEP {s.step}
+                    </span>
+                  </div>
                 </div>
                 <h3 className="font-bold text-sm text-gray-900 mb-1">{s.title}</h3>
                 <p className="text-[11px] text-gray-500 leading-relaxed font-normal">{s.desc}</p>
