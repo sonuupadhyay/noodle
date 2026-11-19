@@ -60,10 +60,10 @@ html[lang="hi"] .font-display {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FFF8EC;
+  background: #F0F9FF;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E6A23C;
+  background: #38BDF8;
   border-radius: 4px;
 }
 

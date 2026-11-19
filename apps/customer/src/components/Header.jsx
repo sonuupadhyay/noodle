@@ -40,7 +40,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b-2 border-amber-400/30 shadow-md">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b-2 border-sky-200 shadow-sm">
       {/* Top Banner Ribbon - Red to Emerald gradient matching the dual-tone logo ribbon */}
       <div className="bg-gradient-to-r from-[#7B0813] via-[#8B0000] to-[#0A5326] text-white text-[11px] py-1.5 px-4 text-center font-medium border-b border-amber-400/40 shadow-xs">
         <span className="text-amber-300 font-extrabold mr-1.5 inline-flex items-center gap-1">
@@ -70,7 +70,7 @@ export default function Header() {
               </span>
             </div>
             <div className="flex items-center space-x-1.5 mt-1">
-              <span className="text-[10px] font-bold text-amber-900 uppercase tracking-widest bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-300">
+              <span className="text-[10px] font-bold text-sky-950 uppercase tracking-widest bg-sky-100 px-1.5 py-0.5 rounded border border-sky-300">
                 Jain Rail Bhojan
               </span>
               <span className="text-[10px] text-gray-500 font-medium hidden md:inline">
@@ -107,7 +107,7 @@ export default function Header() {
           {/* Real-Time Language Switcher (EN / हिन्दी) */}
           <div
             data-no-translate="true"
-            className="inline-flex items-center bg-[#FFF8EC] border-2 border-amber-400/60 rounded-full p-0.5 shadow-xs"
+            className="inline-flex items-center bg-sky-50 border-2 border-sky-200 rounded-full p-0.5 shadow-xs"
             role="group"
             aria-label="Language Switcher"
           >
@@ -138,7 +138,7 @@ export default function Header() {
 
           <Link
             to="/cart"
-            className="relative p-2.5 rounded-full bg-[#FFF8EC] hover:bg-amber-100 text-[#8B0000] border border-amber-300/60 transition shadow-xs"
+            className="relative p-2.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#8B0000] border border-sky-200 transition shadow-xs"
             title="Shopping Cart"
           >
             <ShoppingBag size={18} />
@@ -169,7 +169,7 @@ export default function Header() {
             <div className="hidden sm:flex items-center space-x-2">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-xl border-2 border-[#8B0000] text-[#8B0000] hover:bg-[#FFF8EC] text-xs font-bold transition"
+                className="px-3.5 py-2 rounded-xl border-2 border-[#8B0000] text-[#8B0000] hover:bg-sky-50 text-xs font-bold transition"
               >
                 Login
               </Link>

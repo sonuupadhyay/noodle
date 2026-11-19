@@ -96,19 +96,19 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-16 pb-16 bg-[#FFFDF9]">
-      {/* 1. HERO SECTION - Styled directly after the Pavitra Jain Meals logo in Image 2 */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFFDF8] via-[#FFF8EC] to-white pt-8 pb-20 border-b-2 border-amber-400/30">
-        {/* Subtle ambient lighting mirroring the logo's golden radiance */}
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-200/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-10 right-10 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="space-y-16 pb-16 bg-sky-50/30">
+      {/* 1. HERO SECTION - Styled with clean Sky Blue background and Logo's signature Crimson & Emerald tones */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-sky-100/90 via-sky-50/60 to-white pt-8 pb-20 border-b-2 border-sky-200">
+        {/* Subtle ambient lighting mirroring train sky and emerald landscape */}
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-sky-200/50 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-10 right-10 w-96 h-96 bg-cyan-200/40 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               {/* Brand Emblem Card - Exactly matching the dual red-and-green ribbon from the logo */}
-              <div className="inline-flex items-center gap-3.5 p-2 pr-5 bg-white/95 backdrop-blur-md rounded-2xl border-2 border-amber-400/80 shadow-lg shadow-amber-500/10">
+              <div className="inline-flex items-center gap-3.5 p-2 pr-5 bg-white/95 backdrop-blur-md rounded-2xl border-2 border-sky-300 shadow-lg shadow-sky-500/10">
                 <div className="relative p-1 rounded-xl bg-gradient-to-tr from-amber-400 via-yellow-200 to-amber-500 shadow-xs border border-amber-300">
                   <img 
                     src="/logo.jpg" 
@@ -125,7 +125,7 @@ export default function HomePage() {
                       Jain Meals
                     </span>
                   </div>
-                  <span className="text-[11px] font-bold text-amber-900 tracking-wide mt-1.5 flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-sky-950 tracking-wide mt-1.5 flex items-center gap-1">
                     <span className="text-red-700">🖐️</span>
                     <span>100% Guaranteed Ahimsa Satvik Bhojan in Train</span>
                   </span>
@@ -149,15 +149,15 @@ export default function HomePage() {
 
               {/* The 4 Core Pillars of the Logo (Ahimsa Symbol, Fresh Leaf, Train Express, Royal Thali) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-amber-400/60 shadow-sm text-center hover:border-amber-400 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-amber-100 text-[#8B0000] font-black text-sm flex items-center justify-center mx-auto mb-1 border border-amber-300">
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition">
+                  <div className="w-8 h-8 rounded-full bg-sky-100 text-[#8B0000] font-black text-sm flex items-center justify-center mx-auto mb-1 border border-sky-200">
                     🖐️
                   </div>
                   <span className="font-extrabold text-[#8B0000] block text-xs">Zero Onion</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Ahimsa Certified</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-emerald-500/50 shadow-sm text-center hover:border-emerald-500 hover:shadow-md transition">
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-emerald-400/60 shadow-sm text-center hover:border-emerald-500 hover:shadow-md transition">
                   <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#0A5C2C] font-black text-sm flex items-center justify-center mx-auto mb-1 border border-emerald-300">
                     🌱
                   </div>
@@ -165,15 +165,15 @@ export default function HomePage() {
                   <span className="text-[10px] text-gray-500 font-semibold">Pure Satvik Vow</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-amber-400/60 shadow-sm text-center hover:border-amber-400 hover:shadow-md transition">
-                  <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-black text-sm flex items-center justify-center mx-auto mb-1 border border-amber-300">
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-sky-200 shadow-sm text-center hover:border-sky-400 hover:shadow-md transition">
+                  <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-950 font-black text-sm flex items-center justify-center mx-auto mb-1 border border-sky-200">
                     🌾
                   </div>
-                  <span className="font-extrabold text-amber-900 block text-xs">No Root Veg</span>
+                  <span className="font-extrabold text-sky-950 block text-xs">No Root Veg</span>
                   <span className="text-[10px] text-gray-500 font-semibold">Zero Potato/Carrot</span>
                 </div>
 
-                <div className="p-3 bg-white/95 rounded-2xl border-2 border-blue-500/50 shadow-sm text-center hover:border-blue-500 hover:shadow-md transition">
+                <div className="p-3 bg-white/95 rounded-2xl border-2 border-blue-400/60 shadow-sm text-center hover:border-blue-500 hover:shadow-md transition">
                   <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-900 font-black text-sm flex items-center justify-center mx-auto mb-1 border border-blue-300">
                     🚆
                   </div>
@@ -186,7 +186,7 @@ export default function HomePage() {
             {/* Right Hero Image Card - Framed in the Logo's Ornate Gold & Dual Ribbon */}
             <div className="lg:col-span-5 relative">
               <div className="relative p-1.5 rounded-3xl bg-gradient-to-tr from-amber-400 via-yellow-200 to-amber-500 shadow-2xl shadow-amber-900/20">
-                <div className="rounded-2xl overflow-hidden relative bg-[#FFF8EC]">
+                <div className="rounded-2xl overflow-hidden relative bg-sky-50">
                   <img
                     src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80"
                     alt="Pure Jain Thali with Paneer, Rotis and Satvik Dal"
@@ -226,10 +226,10 @@ export default function HomePage() {
           </div>
 
           {/* 2. PROMINENT TRAIN JOURNEY SEARCH WIDGET - Styled with Golden Trim and Dual Ribbons */}
-          <div className="mt-12 bg-white/95 rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-amber-400/80 relative">
-            <div className="flex flex-col sm:flex-row items-center justify-between border-b border-amber-100 pb-5 mb-6 gap-3">
+          <div className="mt-12 bg-white/95 rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-sky-300 relative">
+            <div className="flex flex-col sm:flex-row items-center justify-between border-b border-sky-100 pb-5 mb-6 gap-3">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-[#8B0000] flex items-center justify-center font-bold text-lg border border-amber-300">
+                <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#8B0000] flex items-center justify-center font-bold text-lg border border-sky-300">
                   🚆
                 </div>
                 <div>
@@ -243,7 +243,7 @@ export default function HomePage() {
               </div>
 
               {/* Mode Toggle - Matching the Logo's Red & Green Ribbon */}
-              <div className="flex bg-[#FFF8EC] p-1 rounded-2xl border-2 border-amber-300/80 text-xs font-extrabold shadow-inner">
+              <div className="flex bg-sky-50 p-1 rounded-2xl border-2 border-sky-200 text-xs font-extrabold shadow-inner">
                 <button
                   type="button"
                   onClick={() => setSearchMode('pnr')}
@@ -336,10 +336,10 @@ export default function HomePage() {
 
             {/* ROUTE TIMELINE PREVIEW (When Searched) */}
             {journeyData && (
-              <div className="mt-8 pt-6 border-t border-amber-200/80 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-[#FFF8EC] p-4 rounded-2xl border-2 border-amber-300/80">
+              <div className="mt-8 pt-6 border-t border-sky-200/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-sky-50 p-4 rounded-2xl border-2 border-sky-200">
                   <div>
-                    <span className="text-[10px] font-extrabold text-[#8B0000] px-2.5 py-0.5 bg-amber-200/80 rounded uppercase border border-amber-300">
+                    <span className="text-[10px] font-extrabold text-[#8B0000] px-2.5 py-0.5 bg-sky-100 rounded uppercase border border-sky-300">
                       Journey Verified
                     </span>
                     <h3 className="font-extrabold text-base text-gray-900 mt-1">
@@ -360,7 +360,7 @@ export default function HomePage() {
                     <button
                       key={stn.stationCode}
                       onClick={() => handleSelectStation(stn.stationCode)}
-                      className="p-3 rounded-2xl border-2 border-amber-200/80 bg-white hover:border-[#8B0000] hover:bg-[#FFF8EC] text-left transition shadow-xs group"
+                      className="p-3 rounded-2xl border-2 border-sky-200 bg-white hover:border-[#8B0000] hover:bg-sky-50 text-left transition shadow-xs group"
                     >
                       <div className="flex justify-between items-center text-[10px] text-gray-400">
                         <span>Stop #{index + 1}</span>
@@ -382,10 +382,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. HOW IT WORKS SECTION (6 Steps with Golden Ahimsa Medallions) */}
+      {/* 3. HOW IT WORKS SECTION (6 Steps with Ahimsa Medallions) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
-          <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-extrabold uppercase tracking-widest inline-block">
+          <span className="px-3 py-1 bg-sky-100 text-sky-950 border border-sky-300 rounded-full text-xs font-extrabold uppercase tracking-widest inline-block">
             Simple & Reliable
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-[#8B0000]">
@@ -405,9 +405,9 @@ export default function HomePage() {
             { step: '05', title: 'Kitchen Cooks Fresh', desc: 'Local Jain kitchen cooks your meal fresh according to train live ETA.' },
             { step: '06', title: 'Seat Delivery with OTP', desc: 'Delivery partner arrives at your coach with your sealed meal.' }
           ].map((s) => (
-            <div key={s.step} className="bg-white p-5 rounded-2xl border-2 border-amber-200/70 hover:border-amber-400 shadow-sm relative text-center flex flex-col justify-between transition">
+            <div key={s.step} className="bg-white p-5 rounded-2xl border-2 border-sky-100 hover:border-sky-300 shadow-sm relative text-center flex flex-col justify-between transition">
               <div>
-                <span className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-red-950 font-black text-sm shadow-sm border border-amber-200 flex items-center justify-center mx-auto mb-2">
+                <span className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-sky-600 text-white font-black text-sm shadow-sm border border-sky-300 flex items-center justify-center mx-auto mb-2">
                   {s.step}
                 </span>
                 <h3 className="font-extrabold text-sm text-gray-900 mb-1">{s.title}</h3>
@@ -436,9 +436,9 @@ export default function HomePage() {
             <Link
               key={cat._id}
               to={`/explore?category=${cat.slug}`}
-              className="p-3 bg-white rounded-2xl border-2 border-amber-200/70 shadow-xs hover:border-[#8B0000] hover:shadow-md transition group"
+              className="p-3 bg-white rounded-2xl border-2 border-sky-100 shadow-xs hover:border-[#8B0000] hover:shadow-md transition group"
             >
-              <div className="w-12 h-12 rounded-xl bg-[#FFF8EC] text-[#8B0000] border border-amber-300/60 flex items-center justify-center mx-auto mb-2 text-xl font-bold group-hover:scale-110 transition">
+              <div className="w-12 h-12 rounded-xl bg-sky-50 text-[#8B0000] border border-sky-200 flex items-center justify-center mx-auto mb-2 text-xl font-bold group-hover:scale-110 transition">
                 🍛
               </div>
               <p className="font-bold text-gray-800 group-hover:text-[#8B0000] transition">{cat.name}</p>
@@ -490,9 +490,9 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredFoods.map((food) => (
-            <div key={food._id} className="bg-white rounded-3xl border-2 border-amber-200/80 shadow-md overflow-hidden flex flex-col justify-between hover:border-amber-400 hover:shadow-xl transition">
+            <div key={food._id} className="bg-white rounded-3xl border-2 border-sky-200 shadow-md overflow-hidden flex flex-col justify-between hover:border-sky-400 hover:shadow-xl transition">
               <div>
-                <div className="h-44 relative bg-[#FFF8EC]">
+                <div className="h-44 relative bg-sky-50">
                   <img src={food.imageUrl} alt={food.name} className="w-full h-full object-cover" />
                   <span className="absolute top-2 left-2 px-2.5 py-0.5 bg-gradient-to-r from-[#0A5326] to-[#0F6B38] text-amber-200 text-[10px] font-extrabold rounded-md shadow border border-amber-300/60">
                     🌿 Pure Satvik
@@ -517,11 +517,11 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="p-4 pt-2 border-t border-amber-100 flex items-center justify-between bg-[#FFFDF9]">
+              <div className="p-4 pt-2 border-t border-sky-100 flex items-center justify-between bg-sky-50/50">
                 <span className="text-[11px] text-gray-500 font-medium">Prep: {food.prepTimeMinutes} mins</span>
                 <Link
                   to={`/explore?foodId=${food._id}`}
-                  className="px-3.5 py-1.5 bg-gradient-to-r from-[#8B0000] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white rounded-xl text-xs font-extrabold shadow hover:shadow-md border border-amber-400/60 transition"
+                  className="px-3.5 py-1.5 bg-gradient-to-r from-[#8B0000] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white rounded-xl text-xs font-extrabold shadow hover:shadow-md border border-sky-300 transition"
                 >
                   Order for Train
                 </Link>

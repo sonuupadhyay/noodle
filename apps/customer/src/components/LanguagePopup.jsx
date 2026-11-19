@@ -53,7 +53,7 @@ export default function LanguagePopup() {
         </div>
 
         {/* Body */}
-        <div className="p-6 bg-cream/40 space-y-4">
+        <div className="p-6 bg-sky-50/60 space-y-4">
           <p className="text-xs text-gray-600 text-center leading-relaxed">
             Select your preferred language. All UI text translates in real time — you can switch anytime from the top bar.
             <span className="block mt-1 font-medium text-maroon/80">
@@ -69,7 +69,7 @@ export default function LanguagePopup() {
               className={`group relative text-left p-4 rounded-2xl border-2 transition-all duration-200 shadow-sm hover:shadow-md ${
                 language === 'en'
                   ? 'bg-white border-maroon ring-2 ring-maroon/20'
-                  : 'bg-white border-gray-200 hover:border-saffron'
+                  : 'bg-white border-gray-200 hover:border-sky-300'
               }`}
             >
               {language === 'en' && (
@@ -77,7 +77,7 @@ export default function LanguagePopup() {
                   <Check size={12} strokeWidth={3} />
                 </span>
               )}
-              <div className="w-10 h-10 rounded-xl bg-cream border border-saffron/40 text-maroon font-extrabold text-lg flex items-center justify-center mb-3 group-hover:scale-105 transition">
+              <div className="w-10 h-10 rounded-xl bg-sky-100 border border-sky-300 text-maroon font-extrabold text-lg flex items-center justify-center mb-3 group-hover:scale-105 transition">
                 A
               </div>
               <div className="font-bold text-base text-maroon">English</div>

@@ -26,9 +26,9 @@ export default {
           dark: '#144626',
         },
         cream: {
-          DEFAULT: '#FFF8EC',
-          dark: '#F7E7CD',
-          light: '#FFFDF9',
+          DEFAULT: '#F0F9FF', // Sky Blue tint (replaces yellow background)
+          dark: '#E0F2FE',    // Sky 100
+          light: '#F8FCFF',   // Subtle Sky 50
         },
         railBlue: {
           DEFAULT: '#1E4FA3',
