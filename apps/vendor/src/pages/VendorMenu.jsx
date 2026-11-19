@@ -29,6 +29,18 @@ export default function VendorMenu({ defaultTab }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
+  // Category Creation Modal state
+  const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [categoryFormData, setCategoryFormData] = useState({
+    name: '',
+    description: '',
+    imageUrl: '',
+    sortOrder: 0
+  });
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [categoryError, setCategoryError] = useState('');
+
   const initialFormState = {
     name: '',
     description: '',
@@ -104,6 +116,77 @@ export default function VendorMenu({ defaultTab }) {
       alert(err.message || 'Image upload failed. You can paste an image URL instead.');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleOpenAddCategory = () => {
+    setEditingCategory(null);
+    setCategoryFormData({
+      name: '',
+      description: '',
+      imageUrl: '',
+      sortOrder: categories.length + 1
+    });
+    setCategoryError('');
+    setShowAddCategoryModal(true);
+  };
+
+  const handleEditCategory = (cat, e) => {
+    if (e) e.stopPropagation();
+    setEditingCategory(cat);
+    setCategoryFormData({
+      name: cat.name || '',
+      description: cat.description || '',
+      imageUrl: cat.imageUrl || '',
+      sortOrder: cat.sortOrder || 0
+    });
+    setCategoryError('');
+    setShowAddCategoryModal(true);
+  };
+
+  const handleDeleteCategory = async (catId, e) => {
+    if (e) e.stopPropagation();
+    if (!window.confirm('Are you sure you want to delete or deactivate this category?')) return;
+    try {
+      const res = await api.delete(`/food/categories/${catId}`);
+      if (res.success) {
+        await fetchMenu();
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to delete category');
+    }
+  };
+
+  const handleSaveCategory = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!categoryFormData.name.trim()) {
+      setCategoryError('Category name is required.');
+      return;
+    }
+    setSavingCategory(true);
+    setCategoryError('');
+    try {
+      if (editingCategory) {
+        const res = await api.put(`/food/categories/${editingCategory._id}`, categoryFormData);
+        if (res.success) {
+          setShowAddCategoryModal(false);
+          await fetchMenu();
+        }
+      } else {
+        const res = await api.post('/food/categories', categoryFormData);
+        if (res.success) {
+          setShowAddCategoryModal(false);
+          const newCat = res.data;
+          await fetchMenu();
+          if (newCat?._id) {
+            setFormData(prev => ({ ...prev, categoryId: newCat._id }));
+          }
+        }
+      }
+    } catch (err) {
+      setCategoryError(err.message || 'Failed to save category');
+    } finally {
+      setSavingCategory(false);
     }
   };
 
@@ -357,13 +440,32 @@ export default function VendorMenu({ defaultTab }) {
               : 'Manage pure Jain Satvik dishes, prices & instant availability'}
           </p>
         </div>
-        <button
-          onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
-          className="inline-flex items-center space-x-1.5 px-4 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow"
-        >
-          <Plus size={14} />
-          <span>Add New Dish</span>
-        </button>
+        {isCategoriesTab ? (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleOpenAddCategory}
+              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow transition"
+            >
+              <Plus size={14} />
+              <span>+ Add New Category</span>
+            </button>
+            <button
+              onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
+              className="inline-flex items-center space-x-1.5 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border border-gray-200"
+            >
+              <Plus size={14} />
+              <span>Add Dish</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
+            className="inline-flex items-center space-x-1.5 px-4 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow"
+          >
+            <Plus size={14} />
+            <span>Add New Dish</span>
+          </button>
+        )}
       </div>
 
       {/* VIEW 1: CATEGORIES TAB (Item 10) */}
@@ -372,6 +474,33 @@ export default function VendorMenu({ defaultTab }) {
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-dashed border-gray-300 p-12 text-center space-y-4 max-w-lg mx-auto my-8">
+              <div className="w-16 h-16 rounded-2xl bg-cream border border-saffron/40 flex items-center justify-center mx-auto text-maroon text-2xl shadow-xs">
+                <Layers size={32} />
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 text-base">No Food Categories Found</h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  Create your first certified pure Jain Satvik category or load standard categories to start organizing your dishes.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={handleOpenAddCategory}
+                  className="px-5 py-2.5 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition"
+                >
+                  <Plus size={15} />
+                  <span>+ Create First Category</span>
+                </button>
+                <button
+                  onClick={fetchMenu}
+                  className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition"
+                >
+                  Refresh Categories
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -387,10 +516,28 @@ export default function VendorMenu({ defaultTab }) {
                         <div className="w-12 h-12 rounded-xl bg-cream border border-saffron/40 flex items-center justify-center text-xl font-bold text-maroon shadow-2xs group-hover:scale-105 transition">
                           🍛
                         </div>
-                        <span className="text-[10px] font-bold text-green-800 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <span>🌿</span>
-                          <span>Satvik Verified</span>
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleEditCategory(c, e)}
+                            title="Edit Category"
+                            className="p-1.5 text-gray-400 hover:text-maroon hover:bg-cream rounded-lg transition"
+                          >
+                            <Edit size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteCategory(c._id, e)}
+                            title="Delete Category"
+                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                          <span className="text-[10px] font-bold text-green-800 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span>🌿</span>
+                            <span>Satvik</span>
+                          </span>
+                        </div>
                       </div>
 
                       <div>
@@ -640,12 +787,26 @@ export default function VendorMenu({ defaultTab }) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Category *</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-gray-700 font-semibold">Category *</label>
+                    <button
+                      type="button"
+                      onClick={handleOpenAddCategory}
+                      className="text-[11px] text-maroon hover:underline font-bold flex items-center gap-0.5"
+                    >
+                      <Plus size={12} />
+                      <span>Create New</span>
+                    </button>
+                  </div>
                   <select
                     value={formData.categoryId}
+                    required
                     onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                    className="w-full p-2.5 border rounded-xl bg-white"
+                    className="w-full p-2.5 border rounded-xl bg-white focus:outline-none focus:border-maroon"
                   >
+                    {categories.length === 0 && (
+                      <option value="">No categories yet - click Create New</option>
+                    )}
                     {categories.map((c) => (
                       <option key={c._id} value={c._id}>{c.name}</option>
                     ))}
@@ -875,6 +1036,111 @@ export default function VendorMenu({ defaultTab }) {
                   className="px-6 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl font-bold shadow"
                 >
                   {editingItem ? 'Save Changes' : 'Add to Kitchen Menu'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE / EDIT FOOD CATEGORY MODAL */}
+      {showAddCategoryModal && (
+        <div className="fixed inset-0 bg-black/60 z-60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border space-y-4 text-xs animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex justify-between items-center border-b pb-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 rounded-lg bg-cream border border-saffron/40 flex items-center justify-center text-maroon">
+                  <Layers size={16} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-maroon font-display">
+                    {editingCategory ? 'Edit Food Category' : 'Create Pure Jain Food Category'}
+                  </h3>
+                  <p className="text-[10px] text-gray-500">Certified Satvik Menu Classification</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddCategoryModal(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {categoryError && (
+              <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold">
+                {categoryError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveCategory} className="space-y-3.5">
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Category Name *</label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={categoryFormData.name}
+                  onChange={(e) => setCategoryFormData({ ...categoryFormData, name: e.target.value })}
+                  placeholder="e.g. Jain Thali, Travel Snacks, Sweets, South Indian Satvik"
+                  className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon font-medium text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Description (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={categoryFormData.description}
+                  onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
+                  placeholder="Describe meals belonging in this category (e.g. Traditional thali with 4 rotis, paneer subzi, dal tadka with zero root veg)..."
+                  className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Display Sort Order</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={categoryFormData.sortOrder}
+                    onChange={(e) => setCategoryFormData({ ...categoryFormData, sortOrder: parseInt(e.target.value, 10) || 0 })}
+                    className="w-full p-2.5 border rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Icon / Image URL (Optional)</label>
+                  <input
+                    type="text"
+                    value={categoryFormData.imageUrl}
+                    onChange={(e) => setCategoryFormData({ ...categoryFormData, imageUrl: e.target.value })}
+                    placeholder="https://... or leave empty"
+                    className="w-full p-2.5 border rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="p-2.5 bg-green-50 border border-green-200 rounded-xl text-[11px] text-green-800 flex items-center space-x-2">
+                <ShieldCheck size={16} className="text-green-700 shrink-0" />
+                <span>All dishes assigned to this category must follow 100% Satvik Jain Ahimsa preparation standards.</span>
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowAddCategoryModal(false)}
+                  className="px-4 py-2 border rounded-xl text-gray-600 hover:bg-gray-50 font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCategory || !categoryFormData.name.trim()}
+                  className="px-5 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl font-bold shadow disabled:opacity-50 transition"
+                >
+                  {savingCategory ? 'Saving...' : (editingCategory ? 'Update Category' : 'Create Category')}
                 </button>
               </div>
             </form>

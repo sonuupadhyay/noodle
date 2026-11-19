@@ -1,5 +1,11 @@
 import express from 'express';
 import {
+  getCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory
+} from '../controllers/foodController.js';
+import {
   getVendorProfile,
   updateVendorProfile,
   registerVendor,
@@ -53,6 +59,11 @@ router.get('/menu', getVendorMenu);
 router.post('/menu', addMenuItem);
 router.put('/menu/:id', updateMenuItem);
 router.delete('/menu/:id', deleteMenuItem);
+
+router.get('/categories', getCategories);
+router.post('/categories', createCategory);
+router.put('/categories/:id', updateCategory);
+router.delete('/categories/:id', deleteCategory);
 
 router.get('/settlements', getVendorSettlements);
 router.get('/earnings', getVendorEarnings);
