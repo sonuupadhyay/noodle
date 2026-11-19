@@ -42,6 +42,13 @@ export default function VendorMenu({ defaultTab }) {
   const [savingCategory, setSavingCategory] = useState(false);
   const [categoryError, setCategoryError] = useState('');
 
+  // Inline category interface state inside Add Dish modal
+  const [showInlineCategory, setShowInlineCategory] = useState(false);
+  const [inlineCategoryName, setInlineCategoryName] = useState('');
+  const [inlineCategoryImage, setInlineCategoryImage] = useState('');
+  const [uploadingInlineCategory, setUploadingInlineCategory] = useState(false);
+  const [savingInlineCategory, setSavingInlineCategory] = useState(false);
+
   const initialFormState = {
     name: '',
     description: '',
@@ -230,6 +237,65 @@ export default function VendorMenu({ defaultTab }) {
       setCategoryError(err.message || 'Failed to save category');
     } finally {
       setSavingCategory(false);
+    }
+  };
+
+  const handleInlineCategoryUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingInlineCategory(true);
+    const data = new FormData();
+    data.append('image', file);
+    data.append('file', file);
+    data.append('folder', 'jain-categories');
+
+    try {
+      const res = await api.post('/upload/image', data, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.success && res.data?.url) {
+        setInlineCategoryImage(res.data.url);
+      }
+    } catch (err) {
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setInlineCategoryImage(reader.result);
+        };
+        reader.readAsDataURL(file);
+      } catch (readErr) {
+        alert('Failed to upload category image. Please try another file.');
+      }
+    } finally {
+      setUploadingInlineCategory(false);
+    }
+  };
+
+  const handleSaveInlineCategory = async () => {
+    if (!inlineCategoryName.trim()) {
+      alert('Please enter a category name');
+      return;
+    }
+    setSavingInlineCategory(true);
+    try {
+      const res = await api.post('/food/categories', {
+        name: inlineCategoryName.trim(),
+        imageUrl: inlineCategoryImage,
+        sortOrder: categories.length + 1
+      });
+      if (res.success && res.data) {
+        const newCat = res.data;
+        await fetchMenu();
+        setFormData(prev => ({ ...prev, categoryId: newCat._id }));
+        setShowInlineCategory(false);
+        setInlineCategoryName('');
+        setInlineCategoryImage('');
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to create category');
+    } finally {
+      setSavingInlineCategory(false);
     }
   };
 
@@ -832,43 +898,143 @@ export default function VendorMenu({ defaultTab }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-gray-700 font-semibold">Category *</label>
-                    <button
-                      type="button"
-                      onClick={handleOpenAddCategory}
-                      className="text-[11px] text-maroon hover:underline font-bold flex items-center gap-0.5"
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-gray-700 font-semibold">Category *</label>
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineCategory(!showInlineCategory)}
+                        className={`text-[11px] font-bold flex items-center gap-1 px-2 py-0.5 rounded-md border transition ${
+                          showInlineCategory
+                            ? 'bg-maroon text-white border-maroon'
+                            : 'bg-cream hover:bg-saffron/20 text-maroon border-saffron/40'
+                        }`}
+                      >
+                        <Plus size={12} />
+                        <span>{showInlineCategory ? 'Close' : 'Create New'}</span>
+                      </button>
+                    </div>
+                    <select
+                      value={formData.categoryId}
+                      required
+                      onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                      className="w-full p-2.5 border rounded-xl bg-white focus:outline-none focus:border-maroon font-medium"
                     >
-                      <Plus size={12} />
-                      <span>Create New</span>
-                    </button>
+                      {categories.length === 0 && (
+                        <option value="">No categories yet - click Create New</option>
+                      )}
+                      {categories.map((c) => (
+                        <option key={c._id} value={c._id}>{c.name}</option>
+                      ))}
+                    </select>
                   </div>
-                  <select
-                    value={formData.categoryId}
-                    required
-                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                    className="w-full p-2.5 border rounded-xl bg-white focus:outline-none focus:border-maroon"
-                  >
-                    {categories.length === 0 && (
-                      <option value="">No categories yet - click Create New</option>
-                    )}
-                    {categories.map((c) => (
-                      <option key={c._id} value={c._id}>{c.name}</option>
-                    ))}
-                  </select>
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-1">Portion Size</label>
+                    <input
+                      type="text"
+                      value={formData.portionSize}
+                      onChange={(e) => setFormData({ ...formData, portionSize: e.target.value })}
+                      placeholder="1 Executive Thali / 500g"
+                      className="w-full p-2.5 border rounded-xl"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Portion Size</label>
-                  <input
-                    type="text"
-                    value={formData.portionSize}
-                    onChange={(e) => setFormData({ ...formData, portionSize: e.target.value })}
-                    placeholder="1 Executive Thali / 500g"
-                    className="w-full p-2.5 border rounded-xl"
-                  />
-                </div>
+
+                {/* INLINE CATEGORY CREATION INTERFACE */}
+                {showInlineCategory && (
+                  <div className="p-4 bg-gradient-to-br from-cream/90 via-amber-50/70 to-cream/90 border-2 border-dashed border-saffron/70 rounded-2xl space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="flex items-center justify-between border-b border-saffron/30 pb-2">
+                      <div className="flex items-center gap-1.5 text-maroon font-bold text-xs">
+                        <Layers size={15} />
+                        <span>Add New Pure Jain Food Category</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineCategory(false)}
+                        className="text-gray-400 hover:text-gray-600 p-0.5 rounded-md hover:bg-white transition"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-gray-700 font-semibold text-[11px] mb-1">
+                          Category Name *
+                        </label>
+                        <input
+                          type="text"
+                          autoFocus
+                          value={inlineCategoryName}
+                          onChange={(e) => setInlineCategoryName(e.target.value)}
+                          placeholder="e.g. Jain Thali, Fasting Food, Travel Snacks, Sweets..."
+                          className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon text-xs font-medium bg-white"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-gray-700 font-semibold text-[11px] mb-1">
+                          Category Photo (Optional)
+                        </label>
+                        {inlineCategoryImage ? (
+                          <div className="flex items-center gap-2.5 p-2 bg-white rounded-xl border border-gray-200">
+                            <img src={inlineCategoryImage} alt="Preview" className="w-12 h-12 object-cover rounded-lg border border-gray-200 shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[11px] font-bold text-gray-800 truncate">Photo uploaded</p>
+                              <p className="text-[9px] text-green-700 font-semibold">Ready to save</p>
+                              <button
+                                type="button"
+                                onClick={() => setInlineCategoryImage('')}
+                                className="text-[10px] text-red-600 hover:underline font-semibold mt-0.5"
+                              >
+                                Remove Photo
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <label className={`flex items-center justify-center gap-2 p-3 bg-white border-2 border-dashed border-gray-300 hover:border-maroon rounded-xl cursor-pointer transition text-[11px] text-gray-700 font-medium ${
+                            uploadingInlineCategory ? 'opacity-60 bg-gray-50' : ''
+                          }`}>
+                            <Upload size={14} className="text-maroon shrink-0" />
+                            <span>{uploadingInlineCategory ? 'Uploading photo...' : 'Click to Upload Category Photo'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingInlineCategory}
+                              onChange={handleInlineCategoryUpload}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-saffron/20">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowInlineCategory(false);
+                            setInlineCategoryName('');
+                            setInlineCategoryImage('');
+                          }}
+                          className="px-3 py-1.5 text-gray-600 hover:bg-white rounded-lg text-xs font-semibold transition"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingInlineCategory || !inlineCategoryName.trim()}
+                          onClick={handleSaveInlineCategory}
+                          className="px-4 py-1.5 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow disabled:opacity-50 transition flex items-center gap-1.5"
+                        >
+                          <Check size={14} />
+                          <span>{savingInlineCategory ? 'Saving...' : 'Save & Select Category'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Pricing & Discount Configuration */}
@@ -1137,7 +1303,10 @@ export default function VendorMenu({ defaultTab }) {
 
       {/* CREATE / EDIT FOOD CATEGORY MODAL */}
       {showAddCategoryModal && (
-        <div className="fixed inset-0 bg-black/60 z-60 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center p-4"
+          style={{ zIndex: 100 }}
+        >
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border space-y-4 text-xs animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center border-b pb-3">
               <div className="flex items-center space-x-2">
