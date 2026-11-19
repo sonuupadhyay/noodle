@@ -66,12 +66,21 @@ router.post('/image', (req, res, next) => {
  * POST /api/upload/document
  * Upload verification documents (FSSAI, Aadhaar, Driving License, PDF/Image)
  */
-router.post('/document', uploadMiddleware.single('document'), async (req, res, next) => {
+router.post('/document', (req, res, next) => {
+  uploadMiddleware.fields([
+    { name: 'document', maxCount: 1 },
+    { name: 'file', maxCount: 1 }
+  ])(req, res, (err) => {
+    if (err) return next(err);
+    req.file = req.files?.document?.[0] || req.files?.file?.[0];
+    next();
+  });
+}, async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: 'No document file provided in "document" field.'
+        message: 'No document file provided in "document" or "file" field.'
       });
     }
 

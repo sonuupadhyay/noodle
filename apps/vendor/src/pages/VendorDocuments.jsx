@@ -20,6 +20,8 @@ export default function VendorDocuments() {
   const [showModal, setShowModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [showUrlInput, setShowUrlInput] = useState(false);
 
   const [docForm, setDocForm] = useState({
     documentType: 'FSSAI_LICENSE',
@@ -44,32 +46,43 @@ export default function VendorDocuments() {
     fetchDocuments();
   }, []);
 
-  // Direct Cloudinary file upload helper
+  // Authenticated file upload helper using backend Cloudinary integration with DataURL fallback
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
+    setFileName(file.name);
     setUploadProgress(true);
     try {
       const formData = new FormData();
+      formData.append('image', file);
       formData.append('file', file);
-      formData.append('upload_preset', 'ml_default');
-      formData.append('cloud_name', 'oxftoxwi');
+      formData.append('document', file);
+      formData.append('folder', 'jain-vendor-documents');
 
-      const res = await fetch('https://api.cloudinary.com/v1_1/oxftoxwi/image/upload', {
-        method: 'POST',
-        body: formData
+      const isPdf = file.type === 'application/pdf';
+      const endpoint = isPdf ? '/upload/document' : '/upload/image';
+
+      const res = await api.post(endpoint, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      const data = await res.json();
-      if (data.secure_url) {
-        setDocForm((prev) => ({ ...prev, documentUrl: data.secure_url }));
+      if (res.success && res.data?.url) {
+        setDocForm((prev) => ({ ...prev, documentUrl: res.data.url }));
       } else {
-        alert('Upload failed: ' + (data.error?.message || 'Unknown error'));
+        throw new Error(res.message || 'Upload did not return URL');
       }
     } catch (err) {
-      console.error('Cloudinary error', err);
-      alert('Cloudinary upload error. You may paste a document URL directly.');
+      console.warn('Backend upload error, using instant data URL fallback', err);
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setDocForm((prev) => ({ ...prev, documentUrl: reader.result }));
+        };
+        reader.readAsDataURL(file);
+      } catch (readErr) {
+        alert(err.message || 'Failed to process file. Please try another image.');
+      }
     } finally {
       setUploadProgress(false);
     }
@@ -231,7 +244,7 @@ export default function VendorDocuments() {
                 <select
                   value={docForm.documentType}
                   onChange={(e) => setDocForm({ ...docForm, documentType: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+                  className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-maroon focus:outline-none bg-white text-gray-900 font-medium"
                 >
                   <option value="FSSAI_LICENSE">FSSAI Food Safety Certificate</option>
                   <option value="PAN_CARD">Permanent Account Number (PAN)</option>
@@ -242,43 +255,131 @@ export default function VendorDocuments() {
                 </select>
               </div>
 
+              {/* Photo & Document Upload with Instant Preview */}
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Upload File (Cloudinary)</label>
-                <input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  onChange={handleFileUpload}
-                  className="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cream file:text-maroon hover:file:bg-saffron/20 cursor-pointer"
-                />
-                {uploadProgress && (
-                  <p className="text-[11px] text-amber-700 font-semibold mt-1">Uploading to Cloudinary...</p>
+                <label className="block font-semibold text-gray-700 mb-1.5">
+                  Upload Photo or Document *
+                </label>
+                {docForm.documentUrl ? (
+                  <div className="flex items-center gap-3 p-3 bg-cream/40 border border-saffron/40 rounded-2xl">
+                    {docForm.documentUrl.startsWith('data:application/pdf') || docForm.documentUrl.toLowerCase().endsWith('.pdf') ? (
+                      <div className="w-16 h-16 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-700 shrink-0">
+                        <FileText size={28} />
+                      </div>
+                    ) : (
+                      <img
+                        src={docForm.documentUrl}
+                        alt="Document Preview"
+                        className="w-16 h-16 object-cover rounded-xl border border-gray-200 shadow-xs shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-gray-900 truncate">
+                        {fileName || 'Document File Attached'}
+                      </p>
+                      <p className="text-[10px] text-green-700 font-semibold flex items-center gap-1 mt-0.5">
+                        <CheckCircle2 size={12} />
+                        <span>Ready for verification</span>
+                      </p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <label className="px-2.5 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shadow-2xs">
+                          <UploadCloud size={12} />
+                          <span>Change Photo</span>
+                          <input
+                            type="file"
+                            accept="image/*,application/pdf"
+                            disabled={uploadProgress}
+                            onChange={handleFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDocForm(prev => ({ ...prev, documentUrl: '' }));
+                            setFileName('');
+                          }}
+                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <X size={12} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <label className={`border-2 border-dashed rounded-2xl p-5 flex flex-col items-center justify-center cursor-pointer transition ${
+                    uploadProgress ? 'bg-gray-50 border-gray-300 opacity-60' : 'bg-cream/20 hover:bg-cream/50 border-saffron/50 hover:border-maroon'
+                  }`}>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      disabled={uploadProgress}
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                    <div className="w-12 h-12 rounded-full bg-cream border border-saffron/40 flex items-center justify-center text-maroon mb-2">
+                      {uploadProgress ? (
+                        <div className="w-5 h-5 border-2 border-maroon border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        <UploadCloud size={22} />
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-gray-800">
+                      {uploadProgress ? 'Uploading Photo to Cloud...' : 'Click to Upload Document / Photo'}
+                    </span>
+                    <span className="text-[10px] text-gray-500 mt-1">
+                      Supports JPG, PNG, WebP photo or PDF (up to 10MB)
+                    </span>
+                  </label>
                 )}
               </div>
 
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Or Direct Document URL</label>
-                <input
-                  type="url"
-                  placeholder="https://res.cloudinary.com/..."
-                  value={docForm.documentUrl}
-                  onChange={(e) => setDocForm({ ...docForm, documentUrl: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none font-mono"
-                />
+              {/* Optional Link fallback toggle */}
+              <div className="pt-0.5">
+                {!showUrlInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowUrlInput(true)}
+                    className="text-[11px] text-gray-500 hover:text-maroon underline font-medium"
+                  >
+                    + Or paste direct document URL instead
+                  </button>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center">
+                      <label className="text-[11px] font-semibold text-gray-600">Document URL</label>
+                      <button
+                        type="button"
+                        onClick={() => setShowUrlInput(false)}
+                        className="text-[10px] text-gray-400 hover:text-gray-600 font-semibold"
+                      >
+                        Hide
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      placeholder="https://..."
+                      value={docForm.documentUrl}
+                      onChange={(e) => setDocForm({ ...docForm, documentUrl: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-xl focus:ring-1 focus:ring-maroon focus:outline-none font-mono text-[11px]"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 font-semibold"
+                  className="px-4 py-2 border rounded-xl text-gray-600 hover:bg-gray-50 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={uploading || uploadProgress}
-                  className="px-5 py-2 bg-maroon text-white font-bold rounded-lg hover:bg-maroon-dark transition flex items-center space-x-1.5"
+                  disabled={uploading || uploadProgress || !docForm.documentUrl}
+                  className="px-5 py-2 bg-maroon text-white font-bold rounded-xl hover:bg-maroon-dark transition flex items-center space-x-1.5 disabled:opacity-50 shadow"
                 >
                   <UploadCloud size={14} />
                   <span>{uploading ? 'Submitting...' : 'Upload for Verification'}</span>
