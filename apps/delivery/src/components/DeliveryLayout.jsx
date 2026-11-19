@@ -95,14 +95,14 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             <img
               src="/logo.jpg"
               alt="Jain Rail Bhojan"
-              className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl p-0.5 border border-saffron/40 bg-white shadow-xs"
+              className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl p-0.5 border border-amber-300/40 bg-white shadow-xs"
             />
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-xs md:text-sm font-display text-maroon tracking-tight">
+                <span className="font-extrabold text-xs md:text-sm font-display text-[#0284C7] tracking-tight">
                   JAIN RAIL BHOJAN
                 </span>
-                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded font-bold bg-maroon/10 text-maroon">
+                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded font-bold bg-sky-100 text-[#0284C7]">
                   FLEET
                 </span>
               </div>
@@ -130,8 +130,8 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   to={item.path}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                     isActive
-                      ? 'bg-maroon text-white shadow-xs'
-                      : 'text-gray-600 hover:text-maroon hover:bg-gray-100 font-semibold'
+                      ? 'bg-[#0284C7] text-white shadow-xs'
+                      : 'text-gray-600 hover:text-[#0284C7] hover:bg-gray-100 font-semibold'
                   }`}
                 >
                   <Icon size={15} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
@@ -176,11 +176,11 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             {/* Notification Bell */}
             <Link
               to="/delivery/notifications"
-              className="p-2 text-gray-600 hover:text-maroon hover:bg-gray-100 rounded-full transition relative"
+              className="p-2 text-gray-600 hover:text-[#0284C7] hover:bg-gray-100 rounded-full transition relative"
               title="Notifications"
             >
               <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-maroon rounded-full"></span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#0284C7] rounded-full"></span>
             </Link>
 
             {/* Desktop Logout Button */}
@@ -222,7 +222,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
               to={item.path}
               className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
                 isActive
-                  ? 'text-maroon font-bold scale-105'
+                  ? 'text-[#0284C7] font-bold scale-105'
                   : 'text-gray-400 hover:text-gray-700 font-medium'
               }`}
             >

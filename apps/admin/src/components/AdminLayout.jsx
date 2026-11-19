@@ -112,21 +112,21 @@ export default function AdminLayout({ children }) {
 
       {/* Fixed Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-maroon text-white flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white flex flex-col transition-transform duration-300 ease-in-out shadow-xl ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-maroon-dark bg-maroon-dark/70 shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-sky-400/20 bg-[#0C4A6E]/80 shrink-0">
           <div className="flex items-center space-x-3">
             <img 
               src="/logo.jpg" 
               alt="Pavitra Jain Meals Logo" 
-              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-saffron/40" 
+              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40" 
             />
             <div>
               <h1 className="font-bold text-xs tracking-wider text-white">JAIN RAIL BHOJAN</h1>
-              <p className="text-[10px] text-saffron tracking-wider uppercase font-semibold">SUPER ADMIN ERP</p>
+              <p className="text-[10px] text-amber-300 tracking-wider uppercase font-semibold">SUPER ADMIN ERP</p>
             </div>
           </div>
           <button
@@ -141,7 +141,7 @@ export default function AdminLayout({ children }) {
         <nav className="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
           {navSections.map((sec) => (
             <div key={sec.title} className="space-y-1">
-              <p className="text-[10px] font-bold text-saffron/75 uppercase tracking-wider px-3 mb-1">
+              <p className="text-[10px] font-bold text-amber-300/90 uppercase tracking-wider px-3 mb-1">
                 {sec.title}
               </p>
               {sec.items.map((item) => {
@@ -154,11 +154,11 @@ export default function AdminLayout({ children }) {
                     onClick={() => setSidebarOpen(false)}
                     className={`flex items-center space-x-2.5 px-3 py-2 rounded-xl font-medium transition-all ${
                       isActive
-                        ? 'bg-saffron text-maroon font-bold shadow-sm'
-                        : 'text-white/85 hover:bg-maroon-dark hover:text-white'
+                        ? 'bg-amber-400 text-sky-950 font-bold shadow-sm'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <Icon size={16} className={`shrink-0 ${isActive ? 'text-maroon' : 'text-saffron'}`} />
+                    <Icon size={16} className={`shrink-0 ${isActive ? 'text-sky-950' : 'text-amber-300'}`} />
                     <span className="truncate">{item.name}</span>
                   </Link>
                 );
@@ -168,14 +168,14 @@ export default function AdminLayout({ children }) {
         </nav>
 
         {/* Current Admin Footer */}
-        <div className="p-3 border-t border-maroon-dark bg-maroon-dark/50 shrink-0">
+        <div className="p-3 border-t border-sky-400/20 bg-[#0C4A6E]/60 shrink-0">
           <div className="flex items-center space-x-2.5 mb-2 px-1">
-            <div className="w-8 h-8 rounded-full bg-saffron text-maroon flex items-center justify-center text-xs font-bold shadow">
+            <div className="w-8 h-8 rounded-full bg-amber-400 text-sky-950 flex items-center justify-center text-xs font-bold shadow">
               {(adminUser.name || 'A')[0].toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-white truncate">{adminUser.name || 'Master Super Admin'}</p>
-              <p className="text-[10px] text-saffron font-mono uppercase truncate">{adminUser.role || 'SUPER_ADMIN'}</p>
+              <p className="text-[10px] text-amber-300 font-mono uppercase truncate">{adminUser.role || 'SUPER_ADMIN'}</p>
             </div>
           </div>
           <button
@@ -204,18 +204,18 @@ export default function AdminLayout({ children }) {
             <div className="hidden sm:flex items-center space-x-2 text-xs font-medium text-gray-500">
               <span>Admin ERP</span>
               <ChevronRight size={14} className="text-gray-400" />
-              <span className="font-bold text-maroon">{activeTitle}</span>
+              <span className="font-bold text-[#0284C7]">{activeTitle}</span>
             </div>
           </div>
 
           <div className="flex items-center space-x-3 sm:space-x-4">
-            <div className="hidden sm:flex items-center text-xs space-x-2 bg-cream px-3 py-1 rounded-full border border-saffron/40">
+            <div className="hidden sm:flex items-center text-xs space-x-2 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
               <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
-              <span className="font-semibold text-maroon">IRCTC & Roundpay Adapter: Online</span>
+              <span className="font-semibold text-[#0284C7]">IRCTC & Roundpay Adapter: Online</span>
             </div>
 
             <div className="flex items-center space-x-2 border-l pl-3 border-gray-200">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-saffron text-maroon border border-saffron/40 uppercase">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-sky-950 border border-amber-300 uppercase">
                 {adminUser.role || 'SUPER_ADMIN'}
               </span>
             </div>

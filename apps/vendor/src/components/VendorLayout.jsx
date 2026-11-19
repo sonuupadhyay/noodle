@@ -137,21 +137,21 @@ export default function VendorLayout({ children }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-maroon text-white flex flex-col transition-transform duration-300 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white flex flex-col transition-transform duration-300 shadow-xl ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Sidebar Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-maroon-dark bg-maroon-dark/70 shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-sky-400/20 bg-[#0C4A6E]/80 shrink-0">
           <div className="flex items-center space-x-3">
             <img
               src="/logo.jpg"
               alt="Pavitra Jain Meals"
-              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-saffron/40"
+              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40"
             />
             <div>
               <h1 className="font-bold text-xs tracking-wider text-white">JAIN RAIL BHOJAN</h1>
-              <p className="text-[10px] text-saffron uppercase font-semibold">KITCHEN PANEL</p>
+              <p className="text-[10px] text-amber-300 uppercase font-semibold">KITCHEN PANEL</p>
             </div>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/80">
@@ -163,7 +163,7 @@ export default function VendorLayout({ children }) {
         <nav className="flex-1 p-3 space-y-4 text-xs overflow-y-auto">
           {navSections.map((section) => (
             <div key={section.title} className="space-y-1">
-              <p className="text-[10px] font-bold text-saffron/80 uppercase tracking-wider px-3 mb-1">
+              <p className="text-[10px] font-bold text-amber-300/90 uppercase tracking-wider px-3 mb-1">
                 {section.title}
               </p>
               {section.items.map((item) => {
@@ -189,8 +189,8 @@ export default function VendorLayout({ children }) {
                     onClick={() => setSidebarOpen(false)}
                     className={`flex items-center space-x-2.5 px-3 py-2 rounded-xl font-medium transition ${
                       isActive
-                        ? 'bg-saffron text-maroon font-bold shadow'
-                        : 'text-white/85 hover:bg-maroon-dark hover:text-white'
+                        ? 'bg-amber-400 text-sky-950 font-bold shadow'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <Icon size={16} className="shrink-0" />
@@ -203,14 +203,14 @@ export default function VendorLayout({ children }) {
         </nav>
 
         {/* Footer User Info & Logout (Item 24) */}
-        <div className="p-3 border-t border-maroon-dark bg-maroon-dark/50 shrink-0">
+        <div className="p-3 border-t border-sky-400/20 bg-[#0C4A6E]/60 shrink-0">
           <div className="flex items-center space-x-2.5 mb-2.5 px-1 text-xs">
-            <div className="w-8 h-8 rounded-full bg-saffron text-maroon font-bold flex items-center justify-center text-xs shadow">
+            <div className="w-8 h-8 rounded-full bg-amber-400 text-sky-950 font-bold flex items-center justify-center text-xs shadow">
               {(vendorUser.name || 'J')[0].toUpperCase()}
             </div>
             <div className="truncate flex-1">
               <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Verified Jain Kitchen'}</p>
-              <p className="text-[10px] text-green-300 flex items-center space-x-1">
+              <p className="text-[10px] text-sky-200 flex items-center space-x-1">
                 <ShieldCheck size={11} />
                 <span>100% Ahimsa Satvik</span>
               </p>
