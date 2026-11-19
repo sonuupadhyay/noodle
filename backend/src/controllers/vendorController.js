@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Vendor } from '../models/Vendor.js';
 import { FoodItem } from '../models/FoodItem.js';
 import { FoodCategory } from '../models/FoodCategory.js';
@@ -340,32 +341,55 @@ export async function addMenuItem(req, res, next) {
       priceRupees,
       discountPriceRupees,
       prepTimeMinutes = 20,
-      jainTags = ['Pure Satvik', 'No Onion', 'No Garlic'],
+      jainTags = ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
       ingredients = [],
       portionSize,
       imageUrl
     } = req.body;
 
-    const regularPaise = Math.round(parseFloat(priceRupees) * 100);
-    let discountPaise;
+    if (!name || !name.trim()) {
+      return sendError(res, 'Dish name is required.', 400);
+    }
+
+    const parsedPrice = parseFloat(priceRupees);
+    if (isNaN(parsedPrice) || parsedPrice <= 0) {
+      return sendError(res, 'A valid regular price (₹) is required.', 400);
+    }
+    const regularPaise = Math.round(parsedPrice * 100);
+
+    let targetCategoryId = categoryId;
+    if (!targetCategoryId || !mongoose.Types.ObjectId.isValid(targetCategoryId)) {
+      const defaultCat = await FoodCategory.findOne({ isActive: true }).sort({ sortOrder: 1 });
+      if (defaultCat) {
+        targetCategoryId = defaultCat._id;
+      } else {
+        return sendError(res, 'A valid category is required. Please create a category first.', 400);
+      }
+    }
+
+    let discountPaise = null;
     if (discountPriceRupees !== undefined && discountPriceRupees !== null && discountPriceRupees !== '' && !isNaN(discountPriceRupees)) {
       const parsedDiscount = parseFloat(discountPriceRupees);
-      if (parsedDiscount > 0 && parsedDiscount < parseFloat(priceRupees)) {
+      if (parsedDiscount > 0 && parsedDiscount < parsedPrice) {
         discountPaise = Math.round(parsedDiscount * 100);
       }
     }
 
+    const formattedIngredients = Array.isArray(ingredients)
+      ? ingredients.map(i => String(i).trim()).filter(Boolean)
+      : (typeof ingredients === 'string' ? ingredients.split(',').map(i => i.trim()).filter(Boolean) : []);
+
     const item = await FoodItem.create({
       vendor: vendor._id,
-      category: categoryId,
-      name,
-      description,
+      category: targetCategoryId,
+      name: name.trim(),
+      description: description ? description.trim() : '',
       pricePaise: regularPaise,
       discountPricePaise: discountPaise,
-      prepTimeMinutes,
-      jainTags,
-      ingredients,
-      portionSize: portionSize || '1 Thali / 1 Serving',
+      prepTimeMinutes: parseInt(prepTimeMinutes, 10) || 20,
+      jainTags: Array.isArray(jainTags) && jainTags.length > 0 ? jainTags : ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
+      ingredients: formattedIngredients,
+      portionSize: portionSize || '1 Serving Box',
       imageUrl: imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
       isAvailable: true,
       approvalStatus: 'APPROVED' // Auto approved for verified partner
@@ -373,6 +397,9 @@ export async function addMenuItem(req, res, next) {
 
     return sendSuccess(res, item, 'Food item added to menu.', 201);
   } catch (err) {
+    next(err);
+  }
+}
     next(err);
   }
 }

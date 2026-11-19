@@ -18,7 +18,7 @@ export function errorHandler(err, req, res, next) {
   // Handle Mongoose Validation Error
   if (err.name === 'ValidationError') {
     const messages = Object.values(err.errors).map(val => val.message);
-    return sendError(res, 'Validation error', 400, messages);
+    return sendError(res, messages.join(', ') || 'Validation error', 400, messages);
   }
 
   // Handle JWT Error

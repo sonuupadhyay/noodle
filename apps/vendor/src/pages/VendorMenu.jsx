@@ -409,21 +409,43 @@ export default function VendorMenu({ defaultTab }) {
     }));
   };
 
+  const handleOpenAddModal = (presetCatId = null) => {
+    setEditingItem(null);
+    const defaultCatId = presetCatId || (categories.length > 0 ? categories[0]._id : '');
+    setFormData({
+      ...initialFormState,
+      categoryId: defaultCatId
+    });
+    setShowInlineCategory(false);
+    setShowAddModal(true);
+  };
+
   const handleSaveItem = async (e) => {
     e.preventDefault();
     try {
       const regPrice = parseFloat(formData.priceRupees);
+      if (isNaN(regPrice) || regPrice <= 0) {
+        alert('Please enter a valid regular price (MRP) in Rupees.');
+        return;
+      }
+
+      const effectiveCatId = formData.categoryId || (categories.length > 0 ? categories[0]._id : '');
+      if (!effectiveCatId) {
+        alert('Please select or create a food category first.');
+        return;
+      }
+
       const sellPrice = formData.discountPriceRupees ? parseFloat(formData.discountPriceRupees) : null;
       const validDiscount = sellPrice && !isNaN(sellPrice) && sellPrice > 0 && sellPrice < regPrice ? sellPrice : null;
 
       const payload = {
         name: formData.name,
         description: formData.description,
-        categoryId: formData.categoryId,
+        categoryId: effectiveCatId,
         priceRupees: regPrice,
         discountPriceRupees: validDiscount,
-        prepTimeMinutes: parseInt(formData.prepTimeMinutes, 10),
-        portionSize: formData.portionSize,
+        prepTimeMinutes: parseInt(formData.prepTimeMinutes, 10) || 20,
+        portionSize: formData.portionSize || '1 Serving Box',
         imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
         ingredients: formData.ingredients ? formData.ingredients.split(',').map(s => s.trim()).filter(Boolean) : [],
         jainTags: formData.jainTags
@@ -446,7 +468,8 @@ export default function VendorMenu({ defaultTab }) {
         }
       }
     } catch (err) {
-      alert(err.message || 'Failed to save menu item');
+      const msg = Array.isArray(err.data) ? err.data.join(', ') : (err.message || 'Failed to save menu item');
+      alert(msg);
     }
   };
 
@@ -559,7 +582,7 @@ export default function VendorMenu({ defaultTab }) {
               <span>+ Add New Category</span>
             </button>
             <button
-              onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
+              onClick={() => handleOpenAddModal()}
               className="inline-flex items-center space-x-1.5 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border border-gray-200"
             >
               <Plus size={14} />
@@ -568,7 +591,7 @@ export default function VendorMenu({ defaultTab }) {
           </div>
         ) : (
           <button
-            onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
+            onClick={() => handleOpenAddModal()}
             className="inline-flex items-center space-x-1.5 px-4 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow"
           >
             <Plus size={14} />
@@ -678,11 +701,7 @@ export default function VendorMenu({ defaultTab }) {
                         View Dishes ({count})
                       </button>
                       <button
-                        onClick={() => {
-                          setEditingItem(null);
-                          setFormData({ ...initialFormState, categoryId: c._id });
-                          setShowAddModal(true);
-                        }}
+                        onClick={() => handleOpenAddModal(c._id)}
                         className="py-1.5 px-3 bg-maroon hover:bg-maroon-dark text-white rounded-lg text-center font-bold text-[11px] transition flex items-center gap-1 shadow-2xs"
                       >
                         <Plus size={12} />
@@ -738,7 +757,7 @@ export default function VendorMenu({ defaultTab }) {
           <UtensilsCrossed size={40} className="mx-auto text-gray-300 mb-2" />
           <p className="text-sm font-semibold text-gray-700">No dishes listed in your kitchen menu yet.</p>
           <button
-            onClick={() => { setEditingItem(null); setFormData(initialFormState); setShowAddModal(true); }}
+            onClick={() => handleOpenAddModal()}
             className="mt-3 px-4 py-2 bg-maroon text-white font-bold text-xs rounded-xl shadow"
           >
             + Add First Satvik Dish
