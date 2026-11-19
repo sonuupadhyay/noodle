@@ -97,37 +97,47 @@ export default function HomePage() {
 
   return (
     <div className="space-y-14 pb-16 bg-[#F8FAFC]">
-      {/* 1. HERO SECTION - Clean Food Delivery Light Theme (Zomato/Swiggy Style, Crisp Solid Colors) */}
-      <section className="bg-white pt-8 pb-16 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 1. HERO SECTION - Sky Blue Gradient with Scenic Travel Background Image */}
+      <section 
+        className="relative pt-10 pb-20 border-b border-sky-200/80 overflow-hidden"
+        style={{
+          background: `linear-gradient(135deg, rgba(224, 242, 254, 0.93) 0%, rgba(186, 230, 253, 0.86) 38%, rgba(207, 250, 254, 0.89) 68%, rgba(240, 249, 255, 0.95) 100%), url('https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=1800&auto=format&fit=crop&q=80') center/cover no-repeat`
+        }}
+      >
+        {/* Soft Ambient Sky Blue Radial Glow Accents */}
+        <div className="absolute -top-32 -left-20 w-[450px] h-[450px] bg-sky-300/35 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/3 -right-20 w-[450px] h-[450px] bg-blue-300/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-32 bg-gradient-to-t from-sky-100/40 to-transparent pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               {/* Trust Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-700 shadow-2xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-sky-200 text-xs font-semibold text-gray-700 shadow-xs backdrop-blur-xs">
                 <span className="text-sm">🖐️</span>
                 <span className="text-[#C62828] font-bold">100% Ahimsa Satvik Bhojan</span>
                 <span className="text-gray-300">•</span>
                 <span className="text-[#15803D] font-bold">Delivered Hot at Train Berth</span>
               </div>
 
-              {/* Headline with Solid, Crisp Typography (No Fading Gradients) */}
+              {/* Headline with Solid, Crisp Typography */}
               <h1 className="text-3xl sm:text-5xl lg:text-[50px] font-black font-display tracking-tight leading-[1.15]">
-                <span className="text-[#C62828]">Pavitra Pure Jain</span>{' '}
-                <span className="text-[#15803D]">Satvik Bhojan</span>
+                <span className="text-[#C62828] drop-shadow-xs">Pavitra Pure Jain</span>{' '}
+                <span className="text-[#15803D] drop-shadow-xs">Satvik Bhojan</span>
                 <span className="block text-gray-900 text-xl sm:text-3xl lg:text-4xl font-extrabold mt-2 tracking-tight font-sans">
                   Delivered Right at Your Train Seat
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-gray-600 leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal">
+              <p className="text-sm sm:text-base text-gray-700 leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium">
                 Ab train ke safar mein shuddh bhojan ki chinta nahi. Apne route ke kisi bhi railway station par mangwayein 100% Ahimsa parampara se bana fresh, hygienic aur shuddh Jain ghar ka bhojan directly to your coach & seat.
               </p>
 
               {/* The 4 Core Pillars with Real Photos (Zero Onion, Zero Garlic, No Root Veg, Seat Delivery) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
                 {/* Zero Onion */}
-                <div className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md hover:border-[#C62828] transition-all duration-200 text-center group">
+                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-[#C62828] transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-red-50">
                     <img 
                       src="/images/zero-onion.jpg" 
@@ -145,7 +155,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Zero Garlic */}
-                <div className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md hover:border-[#15803D] transition-all duration-200 text-center group">
+                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-[#15803D] transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-emerald-50">
                     <img 
                       src="/images/zero-garlic.jpg" 
@@ -163,7 +173,7 @@ export default function HomePage() {
                 </div>
 
                 {/* No Root Veg */}
-                <div className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md hover:border-amber-600 transition-all duration-200 text-center group">
+                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-amber-600 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-amber-50">
                     <img 
                       src="/images/no-root-veg.jpg" 
@@ -181,7 +191,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Seat Delivery */}
-                <div className="p-3 bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md hover:border-blue-600 transition-all duration-200 text-center group">
+                <div className="p-3 bg-white/95 backdrop-blur-xs rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-blue-600 transition-all duration-200 text-center group">
                   <div className="relative w-14 h-14 mx-auto mb-2 rounded-xl overflow-hidden border border-gray-200 bg-blue-50">
                     <img 
                       src="/images/train-delivery.jpg" 
@@ -200,9 +210,9 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Hero Image Card - Clean Modern Card */}
+            {/* Right Hero Image Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-gray-200 overflow-hidden shadow-md bg-white">
+              <div className="rounded-3xl border border-white/80 overflow-hidden shadow-xl bg-white ring-4 ring-sky-100/60">
                 <div className="relative h-80 sm:h-96">
                   <img
                     src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80"
@@ -245,8 +255,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 2. PROMINENT TRAIN JOURNEY SEARCH WIDGET - Clean Modern Light Theme */}
-          <div className="mt-10 bg-white rounded-2xl p-6 sm:p-8 shadow-md border border-gray-200 relative">
+          {/* 2. PROMINENT TRAIN JOURNEY SEARCH WIDGET */}
+          <div className="mt-10 bg-white/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 shadow-xl border border-sky-100/90 relative">
             <div className="flex flex-col sm:flex-row items-center justify-between border-b border-gray-100 pb-5 mb-6 gap-3">
               <div className="flex items-center space-x-3">
                 <div className="w-12 h-12 rounded-xl bg-red-50 text-[#C62828] flex items-center justify-center font-bold text-xl border border-red-200">
