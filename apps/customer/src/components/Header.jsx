@@ -70,10 +70,10 @@ export default function Header() {
               </span>
             </div>
             <div className="flex items-center space-x-1.5 mt-1">
-              <span className="text-[10px] font-bold text-sky-950 uppercase tracking-widest bg-sky-100 px-1.5 py-0.5 rounded border border-sky-300">
-                Jain Rail Bhojan
+              <span className="text-[10px] font-extrabold text-sky-900 tracking-wider">
+                JAIN RAIL BHOJAN
               </span>
-              <span className="text-[10px] text-gray-500 font-medium hidden md:inline">
+              <span className="text-[10px] text-gray-400 font-medium hidden md:inline">
                 • 100% Satvik Train Delivery
               </span>
             </div>
@@ -169,19 +169,19 @@ export default function Header() {
             <div className="hidden sm:flex items-center space-x-2">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-xl border-2 border-[#8B0000] text-[#8B0000] hover:bg-sky-50 text-xs font-bold transition"
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-[#8B0000] hover:bg-sky-50 transition"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-red-950 font-bold text-xs shadow-sm hover:from-amber-300 hover:to-amber-400 border border-amber-300 transition"
+                className="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 font-bold text-xs border border-sky-300 transition shadow-xs"
               >
                 Register
               </Link>
               <Link
                 to="/explore"
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B0000] via-[#9E0D1C] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white text-xs font-extrabold shadow-md hover:shadow-lg border-2 border-amber-400/80 transition flex items-center space-x-1"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B0000] via-[#9E0D1C] to-[#7B0813] hover:from-[#9E0D1C] hover:to-[#8B0000] text-white text-xs font-extrabold shadow-md hover:shadow-lg border border-amber-400/60 transition flex items-center space-x-1"
               >
                 <span>Order Food</span>
               </Link>
