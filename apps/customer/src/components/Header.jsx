@@ -45,37 +45,31 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand Logo - Styled Exactly like Qureo's Clean Brand Box */}
         <Link to="/" className="flex items-center space-x-3 group shrink-0">
-          <div className="h-11 w-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1e45b2] transition duration-200">
-            <img 
-              src="/logo.jpg" 
-              alt="Pavitra Jain Meals Official Logo" 
-              className="h-full w-full object-contain rounded-xl" 
-            />
+          <div className="h-11 w-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200">
+            {/* Spiral Q icon matching Qureo */}
+            <svg viewBox="0 0 40 40" className="w-8 h-8 text-[#1d4ed8]" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="20" cy="20" r="14" stroke="currentColor" strokeWidth="3.5" strokeDasharray="65 25" strokeLinecap="round" />
+              <path d="M22 22L29 29" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="20" cy="20" r="4.5" fill="currentColor" />
+            </svg>
           </div>
           <div className="flex flex-col justify-center">
-            <div className="flex items-center gap-1.5 leading-none">
-              <span className="font-display font-black text-xl text-slate-900 tracking-tight">
-                Pavitra
-              </span>
-              <span className="font-display font-black text-xl text-[#1e45b2] tracking-tight">
-                Jain Meals
-              </span>
-            </div>
-            <div className="mt-1 flex items-center">
-              <span className="text-[9px] font-mono font-bold tracking-wider uppercase text-slate-500">
-                Purely to Pure
-              </span>
-            </div>
+            <span className="font-display font-black text-2xl text-slate-900 tracking-tight leading-none">
+              Qureo
+            </span>
+            <span className="text-[9.5px] font-medium tracking-normal text-slate-400 mt-0.5">
+              Guide to Care
+            </span>
           </div>
         </Link>
 
         {/* Center Desktop Navigation - Exact Qureo Pill Styling */}
-        <nav className="hidden lg:flex items-center space-x-1 xl:space-x-1.5 text-[13px] font-medium text-slate-600">
+        <nav className="hidden lg:flex items-center space-x-1 xl:space-x-1.5 text-[14px] font-medium text-slate-600">
           <Link
             to="/"
-            className={`px-4 py-2 rounded-xl transition duration-150 ${
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
               location.pathname === '/'
-                ? 'bg-[#edf5fd] text-slate-900 font-bold'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -84,9 +78,9 @@ export default function Header() {
 
           <Link
             to="/how-it-works"
-            className={`px-3.5 py-2 rounded-xl transition duration-150 ${
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
               location.pathname === '/how-it-works'
-                ? 'bg-[#edf5fd] text-slate-900 font-bold'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -94,25 +88,36 @@ export default function Header() {
           </Link>
 
           <Link
-            to="/explore"
-            className={`px-3.5 py-2 rounded-xl transition duration-150 ${
-              location.pathname === '/explore'
-                ? 'bg-[#edf5fd] text-slate-900 font-bold'
+            to="/jain-promise"
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+              location.pathname === '/jain-promise'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Explore Food
+            Features
           </Link>
 
           <Link
-            to="/jain-promise"
-            className={`px-3.5 py-2 rounded-xl transition duration-150 ${
-              location.pathname === '/jain-promise'
-                ? 'bg-[#edf5fd] text-slate-900 font-bold'
+            to="/explore"
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+              location.pathname === '/explore'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Jain Food Promise
+            Find Doctor
+          </Link>
+
+          <Link
+            to="/about"
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+              location.pathname === '/about'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            Blog
           </Link>
 
           {/* For Partner Dropdown (Matching Qureo's "For Partner v") */}
@@ -121,7 +126,7 @@ export default function Header() {
               type="button"
               onClick={() => setPartnerDropdownOpen(!partnerDropdownOpen)}
               onMouseEnter={() => setPartnerDropdownOpen(true)}
-              className="flex items-center gap-1 px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
+              className="flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
             >
               <span>For Partner</span>
               <ChevronDown size={14} className={`transition-transform duration-200 ${partnerDropdownOpen ? 'rotate-180' : ''}`} />
@@ -135,21 +140,21 @@ export default function Header() {
                 <Link
                   to="/partners"
                   onClick={() => setPartnerDropdownOpen(false)}
-                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1e45b2] font-semibold"
+                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
                   Verified Kitchen Partners
                 </Link>
                 <Link
                   to="/become-vendor"
                   onClick={() => setPartnerDropdownOpen(false)}
-                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1e45b2] font-semibold"
+                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
                   Become a Food Partner
                 </Link>
                 <Link
                   to="/become-delivery-partner"
                   onClick={() => setPartnerDropdownOpen(false)}
-                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1e45b2] font-semibold"
+                  className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
                   Become a Delivery Partner
                 </Link>
@@ -159,9 +164,9 @@ export default function Header() {
 
           <Link
             to="/contact"
-            className={`px-3.5 py-2 rounded-xl transition duration-150 ${
+            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
               location.pathname === '/contact'
-                ? 'bg-[#edf5fd] text-slate-900 font-bold'
+                ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -171,54 +176,23 @@ export default function Header() {
 
         {/* Right Desktop Actions - Exact Qureo Register & Blue Login Button */}
         <div className="flex items-center space-x-3 shrink-0">
-          {/* Language Switcher */}
-          <div
-            data-no-translate="true"
-            className="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-full p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
-                language === 'en'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('hi')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
-                language === 'hi'
-                  ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'text-slate-500 hover:text-emerald-700'
-              }`}
-            >
-              हिन्दी
-            </button>
-          </div>
-
-          {/* Cart Icon Button */}
-          <Link
-            to="/cart"
-            className="relative p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-[#1e45b2] transition duration-150"
-            title="Shopping Cart"
-          >
-            <ShoppingBag size={19} />
-            {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-[#1e45b2] text-white text-[10px] font-mono font-bold rounded-full flex items-center justify-center shadow-xs border-2 border-white">
-                {cartCount}
-              </span>
-            )}
-          </Link>
-
           {token ? (
             <div className="flex items-center space-x-2">
               <Link
+                to="/cart"
+                className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
+                title="Cart"
+              >
+                <ShoppingBag size={18} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#1d4ed8] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+              <Link
                 to="/dashboard"
-                className="inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-full bg-[#1e45b2] hover:bg-[#16358c] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
                 <User size={13} />
                 <span>Dashboard</span>
@@ -231,16 +205,16 @@ export default function Header() {
               </button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center space-x-4">
+            <div className="hidden sm:flex items-center space-x-5">
               <Link
                 to="/register"
-                className="text-xs sm:text-[13px] font-bold text-slate-700 hover:text-slate-950 transition"
+                className="text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
               >
                 Register
               </Link>
               <Link
                 to="/login"
-                className="px-6 py-2.5 rounded-full bg-[#1e45b2] hover:bg-[#16358c] text-white text-xs sm:text-[13px] font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="px-6 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
                 Login
               </Link>
