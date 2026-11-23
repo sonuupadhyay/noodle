@@ -43,22 +43,26 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        {/* Brand Logo - Styled Exactly like Qureo's Clean Brand Box */}
+        {/* Brand Logo - Pavitra Jain Meals with Qureo's Modern Box Styling */}
         <Link to="/" className="flex items-center space-x-3 group shrink-0">
-          <div className="h-11 w-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200">
-            {/* Spiral Q icon matching Qureo */}
-            <svg viewBox="0 0 40 40" className="w-8 h-8 text-[#1d4ed8]" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="20" cy="20" r="14" stroke="currentColor" strokeWidth="3.5" strokeDasharray="65 25" strokeLinecap="round" />
-              <path d="M22 22L29 29" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-              <circle cx="20" cy="20" r="4.5" fill="currentColor" />
-            </svg>
+          <div className="h-11 w-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200 overflow-hidden">
+            <img 
+              src="/logo.jpg" 
+              alt="Pavitra Jain Meals Official Logo" 
+              className="h-full w-full object-contain rounded-xl" 
+            />
           </div>
           <div className="flex flex-col justify-center">
-            <span className="font-display font-black text-2xl text-slate-900 tracking-tight leading-none">
-              Qureo
-            </span>
-            <span className="text-[9.5px] font-medium tracking-normal text-slate-400 mt-0.5">
-              Guide to Care
+            <div className="flex items-center gap-1.5 leading-none">
+              <span className="font-display font-black text-xl text-slate-900 tracking-tight">
+                Pavitra
+              </span>
+              <span className="font-display font-black text-xl text-[#1d4ed8] tracking-tight">
+                Jain Meals
+              </span>
+            </div>
+            <span className="text-[9.5px] font-medium tracking-normal text-slate-400 mt-1">
+              Purely to Pure • Jain Rail Bhojan
             </span>
           </div>
         </Link>
