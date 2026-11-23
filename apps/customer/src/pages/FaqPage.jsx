@@ -59,14 +59,14 @@ export default function FaqPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
       {/* Header */}
       <div className="text-center space-y-3">
-        <span className="px-3.5 py-1 bg-saffron text-maroon font-bold text-xs rounded-full uppercase tracking-wider inline-flex items-center space-x-1">
+        <span className="px-3.5 py-1 bg-brand-50 text-brand-700 border border-brand-200/70 font-bold text-xs rounded-full uppercase tracking-wider inline-flex items-center space-x-1">
           <HelpCircle size={14} />
           <span>Frequently Asked Questions</span>
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-maroon">
+        <h1 className="text-3xl sm:text-4xl font-black font-display text-slate-900 tracking-tight">
           Got Questions? We Have Answers.
         </h1>
-        <p className="text-sm text-gray-600 max-w-xl mx-auto">
+        <p className="text-sm text-slate-500 max-w-xl mx-auto font-medium">
           Everything you need to know about pure Jain Satvik food preparation, train seat deliveries, delays and refunds.
         </p>
       </div>
@@ -74,70 +74,51 @@ export default function FaqPage() {
       {/* Search Input */}
       <div className="max-w-md mx-auto">
         <div className="relative">
-          <Search size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
+          <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search questions (e.g. delay, onion, refund, coach)..."
-            className="w-full pl-10 pr-4 py-3 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon shadow-sm"
+            className="w-full pl-10 pr-4 py-3 text-xs bg-white border border-slate-200 rounded-2xl focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 text-slate-900 shadow-card transition"
           />
         </div>
       </div>
 
       {/* FAQ Accordion */}
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {filteredFaqs.map((faq, index) => {
           const isOpen = openIndex === index;
           return (
             <div
               key={index}
-              className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm transition"
+              className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-card transition duration-150"
             >
               <button
                 type="button"
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                className="w-full p-4 sm:p-5 text-left flex justify-between items-center space-x-4 hover:bg-cream/40 transition"
+                className="w-full p-5 text-left flex justify-between items-center space-x-4 hover:bg-slate-50/70 transition"
               >
                 <div>
-                  <span className="text-[10px] font-bold text-saffron uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-mono font-bold text-brand-600 uppercase tracking-wider block mb-1">
                     {faq.category}
                   </span>
-                  <h3 className="font-bold text-sm text-gray-900 leading-snug">{faq.q}</h3>
+                  <span className="font-bold text-slate-900 text-sm">{faq.q}</span>
                 </div>
-                <div className="text-maroon shrink-0">
-                  {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-500">
+                  {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </div>
               </button>
 
               {isOpen && (
-                <div className="px-5 pb-5 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
-                  <p>{faq.a}</p>
+                <div className="px-5 pb-5 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-100 font-normal">
+                  {faq.a}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-
-      {/* Still need help banner */}
-      <div className="bg-cream rounded-3xl p-6 sm:p-8 border border-saffron/30 text-center space-y-3">
-        <h3 className="text-base font-bold text-maroon font-display">Need Immediate Assistance with a Running Train?</h3>
-        <p className="text-xs text-gray-600 max-w-md mx-auto">
-          Our dedicated train control desk is active 24 hours a day to assist passengers across all railway routes.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs font-bold text-maroon">
-          <div className="flex items-center space-x-1.5 bg-white px-4 py-2 rounded-xl shadow-sm border border-saffron/20">
-            <Phone size={14} className="text-saffron" />
-            <span>+91 98200 12345 / 1800-JAIN-MEAL</span>
-          </div>
-          <div className="flex items-center space-x-1.5 bg-white px-4 py-2 rounded-xl shadow-sm border border-saffron/20">
-            <Mail size={14} className="text-saffron" />
-            <span>support@pavitrajainmeals.com</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
-

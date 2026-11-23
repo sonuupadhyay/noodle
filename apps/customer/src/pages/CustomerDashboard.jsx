@@ -323,28 +323,28 @@ export default function CustomerDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Top Welcome Header */}
-      <div className="bg-gradient-to-r from-maroon via-maroon-dark to-maroon text-white p-6 rounded-3xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* Top Welcome Header - Qureo Midnight Deep Gradient */}
+      <div className="bg-[linear-gradient(165deg,#081426_0%,#1e45b2_62%,#0fb5af_170%)] text-white p-6 sm:p-7 rounded-3xl shadow-panel flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-white/10">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
-            <span className="text-saffron font-bold text-sm">卐 Jai Jinendra,</span>
-            <h1 className="text-xl sm:text-2xl font-bold font-display">{user.name || 'Pavitra Passenger'}</h1>
+            <span className="text-amber-300 font-bold text-sm">卐 Jai Jinendra,</span>
+            <h1 className="text-xl sm:text-2xl font-black font-display tracking-tight text-white">{user.name || 'Pavitra Passenger'}</h1>
           </div>
-          <p className="text-xs text-white/80">
-            Registered Mobile: <span className="font-mono font-bold text-saffron">{user.phone ? `+91 ${user.phone}` : ''}</span> • 100% Ahimsa Satvik Food Discipline
+          <p className="text-xs text-slate-200">
+            Registered Mobile: <span className="font-mono font-bold text-cyan-300">{user.phone ? `+91 ${user.phone}` : ''}</span> • 100% Ahimsa Satvik Food Discipline
           </p>
         </div>
 
         <div className="flex items-center space-x-3">
           <Link
             to="/explore"
-            className="px-4 py-2 bg-saffron hover:bg-saffron-dark text-maroon font-bold text-xs rounded-xl shadow transition"
+            className="px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-full shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
           >
             Order Food for Train
           </Link>
           <button
             onClick={handleLogout}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-xl transition flex items-center space-x-1"
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-full border border-white/20 transition flex items-center space-x-1.5"
           >
             <LogOut size={14} />
             <span>Sign Out</span>
@@ -366,20 +366,20 @@ export default function CustomerDashboard() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition ${
                   isActive
-                    ? 'bg-maroon text-white shadow-sm'
-                    : 'text-gray-600 hover:bg-cream hover:text-maroon'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-brand-600'
                 }`}
               >
                 <div className="flex items-center space-x-2.5">
-                  <Icon size={16} className={isActive ? 'text-saffron' : 'text-gray-400'} />
+                  <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
                   <span>{item.label}</span>
                 </div>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      isActive ? 'bg-saffron text-maroon' : 'bg-gray-100 text-gray-600'
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {item.badge}
@@ -391,10 +391,10 @@ export default function CustomerDashboard() {
         </aside>
 
         {/* Content Panel */}
-        <main className="lg:col-span-9 bg-white rounded-3xl border border-gray-200 shadow-sm p-6 space-y-6">
+        <main className="lg:col-span-9 bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-7 space-y-6">
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-8 h-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : (
             <>
@@ -402,27 +402,27 @@ export default function CustomerDashboard() {
               {activeTab === 'overview' && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-lg font-bold font-display text-maroon">Account Overview</h2>
-                    <p className="text-xs text-gray-500">Summary of your active train orders, journeys and food settings</p>
+                    <h2 className="text-xl font-black font-display text-slate-900 tracking-tight">Account Overview</h2>
+                    <p className="text-xs text-slate-500 font-medium">Summary of your active train orders, journeys and food settings</p>
                   </div>
 
                   {/* Quick Stat Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-4 bg-cream/70 rounded-2xl border border-saffron/30">
-                      <span className="text-gray-500 block text-[10px] font-semibold uppercase">Total Orders</span>
-                      <span className="text-2xl font-bold font-display text-maroon">{orders.length}</span>
+                    <div className="p-5 bg-slate-50 rounded-3xl border border-slate-200/80">
+                      <span className="text-slate-500 block text-[10px] font-mono font-bold uppercase tracking-wider">Total Orders</span>
+                      <span className="text-2xl font-mono font-black text-slate-900 mt-1 block">{orders.length}</span>
                     </div>
-                    <div className="p-4 bg-cream/70 rounded-2xl border border-saffron/30">
-                      <span className="text-gray-500 block text-[10px] font-semibold uppercase">Upcoming Deliveries</span>
-                      <span className="text-2xl font-bold font-display text-green-700">{upcomingOrders.length}</span>
+                    <div className="p-5 bg-emerald-50/60 rounded-3xl border border-emerald-200/60">
+                      <span className="text-emerald-700 block text-[10px] font-mono font-bold uppercase tracking-wider">Upcoming Deliveries</span>
+                      <span className="text-2xl font-mono font-black text-emerald-800 mt-1 block">{upcomingOrders.length}</span>
                     </div>
-                    <div className="p-4 bg-cream/70 rounded-2xl border border-saffron/30">
-                      <span className="text-gray-500 block text-[10px] font-semibold uppercase">Saved Family</span>
-                      <span className="text-2xl font-bold font-display text-maroon">{family.length}</span>
+                    <div className="p-5 bg-slate-50 rounded-3xl border border-slate-200/80">
+                      <span className="text-slate-500 block text-[10px] font-mono font-bold uppercase tracking-wider">Saved Family</span>
+                      <span className="text-2xl font-mono font-black text-slate-900 mt-1 block">{family.length}</span>
                     </div>
-                    <div className="p-4 bg-cream/70 rounded-2xl border border-saffron/30">
-                      <span className="text-gray-500 block text-[10px] font-semibold uppercase">Active Coupons</span>
-                      <span className="text-2xl font-bold font-display text-saffron-dark">{coupons.length}</span>
+                    <div className="p-5 bg-brand-50/60 rounded-3xl border border-brand-200/60">
+                      <span className="text-brand-700 block text-[10px] font-mono font-bold uppercase tracking-wider">Active Coupons</span>
+                      <span className="text-2xl font-mono font-black text-brand-800 mt-1 block">{coupons.length}</span>
                     </div>
                   </div>
 

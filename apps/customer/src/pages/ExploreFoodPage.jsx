@@ -84,7 +84,6 @@ export default function ExploreFoodPage() {
       }
       if (catRes.success) setCategories(catRes.data || []);
 
-      // If user logged in, fetch their favorites
       if (token) {
         try {
           const favRes = await api.get('/customer/favorites');
@@ -159,19 +158,24 @@ export default function ExploreFoodPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Title & Cart Link */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold font-display text-maroon">Explore Pure Jain Satvik Menu</h1>
-          <p className="text-xs text-gray-500">
+          <span className="px-3 py-1 bg-brand-50 text-brand-700 border border-brand-200/70 rounded-full text-[11px] font-bold uppercase tracking-wider inline-block mb-2">
+            Verified Satvik Kitchens
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black font-display text-slate-900 tracking-tight">
+            Explore Pure Jain Satvik Menu
+          </h1>
+          <p className="text-xs text-slate-500 font-medium mt-1">
             {stationCode ? `Showing verified kitchens delivering at Station: ${stationCode}` : 'Browse pure Jain food delivered on Indian Railway trains'}
           </p>
         </div>
 
         <button
           onClick={() => navigate('/cart')}
-          className="inline-flex items-center space-x-2 px-4 py-2 bg-maroon text-white text-xs font-bold rounded-xl shadow hover:bg-maroon-dark transition self-start"
+          className="inline-flex items-center space-x-2 px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:bg-brand-700 hover:-translate-y-0.5 active:scale-95 transition-all self-start"
         >
           <ShoppingBag size={15} />
           <span>Go to Cart</span>
@@ -180,59 +184,59 @@ export default function ExploreFoodPage() {
 
       {/* Cart Feedback Alerts */}
       {cartSuccess && (
-        <div className="p-3 bg-green-50 text-green-800 text-xs rounded-xl border border-green-200 flex items-center space-x-2">
-          <Check size={16} className="text-green-600 shrink-0" />
+        <div className="p-3.5 bg-emerald-50 text-emerald-800 text-xs rounded-2xl border border-emerald-200 flex items-center space-x-2.5">
+          <Check size={16} className="text-emerald-600 shrink-0" />
           <span className="font-semibold">{cartSuccess}</span>
         </div>
       )}
       {cartError && (
-        <div className="p-3 bg-red-50 text-red-700 text-xs rounded-xl border border-red-200 flex items-center space-x-2">
+        <div className="p-3.5 bg-red-50 text-red-700 text-xs rounded-2xl border border-red-200 flex items-center space-x-2.5">
           <AlertCircle size={16} className="shrink-0" />
-          <span>{cartError}</span>
+          <span className="font-medium">{cartError}</span>
         </div>
       )}
 
-      {/* Filter & Search Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm space-y-3.5">
+      {/* Filter & Search Bar - Qureo White Panel */}
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-          <form onSubmit={(e) => { e.preventDefault(); fetchFoods(); }} className="relative w-full md:w-72">
-            <Search size={16} className="absolute left-3 top-2.5 text-gray-400" />
+          <form onSubmit={(e) => { e.preventDefault(); fetchFoods(); }} className="relative w-full md:w-80">
+            <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search dish name (e.g. Thali, Paneer)..."
-              className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon"
+              className="w-full pl-10 pr-4 py-3 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-500/10 text-slate-900 transition"
             />
           </form>
 
           {/* Dynamic Station Search Input */}
-          <div className="relative w-full md:w-72">
-            <MapPin size={15} className="absolute left-3 top-2.5 text-maroon" />
+          <div className="relative w-full md:w-80">
+            <MapPin size={15} className="absolute left-3.5 top-3.5 text-brand-600" />
             <input
               type="text"
               value={stationCode}
               onChange={(e) => setStationCode(e.target.value)}
-              placeholder="Enter Railway Station (e.g. BPL, NDLS, Kota)..."
-              className="w-full pl-9 pr-7 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-maroon font-bold text-gray-900 bg-amber-50/20"
+              placeholder="Enter Railway Station (e.g. BPL, NDLS, KOTA)..."
+              className="w-full pl-10 pr-8 py-3 text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-500/10 text-slate-900 transition"
             />
             {stationCode && (
               <button
                 type="button"
                 onClick={() => setStationCode('')}
-                className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 p-0.5 rounded"
+                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 p-0.5 rounded"
                 title="Clear station"
               >
-                <X size={13} />
+                <X size={14} />
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2 w-full md:w-auto text-xs">
+          <div className="flex flex-wrap gap-2.5 w-full md:w-auto text-xs">
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
+              className="border border-slate-200 rounded-2xl px-4 py-3 bg-white text-slate-700 font-medium focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10"
             >
               <option value="">All Food Categories</option>
               {categories.map((c) => (
@@ -243,7 +247,7 @@ export default function ExploreFoodPage() {
             <select
               value={selectedTag}
               onChange={(e) => setSelectedTag(e.target.value)}
-              className="border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-maroon"
+              className="border border-slate-200 rounded-2xl px-4 py-3 bg-white text-slate-700 font-medium focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10"
             >
               <option value="">All Dietary Declarations</option>
               <option value="Pure Satvik">Pure Satvik</option>
@@ -260,7 +264,7 @@ export default function ExploreFoodPage() {
             {stationCode && (
               <button
                 onClick={() => setStationCode('')}
-                className="px-3 py-1.5 bg-red-50 text-red-700 rounded-xl font-bold hover:bg-red-100 flex items-center gap-1 border border-red-200"
+                className="px-3.5 py-2 bg-red-50 text-red-700 rounded-2xl font-bold hover:bg-red-100 flex items-center gap-1.5 border border-red-200 font-mono text-xs"
               >
                 <X size={12} />
                 <span>Station: {stationCode.toUpperCase()}</span>
@@ -269,19 +273,19 @@ export default function ExploreFoodPage() {
           </div>
         </div>
 
-        {/* Popular Station Quick Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 text-xs">
-          <span className="text-gray-500 font-bold text-[11px] flex items-center gap-1 mr-1">
-            <Train size={12} className="text-maroon" />
+        {/* Popular Station Quick Chips - Qureo Pill Chips */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100 text-xs">
+          <span className="text-slate-500 font-bold text-[11px] flex items-center gap-1 mr-1">
+            <Train size={12} className="text-brand-600" />
             <span>Filter Station:</span>
           </span>
           <button
             type="button"
             onClick={() => setStationCode('')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border ${
+            className={`px-3 py-1 rounded-full text-[11px] font-bold font-mono transition border ${
               !stationCode
-                ? 'bg-maroon text-white border-maroon'
-                : 'bg-white hover:bg-gray-100 text-gray-700 border-gray-200'
+                ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
             }`}
           >
             All Stations
@@ -293,110 +297,116 @@ export default function ExploreFoodPage() {
                 key={stn.code}
                 type="button"
                 onClick={() => setStationCode(stn.code)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold font-mono transition border ${
                   isSelected
-                    ? 'bg-maroon text-white border-maroon'
-                    : 'bg-white hover:bg-amber-50 text-gray-700 border-gray-200'
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                    : 'bg-white hover:bg-brand-50 text-slate-700 border-slate-200'
                 }`}
               >
-                {stn.code} <span className="text-[10px] font-normal opacity-80">({stn.name})</span>
+                {stn.code} <span className="text-[10px] font-sans font-normal opacity-75">({stn.name})</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Food Items Grid */}
+      {/* Food Items Grid - Qureo 3D Cards */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-8 h-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
       ) : foods.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-gray-200">
-          <UtensilsCrossed size={36} className="mx-auto text-gray-300 mb-2" />
-          <p className="text-sm font-semibold text-gray-700">No matching Jain food items found.</p>
-          <p className="text-xs text-gray-500 mt-1">Try clearing filters or selecting another category.</p>
+        <div className="bg-white p-12 text-center rounded-3xl border border-slate-200/80 shadow-card">
+          <UtensilsCrossed size={36} className="mx-auto text-slate-300 mb-2" />
+          <p className="text-sm font-semibold text-slate-700">No matching Jain food items found.</p>
+          <p className="text-xs text-slate-500 mt-1">Try clearing filters or selecting another category.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {foods.map((food) => {
             const isFav = favorites.includes(food._id);
+            const hasDiscount = food.discountPricePaise && food.pricePaise > food.discountPricePaise;
+            const savingsPaise = hasDiscount ? food.pricePaise - food.discountPricePaise : 0;
+            const discountPercent = hasDiscount ? Math.round((savingsPaise / food.pricePaise) * 100) : 0;
+
             return (
-              <div key={food._id} className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition group">
+              <div key={food._id} className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col justify-between hover:shadow-[0_20px_50px_-20px_rgba(34,94,223,0.18)] hover:border-brand-200 hover:-translate-y-1.5 transition-all duration-200 group">
                 <div>
-                  <div className="h-44 relative bg-cream overflow-hidden">
+                  <div className="h-48 relative bg-slate-100 overflow-hidden">
                     <img 
                       src={food.imageUrl} 
                       alt={food.name} 
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300" 
                     />
-                    <div className="flex items-center space-x-1 absolute top-2 left-2">
-                      <span className="px-2 py-0.5 bg-green-700 text-white text-[10px] font-bold rounded shadow">
-                        Pure Satvik
+                    <div className="flex items-center space-x-1.5 absolute top-3 left-3">
+                      <span className="px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full shadow-xs">
+                        🌿 Pure Satvik
                       </span>
-                      {food.discountPricePaise && food.pricePaise > food.discountPricePaise && (
-                        <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-extrabold rounded shadow">
-                          {Math.round(((food.pricePaise - food.discountPricePaise) / food.pricePaise) * 100)}% OFF
+                      {hasDiscount && (
+                        <span className="px-2.5 py-1 bg-brand-600 text-white text-[10px] font-mono font-bold rounded-full shadow-xs">
+                          {discountPercent}% OFF
                         </span>
                       )}
                     </div>
                     <button
                       onClick={() => handleToggleFavorite(food._id)}
-                      className="absolute top-2 right-2 p-1.5 bg-white/90 rounded-full shadow hover:bg-white transition"
+                      className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-md rounded-full shadow-sm hover:bg-white transition"
                       title={isFav ? 'Remove from favorites' : 'Save to favorites'}
                     >
-                      <Heart size={15} className={isFav ? 'fill-red-500 text-red-500' : 'text-gray-500'} />
+                      <Heart size={15} className={isFav ? 'fill-red-500 text-red-500' : 'text-slate-400'} />
                     </button>
-                    <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow flex items-baseline space-x-1">
-                      <span>₹{(food.discountPricePaise ? food.discountPricePaise / 100 : food.pricePaise / 100).toFixed(2)}</span>
-                      {food.discountPricePaise && food.pricePaise > food.discountPricePaise && (
-                        <span className="line-through text-[10px] text-white/70">
-                          ₹{(food.pricePaise / 100).toFixed(2)}
-                        </span>
-                      )}
-                    </div>
                   </div>
 
-                  <div className="p-4 space-y-2">
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-bold text-sm text-gray-900 leading-snug">{food.name}</h3>
+                  <div className="p-5 space-y-2.5">
+                    <div className="flex justify-between items-baseline">
+                      <h3 className="font-bold text-sm text-slate-900 leading-snug">{food.name}</h3>
+                      <div className="flex items-baseline space-x-1.5 shrink-0 ml-2">
+                        <span className="text-base font-mono font-black text-slate-900">
+                          ₹{((hasDiscount ? food.discountPricePaise : food.pricePaise) / 100).toFixed(2)}
+                        </span>
+                        {hasDiscount && (
+                          <span className="text-xs font-mono text-slate-400 line-through">
+                            ₹{(food.pricePaise / 100).toFixed(2)}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-[11px] text-gray-500 line-clamp-2">{food.description}</p>
+                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{food.description}</p>
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-maroon font-bold">Kitchen: {food.vendor?.kitchenName}</span>
-                      <div className="flex items-center space-x-1 text-saffron-dark font-bold">
-                        <Star size={12} className="fill-saffron text-saffron" />
+                      <span className="text-slate-600 font-medium">Kitchen: <span className="font-bold text-slate-800">{food.vendor?.kitchenName}</span></span>
+                      <div className="flex items-center space-x-1 text-amber-500 font-bold">
+                        <Star size={12} className="fill-amber-400 text-amber-400" />
                         <span>4.9</span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1 pt-1">
+                    <div className="flex flex-wrap gap-1.5 pt-1">
                       {food.jainTags?.map((tag) => (
-                        <span key={tag} className="px-1.5 py-0.5 bg-green-50 text-green-800 text-[9px] font-semibold rounded border border-green-200">
+                        <span key={tag} className="px-2.5 py-0.5 bg-slate-100 text-slate-700 text-[9px] font-semibold rounded-full border border-slate-200/60">
                           {tag}
                         </span>
                       ))}
                     </div>
 
                     {/* Delivery Stations Info */}
-                    <div className="pt-1.5 flex items-center gap-1.5 text-[10px] text-gray-600 border-t border-gray-100">
-                      <MapPin size={11} className="text-maroon shrink-0" />
-                      <span className="font-semibold text-gray-500">Delivers at:</span>
+                    <div className="pt-2 flex items-center gap-1.5 text-[10px] text-slate-600 border-t border-slate-100">
+                      <MapPin size={11} className="text-brand-600 shrink-0" />
+                      <span className="font-semibold text-slate-500">Delivers at:</span>
                       {food.deliveryStations && food.deliveryStations.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {food.deliveryStations.slice(0, 3).map((stn) => (
-                            <span key={stn} className="px-1.5 py-0.2 bg-red-50 text-maroon font-bold rounded border border-red-200 text-[9px]">
+                            <span key={stn} className="px-2 py-0.5 bg-brand-50 text-brand-700 font-mono font-bold rounded-full border border-brand-200/60 text-[9px]">
                               {stn}
                             </span>
                           ))}
                           {food.deliveryStations.length > 3 && (
-                            <span className="text-[9px] text-gray-500 font-semibold">
+                            <span className="text-[9px] text-slate-500 font-semibold">
                               +{food.deliveryStations.length - 3} more
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 text-[9px]">
+                        <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 text-[9px]">
                           All Route Stations
                         </span>
                       )}
@@ -404,10 +414,10 @@ export default function ExploreFoodPage() {
                   </div>
                 </div>
 
-                <div className="p-4 pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+                <div className="p-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
                   <button
                     onClick={() => { setSelectedFoodDetail(food); setDetailQuantity(1); }}
-                    className="px-3 py-1.5 bg-gray-100 hover:bg-cream text-gray-700 hover:text-maroon rounded-xl text-xs font-semibold transition flex items-center space-x-1"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-full text-xs font-semibold border border-slate-200 transition flex items-center space-x-1.5"
                   >
                     <Eye size={13} />
                     <span>View Details</span>
@@ -415,7 +425,7 @@ export default function ExploreFoodPage() {
 
                   <button
                     onClick={() => handleAddToCart(food, 1)}
-                    className="px-3.5 py-1.5 bg-maroon text-white rounded-xl text-xs font-bold shadow hover:bg-maroon-dark transition flex items-center space-x-1.5"
+                    className="px-4.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-1.5"
                   >
                     <ShoppingBag size={13} />
                     <span>Add to Cart</span>
@@ -427,11 +437,11 @@ export default function ExploreFoodPage() {
         </div>
       )}
 
-      {/* FOOD DETAILS MODAL */}
+      {/* FOOD DETAILS MODAL - Qureo Floating Modal */}
       {selectedFoodDetail && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-saffron/30 flex flex-col max-h-[90vh]">
-            <div className="relative h-56 bg-cream shrink-0">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] animate-fadeIn">
+            <div className="relative h-56 bg-slate-100 shrink-0">
               <img
                 src={selectedFoodDetail.imageUrl}
                 alt={selectedFoodDetail.name}
@@ -439,11 +449,11 @@ export default function ExploreFoodPage() {
               />
               <button
                 onClick={() => setSelectedFoodDetail(null)}
-                className="absolute top-3 right-3 p-2 bg-white/80 hover:bg-white rounded-full shadow text-gray-700"
+                className="absolute top-3 right-3 p-2 bg-white/90 hover:bg-white rounded-full shadow text-slate-700 transition"
               >
                 <X size={18} />
               </button>
-              <span className="absolute bottom-3 left-3 px-3 py-1 bg-green-700 text-white font-bold text-xs rounded-full shadow">
+              <span className="absolute bottom-3 left-3 px-3 py-1 bg-emerald-600 text-white font-bold text-xs rounded-full shadow-xs">
                 100% Pure Satvik Jain
               </span>
             </div>
@@ -451,50 +461,50 @@ export default function ExploreFoodPage() {
             <div className="p-6 overflow-y-auto space-y-4 text-xs">
               <div>
                 <div className="flex justify-between items-start">
-                  <h2 className="text-xl font-bold font-display text-maroon">{selectedFoodDetail.name}</h2>
+                  <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">{selectedFoodDetail.name}</h2>
                   <div className="text-right">
-                    <span className="text-lg font-bold text-maroon block">
+                    <span className="text-lg font-mono font-black text-slate-900 block">
                       ₹{((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) / 100).toFixed(2)}
                     </span>
                     {selectedFoodDetail.discountPricePaise && selectedFoodDetail.pricePaise > selectedFoodDetail.discountPricePaise && (
-                      <div className="flex items-center space-x-1 justify-end">
-                        <span className="text-[11px] text-gray-400 line-through">
+                      <div className="flex items-center space-x-1 justify-end font-mono">
+                        <span className="text-[11px] text-slate-400 line-through">
                           ₹{(selectedFoodDetail.pricePaise / 100).toFixed(2)}
                         </span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-full border border-emerald-200">
                           {Math.round(((selectedFoodDetail.pricePaise - selectedFoodDetail.discountPricePaise) / selectedFoodDetail.pricePaise) * 100)}% OFF
                         </span>
                       </div>
                     )}
                   </div>
                 </div>
-                <p className="text-gray-600 mt-2 leading-relaxed">{selectedFoodDetail.description}</p>
+                <p className="text-slate-600 mt-2 leading-relaxed">{selectedFoodDetail.description}</p>
               </div>
 
               {/* Kitchen & Prep Time */}
-              <div className="p-3 bg-cream/70 rounded-2xl border border-saffron/30 grid grid-cols-2 gap-3">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[10px] text-gray-500 uppercase font-bold block">Certified Kitchen</span>
-                  <p className="font-bold text-gray-800">{selectedFoodDetail.vendor?.kitchenName || 'Pavitra Jain Rasoi'}</p>
-                  <p className="text-[10px] text-gray-500">FSSAI Certified Unit</p>
+                  <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Certified Kitchen</span>
+                  <p className="font-bold text-slate-800 mt-0.5">{selectedFoodDetail.vendor?.kitchenName || 'Pavitra Jain Rasoi'}</p>
+                  <p className="text-[10px] text-slate-500">FSSAI Certified Unit</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-500 uppercase font-bold block">Preparation Window</span>
-                  <p className="font-bold text-gray-800 flex items-center space-x-1">
-                    <Clock size={12} className="text-maroon" />
+                  <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Preparation Window</span>
+                  <p className="font-bold text-slate-800 flex items-center space-x-1 mt-0.5">
+                    <Clock size={12} className="text-brand-600" />
                     <span>{selectedFoodDetail.prepTimeMinutes} mins fresh cooking</span>
                   </p>
-                  <p className="text-[10px] text-green-700 font-semibold">{selectedFoodDetail.portionSize || 'Single Passenger Meal'}</p>
+                  <p className="text-[10px] text-emerald-700 font-semibold">{selectedFoodDetail.portionSize || 'Single Passenger Meal'}</p>
                 </div>
               </div>
 
               {/* Ingredients List */}
               {selectedFoodDetail.ingredients && selectedFoodDetail.ingredients.length > 0 && (
                 <div>
-                  <h4 className="font-bold text-gray-800 mb-1.5 uppercase text-[10px] tracking-wider">Ahimsa Ingredients Used:</h4>
+                  <h4 className="font-mono text-[10px] font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Ahimsa Ingredients Used:</h4>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedFoodDetail.ingredients.map((ing, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-gray-100 rounded-lg text-gray-700 text-[10px]">
+                      <span key={i} className="px-2.5 py-0.5 bg-slate-100 rounded-full text-slate-700 text-[10px] border border-slate-200/60">
                         {ing}
                       </span>
                     ))}
@@ -504,10 +514,10 @@ export default function ExploreFoodPage() {
 
               {/* Dietary Tags */}
               <div>
-                <h4 className="font-bold text-gray-800 mb-1.5 uppercase text-[10px] tracking-wider">Sacred Declarations:</h4>
+                <h4 className="font-mono text-[10px] font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Sacred Declarations:</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedFoodDetail.jainTags?.map((tag) => (
-                    <span key={tag} className="px-2 py-0.5 bg-green-50 text-green-800 border border-green-200 rounded-lg text-[10px] font-semibold">
+                    <span key={tag} className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200/60 rounded-full text-[10px] font-semibold">
                       ✓ {tag}
                     </span>
                   ))}
@@ -516,20 +526,20 @@ export default function ExploreFoodPage() {
 
               {/* Delivery Stations in Modal */}
               <div>
-                <h4 className="font-bold text-gray-800 mb-1.5 uppercase text-[10px] tracking-wider flex items-center gap-1">
-                  <MapPin size={12} className="text-maroon" />
+                <h4 className="font-mono text-[10px] font-bold text-slate-700 mb-1.5 uppercase tracking-wider flex items-center gap-1">
+                  <MapPin size={12} className="text-brand-600" />
                   <span>Delivery Available at Railway Stations:</span>
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedFoodDetail.deliveryStations && selectedFoodDetail.deliveryStations.length > 0 ? (
                     selectedFoodDetail.deliveryStations.map((stn) => (
-                      <span key={stn} className="px-2 py-0.5 bg-red-50 text-maroon border border-red-200 rounded-lg text-[10px] font-bold flex items-center gap-1">
-                        <Train size={11} className="text-maroon" />
+                      <span key={stn} className="px-2.5 py-0.5 bg-brand-50 text-brand-700 border border-brand-200/60 rounded-full text-[10px] font-mono font-bold flex items-center gap-1">
+                        <Train size={11} className="text-brand-600" />
                         <span>{stn}</span>
                       </span>
                     ))
                   ) : (
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200/60 rounded-full text-[10px] font-bold">
                       ✓ Available at All Route Stations Served by Kitchen
                     </span>
                   )}
@@ -537,18 +547,18 @@ export default function ExploreFoodPage() {
               </div>
 
               {/* Quantity selector & Add to cart */}
-              <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
-                <div className="flex items-center space-x-3 bg-gray-100 p-1.5 rounded-xl">
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex items-center space-x-3 bg-slate-100 p-1 rounded-full border border-slate-200">
                   <button
                     onClick={() => setDetailQuantity(Math.max(1, detailQuantity - 1))}
-                    className="p-1 bg-white rounded-lg shadow-sm text-gray-700 hover:text-maroon"
+                    className="p-1 bg-white rounded-full shadow-xs text-slate-700 hover:text-brand-600 transition"
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="font-bold text-sm text-gray-900 px-2">{detailQuantity}</span>
+                  <span className="font-mono font-bold text-sm text-slate-900 px-2">{detailQuantity}</span>
                   <button
                     onClick={() => setDetailQuantity(detailQuantity + 1)}
-                    className="p-1 bg-white rounded-lg shadow-sm text-gray-700 hover:text-maroon"
+                    className="p-1 bg-white rounded-full shadow-xs text-slate-700 hover:text-brand-600 transition"
                   >
                     <Plus size={14} />
                   </button>
@@ -556,7 +566,7 @@ export default function ExploreFoodPage() {
 
                 <button
                   onClick={() => handleAddToCart(selectedFoodDetail, detailQuantity)}
-                  className="px-6 py-2.5 bg-maroon text-white font-bold text-xs rounded-xl shadow hover:bg-maroon-dark transition flex items-center space-x-2"
+                  className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-2"
                 >
                   <ShoppingBag size={14} />
                   <span>Add to Train Order (₹{(((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) * detailQuantity) / 100).toFixed(2)})</span>

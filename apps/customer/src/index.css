@@ -3,12 +3,16 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #2B2B2B;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #0f172a;
+  background-color: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, .font-display {
-  font-family: 'Playfair Display', 'Noto Sans Devanagari', Georgia, serif;
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: -0.025em;
 }
 
 html[lang="hi"] body,
@@ -16,33 +20,41 @@ html[lang="hi"] h1,
 html[lang="hi"] h2,
 html[lang="hi"] h3,
 html[lang="hi"] .font-display {
-  font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Pavitra Jain Meals - Logo Signature Brand Styles */
-.logo-crimson-gradient {
-  background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 50%, #0369A1 100%);
+/* QUREO-Inspired Gradients & Surfaces */
+.qureo-hero-gradient {
+  background: linear-gradient(165deg, #081426 0%, #1e45b2 62%, #0fb5af 170%);
 }
 
-.logo-emerald-gradient {
-  background: linear-gradient(135deg, #0A5326 0%, #0F6B38 50%, #063819 100%);
+.qureo-glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
 }
 
-.logo-gold-gradient {
-  background: linear-gradient(135deg, #D4AF37 0%, #FFDF73 50%, #B8860B 100%);
+.qureo-glass-dark {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.logo-gold-border {
-  border: 2px solid #E5A93C;
-  box-shadow: 0 4px 18px rgba(229, 162, 60, 0.25);
+/* Micro Pill Tag Badge */
+.qureo-micro-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
 }
 
-.logo-badge-shadow {
-  box-shadow: 0 8px 24px -4px rgba(2, 132, 199, 0.2), 0 4px 12px -2px rgba(15, 107, 56, 0.15);
-}
-
-.logo-gold-glow {
-  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.35));
+/* Pavitra Jain Meals Brand Gradient */
+.brand-gradient-text {
+  background: linear-gradient(135deg, #225edf 0%, #0fb5af 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 @keyframes fadeIn {
@@ -54,16 +66,18 @@ html[lang="hi"] .font-display {
   animation: fadeIn 0.2s ease-out forwards;
 }
 
-/* Custom Scrollbar */
+/* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F0F9FF;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #38BDF8;
-  border-radius: 4px;
+  background: #93c7ff;
+  border-radius: 9999px;
 }
-
+::-webkit-scrollbar-thumb:hover {
+  background: #387ef5;
+}
