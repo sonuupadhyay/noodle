@@ -99,7 +99,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Features
+            Jain Food Promise
           </Link>
 
           <Link
@@ -110,7 +110,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Find Doctor
+            Explore Menu
           </Link>
 
           <Link
@@ -121,7 +121,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Blog
+            About Us
           </Link>
 
           {/* For Partner Dropdown (Matching Qureo's "For Partner v") */}

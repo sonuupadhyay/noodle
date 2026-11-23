@@ -124,12 +124,12 @@ export default function HomePage() {
               {/* Trust Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-sky-200/90 bg-white/90 shadow-2xs text-[11px] font-medium text-slate-700">
                 <ShieldCheck size={14} className="text-[#0ea5e9]" />
-                <span>India's First Patient Financial Readiness Platform</span>
+                <span>India's 1st Certified Pure Ahimsa Train Food Platform</span>
               </div>
 
               {/* Exact Qureo Headline Layout */}
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-slate-950 font-display">
-                <span className="whitespace-nowrap">Your Health | Your Budget |</span>
+                <span className="whitespace-nowrap">Your Purity | Your Budget |</span>
                 <span className="block text-[#00b4d8] font-black mt-1">
                   No surprises
                 </span>
@@ -138,10 +138,10 @@ export default function HomePage() {
               {/* Subheading & Paragraph */}
               <div className="space-y-2 pt-1">
                 <p className="font-semibold text-slate-800 text-base sm:text-[17px] leading-snug">
-                  Healthcare decisions are easier when you know the cost first.
+                  Train journey food decisions are easier when you know the purity first.
                 </p>
                 <p className="text-xs sm:text-[13.5px] text-slate-500 leading-relaxed max-w-xl font-normal">
-                  Get treatment cost estimates, compare trusted providers, access expert guidance, manage health records, and track your family's care — all from one platform.
+                  Get verified Pure Satvik meal pricing, compare certified Jain kitchens at upcoming stations, access sworn zero onion & garlic menus, and receive sealed tamper-proof meals right at your train seat — all from one platform.
                 </p>
               </div>
 
@@ -155,19 +155,19 @@ export default function HomePage() {
                 )}
 
                 <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-2">
-                  {/* Field 1: Specialty */}
+                  {/* Field 1: Dietary Specialty / Train PNR */}
                   <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
                     <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                      <Stethoscope size={18} />
+                      <UtensilsCrossed size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        SPECIALTY
+                        DIETARY SPECIALTY / PNR
                       </span>
                       <div className="flex items-center justify-between">
                         <input
                           type="text"
-                          value={searchMode === 'pnr' && pnr ? `PNR: ${pnr}` : (trainNumber ? `Train: ${trainNumber}` : 'Any specialty')}
+                          value={searchMode === 'pnr' && pnr ? `PNR: ${pnr}` : (trainNumber ? `Train: ${trainNumber}` : 'Pure Satvik (Zero Onion/Garlic)')}
                           onChange={(e) => {
                             const val = e.target.value.replace('PNR: ', '').replace('Train: ', '');
                             if (/^\d{10}$/.test(val)) {
@@ -177,7 +177,7 @@ export default function HomePage() {
                               setTrainNumber(val);
                             }
                           }}
-                          placeholder="Any specialty"
+                          placeholder="Pure Satvik (No Onion/Garlic)"
                           className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
                         />
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -188,21 +188,21 @@ export default function HomePage() {
                   {/* Vertical Divider */}
                   <div className="hidden md:block w-px h-9 bg-slate-200" />
 
-                  {/* Field 2: City */}
+                  {/* Field 2: Delivery Station */}
                   <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
                     <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
                       <MapPin size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        CITY
+                        DELIVERY STATION / JUNCTION
                       </span>
                       <div className="flex items-center justify-between">
                         <input
                           type="text"
-                          value={stationQuery || 'Bhopal'}
+                          value={stationQuery || 'Bhopal Jn (BPL)'}
                           onChange={(e) => setStationQuery(e.target.value)}
-                          placeholder="Bhopal"
+                          placeholder="Bhopal Jn (BPL)"
                           className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
                         />
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -217,7 +217,7 @@ export default function HomePage() {
                     className="w-full md:w-auto px-7 py-3 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                   >
                     <Search size={16} />
-                    <span>{searchLoading ? 'Searching...' : 'Search'}</span>
+                    <span>{searchLoading ? 'Searching...' : 'Search Meals'}</span>
                   </button>
                 </form>
               </div>
@@ -228,7 +228,7 @@ export default function HomePage() {
                   to="/explore"
                   className="px-6 py-3.5 rounded-2xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
-                  <span>Get My Pre-Estimated Cost</span>
+                  <span>Order Pure Jain Meals</span>
                   <ArrowRight size={15} />
                 </Link>
 
@@ -237,7 +237,7 @@ export default function HomePage() {
                   className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200/90 shadow-2xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
                   <Play size={13} className="fill-[#1d4ed8] text-[#1d4ed8]" />
-                  <span>See how it works</span>
+                  <span>See how delivery works</span>
                 </a>
               </div>
 
@@ -245,18 +245,18 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-semibold text-slate-600">
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
-                  <span>Verified clinics</span>
+                  <span>Verified Jain kitchens</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
-                  <span>Doctor reviewed</span>
+                  <span>100% Ahimsa certified</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
-                  <span>₹0 hidden charges</span>
+                  <span>₹0 hidden delivery fees</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-amber-500 font-bold">
-                  <span>★ 4.9 rated</span>
+                  <span>★ 4.9 rated (50k+ Yatris)</span>
                 </div>
               </div>
             </div>
@@ -264,53 +264,58 @@ export default function HomePage() {
             {/* Right Column (5 cols) - Smartphone Mockup Matching Qureo */}
             <div className="lg:col-span-5 relative flex justify-center py-4">
               {/* Background Watermark Illustrations */}
-              {/* Hospital building watermark */}
+              {/* High-speed Train locomotive watermark */}
               <div className="absolute -left-12 top-1/3 text-sky-300/30 pointer-events-none select-none">
-                <svg width="110" height="110" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="25" y="20" width="50" height="70" rx="3" stroke="currentColor" fill="none" />
-                  <rect x="10" y="45" width="20" height="45" rx="2" stroke="currentColor" fill="none" />
-                  <rect x="70" y="45" width="20" height="45" rx="2" stroke="currentColor" fill="none" />
-                  <path d="M50 30 V40 M45 35 H55" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                  <rect x="33" y="48" width="8" height="8" rx="1" stroke="currentColor" />
-                  <rect x="46" y="48" width="8" height="8" rx="1" stroke="currentColor" />
-                  <rect x="59" y="48" width="8" height="8" rx="1" stroke="currentColor" />
-                  <rect x="33" y="62" width="8" height="8" rx="1" stroke="currentColor" />
-                  <rect x="46" y="62" width="8" height="8" rx="1" stroke="currentColor" />
-                  <rect x="59" y="62" width="8" height="8" rx="1" stroke="currentColor" />
+                <svg width="120" height="90" viewBox="0 0 120 90" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M10 60 L40 60 L85 60 C105 60 115 50 115 40 C115 30 100 25 80 25 L35 25 C20 25 10 35 10 60 Z" />
+                  <path d="M85 30 L102 38 C98 42 90 44 82 44 L80 30 Z" fill="currentColor" fillOpacity="0.1" />
+                  <rect x="25" y="32" width="12" height="12" rx="2" />
+                  <rect x="42" y="32" width="12" height="12" rx="2" />
+                  <rect x="59" y="32" width="12" height="12" rx="2" />
+                  <line x1="5" y1="72" x2="115" y2="72" strokeWidth="2" />
+                  <line x1="15" y1="68" x2="20" y2="76" />
+                  <line x1="35" y1="68" x2="40" y2="76" />
+                  <line x1="55" y1="68" x2="60" y2="76" />
+                  <line x1="75" y1="68" x2="80" y2="76" />
+                  <line x1="95" y1="68" x2="100" y2="76" />
                 </svg>
               </div>
 
-              {/* Invoice sheet watermark */}
+              {/* Pure Thali with cloche cover watermark */}
               <div className="absolute -right-8 top-1/2 text-sky-300/30 pointer-events-none select-none">
-                <svg width="75" height="85" viewBox="0 0 80 90" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="10" y="10" width="60" height="70" rx="4" stroke="currentColor" fill="none" />
-                  <line x1="20" y1="25" x2="45" y2="25" stroke="currentColor" />
-                  <line x1="20" y1="35" x2="60" y2="35" stroke="currentColor" />
-                  <line x1="20" y1="45" x2="50" y2="45" stroke="currentColor" />
-                  <line x1="20" y1="55" x2="60" y2="55" stroke="currentColor" />
+                <svg width="85" height="85" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="40" cy="18" r="4" />
+                  <path d="M15 45 C15 25 65 25 65 45 Z" />
+                  <ellipse cx="40" cy="50" rx="30" ry="8" />
+                  <ellipse cx="28" cy="48" rx="6" ry="3" />
+                  <ellipse cx="52" cy="48" rx="6" ry="3" />
                 </svg>
               </div>
 
-              {/* Calendar clock watermark */}
+              {/* Railway Station Clock watermark */}
               <div className="absolute -right-4 bottom-12 text-sky-300/30 pointer-events-none select-none">
                 <svg width="70" height="70" viewBox="0 0 70 70" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="10" y="15" width="50" height="45" rx="4" stroke="currentColor" fill="none" />
-                  <line x1="10" y1="27" x2="60" y2="27" stroke="currentColor" />
-                  <circle cx="45" cy="45" r="14" fill="white" stroke="currentColor" />
-                  <polyline points="45,37 45,45 50,45" stroke="currentColor" />
+                  <circle cx="35" cy="35" r="24" strokeWidth="2" />
+                  <circle cx="35" cy="35" r="3" fill="currentColor" />
+                  <line x1="35" y1="20" x2="35" y2="35" strokeWidth="2" strokeLinecap="round" />
+                  <line x1="35" y1="35" x2="46" y2="35" strokeWidth="2" strokeLinecap="round" />
+                  <line x1="35" y1="13" x2="35" y2="17" />
+                  <line x1="35" y1="53" x2="35" y2="57" />
+                  <line x1="13" y1="35" x2="17" y2="35" />
+                  <line x1="53" y1="35" x2="57" y2="35" />
                 </svg>
               </div>
 
-              {/* Floating Angled Ribbons (Report Analysis & Family Expenses) */}
+              {/* Floating Angled Ribbons (Ahimsa Certified & Seat Delivery) */}
               <div className="absolute -right-3 sm:-right-8 top-28 z-30 transform -rotate-6 transition-transform hover:rotate-0">
                 <div className="bg-[#1d4ed8] text-white text-[10px] sm:text-[11px] font-bold px-3 py-1 shadow-md rounded-sm tracking-wide">
-                  Report Analysis
+                  Ahimsa Certified
                 </div>
               </div>
 
               <div className="absolute -right-5 sm:-right-10 top-48 z-30 transform -rotate-6 transition-transform hover:rotate-0">
                 <div className="bg-[#1d4ed8] text-white text-[10px] sm:text-[11px] font-bold px-3 py-1 shadow-md rounded-sm tracking-wide">
-                  Family Expenses
+                  Berth Delivery
                 </div>
               </div>
 
@@ -330,7 +335,7 @@ export default function HomePage() {
                         Hello, Rahul 👋
                       </h4>
                       <p className="text-[9px] text-slate-400 font-medium">
-                        Here's your family health overview
+                        Train 12952 (Rajdhani) • Coach B2-34
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -344,14 +349,14 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Avatars Row */}
+                  {/* Avatars Row - Passengers */}
                   <div className="flex items-center justify-between text-center pt-1 px-1">
                     <div className="flex flex-col items-center">
                       <div className="w-9 h-9 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center font-bold text-xs text-blue-700 overflow-hidden shadow-2xs">
                         <img src="/images/zero-onion.jpg" alt="Rahul" className="w-full h-full object-cover" />
                       </div>
                       <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Rahul</span>
-                      <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">You</span>
+                      <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">Seat 34</span>
                     </div>
 
                     <div className="flex flex-col items-center">
@@ -359,7 +364,7 @@ export default function HomePage() {
                         <img src="/images/zero-garlic.jpg" alt="Priya" className="w-full h-full object-cover" />
                       </div>
                       <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Priya</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Wife</span>
+                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 35</span>
                     </div>
 
                     <div className="flex flex-col items-center">
@@ -367,7 +372,7 @@ export default function HomePage() {
                         <img src="/images/no-root-veg.jpg" alt="Harsh" className="w-full h-full object-cover" />
                       </div>
                       <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Harsh</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Son</span>
+                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 36</span>
                     </div>
 
                     <div className="flex flex-col items-center">
@@ -375,60 +380,60 @@ export default function HomePage() {
                         <img src="/images/train-delivery.jpg" alt="Anaya" className="w-full h-full object-cover" />
                       </div>
                       <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Anaya</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Daughter</span>
+                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 37</span>
                     </div>
 
                     <div className="flex flex-col items-center cursor-pointer group">
                       <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-blue-500 group-hover:text-blue-500 transition">
                         <Plus size={14} />
                       </div>
-                      <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">Add Member</span>
+                      <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">Add Seat</span>
                     </div>
                   </div>
 
-                  {/* Health Summary */}
+                  {/* Meal & Journey Summary */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-bold text-slate-800">Health Summary</span>
-                      <span className="text-[8.5px] font-bold text-[#1d4ed8] cursor-pointer hover:underline">View All →</span>
+                      <span className="font-bold text-slate-800">Journey Meal Summary</span>
+                      <span className="text-[8.5px] font-bold text-[#1d4ed8] cursor-pointer hover:underline">Live Track →</span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-1.5 text-center">
                       <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                         <div className="flex items-center justify-center text-blue-600 mb-0.5">
-                          <Calendar size={11} />
+                          <MapPin size={11} />
                         </div>
-                        <span className="text-xs font-black text-slate-900 block font-mono">2</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Upcoming</span>
-                        <span className="text-[7px] font-bold text-blue-600">This Week</span>
+                        <span className="text-xs font-black text-slate-900 block font-mono">BPL</span>
+                        <span className="text-[7.5px] text-slate-400 block leading-tight">Next Station</span>
+                        <span className="text-[7px] font-bold text-blue-600">Arr 13:45</span>
                       </div>
 
                       <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                         <div className="flex items-center justify-center text-violet-600 mb-0.5">
-                          <FileText size={11} />
+                          <UtensilsCrossed size={11} />
                         </div>
                         <span className="text-xs font-black text-slate-900 block font-mono">3</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Pending</span>
-                        <span className="text-[7px] font-bold text-violet-600">To Review</span>
+                        <span className="text-[7.5px] text-slate-400 block leading-tight">Pure Thalis</span>
+                        <span className="text-[7px] font-bold text-violet-600">Cooking Fresh</span>
                       </div>
 
                       <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                         <div className="flex items-center justify-center text-teal-600 mb-0.5">
-                          <Pill size={11} />
+                          <CheckCircle2 size={11} />
                         </div>
-                        <span className="text-xs font-black text-slate-900 block font-mono">1</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Medications</span>
-                        <span className="text-[7px] font-bold text-emerald-600">Active</span>
+                        <span className="text-xs font-black text-slate-900 block font-mono">100%</span>
+                        <span className="text-[7.5px] text-slate-400 block leading-tight">Ahimsa Satvik</span>
+                        <span className="text-[7px] font-bold text-emerald-600">Zero Roots</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Total Family Expenses Card */}
+                  {/* Total Journey Meal Bill Card */}
                   <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-[10px] text-slate-800">Total Family Expenses</span>
+                      <span className="font-bold text-[10px] text-slate-800">Total Train Meal Order</span>
                       <span className="text-[8px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                        <span>This Month</span>
+                        <span>Rajdhani Exp</span>
                         <ChevronDown size={10} />
                       </span>
                     </div>
@@ -437,21 +442,21 @@ export default function HomePage() {
                       {/* Left Amount & Donut Chart */}
                       <div className="col-span-5 text-left flex flex-col items-start justify-center">
                         <div className="flex items-baseline gap-1">
-                          <span className="font-mono font-black text-sm text-slate-900">₹18,450</span>
+                          <span className="font-mono font-black text-sm text-slate-900">₹1,450</span>
                         </div>
-                        <span className="text-[8px] text-slate-400 leading-tight">Total Spent</span>
+                        <span className="text-[8px] text-slate-400 leading-tight">Total Paid (4 Meals)</span>
                         <span className="text-[7px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded mt-0.5">
-                          ↑ 12% vs last month
+                          ✓ Sealed at Berth
                         </span>
 
                         {/* SVG Donut Chart */}
                         <div className="mt-1.5">
                           <svg width="48" height="48" viewBox="0 0 40 40" className="transform -rotate-90">
                             <circle cx="20" cy="20" r="14" fill="transparent" stroke="#e2e8f0" strokeWidth="5" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#8b5cf6" strokeWidth="5" strokeDasharray="25 63" strokeDashoffset="0" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#06b6d4" strokeWidth="5" strokeDasharray="31 57" strokeDashoffset="-25" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f59e0b" strokeWidth="5" strokeDasharray="20 68" strokeDashoffset="-56" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f43f5e" strokeWidth="5" strokeDasharray="12 76" strokeDashoffset="-76" />
+                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#8b5cf6" strokeWidth="5" strokeDasharray="30 58" strokeDashoffset="0" />
+                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#06b6d4" strokeWidth="5" strokeDasharray="25 63" strokeDashoffset="-30" />
+                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f59e0b" strokeWidth="5" strokeDasharray="18 70" strokeDashoffset="-55" />
+                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f43f5e" strokeWidth="5" strokeDasharray="15 73" strokeDashoffset="-73" />
                           </svg>
                         </div>
                       </div>
@@ -461,40 +466,40 @@ export default function HomePage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-                            <span className="text-slate-600">Consultations</span>
+                            <span className="text-slate-600">Royal Jain Thali</span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹5,200</span>
+                          <span className="font-mono font-bold text-slate-800">₹650</span>
                         </div>
 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                            <span className="text-slate-600">Diagnostics</span>
+                            <span className="text-slate-600">Satvik Dosa</span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹6,450</span>
+                          <span className="font-mono font-bold text-slate-800">₹360</span>
                         </div>
 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            <span className="text-slate-600">Medications</span>
+                            <span className="text-slate-600">Travel Snacks</span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹4,200</span>
+                          <span className="font-mono font-bold text-slate-800">₹260</span>
                         </div>
 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                            <span className="text-slate-600">Procedures</span>
+                            <span className="text-slate-600">Pure Sweets</span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹2,600</span>
+                          <span className="font-mono font-bold text-slate-800">₹180</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="pt-1 border-t border-slate-100 text-center">
                       <Link to="/explore" className="text-[8px] font-bold text-[#1d4ed8] hover:underline block">
-                        View Expense History →
+                        View Order & Purity Receipt →
                       </Link>
                     </div>
                   </div>
@@ -507,28 +512,28 @@ export default function HomePage() {
                         <div className="w-5 h-5 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-0.5">
                           <Plus size={10} />
                         </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Expense</span>
+                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Meal</span>
                       </div>
 
                       <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                         <div className="w-5 h-5 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-0.5">
-                          <FileUp size={10} />
+                          <Train size={10} />
                         </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Upload Report</span>
+                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Train</span>
                       </div>
 
                       <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                         <div className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-0.5">
-                          <Calendar size={10} />
+                          <MapPin size={10} />
                         </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Book Appt</span>
+                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Seat Berth</span>
                       </div>
 
                       <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                         <div className="w-5 h-5 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-0.5">
-                          <Pill size={10} />
+                          <CheckCircle2 size={10} />
                         </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Med</span>
+                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Purity Live</span>
                       </div>
                     </div>
                   </div>
@@ -540,20 +545,20 @@ export default function HomePage() {
                       <span>Home</span>
                     </div>
                     <div className="flex flex-col items-center">
-                      <FileText size={12} />
-                      <span>Records</span>
+                      <UtensilsCrossed size={12} />
+                      <span>Menu</span>
                     </div>
                     <div className="flex flex-col items-center">
-                      <CreditCard size={12} />
-                      <span>Expenses</span>
+                      <ShoppingBag size={12} />
+                      <span>Orders</span>
                     </div>
                     <div className="flex flex-col items-center">
-                      <BarChart2 size={12} />
-                      <span>Insights</span>
+                      <Train size={12} />
+                      <span>Track</span>
                     </div>
                     <div className="flex flex-col items-center">
                       <span className="text-[10px] leading-none">•••</span>
-                      <span>More</span>
+                      <span>Help</span>
                     </div>
                   </div>
 
@@ -626,7 +631,7 @@ export default function HomePage() {
                 100+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Quotes
+                Jain Kitchens
               </p>
             </div>
 
@@ -636,7 +641,7 @@ export default function HomePage() {
                 25+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Clinics
+                Major Junctions
               </p>
             </div>
 
@@ -646,7 +651,7 @@ export default function HomePage() {
                 150+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Doctors
+                Satvik Chefs
               </p>
             </div>
 
@@ -656,7 +661,7 @@ export default function HomePage() {
                 90+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Procedures
+                Pure Dishes
               </p>
             </div>
           </div>
