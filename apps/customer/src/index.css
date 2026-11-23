@@ -23,29 +23,55 @@ html[lang="hi"] .font-display {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* QUREO Reference Dark Fading Gradient Background */
+/* QUREO Reference Smooth Gradient Background with Dark Fading Edges */
 .qureo-light-hero {
   background-color: #ffffff;
   background-image: 
-    radial-gradient(circle at 98% 30%, rgba(6, 182, 212, 0.45) 0%, rgba(34, 211, 238, 0.22) 32%, transparent 65%),
-    radial-gradient(circle at 2% 20%, rgba(56, 189, 248, 0.38) 0%, rgba(186, 230, 253, 0.22) 35%, transparent 60%),
-    radial-gradient(circle at 82% 55%, rgba(14, 165, 233, 0.28) 0%, rgba(56, 126, 245, 0.15) 35%, transparent 60%),
-    linear-gradient(180deg, rgba(240, 249, 255, 0.6) 0%, #ffffff 50%, rgba(240, 253, 250, 0.5) 100%);
+    /* Top-right deep cyan glow extending down the right side */
+    radial-gradient(ellipse 70% 60% at 98% 30%, rgba(6, 182, 212, 0.42) 0%, rgba(34, 211, 238, 0.28) 32%, rgba(56, 189, 248, 0.12) 58%, transparent 72%),
+    /* Left side sky-blue glow fading towards center */
+    radial-gradient(ellipse 55% 45% at 0% 25%, rgba(56, 189, 248, 0.35) 0%, rgba(186, 230, 253, 0.22) 32%, rgba(224, 242, 254, 0.10) 55%, transparent 65%),
+    /* Ambient cyan-blue halo directly behind the phone mockup */
+    radial-gradient(circle at 76% 50%, rgba(14, 165, 233, 0.30) 0%, rgba(6, 182, 212, 0.18) 35%, rgba(99, 102, 241, 0.08) 55%, transparent 70%),
+    /* Bottom-right soft aqua wash */
+    radial-gradient(ellipse 60% 40% at 95% 85%, rgba(34, 211, 238, 0.25) 0%, rgba(207, 250, 254, 0.15) 35%, transparent 60%),
+    /* Bottom subtle transition */
+    linear-gradient(180deg, rgba(240, 249, 255, 0.4) 0%, #ffffff 45%, #ffffff 100%);
   position: relative;
 }
 
-.qureo-hero-dots {
-  background-image: radial-gradient(rgba(14, 165, 233, 0.16) 1.25px, transparent 1.25px);
-  background-size: 26px 26px;
+/* QUREO Floating Search Box with Glowing Cyan-Blue Ambient Shadow */
+.qureo-search-box {
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(224, 242, 254, 0.95);
+  box-shadow: 
+    0 18px 45px -10px rgba(0, 180, 216, 0.28),
+    0 0 32px -4px rgba(56, 189, 248, 0.22),
+    0 4px 12px rgba(15, 23, 42, 0.04);
 }
 
-/* QUREO Floating Search Box */
-.qureo-search-box {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.08);
+/* QUREO Angled Ribbon Badges (Report Analysis & Family Expenses) */
+.qureo-ribbon-badge {
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  padding: 6.5px 14px;
+  border-radius: 4px;
+  box-shadow: 0 4px 15px rgba(29, 78, 216, 0.35);
+  transform: rotate(-6deg) skewX(-16deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.qureo-ribbon-badge span {
+  transform: skewX(16deg);
+  display: inline-block;
 }
 
 .qureo-glass-card {
