@@ -18,6 +18,7 @@ import {
   Stethoscope,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Play,
   Check,
   FileText,
@@ -30,11 +31,14 @@ import {
   FileUp,
   CreditCard,
   Home,
-  BarChart2
+  BarChart2,
+  Download,
+  Eye
 } from 'lucide-react';
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [phoneSlide, setPhoneSlide] = useState(0); // 0 = Journey Overview, 1 = Cost Estimate & Part Payment
   const [searchMode, setSearchMode] = useState('pnr'); // 'pnr' or 'train'
   const [pnr, setPnr] = useState('');
   const [trainNumber, setTrainNumber] = useState('');
@@ -116,6 +120,7 @@ export default function HomePage() {
     <div className="bg-white">
       {/* 1. HERO SECTION - Exact Copy of QUREO Light Airy Aesthetic */}
       <section className="relative pt-8 pb-16 overflow-hidden qureo-light-hero border-b border-slate-100">
+        <div className="absolute inset-0 qureo-hero-dots opacity-40 pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
@@ -265,8 +270,8 @@ export default function HomePage() {
             <div className="lg:col-span-5 relative flex justify-center py-4">
               {/* Background Watermark Illustrations */}
               {/* High-speed Train locomotive watermark */}
-              <div className="absolute -left-12 top-1/3 text-sky-300/30 pointer-events-none select-none">
-                <svg width="120" height="90" viewBox="0 0 120 90" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <div className="absolute -left-12 top-1/4 text-sky-300/30 pointer-events-none select-none">
+                <svg width="110" height="85" viewBox="0 0 120 90" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M10 60 L40 60 L85 60 C105 60 115 50 115 40 C115 30 100 25 80 25 L35 25 C20 25 10 35 10 60 Z" />
                   <path d="M85 30 L102 38 C98 42 90 44 82 44 L80 30 Z" fill="currentColor" fillOpacity="0.1" />
                   <rect x="25" y="32" width="12" height="12" rx="2" />
@@ -281,8 +286,28 @@ export default function HomePage() {
                 </svg>
               </div>
 
+              {/* Pulse ECG / Route Waveform watermark */}
+              <div className="absolute -left-14 top-1/2 text-sky-300/35 select-none pointer-events-none">
+                <svg width="110" height="55" viewBox="0 0 120 60" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M0 30 H35 L45 8 L55 52 L65 18 L73 38 L80 30 H120" />
+                </svg>
+              </div>
+
+              {/* Large Indian Rupee watermark */}
+              <div className="absolute -right-10 top-1/2 text-sky-300/30 text-8xl font-sans font-bold select-none pointer-events-none">
+                ₹
+              </div>
+
+              {/* PDF Document floating badge with dotted curved arrow */}
+              <div className="absolute -right-2 top-32 z-20 pointer-events-none select-none flex flex-col items-center">
+                <div className="w-8 h-10 bg-white rounded-md border border-slate-300 shadow-sm flex flex-col items-center justify-center relative p-1">
+                  <div className="w-full h-1 bg-red-500 rounded-xs mb-1" />
+                  <span className="text-[8px] font-black text-red-600 font-mono">PDF</span>
+                </div>
+              </div>
+
               {/* Pure Thali with cloche cover watermark */}
-              <div className="absolute -right-8 top-1/2 text-sky-300/30 pointer-events-none select-none">
+              <div className="absolute -right-8 bottom-28 text-sky-300/30 pointer-events-none select-none">
                 <svg width="85" height="85" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <circle cx="40" cy="18" r="4" />
                   <path d="M15 45 C15 25 65 25 65 45 Z" />
@@ -292,281 +317,457 @@ export default function HomePage() {
                 </svg>
               </div>
 
-              {/* Railway Station Clock watermark */}
-              <div className="absolute -right-4 bottom-12 text-sky-300/30 pointer-events-none select-none">
-                <svg width="70" height="70" viewBox="0 0 70 70" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <circle cx="35" cy="35" r="24" strokeWidth="2" />
-                  <circle cx="35" cy="35" r="3" fill="currentColor" />
-                  <line x1="35" y1="20" x2="35" y2="35" strokeWidth="2" strokeLinecap="round" />
-                  <line x1="35" y1="35" x2="46" y2="35" strokeWidth="2" strokeLinecap="round" />
-                  <line x1="35" y1="13" x2="35" y2="17" />
-                  <line x1="35" y1="53" x2="35" y2="57" />
-                  <line x1="13" y1="35" x2="17" y2="35" />
-                  <line x1="53" y1="35" x2="57" y2="35" />
-                </svg>
-              </div>
+              {/* Left Dark Frosted Carousel Navigation Arrow */}
+              <button
+                type="button"
+                onClick={() => setPhoneSlide(phoneSlide === 0 ? 1 : 0)}
+                className="absolute -left-4 sm:-left-7 top-1/2 -translate-y-1/2 w-10 h-10 bg-slate-700/65 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm z-30 transition hover:scale-105"
+                title="Previous slide"
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              {/* Right Dark Frosted Carousel Navigation Arrow */}
+              <button
+                type="button"
+                onClick={() => setPhoneSlide(phoneSlide === 0 ? 1 : 0)}
+                className="absolute -right-4 sm:-right-7 top-1/2 -translate-y-1/2 w-10 h-10 bg-slate-700/65 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm z-30 transition hover:scale-105"
+                title="Next slide"
+              >
+                <ChevronRight size={18} />
+              </button>
 
               {/* Floating Angled Ribbons (Ahimsa Certified & Seat Delivery) */}
-              <div className="absolute -right-3 sm:-right-8 top-28 z-30 transform -rotate-6 transition-transform hover:rotate-0">
+              <div className="absolute -right-3 sm:-right-8 top-20 z-30 transform -rotate-6 transition-transform hover:rotate-0">
                 <div className="bg-[#1d4ed8] text-white text-[10px] sm:text-[11px] font-bold px-3 py-1 shadow-md rounded-sm tracking-wide">
                   Ahimsa Certified
                 </div>
               </div>
 
-              <div className="absolute -right-5 sm:-right-10 top-48 z-30 transform -rotate-6 transition-transform hover:rotate-0">
+              <div className="absolute -right-5 sm:-right-10 top-44 z-30 transform -rotate-6 transition-transform hover:rotate-0">
                 <div className="bg-[#1d4ed8] text-white text-[10px] sm:text-[11px] font-bold px-3 py-1 shadow-md rounded-sm tracking-wide">
                   Berth Delivery
                 </div>
               </div>
 
               {/* The Realistic Smartphone Mockup */}
-              <div className="w-full max-w-[325px] bg-slate-950 rounded-[48px] p-2.5 phone-mockup-frame relative z-10">
+              <div className="w-full max-w-[325px] bg-slate-950 rounded-[48px] p-2.5 phone-mockup-frame relative z-10 shadow-[0_30px_70px_-15px_rgba(15,23,42,0.35)]">
                 {/* Screen Container */}
-                <div className="bg-slate-50 rounded-[40px] overflow-hidden p-3.5 space-y-2.5 text-[11px] text-slate-700 border border-slate-200/50">
-                  {/* Dynamic Island Notch */}
-                  <div className="w-20 h-4 bg-slate-950 rounded-full mx-auto mb-1 flex items-center justify-end px-2">
-                    <div className="w-2 h-2 rounded-full bg-slate-800" />
-                  </div>
-
-                  {/* Header inside Phone */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <div className="text-left">
-                      <h4 className="font-extrabold text-xs text-slate-900 leading-tight">
-                        Hello, Rahul 👋
-                      </h4>
-                      <p className="text-[9px] text-slate-400 font-medium">
-                        Train 12952 (Rajdhani) • Coach B2-34
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="relative p-1 rounded-full text-slate-600 hover:bg-slate-200/60 transition">
-                        <Bell size={14} />
-                        <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-amber-500 rounded-full" />
-                      </div>
-                      <div className="w-6 h-6 rounded-lg bg-violet-600 text-white flex items-center justify-center shadow-xs">
-                        <Plus size={13} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Avatars Row - Passengers */}
-                  <div className="flex items-center justify-between text-center pt-1 px-1">
-                    <div className="flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center font-bold text-xs text-blue-700 overflow-hidden shadow-2xs">
-                        <img src="/images/zero-onion.jpg" alt="Rahul" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Rahul</span>
-                      <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">Seat 34</span>
+                <div className="bg-slate-50 rounded-[40px] overflow-hidden p-3.5 space-y-2.5 text-[11px] text-slate-700 border border-slate-200/50 min-h-[520px] flex flex-col justify-between">
+                  {/* Top Notch Area */}
+                  <div>
+                    {/* Dynamic Island Notch */}
+                    <div className="w-20 h-4 bg-slate-950 rounded-full mx-auto mb-1 flex items-center justify-end px-2">
+                      <div className="w-2 h-2 rounded-full bg-slate-800" />
                     </div>
 
-                    <div className="flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-full bg-rose-100 border border-rose-300 flex items-center justify-center font-bold text-xs text-rose-700 overflow-hidden shadow-2xs">
-                        <img src="/images/zero-garlic.jpg" alt="Priya" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Priya</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 35</span>
-                    </div>
-
-                    <div className="flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center font-bold text-xs text-emerald-700 overflow-hidden shadow-2xs">
-                        <img src="/images/no-root-veg.jpg" alt="Harsh" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Harsh</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 36</span>
-                    </div>
-
-                    <div className="flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center font-bold text-xs text-amber-700 overflow-hidden shadow-2xs">
-                        <img src="/images/train-delivery.jpg" alt="Anaya" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Anaya</span>
-                      <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 37</span>
-                    </div>
-
-                    <div className="flex flex-col items-center cursor-pointer group">
-                      <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-blue-500 group-hover:text-blue-500 transition">
-                        <Plus size={14} />
-                      </div>
-                      <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">Add Seat</span>
-                    </div>
-                  </div>
-
-                  {/* Meal & Journey Summary */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-bold text-slate-800">Journey Meal Summary</span>
-                      <span className="text-[8.5px] font-bold text-[#1d4ed8] cursor-pointer hover:underline">Live Track →</span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1.5 text-center">
-                      <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
-                        <div className="flex items-center justify-center text-blue-600 mb-0.5">
-                          <MapPin size={11} />
-                        </div>
-                        <span className="text-xs font-black text-slate-900 block font-mono">BPL</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Next Station</span>
-                        <span className="text-[7px] font-bold text-blue-600">Arr 13:45</span>
-                      </div>
-
-                      <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
-                        <div className="flex items-center justify-center text-violet-600 mb-0.5">
-                          <UtensilsCrossed size={11} />
-                        </div>
-                        <span className="text-xs font-black text-slate-900 block font-mono">3</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Pure Thalis</span>
-                        <span className="text-[7px] font-bold text-violet-600">Cooking Fresh</span>
-                      </div>
-
-                      <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
-                        <div className="flex items-center justify-center text-teal-600 mb-0.5">
-                          <CheckCircle2 size={11} />
-                        </div>
-                        <span className="text-xs font-black text-slate-900 block font-mono">100%</span>
-                        <span className="text-[7.5px] text-slate-400 block leading-tight">Ahimsa Satvik</span>
-                        <span className="text-[7px] font-bold text-emerald-600">Zero Roots</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Total Journey Meal Bill Card */}
-                  <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-[10px] text-slate-800">Total Train Meal Order</span>
-                      <span className="text-[8px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                        <span>Rajdhani Exp</span>
-                        <ChevronDown size={10} />
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                      {/* Left Amount & Donut Chart */}
-                      <div className="col-span-5 text-left flex flex-col items-start justify-center">
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-mono font-black text-sm text-slate-900">₹1,450</span>
-                        </div>
-                        <span className="text-[8px] text-slate-400 leading-tight">Total Paid (4 Meals)</span>
-                        <span className="text-[7px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded mt-0.5">
-                          ✓ Sealed at Berth
-                        </span>
-
-                        {/* SVG Donut Chart */}
-                        <div className="mt-1.5">
-                          <svg width="48" height="48" viewBox="0 0 40 40" className="transform -rotate-90">
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#e2e8f0" strokeWidth="5" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#8b5cf6" strokeWidth="5" strokeDasharray="30 58" strokeDashoffset="0" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#06b6d4" strokeWidth="5" strokeDasharray="25 63" strokeDashoffset="-30" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f59e0b" strokeWidth="5" strokeDasharray="18 70" strokeDashoffset="-55" />
-                            <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f43f5e" strokeWidth="5" strokeDasharray="15 73" strokeDashoffset="-73" />
-                          </svg>
-                        </div>
-                      </div>
-
-                      {/* Right Breakdown Legend */}
-                      <div className="col-span-7 space-y-1 text-[8px] border-l border-slate-100 pl-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-                            <span className="text-slate-600">Royal Jain Thali</span>
+                    {/* SLIDE 0: Family Journey & Meal Overview */}
+                    {phoneSlide === 0 && (
+                      <div className="space-y-2.5 animate-fadeIn">
+                        {/* Header inside Phone */}
+                        <div className="flex items-center justify-between pt-0.5">
+                          <div className="text-left">
+                            <h4 className="font-extrabold text-xs text-slate-900 leading-tight">
+                              Hello, Rahul 👋
+                            </h4>
+                            <p className="text-[9px] text-slate-400 font-medium">
+                              Train 12952 (Rajdhani) • Coach B2-34
+                            </p>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹650</span>
+                          <div className="flex items-center gap-1.5">
+                            <div className="relative p-1 rounded-full text-slate-600 hover:bg-slate-200/60 transition">
+                              <Bell size={14} />
+                              <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-amber-500 rounded-full" />
+                            </div>
+                            <div className="w-6 h-6 rounded-lg bg-violet-600 text-white flex items-center justify-center shadow-xs">
+                              <Plus size={13} />
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                            <span className="text-slate-600">Satvik Dosa</span>
+                        {/* Avatars Row - Passengers */}
+                        <div className="flex items-center justify-between text-center pt-1 px-1">
+                          <div className="flex flex-col items-center">
+                            <div className="w-9 h-9 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center font-bold text-xs text-blue-700 overflow-hidden shadow-2xs">
+                              <img src="/images/zero-onion.jpg" alt="Rahul" className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Rahul</span>
+                            <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">Seat 34</span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹360</span>
+
+                          <div className="flex flex-col items-center">
+                            <div className="w-9 h-9 rounded-full bg-rose-100 border border-rose-300 flex items-center justify-center font-bold text-xs text-rose-700 overflow-hidden shadow-2xs">
+                              <img src="/images/zero-garlic.jpg" alt="Priya" className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Priya</span>
+                            <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 35</span>
+                          </div>
+
+                          <div className="flex flex-col items-center">
+                            <div className="w-9 h-9 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center font-bold text-xs text-emerald-700 overflow-hidden shadow-2xs">
+                              <img src="/images/no-root-veg.jpg" alt="Harsh" className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Harsh</span>
+                            <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 36</span>
+                          </div>
+
+                          <div className="flex flex-col items-center">
+                            <div className="w-9 h-9 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center font-bold text-xs text-amber-700 overflow-hidden shadow-2xs">
+                              <img src="/images/train-delivery.jpg" alt="Anaya" className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Anaya</span>
+                            <span className="text-[7.5px] text-slate-400 mt-0.5">Seat 37</span>
+                          </div>
+
+                          <div className="flex flex-col items-center cursor-pointer group" onClick={() => setPhoneSlide(1)}>
+                            <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-blue-500 group-hover:text-blue-500 transition">
+                              <Plus size={14} />
+                            </div>
+                            <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">Add Seat</span>
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            <span className="text-slate-600">Travel Snacks</span>
+                        {/* Meal & Journey Summary */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="font-bold text-slate-800">Journey Meal Summary</span>
+                            <button onClick={() => setPhoneSlide(1)} className="text-[8.5px] font-bold text-[#1d4ed8] hover:underline">Bill Estimate →</button>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹260</span>
+
+                          <div className="grid grid-cols-3 gap-1.5 text-center">
+                            <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
+                              <div className="flex items-center justify-center text-blue-600 mb-0.5">
+                                <MapPin size={11} />
+                              </div>
+                              <span className="text-xs font-black text-slate-900 block font-mono">BPL</span>
+                              <span className="text-[7.5px] text-slate-400 block leading-tight">Next Station</span>
+                              <span className="text-[7px] font-bold text-blue-600">Arr 13:45</span>
+                            </div>
+
+                            <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
+                              <div className="flex items-center justify-center text-violet-600 mb-0.5">
+                                <UtensilsCrossed size={11} />
+                              </div>
+                              <span className="text-xs font-black text-slate-900 block font-mono">3</span>
+                              <span className="text-[7.5px] text-slate-400 block leading-tight">Pure Thalis</span>
+                              <span className="text-[7px] font-bold text-violet-600">Cooking Fresh</span>
+                            </div>
+
+                            <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
+                              <div className="flex items-center justify-center text-teal-600 mb-0.5">
+                                <CheckCircle2 size={11} />
+                              </div>
+                              <span className="text-xs font-black text-slate-900 block font-mono">100%</span>
+                              <span className="text-[7.5px] text-slate-400 block leading-tight">Ahimsa Satvik</span>
+                              <span className="text-[7px] font-bold text-emerald-600">Zero Roots</span>
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                            <span className="text-slate-600">Pure Sweets</span>
+                        {/* Total Journey Meal Bill Card */}
+                        <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-[10px] text-slate-800">Total Train Meal Order</span>
+                            <span className="text-[8px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                              <span>Rajdhani Exp</span>
+                              <ChevronDown size={10} />
+                            </span>
                           </div>
-                          <span className="font-mono font-bold text-slate-800">₹180</span>
+
+                          <div className="grid grid-cols-12 gap-2 items-center">
+                            {/* Left Amount & Donut Chart */}
+                            <div className="col-span-5 text-left flex flex-col items-start justify-center">
+                              <div className="flex items-baseline gap-1">
+                                <span className="font-mono font-black text-sm text-slate-900">₹1,450</span>
+                              </div>
+                              <span className="text-[8px] text-slate-400 leading-tight">Total Paid (4 Meals)</span>
+                              <span className="text-[7px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded mt-0.5">
+                                ✓ Sealed at Berth
+                              </span>
+
+                              {/* SVG Donut Chart */}
+                              <div className="mt-1.5">
+                                <svg width="48" height="48" viewBox="0 0 40 40" className="transform -rotate-90">
+                                  <circle cx="20" cy="20" r="14" fill="transparent" stroke="#e2e8f0" strokeWidth="5" />
+                                  <circle cx="20" cy="20" r="14" fill="transparent" stroke="#8b5cf6" strokeWidth="5" strokeDasharray="30 58" strokeDashoffset="0" />
+                                  <circle cx="20" cy="20" r="14" fill="transparent" stroke="#06b6d4" strokeWidth="5" strokeDasharray="25 63" strokeDashoffset="-30" />
+                                  <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f59e0b" strokeWidth="5" strokeDasharray="18 70" strokeDashoffset="-55" />
+                                  <circle cx="20" cy="20" r="14" fill="transparent" stroke="#f43f5e" strokeWidth="5" strokeDasharray="15 73" strokeDashoffset="-73" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            {/* Right Breakdown Legend */}
+                            <div className="col-span-7 space-y-1 text-[8px] border-l border-slate-100 pl-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+                                  <span className="text-slate-600">Royal Jain Thali</span>
+                                </div>
+                                <span className="font-mono font-bold text-slate-800">₹650</span>
+                              </div>
+
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                                  <span className="text-slate-600">Satvik Dosa</span>
+                                </div>
+                                <span className="font-mono font-bold text-slate-800">₹360</span>
+                              </div>
+
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                  <span className="text-slate-600">Travel Snacks</span>
+                                </div>
+                                <span className="font-mono font-bold text-slate-800">₹260</span>
+                              </div>
+
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                  <span className="text-slate-600">Pure Sweets</span>
+                                </div>
+                                <span className="font-mono font-bold text-slate-800">₹180</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-1 border-t border-slate-100 text-center">
+                            <button onClick={() => setPhoneSlide(1)} className="text-[8px] font-bold text-[#1d4ed8] hover:underline block w-full text-center">
+                              View Order & Purity Receipt →
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Quick Actions */}
+                        <div className="space-y-1">
+                          <span className="font-bold text-[9px] text-slate-700 block text-left">Quick Actions</span>
+                          <div className="grid grid-cols-4 gap-1 text-center">
+                            <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
+                              <div className="w-5 h-5 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-0.5">
+                                <Plus size={10} />
+                              </div>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Meal</span>
+                            </div>
+
+                            <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
+                              <div className="w-5 h-5 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-0.5">
+                                <Train size={10} />
+                              </div>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Train</span>
+                            </div>
+
+                            <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
+                              <div className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-0.5">
+                                <MapPin size={10} />
+                              </div>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Seat Berth</span>
+                            </div>
+
+                            <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
+                              <div className="w-5 h-5 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-0.5">
+                                <CheckCircle2 size={10} />
+                              </div>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Purity Live</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
 
-                    <div className="pt-1 border-t border-slate-100 text-center">
-                      <Link to="/explore" className="text-[8px] font-bold text-[#1d4ed8] hover:underline block">
-                        View Order & Purity Receipt →
-                      </Link>
-                    </div>
+                    {/* SLIDE 1: Reference Cost Estimate & Part Payment (Image 3) */}
+                    {phoneSlide === 1 && (
+                      <div className="space-y-2 text-[10px] text-slate-700 animate-fadeIn text-left">
+                        {/* Screen Top Nav inside Phone */}
+                        <div className="flex items-center justify-between text-slate-800 pt-0.5">
+                          <button onClick={() => setPhoneSlide(0)} className="p-0.5 hover:bg-slate-200/60 rounded">
+                            <ChevronLeft size={14} />
+                          </button>
+                          <div className="flex items-center gap-1">
+                            <div className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[8px] font-bold">
+                              P
+                            </div>
+                            <span className="font-bold text-[11px] text-slate-900 font-display">Pavitra Meals</span>
+                          </div>
+                          <Bell size={13} className="text-slate-600" />
+                        </div>
+
+                        {/* Estimate Header */}
+                        <div className="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-2xs">
+                          <div className="flex items-start justify-between">
+                            <div className="text-left">
+                              <span className="text-[8px] font-bold text-emerald-600 flex items-center gap-0.5">
+                                <CheckCircle2 size={9} />
+                                <span>Verified Satvik Estimate</span>
+                              </span>
+                              <h4 className="font-extrabold text-[11px] text-slate-900 leading-tight mt-0.5">
+                                Meal Cost Estimate by Rao Jain Kitchen
+                              </h4>
+                              <p className="text-[7.5px] text-slate-400 mt-0.5">
+                                Train 12952 • Coach B2-34 • Berth Delivery (4 Yatris)
+                              </p>
+                            </div>
+                            <div className="w-8 h-8 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                              <img src="/logo.jpg" alt="Kitchen" className="w-full h-full object-cover" />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Floating QUOTATION PDF READY Card */}
+                        <div className="bg-white rounded-2xl p-2 border border-blue-200 shadow-md space-y-1.5 -mt-1 relative z-20">
+                          <div className="flex items-center gap-1.5 text-blue-700 font-bold text-[9px]">
+                            <FileText size={12} className="text-blue-600" />
+                            <span className="uppercase tracking-wider">QUOTATION PDF READY</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <Link
+                              to="/explore"
+                              className="py-1 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-[9px] rounded-lg text-center flex items-center justify-center gap-1 shadow-xs transition"
+                            >
+                              <Eye size={10} />
+                              <span>View</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => alert('Downloading official Satvik Ahimsa Quotation Receipt...')}
+                              className="py-1 bg-white hover:bg-slate-50 text-[#1d4ed8] border border-blue-200 font-bold text-[9px] rounded-lg text-center flex items-center justify-center gap-1 shadow-2xs transition"
+                            >
+                              <Download size={10} />
+                              <span>Download</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Cost Breakdown Table */}
+                        <div className="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-2xs space-y-1 text-[8.5px]">
+                          <span className="font-bold text-[8px] uppercase tracking-wider text-slate-400 block text-left">
+                            COST BREAKDOWN
+                          </span>
+                          <div className="flex justify-between text-slate-600">
+                            <span>Royal Special Jain Thali (x2)</span>
+                            <span className="font-mono font-bold text-slate-900">₹650</span>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <span>South Indian Satvik Dosa (x1)</span>
+                            <span className="font-mono font-bold text-slate-900">₹360</span>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <span>Fresh Travel Snacks Poha (x1)</span>
+                            <span className="font-mono font-bold text-slate-900">₹260</span>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <span>Tamper-Proof Box & Berth Delivery</span>
+                            <span className="font-mono font-bold text-slate-900">₹180</span>
+                          </div>
+                          <div className="pt-0.5 border-t border-slate-100 flex justify-between font-bold text-slate-800">
+                            <span>Subtotal</span>
+                            <span className="font-mono">₹1,450</span>
+                          </div>
+                          <div className="flex justify-between text-emerald-600 font-bold">
+                            <span>Ahimsa Purity Discount</span>
+                            <span className="font-mono">-₹200</span>
+                          </div>
+                          <div className="pt-0.5 border-t border-slate-200 flex justify-between font-extrabold text-slate-900">
+                            <span>Total Estimate</span>
+                            <span className="font-mono text-[9.5px]">₹1,250</span>
+                          </div>
+                        </div>
+
+                        {/* You Save Banner */}
+                        <div className="bg-emerald-50 rounded-xl px-2.5 py-1 border border-emerald-200 flex items-center justify-between text-emerald-700 font-bold text-[9px]">
+                          <div className="flex items-center gap-1">
+                            <CheckCircle2 size={12} className="text-emerald-600" />
+                            <span>You Save</span>
+                          </div>
+                          <span className="font-mono font-black text-[10px]">₹200</span>
+                        </div>
+
+                        {/* Dark Fading Indigo Bar: Net Pay */}
+                        <div className="bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e3a8a] text-white px-2.5 py-1.5 rounded-xl flex items-center justify-between font-bold shadow-sm">
+                          <span className="text-[9px] tracking-wide">Net Pay</span>
+                          <span className="font-mono font-black text-xs text-white">₹1,250</span>
+                        </div>
+
+                        {/* Choose How Much To Pay & Part Payment */}
+                        <div className="bg-white rounded-xl p-2 border border-slate-200/80 shadow-2xs space-y-1 relative">
+                          <div className="flex items-center justify-between text-[8px] font-bold text-slate-700">
+                            <span>CHOOSE HOW MUCH TO PAY</span>
+                            <span className="text-slate-400">Less ∧</span>
+                          </div>
+                          <label className="flex items-center gap-1.5 text-[8px] text-slate-600 cursor-pointer">
+                            <input type="radio" name="payOption" defaultChecked className="accent-blue-600" />
+                            <span>₹1,250 (Pay full amount online)</span>
+                          </label>
+                          <label className="flex items-center gap-1.5 text-[8px] text-slate-600 cursor-pointer">
+                            <input type="radio" name="payOption" className="accent-blue-600" />
+                            <span>₹625 (Pay half now, half at seat berth)</span>
+                          </label>
+
+                          {/* Floating Part Payment Badge */}
+                          <div className="absolute -right-2 -bottom-2 bg-emerald-50 border border-emerald-300 text-emerald-700 text-[8px] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                            Part Payment
+                          </div>
+                        </div>
+
+                        {/* Proceed to Pay Green Button */}
+                        <Link
+                          to="/explore"
+                          className="w-full py-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-[10px] rounded-xl text-center block shadow-xs transition"
+                        >
+                          Proceed to Pay ₹1,250
+                        </Link>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Quick Actions */}
-                  <div className="space-y-1">
-                    <span className="font-bold text-[9px] text-slate-700 block text-left">Quick Actions</span>
-                    <div className="grid grid-cols-4 gap-1 text-center">
-                      <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
-                        <div className="w-5 h-5 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-0.5">
-                          <Plus size={10} />
-                        </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Meal</span>
+                  {/* Bottom Tab Bar & Dots Area */}
+                  <div>
+                    {/* Bottom Tab Bar inside Phone */}
+                    <div className="pt-1.5 border-t border-slate-200 flex items-center justify-around text-slate-400 text-[8px]">
+                      <div className="flex flex-col items-center text-blue-600 font-bold">
+                        <Home size={12} />
+                        <span>Home</span>
                       </div>
-
-                      <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
-                        <div className="w-5 h-5 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-0.5">
-                          <Train size={10} />
-                        </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Train</span>
+                      <div className="flex flex-col items-center">
+                        <UtensilsCrossed size={12} />
+                        <span>Menu</span>
                       </div>
-
-                      <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
-                        <div className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-0.5">
-                          <MapPin size={10} />
-                        </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Seat Berth</span>
+                      <div className="flex flex-col items-center">
+                        <ShoppingBag size={12} />
+                        <span>Orders</span>
                       </div>
-
-                      <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
-                        <div className="w-5 h-5 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-0.5">
-                          <CheckCircle2 size={10} />
-                        </div>
-                        <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Purity Live</span>
+                      <div className="flex flex-col items-center">
+                        <Train size={12} />
+                        <span>Track</span>
+                      </div>
+                      <div className="flex flex-col items-center">
+                        <span className="text-[10px] leading-none">•••</span>
+                        <span>Help</span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Bottom Tab Bar inside Phone */}
-                  <div className="pt-1.5 border-t border-slate-200 flex items-center justify-around text-slate-400 text-[8px]">
-                    <div className="flex flex-col items-center text-blue-600 font-bold">
-                      <Home size={12} />
-                      <span>Home</span>
+                    {/* Interactive Slider Indicator Dots */}
+                    <div className="flex items-center justify-center gap-1.5 pt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPhoneSlide(0)}
+                        className={`transition-all duration-200 ${phoneSlide === 0 ? 'w-4 h-1.5 bg-[#1d4ed8] rounded-full' : 'w-1.5 h-1.5 bg-slate-300 rounded-full hover:bg-slate-400'}`}
+                        title="Slide 1: Journey Overview"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPhoneSlide(1)}
+                        className={`transition-all duration-200 ${phoneSlide === 1 ? 'w-4 h-1.5 bg-[#1d4ed8] rounded-full' : 'w-1.5 h-1.5 bg-slate-300 rounded-full hover:bg-slate-400'}`}
+                        title="Slide 2: Cost Estimate"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPhoneSlide(0)}
+                        className="w-1.5 h-1.5 bg-slate-300 rounded-full hover:bg-slate-400 transition-all duration-200"
+                        title="Slide 3"
+                      />
                     </div>
-                    <div className="flex flex-col items-center">
-                      <UtensilsCrossed size={12} />
-                      <span>Menu</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <ShoppingBag size={12} />
-                      <span>Orders</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <Train size={12} />
-                      <span>Track</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="text-[10px] leading-none">•••</span>
-                      <span>Help</span>
-                    </div>
-                  </div>
-
-                  {/* Slider Indicator Dots */}
-                  <div className="flex items-center justify-center gap-1 pt-0.5">
-                    <div className="w-4 h-1.5 bg-[#1d4ed8] rounded-full" />
-                    <div className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
-                    <div className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
                   </div>
                 </div>
               </div>
