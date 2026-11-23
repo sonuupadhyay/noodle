@@ -5,7 +5,7 @@
 body {
   font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #0f172a;
-  background-color: #f8fafc;
+  background-color: #ffffff;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -23,9 +23,22 @@ html[lang="hi"] .font-display {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* QUREO-Inspired Gradients & Surfaces */
-.qureo-hero-gradient {
-  background: linear-gradient(165deg, #081426 0%, #1e45b2 62%, #0fb5af 170%);
+/* QUREO Light Airy Hero Background */
+.qureo-light-hero {
+  background: 
+    radial-gradient(circle at 6% 12%, rgba(219, 234, 254, 0.85) 0%, rgba(219, 234, 254, 0) 42%),
+    radial-gradient(circle at 94% 20%, rgba(207, 250, 254, 0.85) 0%, rgba(207, 250, 254, 0) 48%),
+    radial-gradient(circle at 50% 95%, rgba(238, 242, 255, 0.6) 0%, rgba(238, 242, 255, 0) 60%),
+    #ffffff;
+}
+
+/* QUREO Floating Search Box */
+.qureo-search-box {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.08);
 }
 
 .qureo-glass-card {
@@ -35,11 +48,9 @@ html[lang="hi"] .font-display {
   border: 1px solid rgba(255, 255, 255, 0.8);
 }
 
-.qureo-glass-dark {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+/* Phone Mockup Styling */
+.phone-mockup-frame {
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.12);
 }
 
 /* Micro Pill Tag Badge */
@@ -48,13 +59,6 @@ html[lang="hi"] .font-display {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.18em;
-}
-
-/* Pavitra Jain Meals Brand Gradient */
-.brand-gradient-text {
-  background: linear-gradient(135deg, #225edf 0%, #0fb5af 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 @keyframes fadeIn {
