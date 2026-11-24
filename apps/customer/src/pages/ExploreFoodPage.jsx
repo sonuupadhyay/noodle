@@ -25,6 +25,7 @@ const POPULAR_EXPLORE_STATIONS = [
   { code: 'NDLS', name: 'New Delhi' },
   { code: 'BPL', name: 'Bhopal' },
   { code: 'KOTA', name: 'Kota' },
+  { code: 'ADI', name: 'Ahmedabad' },
   { code: 'BRC', name: 'Vadodara' },
   { code: 'ST', name: 'Surat' },
   { code: 'MMCT', name: 'Mumbai' },
@@ -61,34 +62,83 @@ export default function ExploreFoodPage() {
   const { addToCart, openDrawer } = useCart();
   const token = localStorage.getItem('pjm_customer_token');
 
+  // Synchronize URL query params whenever filters change
+  const syncQueryParams = (updatedStation, updatedCat, updatedTag) => {
+    const params = new URLSearchParams(location.search);
+    const stn = updatedStation !== undefined ? updatedStation : stationCode;
+    const cat = updatedCat !== undefined ? updatedCat : selectedCategory;
+    const tag = updatedTag !== undefined ? updatedTag : selectedTag;
+
+    if (stn && stn.trim()) {
+      params.set('stationCode', stn.trim().toUpperCase());
+    } else {
+      params.delete('stationCode');
+    }
+
+    if (cat) {
+      params.set('category', cat);
+    } else {
+      params.delete('category');
+    }
+
+    if (tag) {
+      params.set('jainTag', tag);
+    } else {
+      params.delete('jainTag');
+    }
+
+    navigate({ search: params.toString() }, { replace: true });
+  };
+
+  const handleStationChange = (code) => {
+    setStationCode(code);
+    syncQueryParams(code, undefined, undefined);
+  };
+
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
+    syncQueryParams(undefined, cat, undefined);
+  };
+
+  const handleTagChange = (tag) => {
+    setSelectedTag(tag);
+    syncQueryParams(undefined, undefined, tag);
+  };
+
   const fetchFoods = async () => {
     setLoading(true);
-    setCartSuccess('');
-    setCartError('');
     try {
-      let url = `/food/items?search=${search}`;
-      if (selectedCategory) url += `&category=${selectedCategory}`;
+      const trimmedSearch = (search || '').trim();
+      const trimmedStation = (stationCode || '').trim().toUpperCase();
+
+      let url = `/food/items?search=${encodeURIComponent(trimmedSearch)}`;
+      if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
       if (selectedTag) url += `&jainTag=${encodeURIComponent(selectedTag)}`;
-      if (stationCode) url += `&stationCode=${stationCode}`;
+      if (trimmedStation) url += `&stationCode=${encodeURIComponent(trimmedStation)}`;
 
       const [foodRes, catRes] = await Promise.all([
         api.get(url),
         api.get('/food/categories')
       ]);
 
-      if (foodRes.success) {
+      if (foodRes && foodRes.success) {
         setFoods(foodRes.data || []);
         if (initialFoodId) {
-          const matched = foodRes.data.find(f => f._id === initialFoodId);
+          const matched = (foodRes.data || []).find(f => f._id === initialFoodId);
           if (matched) setSelectedFoodDetail(matched);
         }
+      } else {
+        setFoods([]);
       }
-      if (catRes.success) setCategories(catRes.data || []);
+
+      if (catRes && catRes.success) {
+        setCategories(catRes.data || []);
+      }
 
       if (token) {
         try {
           const favRes = await api.get('/customer/favorites');
-          if (favRes.success) {
+          if (favRes && favRes.success) {
             setFavorites(favRes.data?.map(f => f._id) || []);
           }
         } catch (e) {
@@ -96,18 +146,20 @@ export default function ExploreFoodPage() {
         }
       }
     } catch (err) {
-      console.error(err);
+      console.error('Error fetching foods:', err);
+      setFoods([]);
     } finally {
       setLoading(false);
     }
   };
 
+  // Real-time dynamic fetch when stationCode, category, tag, or search changes
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchFoods();
-    }, 200);
+    }, 150);
     return () => clearTimeout(timer);
-  }, [selectedCategory, selectedTag, stationCode]);
+  }, [selectedCategory, selectedTag, stationCode, search]);
 
   const handleAddToCart = async (food, qty = 1) => {
     setAddingFoodId(food._id);
@@ -190,14 +242,14 @@ export default function ExploreFoodPage() {
             <input
               type="text"
               value={stationCode}
-              onChange={(e) => setStationCode(e.target.value)}
-              placeholder="Enter Railway Station (e.g. BPL, NDLS, KOTA)..."
+              onChange={(e) => handleStationChange(e.target.value)}
+              placeholder="Enter Railway Station (e.g. BPL, NDLS, KOTA, ADI)..."
               className="w-full pl-10 pr-8 py-3 text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-500/10 text-slate-900 transition"
             />
             {stationCode && (
               <button
                 type="button"
-                onClick={() => setStationCode('')}
+                onClick={() => handleStationChange('')}
                 className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 p-0.5 rounded"
                 title="Clear station"
               >
@@ -209,7 +261,7 @@ export default function ExploreFoodPage() {
           <div className="flex flex-wrap gap-2.5 w-full md:w-auto text-xs">
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="border border-slate-200 rounded-2xl px-4 py-3 bg-white text-slate-700 font-medium focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10"
             >
               <option value="">All Food Categories</option>
@@ -220,7 +272,7 @@ export default function ExploreFoodPage() {
 
             <select
               value={selectedTag}
-              onChange={(e) => setSelectedTag(e.target.value)}
+              onChange={(e) => handleTagChange(e.target.value)}
               className="border border-slate-200 rounded-2xl px-4 py-3 bg-white text-slate-700 font-medium focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10"
             >
               <option value="">All Dietary Declarations</option>
@@ -237,7 +289,7 @@ export default function ExploreFoodPage() {
 
             {stationCode && (
               <button
-                onClick={() => setStationCode('')}
+                onClick={() => handleStationChange('')}
                 className="px-3.5 py-2 bg-red-50 text-red-700 rounded-2xl font-bold hover:bg-red-100 flex items-center gap-1.5 border border-red-200 font-mono text-xs"
               >
                 <X size={12} />
@@ -255,7 +307,7 @@ export default function ExploreFoodPage() {
           </span>
           <button
             type="button"
-            onClick={() => setStationCode('')}
+            onClick={() => handleStationChange('')}
             className={`px-3 py-1 rounded-full text-[11px] font-bold font-mono transition border ${
               !stationCode
                 ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
@@ -270,7 +322,7 @@ export default function ExploreFoodPage() {
               <button
                 key={stn.code}
                 type="button"
-                onClick={() => setStationCode(stn.code)}
+                onClick={() => handleStationChange(stn.code)}
                 className={`px-3 py-1 rounded-full text-[11px] font-bold font-mono transition border ${
                   isSelected
                     ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
@@ -290,10 +342,27 @@ export default function ExploreFoodPage() {
           <div className="w-8 h-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
       ) : foods.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-3xl border border-slate-200/80 shadow-card">
-          <UtensilsCrossed size={36} className="mx-auto text-slate-300 mb-2" />
-          <p className="text-sm font-semibold text-slate-700">No matching Jain food items found.</p>
-          <p className="text-xs text-slate-500 mt-1">Try clearing filters or selecting another category.</p>
+        <div className="bg-white p-12 text-center rounded-3xl border border-slate-200/80 shadow-card space-y-3">
+          <UtensilsCrossed size={36} className="mx-auto text-slate-300" />
+          <p className="text-sm font-bold text-slate-800">
+            {stationCode
+              ? `No pure Jain meal kitchens found for station "${stationCode.toUpperCase()}".`
+              : 'No matching Jain food items found.'}
+          </p>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            {stationCode
+              ? 'Try selecting a nearby junction station or clear the filter to view all verified pure Satvik meals.'
+              : 'Try clearing your filters or selecting another category.'}
+          </p>
+          {stationCode && (
+            <button
+              type="button"
+              onClick={() => handleStationChange('')}
+              className="mt-2 inline-flex items-center space-x-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-full shadow-xs transition"
+            >
+              <span>View All Stations Menu</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

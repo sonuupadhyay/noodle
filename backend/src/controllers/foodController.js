@@ -154,26 +154,36 @@ export async function getFoodItems(req, res, next) {
       const cleanStation = String(stationCode).trim();
       const upperStation = cleanStation.toUpperCase();
 
-      const matchedStations = await Station.find({
-        $or: [
-          { stationCode: upperStation },
-          { stationName: { $regex: cleanStation, $options: 'i' } },
-          { city: { $regex: cleanStation, $options: 'i' } }
-        ]
-      }).select('stationCode');
+      let matchedStations = [];
+      try {
+        matchedStations = await Station.find({
+          $or: [
+            { stationCode: upperStation },
+            { stationName: { $regex: cleanStation, $options: 'i' } },
+            { city: { $regex: cleanStation, $options: 'i' } }
+          ]
+        }).select('stationCode stationName city');
+      } catch (stnErr) {
+        console.warn('Station lookup warning:', stnErr.message);
+      }
 
-      const allCodes = new Set([upperStation]);
-      matchedStations.forEach(s => allCodes.add(s.stationCode.toUpperCase()));
-      const codesList = Array.from(allCodes);
+      const allCodes = new Set([cleanStation, upperStation]);
+      matchedStations.forEach(s => {
+        if (s.stationCode) allCodes.add(s.stationCode.toUpperCase());
+        if (s.stationName) allCodes.add(s.stationName.toUpperCase());
+        if (s.city) allCodes.add(s.city.toUpperCase());
+      });
+      const codesList = Array.from(allCodes).filter(Boolean);
+      const regexList = codesList.map(c => new RegExp(`^${c.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i'));
 
       const eligibleVendors = await Vendor.find({
-        deliveryStations: { $in: codesList },
+        deliveryStations: { $in: [...codesList, ...regexList] },
         status: 'APPROVED'
       }).select('_id');
       const vendorIds = eligibleVendors.map(v => v._id);
 
       const stationMatchConditions = [
-        { deliveryStations: { $in: codesList } },
+        { deliveryStations: { $in: [...codesList, ...regexList] } },
         { vendor: { $in: vendorIds }, $or: [{ deliveryStations: { $exists: false } }, { deliveryStations: { $size: 0 } }] }
       ];
 
