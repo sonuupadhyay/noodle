@@ -159,8 +159,8 @@ export async function createOrder(req, res, next) {
       status: 'CREATED'
     });
 
-    // Clear cart on successful order placement
-    await Cart.findOneAndUpdate({ customer: req.user._id }, { items: [], vendor: undefined });
+    // Note: Do NOT clear cart here - cart is preserved if payment is cancelled or abandoned
+    // Cart will be cleared automatically in verifyPayment once payment is confirmed
 
     notifyOrderChange(order, 'order_created');
 
@@ -213,6 +213,12 @@ export async function verifyPayment(req, res, next) {
     // Automatically trigger delivery partner assignment
     await deliveryAssignmentEngine.assignDeliveryPartner(order._id);
 
+    // Clear cart in database only AFTER payment is verified and confirmed
+    await Cart.findOneAndUpdate(
+      { customer: order.customer },
+      { items: [], vendor: undefined, appliedCoupon: undefined }
+    );
+
     return sendSuccess(res, { order }, 'Payment verified and order confirmed.');
   } catch (err) {
     next(err);
@@ -237,6 +243,7 @@ export async function getCustomerOrders(req, res, next) {
     const orders = await Order.find(query)
       .populate('vendor', 'kitchenName address rating ownerName')
       .populate('deliveryPartner', 'fullName')
+      .populate('items.foodItem', 'name imageUrl pricePaise discountPricePaise')
       .sort({ createdAt: -1 });
 
     return sendSuccess(res, orders);
@@ -250,7 +257,8 @@ export async function getOrderDetail(req, res, next) {
     const order = await Order.findById(req.params.id)
       .populate('vendor', 'kitchenName address rating ownerName fssaiNumber jainDeclaration')
       .populate('deliveryPartner', 'fullName vehicle rating')
-      .populate('customer', 'name phone');
+      .populate('customer', 'name phone')
+      .populate('items.foodItem', 'name imageUrl pricePaise discountPricePaise');
 
     if (!order) return sendError(res, 'Order not found.', 404);
 

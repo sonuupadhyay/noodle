@@ -35,8 +35,10 @@ export default function CustomerLoginPage() {
         setAutoStatus('SUCCESS');
         localStorage.setItem('pjm_customer_token', res.data.token);
         localStorage.setItem('pjm_customer_user', JSON.stringify(res.data.user));
+        window.dispatchEvent(new Event('pjm_auth_changed'));
+        const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || '/dashboard';
         setTimeout(() => {
-          navigate('/dashboard');
+          navigate(redirectUrl);
         }, 600);
       }
     } catch (err) {

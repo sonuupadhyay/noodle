@@ -35,6 +35,7 @@ export default function RegisterPage() {
         setAutoStatus('SUCCESS');
         localStorage.setItem('pjm_customer_token', res.data.token);
         localStorage.setItem('pjm_customer_user', JSON.stringify(res.data.user));
+        window.dispatchEvent(new Event('pjm_auth_changed'));
 
         try {
           if (name || email) {
@@ -44,8 +45,9 @@ export default function RegisterPage() {
           // ignore profile update error
         }
 
+        const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || '/dashboard';
         setTimeout(() => {
-          navigate('/dashboard');
+          navigate(redirectUrl);
         }, 600);
       }
     } catch (err) {

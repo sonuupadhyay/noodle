@@ -58,13 +58,14 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   // Redirect if cart is empty and no confirmed order
   useEffect(() => {
-    if (!confirmedOrder && (!cart.items || cart.items.length === 0)) {
+    if (!orderPlaced && !confirmedOrder && (!cart.items || cart.items.length === 0)) {
       navigate('/cart');
     }
-  }, [cart.items, confirmedOrder, navigate]);
+  }, [cart.items, confirmedOrder, orderPlaced, navigate]);
 
   const handleCreateOrder = async (e) => {
     e.preventDefault();
@@ -151,7 +152,10 @@ export default function CheckoutPage() {
 
       const finalOrder = paymentRes.data?.order || createdOrder;
 
-      // 4. Trigger celebration & clear cart
+      // 4. Mark order placed so empty cart redirect does not intercept
+      setOrderPlaced(true);
+
+      // Trigger celebration
       try {
         confetti({
           particleCount: 80,
@@ -162,8 +166,15 @@ export default function CheckoutPage() {
         // ignore
       }
 
+      // Clear the cart only after backend confirms payment
       await clearCart();
       setConfirmedOrder(finalOrder);
+
+      // Dedicated Order Confirmation Navigation
+      navigate(`/order-confirmation/${finalOrder._id}`, {
+        state: { order: finalOrder, fromCheckout: true },
+        replace: true
+      });
     } catch (err) {
       setError(err.message || 'Failed to place order. Please try again.');
     } finally {

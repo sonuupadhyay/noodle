@@ -12,6 +12,7 @@ import HomePage from './pages/HomePage';
 import ExploreFoodPage from './pages/ExploreFoodPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
+import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import CustomerLoginPage from './pages/CustomerLoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -31,9 +32,9 @@ import RefundPolicyPage from './pages/RefundPolicyPage';
 import ShippingPolicyPage from './pages/ShippingPolicyPage';
 
 function ProtectedCustomerRoute({ children }) {
-  const token = localStorage.getItem('pjm_customer_token');
+  const token = typeof window !== 'undefined' ? localStorage.getItem('pjm_customer_token') : null;
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login?redirect=/checkout" replace />;
   }
   return children;
 }
@@ -62,6 +63,8 @@ export default function App() {
                     </ProtectedCustomerRoute>
                   }
                 />
+                <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
+                <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
                 <Route path="/orders/:id/track" element={<OrderTrackingPage />} />
                 <Route path="/login" element={<CustomerLoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />

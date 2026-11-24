@@ -32,8 +32,20 @@ import {
 
 export default function CustomerDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('tab') || 'overview';
+    }
+    return 'overview';
+  });
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam) setActiveTab(tabParam);
+    }
+  }, [window.location.search]);
 
   // Data states
   const [user, setUser] = useState({});

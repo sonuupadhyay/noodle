@@ -46,24 +46,35 @@ export function CartProvider({ children }) {
 
   // Synchronize cart with backend when token is available
   const syncCartWithBackend = useCallback(async () => {
-    const curToken = localStorage.getItem('pjm_customer_token');
+    const curToken = typeof window !== 'undefined' ? localStorage.getItem('pjm_customer_token') : null;
     if (!curToken) return;
 
     try {
       const res = await api.get('/customer/cart');
-      if (res.success && res.data) {
+      if (res && res.success && res.data) {
         const backendCart = res.data;
-        if (Array.isArray(backendCart.items) && backendCart.items.length > 0) {
-          // Normalize items format
-          const formattedItems = backendCart.items.map((i) => {
+        const backendItems = Array.isArray(backendCart.items) ? backendCart.items : [];
+
+        // Check if local cart has items
+        const localSaved = typeof window !== 'undefined' ? localStorage.getItem(CART_STORAGE_KEY) : null;
+        let localCart = null;
+        try {
+          if (localSaved) localCart = JSON.parse(localSaved);
+        } catch (e) {}
+
+        const localItems = Array.isArray(localCart?.items) ? localCart.items : [];
+
+        if (backendItems.length > 0) {
+          // Normalize items format from backend
+          const formattedItems = backendItems.map((i) => {
             const foodObj = i.foodItem || {};
-            const mrp = foodObj.pricePaise || i.pricePaise;
-            const selling = i.pricePaise || foodObj.discountPricePaise || foodObj.pricePaise;
+            const mrp = foodObj.pricePaise || i.pricePaise || 0;
+            const selling = i.pricePaise || foodObj.discountPricePaise || foodObj.pricePaise || mrp;
             return {
               _id: i._id,
               foodItemId: foodObj._id || i.foodItem,
               foodItem: foodObj,
-              quantity: i.quantity,
+              quantity: i.quantity || 1,
               pricePaise: selling,
               mrpPaise: mrp,
               specialInstructions: i.specialInstructions || ''
@@ -80,6 +91,22 @@ export function CartProvider({ children }) {
             seat: backendCart.seat || prev.seat,
             appliedCoupon: backendCart.appliedCoupon || prev.appliedCoupon
           }));
+        } else if (localItems.length > 0) {
+          // Local cart has items, but backend cart is empty: sync local items up to backend
+          for (const item of localItems) {
+            const fId = item.foodItemId || item.foodItem?._id || item._id;
+            if (fId) {
+              await api.post('/customer/cart/items', {
+                foodItemId: fId,
+                quantity: item.quantity || 1,
+                deliveryStation: localCart?.deliveryStation || '',
+                trainNumber: localCart?.trainNumber || '',
+                coach: localCart?.coach || '',
+                seat: localCart?.seat || '',
+                specialInstructions: item.specialInstructions || ''
+              }).catch(() => {});
+            }
+          }
         }
       }
     } catch (err) {
@@ -89,6 +116,18 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     syncCartWithBackend();
+
+    const handleAuthChange = () => {
+      syncCartWithBackend();
+    };
+
+    window.addEventListener('pjm_auth_changed', handleAuthChange);
+    window.addEventListener('storage', handleAuthChange);
+
+    return () => {
+      window.removeEventListener('pjm_auth_changed', handleAuthChange);
+      window.removeEventListener('storage', handleAuthChange);
+    };
   }, [syncCartWithBackend]);
 
   const showToast = (message, type = 'success') => {

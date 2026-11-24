@@ -39,7 +39,7 @@ test('Backend Core Architecture & Engine Tests', async (t) => {
   });
 
   await t.test('Feasibility Engine correctly validates time constraints', async () => {
-    let vendor = await Vendor.findOne({ status: 'APPROVED' });
+    let vendor = await Vendor.findOne({ status: 'APPROVED', 'operatingHours.isOpen': true });
     let createdTestVendor = false;
     let vUser = null;
     if (!vendor) {
@@ -53,7 +53,8 @@ test('Backend Core Architecture & Engine Tests', async (t) => {
         kitchenName: 'Feasibility Test Kitchen',
         ownerName: 'Feasibility Test Owner',
         status: 'APPROVED',
-        deliveryStations: ['BPL']
+        deliveryStations: ['BPL'],
+        operatingHours: { isOpen: true }
       });
       createdTestVendor = true;
     }
