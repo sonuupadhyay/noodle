@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
-import { subscribeToRealtimeUpdates } from '../services/socket';
+import { subscribeToRealtimeUpdates, getSocket } from '../services/socket';
 import {
   Store,
   CheckCircle,
@@ -38,6 +38,7 @@ import {
 export default function VendorsView() {
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -77,19 +78,40 @@ export default function VendorsView() {
   const fetchVendors = async (silent = false) => {
     if (!silent) setIsRefreshing(true);
     try {
-      const res = await api.get(`/admin/vendors?status=${statusRef.current}&search=${searchRef.current}`);
-      if (res.success) {
-        setVendors(res.data);
+      const params = new URLSearchParams();
+      if (statusRef.current && statusRef.current !== 'ALL') {
+        params.append('status', statusRef.current);
+      }
+      if (searchRef.current && searchRef.current.trim()) {
+        params.append('search', searchRef.current.trim());
+      }
+      const queryString = params.toString() ? `?${params.toString()}` : '';
+      const res = await api.get(`/admin/vendors${queryString}`);
+
+      const list = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.vendors)
+        ? res.vendors
+        : null;
+
+      if (list !== null) {
+        setVendors(list);
+        setError(null);
         setSecondsAgo(0);
 
         // Keep selectedVendor updated in real time if modal is open
         if (selectedVendor) {
-          const fresh = res.data.find((v) => v._id === selectedVendor._id);
+          const fresh = list.find((v) => v._id === selectedVendor._id);
           if (fresh) setSelectedVendor(fresh);
         }
       }
     } catch (err) {
-      console.error(err);
+      console.error('[VendorsView] Error fetching vendors:', err);
+      if (vendors.length === 0) {
+        setError(err.message || 'Unable to connect to live kitchen stream. Server may be warming up.');
+      }
     } finally {
       if (!silent) setIsRefreshing(false);
       setLoading(false);
@@ -111,13 +133,70 @@ export default function VendorsView() {
 
   // Real-Time Socket.IO Updates
   useEffect(() => {
-    const unsubscribe = subscribeToRealtimeUpdates(() => {
-      console.log('⚡ Vendor event received! Auto-syncing vendors list...');
+    const s = getSocket();
+
+    const handleVendorRegistered = (newVendor) => {
+      console.log('⚡ [Real-time] New vendor registered event:', newVendor);
+      if (newVendor && newVendor._id) {
+        setVendors((prev) => {
+          const exists = prev.some((v) => v._id === newVendor._id);
+          if (exists) {
+            return prev.map((v) => (v._id === newVendor._id ? { ...v, ...newVendor } : v));
+          }
+          return [newVendor, ...prev];
+        });
+        setSecondsAgo(0);
+        setError(null);
+        setToast({
+          type: 'info',
+          message: `New Vendor Registered: "${newVendor.kitchenName || 'Kitchen'}" (${newVendor.ownerName || 'Partner'})`
+        });
+      }
       fetchVendors(true);
-    });
+    };
+
+    const handleVendorUpdated = (update) => {
+      console.log('⚡ [Real-time] Vendor updated event:', update);
+      if (update) {
+        const vendorId = update.vendorId || update._id || update.vendor?._id;
+        if (vendorId) {
+          setVendors((prev) =>
+            prev.map((v) => {
+              if (v._id === vendorId) {
+                return {
+                  ...v,
+                  ...(update.vendor || {}),
+                  status: update.status || update.vendor?.status || v.status,
+                  jainDeclaration: {
+                    ...(v.jainDeclaration || {}),
+                    verifiedByAdmin:
+                      update.jainVerified !== undefined
+                        ? update.jainVerified
+                        : (update.status === 'APPROVED' ? true : v.jainDeclaration?.verifiedByAdmin)
+                  }
+                };
+              }
+              return v;
+            })
+          );
+          setSecondsAgo(0);
+        }
+      }
+      fetchVendors(true);
+    };
+
+    const handleGeneralUpdate = () => {
+      fetchVendors(true);
+    };
+
+    s.on('vendor_registered', handleVendorRegistered);
+    s.on('vendor_status_updated', handleVendorUpdated);
+    s.on('dashboard_stats_updated', handleGeneralUpdate);
 
     return () => {
-      if (unsubscribe) unsubscribe();
+      s.off('vendor_registered', handleVendorRegistered);
+      s.off('vendor_status_updated', handleVendorUpdated);
+      s.off('dashboard_stats_updated', handleGeneralUpdate);
     };
   }, []);
 
@@ -297,7 +376,38 @@ export default function VendorsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {vendors.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="py-16 text-center text-gray-500">
+                    <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
+                    <p className="font-bold text-gray-800 text-sm">Connecting to Live Kitchen Stream...</p>
+                    <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+                      Streaming verified Jain home kitchens, railway delivery stations & food safety credentials.
+                    </p>
+                  </td>
+                </tr>
+              ) : error && vendors.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="py-14 text-center text-gray-600">
+                    <AlertCircle size={36} className="mx-auto text-amber-500 mb-2" />
+                    <p className="font-bold text-gray-800 text-sm">Unable to Stream Live Vendors</p>
+                    <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
+                      {error}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setLoading(true);
+                        setError(null);
+                        fetchVendors(false);
+                      }}
+                      className="mt-4 inline-flex items-center space-x-2 px-4 py-2 bg-maroon text-white text-xs font-semibold rounded-lg hover:bg-maroon-dark transition shadow-sm"
+                    >
+                      <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+                      <span>Retry Connection</span>
+                    </button>
+                  </td>
+                </tr>
+              ) : vendors.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-12 text-center text-gray-500">
                     <Store size={36} className="mx-auto text-gray-300 mb-2" />

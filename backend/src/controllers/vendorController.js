@@ -12,6 +12,7 @@ import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
 import { orderEngine } from '../services/orderEngine.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
+import { broadcastEvent } from '../utils/socket.js';
 
 export async function getVendorProfile(req, res, next) {
   try {
@@ -50,6 +51,18 @@ export async function updateVendorProfile(req, res, next) {
     }
 
     await vendor.save();
+    try {
+      const populatedVendor = await Vendor.findById(vendor._id).populate('user', 'name phone email profilePhoto').lean();
+      broadcastEvent('vendor_status_updated', {
+        vendorId: vendor._id,
+        vendor: populatedVendor,
+        status: vendor.status,
+        kitchenName: vendor.kitchenName
+      });
+      broadcastEvent('dashboard_stats_updated', { trigger: 'vendor_profile_updated' });
+    } catch (e) {
+      console.warn('[updateVendorProfile] Socket broadcast error:', e.message);
+    }
     return sendSuccess(res, vendor, 'Kitchen profile updated successfully.');
   } catch (err) {
     next(err);
@@ -220,6 +233,21 @@ export async function registerVendor(req, res, next) {
       }
     } catch (docErr) {
       console.warn('[VendorRegister] Failed to create initial VendorDocument records:', docErr.message);
+    }
+
+    try {
+      const populatedVendor = await Vendor.findById(vendor._id)
+        .populate('user', 'name phone email profilePhoto')
+        .lean();
+      const docs = await VendorDocument.find({ vendor: vendor._id }).lean();
+      const payload = {
+        ...populatedVendor,
+        documents: docs || []
+      };
+      broadcastEvent('vendor_registered', payload);
+      broadcastEvent('dashboard_stats_updated', { trigger: 'vendor_registered' });
+    } catch (bErr) {
+      console.warn('[VendorRegister] Socket broadcast error:', bErr.message);
     }
 
     return sendSuccess(res, vendor, 'Kitchen registration submitted. Verification is pending with Super Admin.', 201);

@@ -228,13 +228,29 @@ export async function getVendors(req, res, next) {
     const { status, search } = req.query;
     const query = {};
 
-    if (status) query.status = status;
-    if (search) {
+    if (
+      status &&
+      typeof status === 'string' &&
+      status.trim() !== '' &&
+      status.trim().toUpperCase() !== 'ALL' &&
+      status.trim().toLowerCase() !== 'undefined' &&
+      status.trim().toLowerCase() !== 'null'
+    ) {
+      query.status = status.trim();
+    }
+    if (
+      search &&
+      typeof search === 'string' &&
+      search.trim() !== '' &&
+      search.trim().toLowerCase() !== 'undefined' &&
+      search.trim().toLowerCase() !== 'null'
+    ) {
+      const s = search.trim();
       query.$or = [
-        { kitchenName: { $regex: search, $options: 'i' } },
-        { ownerName: { $regex: search, $options: 'i' } },
-        { 'address.city': { $regex: search, $options: 'i' } },
-        { deliveryStations: search.toUpperCase() }
+        { kitchenName: { $regex: s, $options: 'i' } },
+        { ownerName: { $regex: s, $options: 'i' } },
+        { 'address.city': { $regex: s, $options: 'i' } },
+        { deliveryStations: s.toUpperCase() }
       ];
     }
 

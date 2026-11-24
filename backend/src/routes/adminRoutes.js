@@ -46,6 +46,7 @@ const router = express.Router();
 router.use(protect);
 router.use(authorizeRoles(
   'SUPER_ADMIN',
+  'ADMIN',
   'OPERATIONS_MANAGER',
   'VENDOR_MANAGER',
   'DELIVERY_MANAGER',

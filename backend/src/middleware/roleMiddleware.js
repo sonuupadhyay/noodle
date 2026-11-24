@@ -6,7 +6,7 @@ export function authorizeRoles(...allowedRoles) {
       return sendError(res, 'Authentication required.', 401);
     }
 
-    if (!allowedRoles.includes(req.user.role) && req.user.role !== 'SUPER_ADMIN') {
+    if (!allowedRoles.includes(req.user.role) && req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'ADMIN') {
       return sendError(res, `Forbidden: Role '${req.user.role}' is not authorized to access this resource.`, 403);
     }
 
@@ -20,7 +20,7 @@ export function checkPermission(requiredPermission) {
       return sendError(res, 'Authentication required.', 401);
     }
 
-    if (req.user.role === 'SUPER_ADMIN') {
+    if (req.user.role === 'SUPER_ADMIN' || req.user.role === 'ADMIN') {
       return next();
     }
 
