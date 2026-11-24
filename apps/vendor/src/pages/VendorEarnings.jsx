@@ -13,8 +13,13 @@ import {
   ShieldCheck,
   Calendar,
   Layers,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Landmark,
+  MapPin,
+  Loader2,
+  Edit2
 } from 'lucide-react';
+import { fetchIFSCDetails } from '../utils/bankData';
 
 export default function VendorEarnings() {
   const [data, setData] = useState({
@@ -28,6 +33,8 @@ export default function VendorEarnings() {
   });
   const [orders, setOrders] = useState([]);
   const [vendorProfile, setVendorProfile] = useState(null);
+  const [ifscDetails, setIfscDetails] = useState(null);
+  const [ifscLoading, setIfscLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filterPeriod, setFilterPeriod] = useState('ALL');
 
@@ -48,6 +55,15 @@ export default function VendorEarnings() {
       }
       if (profileRes.success && profileRes.data) {
         setVendorProfile(profileRes.data);
+        const ifsc = profileRes.data.bankDetails?.ifsc;
+        if (ifsc && ifsc.length === 11) {
+          setIfscLoading(true);
+          fetchIFSCDetails(ifsc)
+            .then((r) => {
+              if (r.success) setIfscDetails(r.data);
+            })
+            .finally(() => setIfscLoading(false));
+        }
       }
     } catch (err) {
       console.error('Failed to load earnings data', err);
@@ -147,35 +163,106 @@ export default function VendorEarnings() {
 
       {/* Bank Account Details & Payout Schedule Banner */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-gray-900 mb-3 flex items-center space-x-2">
-            <Building className="text-maroon" size={18} />
-            <span>Designated Payout Bank Account</span>
-          </h2>
+        <div className="md:col-span-2 bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b pb-3">
+            <h2 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
+              <Landmark className="text-maroon" size={18} />
+              <span>Designated Payout Bank Account</span>
+            </h2>
+            <Link
+              to="/vendor/profile"
+              className="text-xs text-maroon hover:text-maroon-dark font-bold flex items-center space-x-1 px-2.5 py-1 rounded-lg border border-maroon/20 hover:bg-cream/50 transition"
+            >
+              <Edit2 size={13} />
+              <span>Change Account</span>
+            </Link>
+          </div>
+
           {vendorProfile?.bankDetails?.accountNumber ? (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-xl border text-xs">
-              <div>
-                <p className="text-gray-400 font-medium">Bank Name</p>
-                <p className="font-bold text-gray-900 text-sm mt-0.5">{vendorProfile.bankDetails.bankName || 'Verified Bank'}</p>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-50/80 p-4 rounded-xl border border-gray-200 text-xs">
+                <div>
+                  <p className="text-gray-400 font-medium">Bank Name</p>
+                  <p className="font-bold text-gray-900 text-sm mt-0.5 flex items-center gap-1.5">
+                    <Building size={14} className="text-maroon shrink-0" />
+                    {vendorProfile.bankDetails.bankName || 'Verified Bank'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-400 font-medium">Account Number</p>
+                  <p className="font-mono font-bold text-gray-900 text-sm mt-0.5">
+                    •••• •••• {vendorProfile.bankDetails.accountNumber.slice(-4)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-400 font-medium">IFSC Code</p>
+                  <p className="font-mono font-bold text-maroon text-sm mt-0.5">{vendorProfile.bankDetails.ifsc || 'N/A'}</p>
+                </div>
+                <div className="sm:col-span-3 pt-2 border-t text-[11px] text-gray-500 flex items-center space-x-1.5">
+                  <ShieldCheck size={14} className="text-green-600" />
+                  <span>Account Holder: <strong>{vendorProfile.bankDetails.accountHolder || vendorProfile.ownerName}</strong> (KYC Verified for 80% Net Settlements)</span>
+                </div>
               </div>
-              <div>
-                <p className="text-gray-400 font-medium">Account Number</p>
-                <p className="font-mono font-bold text-gray-900 text-sm mt-0.5">
-                  •••• •••• {vendorProfile.bankDetails.accountNumber.slice(-4)}
-                </p>
-              </div>
-              <div>
-                <p className="text-gray-400 font-medium">IFSC Code</p>
-                <p className="font-mono font-bold text-maroon text-sm mt-0.5">{vendorProfile.bankDetails.ifsc || 'N/A'}</p>
-              </div>
-              <div className="sm:col-span-3 pt-2 border-t text-[11px] text-gray-500 flex items-center space-x-1.5">
-                <ShieldCheck size={14} className="text-green-600" />
-                <span>Account Holder: <strong>{vendorProfile.bankDetails.accountHolder || vendorProfile.ownerName}</strong> (KYC Verified)</span>
-              </div>
+
+              {/* Verified RBI Branch Location Card */}
+              {ifscDetails ? (
+                <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start space-x-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                        <Landmark size={16} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-emerald-950 text-sm">{ifscDetails.bank}</h4>
+                          <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full flex items-center gap-1">
+                            <CheckCircle2 size={11} />
+                            <span>RBI Verified Branch</span>
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-emerald-800 mt-0.5">
+                          Branch: {ifscDetails.branch}
+                        </p>
+                      </div>
+                    </div>
+                    {ifscDetails.micr && (
+                      <span className="text-[11px] font-mono text-gray-500 bg-white/80 px-2 py-1 rounded-lg border border-emerald-200">
+                        MICR: {ifscDetails.micr}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-emerald-200/70 text-xs text-gray-700 space-y-1.5">
+                    <div className="flex items-start gap-1.5">
+                      <MapPin size={14} className="text-emerald-700 shrink-0 mt-0.5" />
+                      <span><strong>Official Branch Address:</strong> {ifscDetails.address}</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] bg-white/80 p-2.5 rounded-xl border border-emerald-200/50">
+                      <div><span className="text-gray-500">City / Centre:</span> <strong className="text-gray-900 block">{ifscDetails.city || 'N/A'}</strong></div>
+                      <div><span className="text-gray-500">District:</span> <strong className="text-gray-900 block">{ifscDetails.district || 'N/A'}</strong></div>
+                      <div><span className="text-gray-500">State:</span> <strong className="text-gray-900 block">{ifscDetails.state || 'N/A'}</strong></div>
+                      <div>
+                        <span className="text-gray-500">Settlement Rails:</span>
+                        <span className="text-emerald-700 font-bold block">
+                          {[ifscDetails.neft && 'NEFT', ifscDetails.rtgs && 'RTGS', ifscDetails.imps && 'IMPS', ifscDetails.upi && 'UPI'].filter(Boolean).join(' • ') || 'NEFT/RTGS'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : ifscLoading ? (
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center space-x-2 text-xs text-gray-600">
+                  <Loader2 size={14} className="animate-spin text-maroon" />
+                  <span>Loading verified RBI branch location details...</span>
+                </div>
+              ) : null}
             </div>
           ) : (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-              No bank account linked yet. Please complete your bank details in <Link to="/vendor/profile" className="font-bold underline">Profile Settings</Link> to receive weekly settlements.
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center justify-between">
+              <span>No bank account linked yet. Please complete your bank details to receive weekly settlements.</span>
+              <Link to="/vendor/profile" className="px-3 py-1.5 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-700 transition shrink-0 ml-3">
+                Configure Payout Bank
+              </Link>
             </div>
           )}
         </div>

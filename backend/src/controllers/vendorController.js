@@ -28,7 +28,7 @@ export async function updateVendorProfile(req, res, next) {
     const vendor = await Vendor.findOne({ user: req.user._id });
     if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
 
-    const { kitchenName, ownerName, address, deliveryStations, operatingHours, cookingCapacity } = req.body;
+    const { kitchenName, ownerName, address, deliveryStations, operatingHours, cookingCapacity, bankDetails } = req.body;
     if (kitchenName) vendor.kitchenName = kitchenName;
     if (ownerName) vendor.ownerName = ownerName;
     if (address) vendor.address = { ...(vendor.address || {}), ...address };
@@ -39,6 +39,15 @@ export async function updateVendorProfile(req, res, next) {
     }
     if (operatingHours) vendor.operatingHours = { ...(vendor.operatingHours || {}), ...operatingHours };
     if (cookingCapacity) vendor.cookingCapacity = { ...(vendor.cookingCapacity || {}), ...cookingCapacity };
+    if (bankDetails) {
+      vendor.bankDetails = {
+        ...(vendor.bankDetails || {}),
+        accountHolder: bankDetails.accountHolder !== undefined ? bankDetails.accountHolder : vendor.bankDetails?.accountHolder,
+        bankName: bankDetails.bankName !== undefined ? bankDetails.bankName : vendor.bankDetails?.bankName,
+        accountNumber: bankDetails.accountNumber !== undefined ? bankDetails.accountNumber : vendor.bankDetails?.accountNumber,
+        ifsc: bankDetails.ifsc !== undefined ? String(bankDetails.ifsc).toUpperCase().trim() : vendor.bankDetails?.ifsc
+      };
+    }
 
     await vendor.save();
     return sendSuccess(res, vendor, 'Kitchen profile updated successfully.');
