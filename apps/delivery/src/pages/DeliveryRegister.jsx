@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import {
@@ -15,8 +15,13 @@ import {
   Phone,
   Mail,
   FileText,
-  AlertCircle
+  AlertCircle,
+  Search,
+  Landmark,
+  Check,
+  ChevronDown
 } from 'lucide-react';
+import { ALL_INDIAN_BANKS, POPULAR_BANKS, fetchIFSCDetails } from '../utils/bankData';
 
 export default function DeliveryRegister() {
   const navigate = useNavigate();
@@ -48,6 +53,7 @@ export default function DeliveryRegister() {
     accountHolder: '',
     bankName: '',
     accountNumber: '',
+    confirmAccountNumber: '',
     ifsc: '',
 
     // Step 4: Service & Stations
@@ -56,6 +62,25 @@ export default function DeliveryRegister() {
     emergencyContactName: '',
     emergencyContactPhone: ''
   });
+
+  // Bank & IFSC Verification States
+  const [ifscDetails, setIfscDetails] = useState(null);
+  const [ifscLoading, setIfscLoading] = useState(false);
+  const [ifscError, setIfscError] = useState('');
+  const [bankSearchQuery, setBankSearchQuery] = useState('');
+  const [isBankDropdownOpen, setIsBankDropdownOpen] = useState(false);
+  const bankDropdownRef = useRef(null);
+
+  // Close bank dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (bankDropdownRef.current && !bankDropdownRef.current.contains(event.target)) {
+        setIsBankDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     // Load station choices
@@ -77,6 +102,38 @@ export default function DeliveryRegister() {
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setError('');
+  };
+
+  // Real-time IFSC lookup & branch location resolver
+  const handleIfscChange = async (val) => {
+    const clean = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
+    handleChange('ifsc', clean);
+
+    if (clean.length < 11) {
+      setIfscDetails(null);
+      setIfscError('');
+      return;
+    }
+
+    if (clean.length === 11) {
+      setIfscLoading(true);
+      setIfscError('');
+      const res = await fetchIFSCDetails(clean);
+      setIfscLoading(false);
+
+      if (res.success && res.data) {
+        setIfscDetails(res.data);
+        setIfscError('');
+        // Automatically sync or pre-fill bankName if empty
+        setFormData((prev) => ({
+          ...prev,
+          bankName: prev.bankName && prev.bankName.trim() ? prev.bankName : res.data.bank
+        }));
+      } else {
+        setIfscDetails(null);
+        setIfscError(res.message || 'IFSC code not found in RBI registry.');
+      }
+    }
   };
 
   const handleStationToggle = (code) => {
@@ -106,8 +163,15 @@ export default function DeliveryRegister() {
     }
     if (currentStep === 3) {
       if (!formData.accountHolder.trim()) return 'Bank account holder name is required.';
+      if (!formData.bankName.trim()) return 'Please select your Bank Name from the list.';
       if (!formData.accountNumber.trim()) return 'Bank account number is required.';
-      if (!formData.ifsc.trim()) return 'Valid IFSC code is required.';
+      if (!formData.confirmAccountNumber.trim()) return 'Please confirm your bank account number.';
+      if (formData.accountNumber !== formData.confirmAccountNumber) {
+        return 'Account Number and Confirm Account Number do not match. Please re-enter carefully.';
+      }
+      if (!formData.ifsc.trim() || formData.ifsc.trim().length !== 11) {
+        return 'Valid 11-character Indian IFSC code is required (e.g. SBIN0001234).';
+      }
     }
     if (currentStep === 4) {
       if (formData.preferredStations.length === 0) return 'Please select at least one railway delivery station.';
@@ -405,57 +469,300 @@ export default function DeliveryRegister() {
 
         {/* STEP 3: Bank Account Details */}
         {step === 3 && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <div className="border-b border-gray-100 pb-2">
               <h2 className="text-sm font-bold text-gray-900">Step 3: Bank Payout Account</h2>
               <p className="text-[11px] text-gray-500">Direct weekly settlement of delivery payouts (₹35 / delivery + bonuses).</p>
             </div>
 
+            {/* Account Holder Name */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">Account Holder Name *</label>
               <input
                 type="text"
+                required
                 value={formData.accountHolder}
                 onChange={(e) => handleChange('accountHolder', e.target.value)}
-                placeholder="Name as per Passbook / Cheque"
+                placeholder="Full name as per Bank Passbook / Cheque"
                 className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Bank Name</label>
-              <input
-                type="text"
-                value={formData.bankName}
-                onChange={(e) => handleChange('bankName', e.target.value)}
-                placeholder="State Bank of India / HDFC Bank"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-              />
+            {/* Bank Name - All Banks in India Selection */}
+            <div className="relative" ref={bankDropdownRef}>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-gray-700">Bank Name *</label>
+                <span className="text-[10px] text-gray-400">Select from all banks in India</span>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                  <Landmark size={14} className="text-maroon" />
+                </div>
+                <input
+                  type="text"
+                  required
+                  list="all-indian-banks-list"
+                  value={formData.bankName}
+                  onChange={(e) => {
+                    handleChange('bankName', e.target.value);
+                    setBankSearchQuery(e.target.value);
+                    setIsBankDropdownOpen(true);
+                  }}
+                  onFocus={() => setIsBankDropdownOpen(true)}
+                  placeholder="Select or type your bank name (e.g. State Bank of India, HDFC...)"
+                  className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsBankDropdownOpen(!isBankDropdownOpen)}
+                  className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600"
+                >
+                  <ChevronDown size={14} className={`transition-transform duration-200 ${isBankDropdownOpen ? 'rotate-180 text-maroon' : ''}`} />
+                </button>
+              </div>
+
+              {/* Native Datalist for universal browser autocomplete */}
+              <datalist id="all-indian-banks-list">
+                {ALL_INDIAN_BANKS.map((bank) => (
+                  <option key={bank} value={bank} />
+                ))}
+              </datalist>
+
+              {/* Quick Popular Banks Pills */}
+              <div className="flex flex-wrap gap-1.5 pt-1.5">
+                <span className="text-[10px] text-gray-400 font-semibold py-0.5">Popular:</span>
+                {POPULAR_BANKS.slice(0, 7).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => {
+                      handleChange('bankName', b);
+                      setIsBankDropdownOpen(false);
+                    }}
+                    className={`px-2 py-0.5 text-[10px] rounded-lg border transition ${
+                      formData.bankName === b
+                        ? 'bg-maroon text-white border-maroon font-bold'
+                        : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 font-medium'
+                    }`}
+                  >
+                    {b.split('(')[0].trim()}
+                  </button>
+                ))}
+              </div>
+
+              {/* Searchable Dropdown List of All Indian Banks */}
+              {isBankDropdownOpen && (
+                <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto divide-y divide-gray-50">
+                  <div className="p-2 sticky top-0 bg-gray-50 border-b border-gray-100">
+                    <div className="relative">
+                      <Search size={12} className="absolute left-2.5 top-2 text-gray-400" />
+                      <input
+                        type="text"
+                        value={bankSearchQuery}
+                        onChange={(e) => setBankSearchQuery(e.target.value)}
+                        placeholder="Search across all Indian banks..."
+                        className="w-full pl-7 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-maroon"
+                        autoFocus
+                      />
+                    </div>
+                  </div>
+
+                  <div className="py-1">
+                    {ALL_INDIAN_BANKS.filter((b) =>
+                      b.toLowerCase().includes((bankSearchQuery || '').toLowerCase())
+                    ).map((bank) => (
+                      <button
+                        key={bank}
+                        type="button"
+                        onClick={() => {
+                          handleChange('bankName', bank);
+                          setIsBankDropdownOpen(false);
+                          setBankSearchQuery('');
+                        }}
+                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-cream/40 transition ${
+                          formData.bankName === bank ? 'bg-cream text-maroon font-bold' : 'text-gray-800 font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{bank}</span>
+                        {formData.bankName === bank && <Check size={13} className="text-maroon shrink-0 ml-2" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {/* Account Number & Confirm Account Number */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Account Number *</label>
                 <input
-                  type="password"
+                  type="text"
+                  required
                   value={formData.accountNumber}
                   onChange={(e) => handleChange('accountNumber', e.target.value.replace(/\D/g, ''))}
-                  placeholder="Account number"
+                  placeholder="Enter Bank Account Number"
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">IFSC Code *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-gray-700">Confirm Account Number *</label>
+                  {formData.confirmAccountNumber && (
+                    formData.accountNumber === formData.confirmAccountNumber ? (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded-full">
+                        ✓ Match
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.2 rounded-full">
+                        ✗ Mismatch
+                      </span>
+                    )
+                  )}
+                </div>
                 <input
                   type="text"
-                  maxLength={11}
-                  value={formData.ifsc}
-                  onChange={(e) => handleChange('ifsc', e.target.value.toUpperCase())}
-                  placeholder="SBIN0001234"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
+                  required
+                  value={formData.confirmAccountNumber}
+                  onChange={(e) => handleChange('confirmAccountNumber', e.target.value.replace(/\D/g, ''))}
+                  placeholder="Re-enter Account Number"
+                  className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none font-mono ${
+                    formData.confirmAccountNumber
+                      ? formData.accountNumber === formData.confirmAccountNumber
+                        ? 'border-emerald-500 bg-emerald-50/20 focus:border-emerald-600'
+                        : 'border-red-400 bg-red-50/20 focus:border-red-500'
+                      : 'border-gray-300 focus:border-maroon'
+                  }`}
                 />
               </div>
             </div>
+
+            {/* IFSC Code Input */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-gray-700">IFSC Code *</label>
+                <span className="text-[10px] text-gray-400">11 characters (e.g. SBIN0001234)</span>
+              </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  maxLength={11}
+                  required
+                  value={formData.ifsc}
+                  onChange={(e) => handleIfscChange(e.target.value)}
+                  placeholder="Enter 11-digit IFSC (e.g. SBIN0001234)"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono uppercase"
+                />
+                {ifscLoading && (
+                  <div className="absolute right-3 top-2.5 flex items-center space-x-1.5 text-maroon text-[11px] font-semibold">
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Verifying...</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* IFSC Verification Loading State */}
+            {ifscLoading && (
+              <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl flex items-center space-x-2 text-xs text-blue-800">
+                <Loader2 size={15} className="animate-spin text-[#1d4ed8] shrink-0" />
+                <span>Locating bank branch and verifying IFSC with Reserve Bank of India...</span>
+              </div>
+            )}
+
+            {/* IFSC Verification Error Alert */}
+            {ifscError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-2 text-xs text-red-700 animate-shake">
+                <AlertCircle size={15} className="text-red-600 shrink-0 mt-0.5" />
+                <span>{ifscError}</span>
+              </div>
+            )}
+
+            {/* IFSC VERIFIED BRANCH LOCATION CARD */}
+            {ifscDetails && !ifscLoading && (
+              <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2.5 text-xs shadow-xs animate-in fade-in duration-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start space-x-2">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                      <Landmark size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-emerald-950 text-sm leading-snug">
+                        {ifscDetails.bank}
+                      </h4>
+                      <p className="text-[11px] font-semibold text-emerald-800 mt-0.5">
+                        Branch: {ifscDetails.branch}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shadow-2xs shrink-0 flex items-center gap-1">
+                    <CheckCircle2 size={11} />
+                    <span>RBI Verified</span>
+                  </span>
+                </div>
+
+                {/* Physical Location Details */}
+                <div className="pt-2 border-t border-emerald-200/70 text-[11px] text-gray-700 space-y-1.5">
+                  <div className="flex items-start gap-1.5">
+                    <MapPin size={13} className="text-emerald-700 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">
+                      <strong className="text-gray-900">Branch Address:</strong> {ifscDetails.address}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px] bg-white/70 p-2 rounded-xl border border-emerald-200/50">
+                    <div>
+                      <span className="text-gray-500 block text-[10px]">City / Centre</span>
+                      <strong className="text-gray-900 font-semibold">{ifscDetails.city || 'N/A'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 block text-[10px]">District</span>
+                      <strong className="text-gray-900 font-semibold">{ifscDetails.district || 'N/A'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 block text-[10px]">State</span>
+                      <strong className="text-gray-900 font-semibold">{ifscDetails.state || 'N/A'}</strong>
+                    </div>
+                  </div>
+
+                  {ifscDetails.micr && (
+                    <div className="text-[10px] text-gray-500 flex items-center space-x-1.5 pt-0.5">
+                      <span>MICR Code:</span>
+                      <strong className="font-mono text-gray-800 bg-emerald-100/60 px-1.5 py-0.5 rounded text-[10px]">
+                        {ifscDetails.micr}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+
+                {/* Real-Time Payment Routing Protocols */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-emerald-200/60">
+                  <span className="text-[10px] text-emerald-800 font-semibold mr-1">Payout Supported:</span>
+                  {ifscDetails.imps && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                      ✓ Instant IMPS
+                    </span>
+                  )}
+                  {ifscDetails.neft && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                      ✓ NEFT
+                    </span>
+                  )}
+                  {ifscDetails.rtgs && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                      ✓ RTGS
+                    </span>
+                  )}
+                  {ifscDetails.upi && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                      ✓ UPI Direct
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
