@@ -52,11 +52,15 @@ export class FeasibilityEngine {
     }
 
     // Check station support
-    if (!vendor.deliveryStations.includes(stationCode.toUpperCase())) {
-      return {
-        isFeasible: false,
-        reason: `Vendor does not service station ${stationCode.toUpperCase()}.`
-      };
+    const requestedStation = (stationCode || vendor.deliveryStations?.[0] || '').trim().toUpperCase();
+    if (requestedStation && vendor.deliveryStations && vendor.deliveryStations.length > 0) {
+      const match = vendor.deliveryStations.some(s => s.trim().toUpperCase() === requestedStation);
+      if (!match) {
+        return {
+          isFeasible: false,
+          reason: `Vendor does not service station ${requestedStation}.`
+        };
+      }
     }
 
     // 3. Compute Required Time

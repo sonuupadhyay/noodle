@@ -191,7 +191,8 @@ export async function addToCart(req, res, next) {
       seat,
       trainNumber,
       journeyDate,
-      specialInstructions
+      specialInstructions,
+      replaceVendor = false
     } = req.body;
 
     const food = await FoodItem.findById(foodItemId);
@@ -206,7 +207,16 @@ export async function addToCart(req, res, next) {
 
     // Single vendor check per MVP rule
     if (cart.vendor && cart.vendor.toString() !== food.vendor.toString() && cart.items.length > 0) {
-      return sendError(res, 'Your cart currently has items from another kitchen. Please complete or clear the current cart first.', 400);
+      if (replaceVendor) {
+        cart.items = [];
+        cart.appliedCoupon = undefined;
+      } else {
+        return sendError(res, 'Your cart currently has items from another kitchen. Please complete or clear the current cart first.', 400, {
+          isVendorConflict: true,
+          currentVendor: cart.vendor,
+          newVendor: food.vendor
+        });
+      }
     }
 
     cart.vendor = food.vendor;
@@ -265,6 +275,28 @@ export async function updateCartItem(req, res, next) {
   }
 }
 
+export async function removeCartItem(req, res, next) {
+  try {
+    const { itemId } = req.params;
+    const cart = await Cart.findOne({ customer: req.user._id });
+    if (!cart) return sendError(res, 'Cart not found', 404);
+
+    cart.items = cart.items.filter(
+      (i) => i._id.toString() !== itemId && i.foodItem?.toString() !== itemId
+    );
+    if (cart.items.length === 0) {
+      cart.vendor = undefined;
+      cart.appliedCoupon = undefined;
+    }
+
+    await cart.save();
+    const populated = await Cart.findById(cart._id).populate('items.foodItem').populate('vendor');
+    return sendSuccess(res, populated, 'Item removed from cart.');
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function clearCart(req, res, next) {
   try {
     await Cart.findOneAndUpdate(
@@ -318,8 +350,108 @@ export async function createTicket(req, res, next) {
 // Coupons
 export async function getCoupons(req, res, next) {
   try {
-    const coupons = await Coupon.find({ isActive: true });
+    let coupons = await Coupon.find({ isActive: true });
+    if (coupons.length === 0) {
+      const defaultCoupons = [
+        {
+          code: 'JAIN10',
+          discountType: 'PERCENTAGE',
+          discountValue: 10,
+          maxDiscountPaise: 10000,
+          minOrderPaise: 15000,
+          validFrom: new Date(),
+          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          isActive: true
+        },
+        {
+          code: 'SATVIK50',
+          discountType: 'FLAT',
+          discountValue: 50,
+          minOrderPaise: 25000,
+          validFrom: new Date(),
+          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          isActive: true
+        },
+        {
+          code: 'FIRSTTRAIN',
+          discountType: 'PERCENTAGE',
+          discountValue: 15,
+          maxDiscountPaise: 15000,
+          minOrderPaise: 20000,
+          validFrom: new Date(),
+          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          isActive: true
+        },
+        {
+          code: 'PUREJAIN',
+          discountType: 'FLAT',
+          discountValue: 75,
+          minOrderPaise: 35000,
+          validFrom: new Date(),
+          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          isActive: true
+        }
+      ];
+      try {
+        await Coupon.insertMany(defaultCoupons);
+        coupons = await Coupon.find({ isActive: true });
+      } catch (seedErr) {
+        // ignore duplicate
+      }
+    }
     return sendSuccess(res, coupons);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function applyCartCoupon(req, res, next) {
+  try {
+    const { code } = req.body;
+    if (!code) return sendError(res, 'Coupon code is required.', 400);
+
+    const coupon = await Coupon.findOne({ code: code.trim().toUpperCase(), isActive: true });
+    if (!coupon) return sendError(res, 'Invalid or expired coupon code.', 400);
+
+    const cart = await Cart.findOne({ customer: req.user._id }).populate('items.foodItem');
+    if (!cart || cart.items.length === 0) return sendError(res, 'Cart is empty.', 400);
+
+    const subtotalPaise = cart.items.reduce((sum, i) => sum + (i.pricePaise * i.quantity), 0);
+    if (coupon.minOrderPaise && subtotalPaise < coupon.minOrderPaise) {
+      return sendError(res, `Minimum order amount for this coupon is ₹${(coupon.minOrderPaise / 100).toFixed(0)}.`, 400);
+    }
+
+    let discountPaise = 0;
+    if (coupon.discountType === 'PERCENTAGE') {
+      discountPaise = Math.round((subtotalPaise * coupon.discountValue) / 100);
+      if (coupon.maxDiscountPaise && discountPaise > coupon.maxDiscountPaise) {
+        discountPaise = coupon.maxDiscountPaise;
+      }
+    } else {
+      discountPaise = coupon.discountValue * 100;
+    }
+
+    cart.appliedCoupon = {
+      code: coupon.code,
+      discountPaise: Math.min(discountPaise, subtotalPaise)
+    };
+    await cart.save();
+
+    const populated = await Cart.findById(cart._id).populate('items.foodItem').populate('vendor');
+    return sendSuccess(res, { cart: populated, coupon }, `Coupon ${coupon.code} applied successfully!`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function removeCartCoupon(req, res, next) {
+  try {
+    const cart = await Cart.findOne({ customer: req.user._id });
+    if (!cart) return sendError(res, 'Cart not found', 404);
+    cart.appliedCoupon = undefined;
+    await cart.save();
+    const populated = await Cart.findById(cart._id).populate('items.foodItem').populate('vendor');
+    return sendSuccess(res, populated, 'Coupon removed.');
   } catch (err) {
     next(err);
   }

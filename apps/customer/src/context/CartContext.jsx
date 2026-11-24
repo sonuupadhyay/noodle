@@ -1,0 +1,510 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import api from '../services/api';
+
+const CartContext = createContext(null);
+
+const CART_STORAGE_KEY = 'pjm_customer_cart';
+
+export function CartProvider({ children }) {
+  // Load initial cart from localStorage
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.items)) return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to parse saved cart from localStorage', e);
+    }
+    return {
+      items: [],
+      vendor: null,
+      deliveryStation: '',
+      trainNumber: '',
+      coach: '',
+      seat: '',
+      appliedCoupon: null
+    };
+  });
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState(null); // { message, type: 'success' | 'error' | 'info' }
+  const [conflictModal, setConflictModal] = useState(null); // { newFood, newQty, existingKitchen, newKitchen }
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('pjm_customer_token') : null;
+
+  // Persist cart to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch (e) {
+      console.error('Failed to save cart to localStorage', e);
+    }
+  }, [cart]);
+
+  // Synchronize cart with backend when token is available
+  const syncCartWithBackend = useCallback(async () => {
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (!curToken) return;
+
+    try {
+      const res = await api.get('/customer/cart');
+      if (res.success && res.data) {
+        const backendCart = res.data;
+        if (Array.isArray(backendCart.items) && backendCart.items.length > 0) {
+          // Normalize items format
+          const formattedItems = backendCart.items.map((i) => {
+            const foodObj = i.foodItem || {};
+            const mrp = foodObj.pricePaise || i.pricePaise;
+            const selling = i.pricePaise || foodObj.discountPricePaise || foodObj.pricePaise;
+            return {
+              _id: i._id,
+              foodItemId: foodObj._id || i.foodItem,
+              foodItem: foodObj,
+              quantity: i.quantity,
+              pricePaise: selling,
+              mrpPaise: mrp,
+              specialInstructions: i.specialInstructions || ''
+            };
+          });
+
+          setCart((prev) => ({
+            ...prev,
+            items: formattedItems,
+            vendor: backendCart.vendor || prev.vendor,
+            deliveryStation: backendCart.deliveryStation || prev.deliveryStation,
+            trainNumber: backendCart.trainNumber || prev.trainNumber,
+            coach: backendCart.coach || prev.coach,
+            seat: backendCart.seat || prev.seat,
+            appliedCoupon: backendCart.appliedCoupon || prev.appliedCoupon
+          }));
+        }
+      }
+    } catch (err) {
+      console.warn('Backend cart sync note:', err.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    syncCartWithBackend();
+  }, [syncCartWithBackend]);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  };
+
+  // Add Item to Cart
+  const addToCart = async (food, quantity = 1, options = {}) => {
+    setLoading(true);
+    try {
+      const foodId = food._id || food.foodItemId;
+      const foodVendorId = food.vendor?._id || food.vendor;
+      const currentVendorId = cart.vendor?._id || cart.vendor;
+
+      // Check single-vendor rule
+      if (
+        currentVendorId &&
+        foodVendorId &&
+        currentVendorId.toString() !== foodVendorId.toString() &&
+        cart.items.length > 0
+      ) {
+        // Trigger conflict modal
+        setConflictModal({
+          newFood: food,
+          newQty: quantity,
+          existingKitchen: cart.vendor?.kitchenName || 'Current Kitchen',
+          newKitchen: food.vendor?.kitchenName || 'New Kitchen'
+        });
+        setLoading(false);
+        return false;
+      }
+
+      const mrp = food.pricePaise || (food.price ? Math.round(food.price * 100) : 0);
+      const selling = food.discountPricePaise || food.pricePaise || mrp;
+
+      // Update local cart state immediately
+      let updatedItems = [...cart.items];
+      const existingIdx = updatedItems.findIndex(
+        (i) => i.foodItemId?.toString() === foodId.toString() || i.foodItem?._id?.toString() === foodId.toString()
+      );
+
+      if (existingIdx > -1) {
+        updatedItems[existingIdx] = {
+          ...updatedItems[existingIdx],
+          quantity: updatedItems[existingIdx].quantity + quantity,
+          pricePaise: selling,
+          mrpPaise: mrp
+        };
+      } else {
+        updatedItems.push({
+          foodItemId: foodId,
+          foodItem: food,
+          quantity,
+          pricePaise: selling,
+          mrpPaise: mrp,
+          specialInstructions: options.specialInstructions || ''
+        });
+      }
+
+      const updatedVendor = food.vendor || cart.vendor;
+      const updatedDeliveryStation = options.stationCode || cart.deliveryStation || food.vendor?.deliveryStations?.[0] || '';
+
+      const updatedCart = {
+        ...cart,
+        items: updatedItems,
+        vendor: updatedVendor,
+        deliveryStation: updatedDeliveryStation,
+        trainNumber: options.trainNumber || cart.trainNumber,
+        coach: options.coach || cart.coach,
+        seat: options.seat || cart.seat
+      };
+
+      setCart(updatedCart);
+      showToast(`Added ${quantity}x "${food.name}" to cart!`);
+
+      if (!options.silent) {
+        setIsDrawerOpen(true);
+      }
+
+      // Sync with backend if user has token
+      const curToken = localStorage.getItem('pjm_customer_token');
+      if (curToken) {
+        try {
+          const res = await api.post('/customer/cart/items', {
+            foodItemId: foodId,
+            quantity,
+            deliveryStation: updatedDeliveryStation,
+            trainNumber: updatedCart.trainNumber,
+            coach: updatedCart.coach,
+            seat: updatedCart.seat,
+            specialInstructions: options.specialInstructions,
+            replaceVendor: options.replaceVendor || false
+          });
+          if (res.success && res.data?._id) {
+            // Keep backend generated IDs for items
+            if (Array.isArray(res.data.items)) {
+              setCart((prev) => ({
+                ...prev,
+                items: res.data.items.map((i) => {
+                  const fObj = i.foodItem || food;
+                  return {
+                    _id: i._id,
+                    foodItemId: fObj._id || i.foodItem,
+                    foodItem: fObj,
+                    quantity: i.quantity,
+                    pricePaise: i.pricePaise,
+                    mrpPaise: fObj.pricePaise || i.pricePaise,
+                    specialInstructions: i.specialInstructions || ''
+                  };
+                }),
+                vendor: res.data.vendor || prev.vendor
+              }));
+            }
+          }
+        } catch (apiErr) {
+          console.warn('Backend cart sync note:', apiErr.message);
+        }
+      }
+
+      return true;
+    } catch (err) {
+      showToast(err.message || 'Failed to add item to cart', 'error');
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Replace Cart with New Kitchen's food when confirmed
+  const confirmReplaceCart = async () => {
+    if (!conflictModal) return;
+    const { newFood, newQty } = conflictModal;
+    setConflictModal(null);
+
+    // Clear cart first
+    setCart({
+      items: [],
+      vendor: null,
+      deliveryStation: '',
+      trainNumber: '',
+      coach: '',
+      seat: '',
+      appliedCoupon: null
+    });
+
+    // Add new food with replaceVendor: true
+    await addToCart(newFood, newQty, { replaceVendor: true });
+  };
+
+  const cancelReplaceCart = () => {
+    setConflictModal(null);
+  };
+
+  // Update item quantity
+  const updateQuantity = async (foodItemId, delta) => {
+    let itemToRemoveId = null;
+
+    setCart((prev) => {
+      const updated = prev.items
+        .map((item) => {
+          const matched =
+            item.foodItemId?.toString() === foodItemId.toString() ||
+            item.foodItem?._id?.toString() === foodItemId.toString() ||
+            item._id?.toString() === foodItemId.toString();
+
+          if (!matched) return item;
+
+          const newQty = item.quantity + delta;
+          if (newQty <= 0) {
+            itemToRemoveId = item._id || item.foodItemId;
+            return null;
+          }
+          return { ...item, quantity: newQty };
+        })
+        .filter(Boolean);
+
+      return {
+        ...prev,
+        items: updated,
+        vendor: updated.length === 0 ? null : prev.vendor,
+        appliedCoupon: updated.length === 0 ? null : prev.appliedCoupon
+      };
+    });
+
+    // Backend sync
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (curToken) {
+      try {
+        const item = cart.items.find(
+          (i) =>
+            i.foodItemId?.toString() === foodItemId.toString() ||
+            i.foodItem?._id?.toString() === foodItemId.toString() ||
+            i._id?.toString() === foodItemId.toString()
+        );
+
+        if (item) {
+          const newQty = item.quantity + delta;
+          const backendId = item._id || item.foodItemId;
+          if (newQty <= 0) {
+            await api.delete(`/customer/cart/items/${backendId}`);
+          } else {
+            await api.put(`/customer/cart/items/${backendId}`, { quantity: newQty });
+          }
+        }
+      } catch (err) {
+        console.warn('Backend quantity update note:', err.message);
+      }
+    }
+  };
+
+  // Remove Item completely
+  const removeFromCart = async (foodItemId) => {
+    const item = cart.items.find(
+      (i) =>
+        i.foodItemId?.toString() === foodItemId.toString() ||
+        i.foodItem?._id?.toString() === foodItemId.toString() ||
+        i._id?.toString() === foodItemId.toString()
+    );
+
+    const itemName = item?.foodItem?.name || 'Item';
+
+    setCart((prev) => {
+      const updated = prev.items.filter(
+        (i) =>
+          i.foodItemId?.toString() !== foodItemId.toString() &&
+          i.foodItem?._id?.toString() !== foodItemId.toString() &&
+          i._id?.toString() !== foodItemId.toString()
+      );
+      return {
+        ...prev,
+        items: updated,
+        vendor: updated.length === 0 ? null : prev.vendor,
+        appliedCoupon: updated.length === 0 ? null : prev.appliedCoupon
+      };
+    });
+
+    showToast(`Removed "${itemName}" from cart`, 'info');
+
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (curToken && item) {
+      try {
+        const backendId = item._id || item.foodItemId;
+        await api.delete(`/customer/cart/items/${backendId}`);
+      } catch (err) {
+        console.warn('Backend remove note:', err.message);
+      }
+    }
+  };
+
+  // Clear Cart completely
+  const clearCart = async () => {
+    setCart({
+      items: [],
+      vendor: null,
+      deliveryStation: '',
+      trainNumber: '',
+      coach: '',
+      seat: '',
+      appliedCoupon: null
+    });
+    localStorage.removeItem(CART_STORAGE_KEY);
+    showToast('Your train cart has been cleared');
+
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (curToken) {
+      try {
+        await api.delete('/customer/cart');
+      } catch (err) {
+        console.warn('Backend clear cart note:', err.message);
+      }
+    }
+  };
+
+  // Apply Coupon
+  const applyCoupon = async (couponCode) => {
+    if (!couponCode || !couponCode.trim()) {
+      showToast('Please enter a coupon code', 'error');
+      return false;
+    }
+
+    const code = couponCode.trim().toUpperCase();
+
+    // Check backend first if token present
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (curToken) {
+      try {
+        const res = await api.post('/customer/cart/coupon', { code });
+        if (res.success && res.data) {
+          const discountPaise = res.data.cart?.appliedCoupon?.discountPaise || 5000;
+          setCart((prev) => ({
+            ...prev,
+            appliedCoupon: {
+              code,
+              discountPaise
+            }
+          }));
+          showToast(`Coupon ${code} applied successfully!`);
+          return true;
+        }
+      } catch (err) {
+        showToast(err.message || 'Invalid or expired coupon code', 'error');
+        return false;
+      }
+    }
+
+    // Client-side fallback for guests
+    const subtotal = cart.items.reduce((sum, i) => sum + i.pricePaise * i.quantity, 0);
+    let discountPaise = 0;
+
+    if (code === 'JAIN10') {
+      discountPaise = Math.round(subtotal * 0.1);
+      if (discountPaise > 10000) discountPaise = 10000;
+    } else if (code === 'SATVIK50') {
+      discountPaise = 5000;
+    } else if (code === 'FIRSTTRAIN') {
+      discountPaise = Math.round(subtotal * 0.15);
+      if (discountPaise > 15000) discountPaise = 15000;
+    } else if (code === 'PUREJAIN') {
+      discountPaise = 7500;
+    } else {
+      showToast('Invalid coupon code. Try JAIN10 or SATVIK50', 'error');
+      return false;
+    }
+
+    setCart((prev) => ({
+      ...prev,
+      appliedCoupon: {
+        code,
+        discountPaise: Math.min(discountPaise, subtotal)
+      }
+    }));
+    showToast(`Coupon ${code} applied! Saved ₹${(discountPaise / 100).toFixed(0)}`);
+    return true;
+  };
+
+  // Remove Coupon
+  const removeCoupon = async () => {
+    setCart((prev) => ({ ...prev, appliedCoupon: null }));
+    showToast('Coupon removed');
+
+    const curToken = localStorage.getItem('pjm_customer_token');
+    if (curToken) {
+      try {
+        await api.delete('/customer/cart/coupon');
+      } catch (e) {
+        // ignore
+      }
+    }
+  };
+
+  // Delivery details setter
+  const setDeliveryDetails = (details = {}) => {
+    setCart((prev) => ({
+      ...prev,
+      ...details
+    }));
+  };
+
+  // Price Calculations
+  const itemCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const subtotalPaise = cart.items.reduce((sum, i) => sum + (i.pricePaise || 0) * (i.quantity || 1), 0);
+  const mrpTotalPaise = cart.items.reduce((sum, i) => sum + (i.mrpPaise || i.pricePaise || 0) * (i.quantity || 1), 0);
+  const savingsPaise = Math.max(0, mrpTotalPaise - subtotalPaise);
+
+  const couponDiscountPaise = cart.appliedCoupon?.discountPaise || 0;
+  const deliveryFeePaise = cart.items.length > 0 ? 5000 : 0; // ₹50.00
+  const platformFeePaise = cart.items.length > 0 ? 1000 : 0; // ₹10.00
+  const taxableBase = Math.max(0, subtotalPaise - couponDiscountPaise);
+  const taxPaise = cart.items.length > 0 ? Math.round(taxableBase * 0.05) : 0; // 5% GST
+  const grandTotalPaise = Math.max(0, taxableBase + deliveryFeePaise + platformFeePaise + taxPaise);
+
+  return (
+    <CartContext.Provider
+      value={{
+        cart,
+        isDrawerOpen,
+        openDrawer: () => setIsDrawerOpen(true),
+        closeDrawer: () => setIsDrawerOpen(false),
+        toggleDrawer: () => setIsDrawerOpen((prev) => !prev),
+        itemCount,
+        subtotalPaise,
+        mrpTotalPaise,
+        savingsPaise,
+        couponDiscountPaise,
+        deliveryFeePaise,
+        platformFeePaise,
+        taxPaise,
+        grandTotalPaise,
+        loading,
+        addToCart,
+        updateQuantity,
+        removeFromCart,
+        clearCart,
+        applyCoupon,
+        removeCoupon,
+        setDeliveryDetails,
+        syncCartWithBackend,
+        toast,
+        showToast,
+        conflictModal,
+        confirmReplaceCart,
+        cancelReplaceCart
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+  if (!context) {
+    throw new Error('useCart must be used within a CartProvider');
+  }
+  return context;
+}

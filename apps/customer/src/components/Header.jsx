@@ -3,36 +3,18 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingBag, User, Menu, X, Globe, ChevronDown, Sparkles } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useCart } from '../context/CartContext';
 
 export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { language, setLanguage, isTranslating } = useLanguage();
+  const { itemCount, openDrawer } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [partnerDropdownOpen, setPartnerDropdownOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
 
   const token = localStorage.getItem('pjm_customer_token');
   const user = JSON.parse(localStorage.getItem('pjm_customer_user') || '{}');
-
-  const fetchCartCount = async () => {
-    if (!token) {
-      setCartCount(0);
-      return;
-    }
-    try {
-      const res = await api.get('/customer/cart');
-      if (res.success && res.data?.items) {
-        setCartCount(res.data.items.reduce((sum, i) => sum + i.quantity, 0));
-      }
-    } catch (e) {
-      // ignore
-    }
-  };
-
-  useEffect(() => {
-    fetchCartCount();
-  }, [location.pathname]);
 
   const handleLogout = () => {
     localStorage.removeItem('pjm_customer_token');
@@ -214,18 +196,19 @@ export default function Header() {
 
           {token ? (
             <div className="flex items-center space-x-2">
-              <Link
-                to="/cart"
+              <button
+                type="button"
+                onClick={openDrawer}
                 className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
-                title="Cart"
+                title="Open Train Cart"
               >
                 <ShoppingBag size={18} />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#1d4ed8] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-                    {cartCount}
+                {itemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-[#1d4ed8] text-white text-[9.5px] font-mono font-bold rounded-full flex items-center justify-center px-1 shadow-xs">
+                    {itemCount}
                   </span>
                 )}
-              </Link>
+              </button>
               <Link
                 to="/dashboard"
                 className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
@@ -242,18 +225,19 @@ export default function Header() {
             </div>
           ) : (
             <div className="hidden sm:flex items-center space-x-4">
-              <Link
-                to="/cart"
+              <button
+                type="button"
+                onClick={openDrawer}
                 className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
-                title="Cart"
+                title="Open Train Cart"
               >
                 <ShoppingBag size={18} />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#1d4ed8] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-                    {cartCount}
+                {itemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-[#1d4ed8] text-white text-[9.5px] font-mono font-bold rounded-full flex items-center justify-center px-1 shadow-xs">
+                    {itemCount}
                   </span>
                 )}
-              </Link>
+              </button>
               <Link
                 to="/register"
                 className="text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"

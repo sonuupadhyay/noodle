@@ -2,6 +2,7 @@ import { Order } from '../models/Order.js';
 import { Cart } from '../models/Cart.js';
 import { FoodItem } from '../models/FoodItem.js';
 import { Payment } from '../models/Payment.js';
+import { Coupon } from '../models/Coupon.js';
 import { Notification } from '../models/Notification.js';
 import { feasibilityEngine } from '../services/feasibilityEngine.js';
 import { commissionEngine } from '../services/commissionEngine.js';
@@ -75,16 +76,39 @@ export async function createOrder(req, res, next) {
       });
     }
 
-    // 2. Compute Pricing via Commission Engine
+    // 2. Validate and Apply Coupon if provided
+    let customDiscountPaise = 0;
+    let appliedCouponData = null;
+    if (couponCode) {
+      const coupon = await Coupon.findOne({ code: couponCode.trim().toUpperCase(), isActive: true });
+      if (coupon && (!coupon.minOrderPaise || foodSubtotalPaise >= coupon.minOrderPaise)) {
+        let disc = 0;
+        if (coupon.discountType === 'PERCENTAGE') {
+          disc = Math.round((foodSubtotalPaise * coupon.discountValue) / 100);
+          if (coupon.maxDiscountPaise && disc > coupon.maxDiscountPaise) {
+            disc = coupon.maxDiscountPaise;
+          }
+        } else {
+          disc = coupon.discountValue * 100;
+        }
+        customDiscountPaise = Math.min(disc, foodSubtotalPaise);
+        appliedCouponData = {
+          code: coupon.code,
+          discountPaise: customDiscountPaise
+        };
+      }
+    }
+
+    // 3. Compute Pricing via Commission Engine
     const pricing = await commissionEngine.calculateOrderPricing({
       foodSubtotalPaise,
       vendorId,
-      customDiscountPaise: 0
+      customDiscountPaise
     });
 
     const orderNumber = generateOrderNumber();
 
-    // 3. Generate initial Pickup OTP and Delivery OTP
+    // 4. Generate initial Pickup OTP and Delivery OTP
     const rawDeliveryOtp = generateNumericOTP(4);
     const rawPickupOtp = generateNumericOTP(4);
 
@@ -106,6 +130,7 @@ export async function createOrder(req, res, next) {
       scheduledArrival: scheduledArrival || '18:30',
       items: orderItems,
       pricing,
+      coupon: appliedCouponData || undefined,
       orderStatus: 'ORDER_PLACED',
       statusHistory: [{
         status: 'ORDER_PLACED',

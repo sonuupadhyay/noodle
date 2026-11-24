@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useCart } from '../context/CartContext';
 import {
   UtensilsCrossed,
   Search,
@@ -53,11 +54,11 @@ export default function ExploreFoodPage() {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedTag, setSelectedTag] = useState('');
   const [stationCode, setStationCode] = useState(initialStation);
-  const [cartSuccess, setCartSuccess] = useState('');
-  const [cartError, setCartError] = useState('');
   const [selectedFoodDetail, setSelectedFoodDetail] = useState(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
+  const [addingFoodId, setAddingFoodId] = useState(null);
 
+  const { addToCart, openDrawer } = useCart();
   const token = localStorage.getItem('pjm_customer_token');
 
   const fetchFoods = async () => {
@@ -109,32 +110,19 @@ export default function ExploreFoodPage() {
   }, [selectedCategory, selectedTag, stationCode]);
 
   const handleAddToCart = async (food, qty = 1) => {
-    if (!token) {
-      navigate('/login');
-      return;
-    }
-
-    setCartSuccess('');
-    setCartError('');
-
+    setAddingFoodId(food._id);
     try {
-      const res = await api.post('/customer/cart/items', {
-        foodItemId: food._id,
-        quantity: qty,
-        deliveryStation: stationCode || food.vendor?.deliveryStations?.[0] || '',
-        trainNumber: initialTrain || '',
+      await addToCart(food, qty, {
+        stationCode: stationCode || food.vendor?.deliveryStations?.[0] || '',
+        trainNumber: initialTrain,
         coach: initialCoach,
-        seat: initialSeat,
-        journeyDate: new Date().toISOString()
+        seat: initialSeat
       });
-
-      if (res.success) {
-        setCartSuccess(`Added ${qty}x "${food.name}" to your train cart!`);
-        if (selectedFoodDetail) setSelectedFoodDetail(null);
-        setTimeout(() => setCartSuccess(''), 3500);
-      }
+      if (selectedFoodDetail) setSelectedFoodDetail(null);
     } catch (err) {
-      setCartError(err.message || 'Could not add to cart.');
+      console.error(err);
+    } finally {
+      setTimeout(() => setAddingFoodId(null), 1200);
     }
   };
 
@@ -174,27 +162,13 @@ export default function ExploreFoodPage() {
         </div>
 
         <button
-          onClick={() => navigate('/cart')}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:bg-brand-700 hover:-translate-y-0.5 active:scale-95 transition-all self-start"
+          onClick={openDrawer}
+          className="inline-flex items-center space-x-2 px-5 py-2.5 bg-[#1d4ed8] text-white text-xs font-bold rounded-full shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:bg-[#1e40af] hover:-translate-y-0.5 active:scale-95 transition-all self-start"
         >
           <ShoppingBag size={15} />
           <span>Go to Cart</span>
         </button>
       </div>
-
-      {/* Cart Feedback Alerts */}
-      {cartSuccess && (
-        <div className="p-3.5 bg-emerald-50 text-emerald-800 text-xs rounded-2xl border border-emerald-200 flex items-center space-x-2.5">
-          <Check size={16} className="text-emerald-600 shrink-0" />
-          <span className="font-semibold">{cartSuccess}</span>
-        </div>
-      )}
-      {cartError && (
-        <div className="p-3.5 bg-red-50 text-red-700 text-xs rounded-2xl border border-red-200 flex items-center space-x-2.5">
-          <AlertCircle size={16} className="shrink-0" />
-          <span className="font-medium">{cartError}</span>
-        </div>
-      )}
 
       {/* Filter & Search Bar - Qureo White Panel */}
       <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
@@ -425,10 +399,24 @@ export default function ExploreFoodPage() {
 
                   <button
                     onClick={() => handleAddToCart(food, 1)}
-                    className="px-4.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-1.5"
+                    disabled={addingFoodId === food._id}
+                    className={`px-4.5 py-2 rounded-full text-xs font-bold transition-all duration-200 flex items-center space-x-1.5 shadow-xs ${
+                      addingFoodId === food._id
+                        ? 'bg-emerald-600 text-white scale-105'
+                        : 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:-translate-y-0.5 active:scale-95'
+                    }`}
                   >
-                    <ShoppingBag size={13} />
-                    <span>Add to Cart</span>
+                    {addingFoodId === food._id ? (
+                      <>
+                        <Check size={13} strokeWidth={3} className="text-white animate-bounce" />
+                        <span>Added ✓</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag size={13} />
+                        <span>Add to Cart</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -566,10 +554,20 @@ export default function ExploreFoodPage() {
 
                 <button
                   onClick={() => handleAddToCart(selectedFoodDetail, detailQuantity)}
-                  className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-2"
+                  disabled={addingFoodId === selectedFoodDetail._id}
+                  className="px-6 py-2.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-2 disabled:opacity-75"
                 >
-                  <ShoppingBag size={14} />
-                  <span>Add to Train Order (₹{(((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) * detailQuantity) / 100).toFixed(2)})</span>
+                  {addingFoodId === selectedFoodDetail._id ? (
+                    <>
+                      <Check size={14} strokeWidth={3} />
+                      <span>Added to Cart ✓</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={14} />
+                      <span>Add to Train Order (₹{(((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) * detailQuantity) / 100).toFixed(2)})</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
