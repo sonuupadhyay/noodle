@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LanguageProvider } from './context/LanguageContext';
 import DeliveryLogin from './pages/DeliveryLogin';
 import DeliveryRegister from './pages/DeliveryRegister';
 import DeliveryDashboard from './pages/DeliveryDashboard';
@@ -22,8 +23,9 @@ function ProtectedDeliveryRoute({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <LanguageProvider>
+      <BrowserRouter>
+        <Routes>
         {/* Public Routes */}
         <Route path="/delivery/login" element={<DeliveryLogin />} />
         <Route path="/delivery/register" element={<DeliveryRegister />} />
@@ -106,5 +108,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/delivery" replace />} />
       </Routes>
     </BrowserRouter>
+  </LanguageProvider>
   );
 }

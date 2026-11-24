@@ -17,12 +17,15 @@ import {
   HelpCircle,
   LogOut,
   MapPin,
-  CheckCircle2
+  CheckCircle2,
+  Globe
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, refreshing }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { language, setLanguage, isTranslating } = useLanguage();
   const [partner, setPartner] = useState(partnerInfo || null);
   const [toggling, setToggling] = useState(false);
 
@@ -143,6 +146,38 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
 
           {/* Right Action Controls */}
           <div className="flex items-center space-x-2 md:space-x-3 shrink-0">
+            {/* Real-Time Language Switcher (EN / हिंदी) */}
+            <div
+              data-no-translate="true"
+              className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
+              role="group"
+              aria-label="Language Switcher"
+            >
+              <Globe size={13} className={`ml-2 mr-1 text-[#0284C7] ${isTranslating ? 'animate-spin' : ''}`} />
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                  language === 'en'
+                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('hi')}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                  language === 'hi'
+                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
+
             {/* Duty Switch Button (Online/Offline) */}
             <button
               onClick={handleToggleOnline}

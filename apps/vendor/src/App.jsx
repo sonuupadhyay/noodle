@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LanguageProvider } from './context/LanguageContext';
 import VendorLayout from './components/VendorLayout';
 import VendorLogin from './pages/VendorLogin';
 import VendorRegister from './pages/VendorRegister';
@@ -28,8 +29,9 @@ function ProtectedVendorRoute({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <LanguageProvider>
+      <BrowserRouter>
+        <Routes>
         {/* Public Vendor Auth & Multi-Step Registration */}
         <Route path="/vendor/login" element={<VendorLogin />} />
         <Route path="/vendor/register" element={<VendorRegister />} />
@@ -168,5 +170,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/vendor" replace />} />
       </Routes>
     </BrowserRouter>
+  </LanguageProvider>
   );
 }

@@ -26,10 +26,12 @@ import {
   ChevronRight,
   ShieldAlert
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function AdminLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { language, setLanguage, isTranslating } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const adminUser = JSON.parse(localStorage.getItem('pjm_admin_user') || '{}');
@@ -178,6 +180,41 @@ export default function AdminLayout({ children }) {
               <p className="text-[10px] text-amber-300 font-mono uppercase truncate">{adminUser.role || 'SUPER_ADMIN'}</p>
             </div>
           </div>
+          {/* Sidebar Language Switcher */}
+          <div
+            data-no-translate="true"
+            className="flex items-center justify-between mb-2 px-1 text-[11px]"
+          >
+            <span className="text-sky-200 font-medium flex items-center gap-1">
+              <Globe size={12} className={isTranslating ? 'animate-spin' : ''} />
+              <span>Language:</span>
+            </span>
+            <div className="inline-flex items-center bg-[#075985] rounded-full p-0.5 border border-sky-400/30">
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
+                  language === 'en'
+                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    : 'text-white/80 hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('hi')}
+                className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
+                  language === 'hi'
+                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    : 'text-white/80 hover:text-white'
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
+          </div>
+
           <button
             onClick={handleLogout}
             className="w-full flex items-center justify-center space-x-2 py-1.5 text-xs font-medium text-red-200 hover:text-white hover:bg-red-900/40 rounded-lg transition"
@@ -208,7 +245,39 @@ export default function AdminLayout({ children }) {
             </div>
           </div>
 
-          <div className="flex items-center space-x-3 sm:space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Real-Time Language Switcher (EN / हिंदी) */}
+            <div
+              data-no-translate="true"
+              className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
+              role="group"
+              aria-label="Language Switcher"
+            >
+              <Globe size={13} className={`ml-2 mr-1 text-[#0284C7] ${isTranslating ? 'animate-spin' : ''}`} />
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                  language === 'en'
+                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('hi')}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                  language === 'hi'
+                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
+
             <div className="hidden sm:flex items-center text-xs space-x-2 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
               <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
               <span className="font-semibold text-[#0284C7]">IRCTC & Roundpay Adapter: Online</span>

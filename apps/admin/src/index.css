@@ -11,3 +11,18 @@ h1, h2, h3, .font-display {
   font-family: 'Playfair Display', Georgia, serif;
 }
 
+html[lang="hi"] body,
+html[lang="hi"] h1,
+html[lang="hi"] h2,
+html[lang="hi"] h3,
+html[lang="hi"] h4,
+html[lang="hi"] h5,
+html[lang="hi"] h6,
+html[lang="hi"] button,
+html[lang="hi"] input,
+html[lang="hi"] select,
+html[lang="hi"] textarea,
+html[lang="hi"] .font-display {
+  font-family: 'Noto Sans Devanagari', 'Inter', -apple-system, sans-serif;
+}
+
