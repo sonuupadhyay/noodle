@@ -178,8 +178,40 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* Right Desktop Actions - Exact Qureo Register & Blue Login Button */}
-        <div className="flex items-center space-x-3 shrink-0">
+        {/* Right Desktop Actions - Language Switcher, Cart, Register & Blue Login Button */}
+        <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+          {/* Real-Time Language Switcher (EN / हिंदी) */}
+          <div
+            data-no-translate="true"
+            className="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
+            role="group"
+            aria-label="Language Switcher"
+          >
+            <Globe size={13} className={`ml-2 mr-1 text-[#1d4ed8] ${isTranslating ? 'animate-spin' : ''}`} />
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                language === 'en'
+                  ? 'bg-[#1d4ed8] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('hi')}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+                language === 'hi'
+                  ? 'bg-[#1d4ed8] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              हिंदी
+            </button>
+          </div>
+
           {token ? (
             <div className="flex items-center space-x-2">
               <Link
@@ -209,7 +241,19 @@ export default function Header() {
               </button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center space-x-5">
+            <div className="hidden sm:flex items-center space-x-4">
+              <Link
+                to="/cart"
+                className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
+                title="Cart"
+              >
+                <ShoppingBag size={18} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#1d4ed8] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
               <Link
                 to="/register"
                 className="text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
@@ -239,6 +283,40 @@ export default function Header() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-slate-200 px-5 pt-3 pb-6 space-y-2.5 text-sm font-semibold shadow-xl animate-fadeIn">
+          {/* Mobile Language Switcher */}
+          <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+              <Globe size={14} className="text-[#1d4ed8]" />
+              Language / भाषा
+            </span>
+            <div
+              data-no-translate="true"
+              className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-full p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                  language === 'en'
+                    ? 'bg-[#1d4ed8] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('hi')}
+                className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                  language === 'hi'
+                    ? 'bg-[#1d4ed8] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
+          </div>
           <Link
             to="/"
             onClick={() => setMobileMenuOpen(false)}
