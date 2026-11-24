@@ -21,7 +21,7 @@ import {
   Check,
   ChevronDown
 } from 'lucide-react';
-import { ALL_INDIAN_BANKS, POPULAR_BANKS, fetchIFSCDetails } from '../utils/bankData';
+import { ALL_INDIAN_BANKS, POPULAR_BANKS, BANK_CATEGORIES, fetchIFSCDetails } from '../utils/bankData';
 
 export default function DeliveryRegister() {
   const navigate = useNavigate();
@@ -489,50 +489,45 @@ export default function DeliveryRegister() {
             </div>
 
             {/* Bank Name - All Banks in India Selection */}
-            <div className="relative" ref={bankDropdownRef}>
-              <div className="flex items-center justify-between mb-1">
+            <div className="relative space-y-1.5" ref={bankDropdownRef}>
+              <div className="flex items-center justify-between mb-0.5">
                 <label className="block text-xs font-semibold text-gray-700">Bank Name *</label>
-                <span className="text-[10px] text-gray-400">Select from all banks in India</span>
+                <span className="text-[10px] text-maroon font-bold bg-cream px-2 py-0.5 rounded-full border border-saffron/30">
+                  All Indian Banks
+                </span>
               </div>
 
+              {/* Primary Categorized Bank Select Dropdown */}
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                  <Landmark size={14} className="text-maroon" />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-maroon">
+                  <Landmark size={14} />
                 </div>
-                <input
-                  type="text"
+                <select
                   required
-                  list="all-indian-banks-list"
                   value={formData.bankName}
                   onChange={(e) => {
                     handleChange('bankName', e.target.value);
-                    setBankSearchQuery(e.target.value);
-                    setIsBankDropdownOpen(true);
+                    setIsBankDropdownOpen(false);
                   }}
-                  onFocus={() => setIsBankDropdownOpen(true)}
-                  placeholder="Select or type your bank name (e.g. State Bank of India, HDFC...)"
-                  className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsBankDropdownOpen(!isBankDropdownOpen)}
-                  className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600"
+                  className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium text-gray-800"
                 >
-                  <ChevronDown size={14} className={`transition-transform duration-200 ${isBankDropdownOpen ? 'rotate-180 text-maroon' : ''}`} />
-                </button>
+                  <option value="">-- Select Your Bank (All Banks in India) --</option>
+                  {BANK_CATEGORIES.map((cat) => (
+                    <optgroup key={cat.category} label={`── ${cat.category} ──`}>
+                      {cat.banks.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
 
-              {/* Native Datalist for universal browser autocomplete */}
-              <datalist id="all-indian-banks-list">
-                {ALL_INDIAN_BANKS.map((bank) => (
-                  <option key={bank} value={bank} />
-                ))}
-              </datalist>
-
               {/* Quick Popular Banks Pills */}
-              <div className="flex flex-wrap gap-1.5 pt-1.5">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 <span className="text-[10px] text-gray-400 font-semibold py-0.5">Popular:</span>
-                {POPULAR_BANKS.slice(0, 7).map((b) => (
+                {POPULAR_BANKS.slice(0, 6).map((b) => (
                   <button
                     key={b}
                     type="button"
@@ -550,47 +545,6 @@ export default function DeliveryRegister() {
                   </button>
                 ))}
               </div>
-
-              {/* Searchable Dropdown List of All Indian Banks */}
-              {isBankDropdownOpen && (
-                <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto divide-y divide-gray-50">
-                  <div className="p-2 sticky top-0 bg-gray-50 border-b border-gray-100">
-                    <div className="relative">
-                      <Search size={12} className="absolute left-2.5 top-2 text-gray-400" />
-                      <input
-                        type="text"
-                        value={bankSearchQuery}
-                        onChange={(e) => setBankSearchQuery(e.target.value)}
-                        placeholder="Search across all Indian banks..."
-                        className="w-full pl-7 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-maroon"
-                        autoFocus
-                      />
-                    </div>
-                  </div>
-
-                  <div className="py-1">
-                    {ALL_INDIAN_BANKS.filter((b) =>
-                      b.toLowerCase().includes((bankSearchQuery || '').toLowerCase())
-                    ).map((bank) => (
-                      <button
-                        key={bank}
-                        type="button"
-                        onClick={() => {
-                          handleChange('bankName', bank);
-                          setIsBankDropdownOpen(false);
-                          setBankSearchQuery('');
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-cream/40 transition ${
-                          formData.bankName === bank ? 'bg-cream text-maroon font-bold' : 'text-gray-800 font-medium'
-                        }`}
-                      >
-                        <span className="truncate">{bank}</span>
-                        {formData.bankName === bank && <Check size={13} className="text-maroon shrink-0 ml-2" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Account Number & Confirm Account Number */}
@@ -682,7 +636,23 @@ export default function DeliveryRegister() {
 
             {/* IFSC VERIFIED BRANCH LOCATION CARD */}
             {ifscDetails && !ifscLoading && (
-              <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2.5 text-xs shadow-xs animate-in fade-in duration-200">
+              <div className="p-4 bg-emerald-50/90 border border-emerald-300 rounded-2xl space-y-2.5 text-xs shadow-xs animate-in fade-in duration-200">
+                {/* Notice if typo corrected */}
+                {ifscDetails.isTypoCorrected && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs flex items-center justify-between">
+                    <div>
+                      <span className="font-bold">Branch Found:</span> For entered code <strong>{ifscDetails.originalInput}</strong>, the official registered code is <strong>{ifscDetails.suggestedCode}</strong>.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleChange('ifsc', ifscDetails.suggestedCode)}
+                      className="px-2.5 py-1 bg-amber-700 text-white font-bold rounded-lg text-[10px] hover:bg-amber-800 transition shrink-0 ml-2 shadow-xs"
+                    >
+                      Apply {ifscDetails.suggestedCode}
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start space-x-2">
                     <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
