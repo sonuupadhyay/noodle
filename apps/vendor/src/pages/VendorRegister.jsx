@@ -81,6 +81,7 @@ export default function VendorRegister() {
     accountHolder: '',
     bankName: '',
     accountNumber: '',
+    confirmAccountNumber: '',
     ifsc: '',
 
     // Step 6: Business Capacity
@@ -192,8 +193,32 @@ export default function VendorRegister() {
         return;
       }
     } else if (currentStep === 5) {
-      if (!formData.accountNumber || !formData.ifsc) {
-        setError('Please provide Bank Account Number and IFSC Code for order settlements.');
+      if (!formData.accountHolder) {
+        setError('Please enter the Account Holder Name as per bank passbook.');
+        return;
+      }
+      if (!formData.bankName) {
+        setError('Please enter your Bank Name.');
+        return;
+      }
+      if (!formData.accountNumber) {
+        setError('Please enter your Bank Account Number.');
+        return;
+      }
+      if (!formData.confirmAccountNumber) {
+        setError('Please enter the Confirm Account Number.');
+        return;
+      }
+      if (formData.accountNumber !== formData.confirmAccountNumber) {
+        setError('Account Number and Confirm Account Number do not match. Please re-enter carefully.');
+        return;
+      }
+      if (!formData.ifsc) {
+        setError('Please provide your Bank IFSC Code for order settlements.');
+        return;
+      }
+      if (formData.ifsc.trim().length !== 11) {
+        setError('Please enter a valid 11-character IFSC Code (e.g. SBIN0001234).');
         return;
       }
     }
@@ -1066,8 +1091,8 @@ export default function VendorRegister() {
                       required
                       value={formData.accountHolder}
                       onChange={(e) => updateField('accountHolder', e.target.value)}
-                      placeholder="As per bank passbook"
-                      className="w-full p-2.5 border rounded-xl"
+                      placeholder="chandresh jain"
+                      className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
                   <div>
@@ -1077,8 +1102,8 @@ export default function VendorRegister() {
                       required
                       value={formData.bankName}
                       onChange={(e) => updateField('bankName', e.target.value)}
-                      placeholder="e.g. State Bank of India, HDFC"
-                      className="w-full p-2.5 border rounded-xl"
+                      placeholder="state bank of india"
+                      className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
                   <div>
@@ -1088,9 +1113,48 @@ export default function VendorRegister() {
                       required
                       value={formData.accountNumber}
                       onChange={(e) => updateField('accountNumber', e.target.value)}
-                      placeholder="Bank account number"
-                      className="w-full p-2.5 border rounded-xl font-mono"
+                      placeholder="1234567890"
+                      className="w-full p-2.5 border rounded-xl font-mono focus:outline-none focus:border-maroon"
                     />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-gray-700 font-semibold">Confirm Account Number *</label>
+                      {formData.confirmAccountNumber && (
+                        formData.accountNumber === formData.confirmAccountNumber ? (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            ✓ Numbers Match
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full">
+                            ✗ Mismatch
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formData.confirmAccountNumber}
+                      onChange={(e) => updateField('confirmAccountNumber', e.target.value)}
+                      onPaste={(e) => {
+                        e.preventDefault();
+                        setError('For security, please manually type your account number to confirm.');
+                      }}
+                      placeholder="Re-enter bank account number"
+                      className={`w-full p-2.5 border rounded-xl font-mono focus:outline-none ${
+                        formData.confirmAccountNumber
+                          ? formData.accountNumber === formData.confirmAccountNumber
+                            ? 'border-emerald-500 bg-emerald-50/20 focus:border-emerald-600'
+                            : 'border-red-400 bg-red-50/20 focus:border-red-500'
+                          : 'focus:border-maroon'
+                      }`}
+                    />
+                    {formData.confirmAccountNumber && formData.accountNumber !== formData.confirmAccountNumber && (
+                      <p className="text-[10px] text-red-600 mt-1 font-medium">
+                        Account numbers do not match. Please re-check carefully.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-gray-700 font-semibold mb-1">IFSC Code *</label>
@@ -1099,9 +1163,15 @@ export default function VendorRegister() {
                       required
                       value={formData.ifsc}
                       onChange={(e) => updateField('ifsc', e.target.value.toUpperCase())}
-                      placeholder="e.g. SBIN0001234"
-                      className="w-full p-2.5 border rounded-xl font-mono uppercase"
+                      placeholder="E.G. SBIN0001234"
+                      className="w-full p-2.5 border rounded-xl font-mono uppercase focus:outline-none focus:border-maroon"
                     />
+                  </div>
+                  <div className="flex flex-col justify-end">
+                    <div className="p-2.5 bg-blue-50/70 rounded-xl border border-blue-200/80 text-[11px] text-blue-900 flex items-center space-x-2">
+                      <span className="text-base">🔒</span>
+                      <span>Bank details are encrypted and used solely for automatic weekly order earnings settlement.</span>
+                    </div>
                   </div>
                 </div>
               </div>
