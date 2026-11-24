@@ -15,7 +15,7 @@ import {
   HeartHandshake,
   Sparkles,
   AlertCircle,
-  Stethoscope,
+  ChefHat,
   ChevronDown,
   ChevronRight,
   ChevronLeft,
@@ -27,8 +27,6 @@ import {
   Bell,
   Plus,
   Calendar,
-  Pill,
-  FileUp,
   CreditCard,
   Home,
   BarChart2,
@@ -129,24 +127,24 @@ export default function HomePage() {
               {/* Trust Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-sky-200/90 bg-white/95 shadow-2xs text-[11px] font-medium text-slate-700">
                 <ShieldCheck size={14} className="text-[#0ea5e9]" />
-                <span>India's First Patient Financial Readiness Platform</span>
+                <span>India's 1st Certified Pure Jain & Satvik Train Bhojan Platform</span>
               </div>
 
               {/* Exact Qureo Headline Layout */}
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-slate-950 font-display">
-                <span className="whitespace-nowrap">Your Health | Your Budget |</span>
+                <span className="whitespace-nowrap">Pure Jain Food | At Your Seat |</span>
                 <span className="block text-[#00b4d8] font-black mt-1">
-                  No surprises
+                  100% Satvik Bhojan
                 </span>
               </h1>
 
               {/* Subheading & Paragraph */}
               <div className="space-y-2 pt-1">
                 <p className="font-semibold text-slate-800 text-base sm:text-[17px] leading-snug">
-                  Healthcare decisions are easier when you know the cost first.
+                  Train journey meal decisions are peaceful when you know the purity first.
                 </p>
                 <p className="text-xs sm:text-[13.5px] text-slate-500 leading-relaxed max-w-xl font-normal">
-                  Get treatment cost estimates, compare trusted providers, access expert guidance, manage health records, and track your family's care — all from one platform.
+                  Get certified Pure Satvik meal pricing, compare trusted Jain kitchens at upcoming stations, access sworn Ahimsa menus, and receive sealed tamper-proof meals right at your train berth — all from one platform.
                 </p>
               </div>
 
@@ -160,19 +158,19 @@ export default function HomePage() {
                 )}
 
                 <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-2">
-                  {/* Field 1: Specialty / Train PNR */}
+                  {/* Field 1: Jain Dietary / Train PNR */}
                   <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
                     <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                      <Stethoscope size={18} />
+                      <UtensilsCrossed size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        SPECIALTY
+                        JAIN DIETARY / PNR
                       </span>
                       <div className="flex items-center justify-between">
                         <input
                           type="text"
-                          value={searchMode === 'pnr' && pnr ? `PNR: ${pnr}` : (trainNumber ? `Train: ${trainNumber}` : (specialtyInput || 'Any specialty'))}
+                          value={searchMode === 'pnr' && pnr ? `PNR: ${pnr}` : (trainNumber ? `Train: ${trainNumber}` : (specialtyInput === 'Any specialty' ? 'Pure Satvik (Zero Onion/Garlic)' : specialtyInput))}
                           onChange={(e) => {
                             const val = e.target.value.replace('PNR: ', '').replace('Train: ', '');
                             setSpecialtyInput(val);
@@ -183,7 +181,7 @@ export default function HomePage() {
                               setTrainNumber(val);
                             }
                           }}
-                          placeholder="Any specialty"
+                          placeholder="Pure Satvik (Zero Onion/Garlic)"
                           className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
                         />
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -194,21 +192,21 @@ export default function HomePage() {
                   {/* Vertical Divider */}
                   <div className="hidden md:block w-px h-9 bg-slate-200" />
 
-                  {/* Field 2: City / Delivery Station */}
+                  {/* Field 2: Delivery Station / Junction */}
                   <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
                     <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
                       <MapPin size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        CITY
+                        STATION / JUNCTION
                       </span>
                       <div className="flex items-center justify-between">
                         <input
                           type="text"
-                          value={stationQuery || 'Bhopal'}
+                          value={stationQuery || 'Bhopal Jn (BPL)'}
                           onChange={(e) => setStationQuery(e.target.value)}
-                          placeholder="Bhopal"
+                          placeholder="Bhopal Jn (BPL)"
                           className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
                         />
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -223,7 +221,7 @@ export default function HomePage() {
                     className="w-full md:w-auto px-7 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                   >
                     <Search size={16} />
-                    <span>{searchLoading ? 'Searching...' : 'Search'}</span>
+                    <span>{searchLoading ? 'Searching...' : 'Search Pure Meals'}</span>
                   </button>
                 </form>
               </div>
@@ -234,7 +232,7 @@ export default function HomePage() {
                   to="/explore"
                   className="px-6 py-3.5 rounded-2xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
-                  <span>Get My Pre-Estimated Cost</span>
+                  <span>Explore Pure Jain Meals</span>
                   <ArrowRight size={15} />
                 </Link>
 
@@ -247,48 +245,58 @@ export default function HomePage() {
                 </a>
               </div>
 
-              {/* 4 Trust Badges Row (Exact Qureo copy) */}
+              {/* 4 Trust Badges Row */}
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-semibold text-slate-600">
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
-                  <span>Verified clinics</span>
+                  <span>Verified Jain kitchens</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
-                  <span>Doctor reviewed</span>
+                  <span>100% Satvik certified</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check size={14} className="text-[#0fb5af]" strokeWidth={3} />
                   <span>₹0 hidden charges</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-amber-500 font-bold">
-                  <span>★ 4.9 rated</span>
+                  <span>★ 4.9 rated (50k+ Yatris)</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column (5 cols) - Smartphone Mockup Matching Qureo */}
+            {/* Right Column (5 cols) - Smartphone Mockup Matching Qureo with Pure Jain Food & Railway Symbols */}
             <div className="lg:col-span-5 relative flex justify-center py-4">
               {/* Background Watermark Illustrations */}
-              {/* Blueprint hospital / station building watermark */}
-              <div className="absolute -left-14 sm:-left-20 top-[32%] text-sky-400/35 pointer-events-none select-none">
-                <svg width="105" height="95" viewBox="0 0 100 90" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="25" y="20" width="50" height="65" rx="3" strokeDasharray="3 2" />
-                  <path d="M42 32 H58 M50 24 V40" strokeWidth="2" />
-                  <rect x="33" y="46" width="12" height="10" rx="1.5" />
-                  <rect x="55" y="46" width="12" height="10" rx="1.5" />
-                  <rect x="33" y="62" width="12" height="10" rx="1.5" />
-                  <rect x="55" y="62" width="12" height="10" rx="1.5" />
-                  <rect x="10" y="45" width="15" height="40" rx="2" />
-                  <rect x="75" y="45" width="15" height="40" rx="2" />
-                  <line x1="5" y1="85" x2="95" y2="85" strokeWidth="2" />
+              {/* Heritage Indian Railways Express Locomotive / Station Watermark */}
+              <div className="absolute -left-14 sm:-left-20 top-[30%] text-sky-400/35 pointer-events-none select-none">
+                <svg width="110" height="95" viewBox="0 0 100 90" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <rect x="15" y="26" width="70" height="46" rx="6" strokeDasharray="3 2" />
+                  <rect x="23" y="32" width="22" height="15" rx="2" />
+                  <rect x="55" y="32" width="22" height="15" rx="2" />
+                  <circle cx="50" cy="56" r="6" strokeWidth="1.8" />
+                  <circle cx="50" cy="56" r="2" fill="currentColor" />
+                  <line x1="20" y1="72" x2="80" y2="72" strokeWidth="2" />
+                  <polygon points="25,72 35,84 65,84 75,72" strokeWidth="1.5" />
+                  <path d="M42 26 L42 16 L58 16 L58 26" strokeWidth="1.5" />
+                  <line x1="36" y1="16" x2="64" y2="16" strokeWidth="2" />
+                  <line x1="5" y1="88" x2="95" y2="88" strokeWidth="2" />
+                  <line x1="15" y1="85" x2="15" y2="90" strokeWidth="1.5" />
+                  <line x1="35" y1="85" x2="35" y2="90" strokeWidth="1.5" />
+                  <line x1="55" y1="85" x2="55" y2="90" strokeWidth="1.5" />
+                  <line x1="75" y1="85" x2="75" y2="90" strokeWidth="1.5" />
+                  <line x1="90" y1="85" x2="90" y2="90" strokeWidth="1.5" />
                 </svg>
               </div>
 
-              {/* Pulse ECG / Route Waveform watermark */}
+              {/* Railway Track & Journey Route Waveform watermark */}
               <div className="absolute -left-20 top-[54%] text-sky-400/30 select-none pointer-events-none">
-                <svg width="115" height="50" viewBox="0 0 120 50" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M0 25 H35 L45 5 L55 45 L65 15 L73 35 L80 25 H120" />
+                <svg width="120" height="50" viewBox="0 0 120 50" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M0 22 C30 22, 45 10, 60 25 C75 40, 90 22, 120 22" />
+                  <path d="M0 28 C30 28, 45 16, 60 31 C75 46, 90 28, 120 28" strokeDasharray="4 4" />
+                  <circle cx="20" cy="22" r="3" fill="currentColor" />
+                  <circle cx="60" cy="25" r="4" fill="currentColor" />
+                  <circle cx="100" cy="22" r="3" fill="currentColor" />
                 </svg>
               </div>
 
@@ -297,27 +305,29 @@ export default function HomePage() {
                 ₹
               </div>
 
-              {/* Invoice document watermark on the right with PDF icon */}
+              {/* Pure Satvik Thali Cloche & Tamper-Proof Seal / Meal E-Receipt watermark */}
               <div className="absolute -right-14 top-[32%] text-sky-400/35 pointer-events-none select-none">
                 <svg width="85" height="85" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="15" y="10" width="50" height="62" rx="4" strokeDasharray="3 2" />
-                  <line x1="25" y1="22" x2="55" y2="22" strokeWidth="2" />
-                  <line x1="25" y1="32" x2="45" y2="32" />
-                  <line x1="25" y1="42" x2="50" y2="42" />
-                  <line x1="25" y1="52" x2="40" y2="52" />
-                  <circle cx="50" cy="52" r="5" strokeWidth="1.5" />
+                  <path d="M15 48 C15 30, 65 30, 65 48 Z" strokeDasharray="3 2" />
+                  <line x1="10" y1="50" x2="70" y2="50" strokeWidth="2" />
+                  <circle cx="40" cy="28" r="3.5" strokeWidth="1.5" />
+                  <path d="M32 22 C30 16, 35 13, 33 8" strokeLinecap="round" />
+                  <path d="M40 21 C38 15, 43 12, 41 6" strokeLinecap="round" />
+                  <path d="M48 22 C46 16, 51 13, 49 8" strokeLinecap="round" />
+                  <circle cx="40" cy="62" r="9" strokeWidth="1.5" />
+                  <path d="M37 62 L39 64 L44 59" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
 
-              {/* Calendar with clock watermark */}
+              {/* Train Route Timetable & On-Time Station Delivery Watermark */}
               <div className="absolute -right-12 bottom-[14%] text-sky-400/30 pointer-events-none select-none">
                 <svg width="75" height="75" viewBox="0 0 70 70" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="10" y="15" width="50" height="45" rx="4" />
-                  <line x1="10" y1="26" x2="60" y2="26" strokeWidth="1.5" />
-                  <line x1="20" y1="10" x2="20" y2="18" strokeWidth="2" />
-                  <line x1="50" y1="10" x2="50" y2="18" strokeWidth="2" />
-                  <circle cx="35" cy="42" r="10" strokeWidth="1.5" />
-                  <polyline points="35,36 35,42 39,44" strokeWidth="1.5" />
+                  <rect x="12" y="16" width="46" height="44" rx="4" />
+                  <line x1="12" y1="26" x2="58" y2="26" strokeWidth="1.5" />
+                  <line x1="22" y1="12" x2="22" y2="18" strokeWidth="2" />
+                  <line x1="48" y1="12" x2="48" y2="18" strokeWidth="2" />
+                  <circle cx="35" cy="42" r="9" strokeWidth="1.5" />
+                  <polyline points="35,37 35,42 40,42" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </div>
 
@@ -343,16 +353,16 @@ export default function HomePage() {
                 <ChevronRight size={20} strokeWidth={2.5} />
               </button>
 
-              {/* Floating Angled Ribbons (Report Analysis & Family Expenses) */}
+              {/* Floating Angled Ribbons (100% Purity Certified & Berth Delivery Receipt) */}
               <div className="absolute -right-4 sm:-right-8 lg:-right-10 top-[72px] z-30">
                 <div className="qureo-ribbon-badge">
-                  <span>Report Analysis</span>
+                  <span>100% Purity Certified</span>
                 </div>
               </div>
 
               <div className="absolute -right-5 sm:-right-9 lg:-right-12 top-[152px] z-30">
                 <div className="qureo-ribbon-badge">
-                  <span>Family Expenses</span>
+                  <span>Berth Delivery Receipt</span>
                 </div>
               </div>
 
@@ -367,7 +377,7 @@ export default function HomePage() {
                       <div className="w-2 h-2 rounded-full bg-slate-800" />
                     </div>
 
-                    {/* SLIDE 0: Family Journey & Health Overview (Exact Qureo Match) */}
+                    {/* SLIDE 0: Family Journey & Meal Overview (Pure Jain Food & Railway) */}
                     {phoneSlide === 0 && (
                       <div className="space-y-2.5 animate-fadeIn">
                         {/* Header inside Phone */}
@@ -377,7 +387,7 @@ export default function HomePage() {
                               Hello, Rahul 👋
                             </h4>
                             <p className="text-[9px] text-slate-400 font-medium">
-                              Here's your family health overview
+                              Train 12952 • Family Meal Overview
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -385,20 +395,20 @@ export default function HomePage() {
                               <Bell size={14} />
                               <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-amber-500 rounded-full" />
                             </div>
-                            <div className="w-6 h-6 rounded-lg bg-[#7c3aed] text-white flex items-center justify-center shadow-xs">
+                            <div className="w-6 h-6 rounded-lg bg-[#1d4ed8] text-white flex items-center justify-center shadow-xs">
                               <Plus size={13} />
                             </div>
                           </div>
                         </div>
 
-                        {/* Avatars Row - Family Members */}
+                        {/* Avatars Row - Family Passengers at Seats */}
                         <div className="flex items-center justify-between text-center pt-1 px-1">
                           <div className="flex flex-col items-center">
                             <div className="w-9 h-9 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center font-bold text-xs text-blue-700 overflow-hidden shadow-2xs">
                               <img src="/images/zero-onion.jpg" alt="Rahul" className="w-full h-full object-cover" />
                             </div>
                             <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Rahul</span>
-                            <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">You</span>
+                            <span className="text-[7.5px] font-bold text-blue-600 bg-blue-50 px-1 rounded mt-0.5">Seat 34</span>
                           </div>
 
                           <div className="flex flex-col items-center">
@@ -406,7 +416,7 @@ export default function HomePage() {
                               <img src="/images/zero-garlic.jpg" alt="Priya" className="w-full h-full object-cover" />
                             </div>
                             <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Priya</span>
-                            <span className="text-[7.5px] text-slate-400 mt-0.5">Wife</span>
+                            <span className="text-[7.5px] text-slate-500 mt-0.5">Seat 35</span>
                           </div>
 
                           <div className="flex flex-col items-center">
@@ -414,7 +424,7 @@ export default function HomePage() {
                               <img src="/images/no-root-veg.jpg" alt="Harsh" className="w-full h-full object-cover" />
                             </div>
                             <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Harsh</span>
-                            <span className="text-[7.5px] text-slate-400 mt-0.5">Son</span>
+                            <span className="text-[7.5px] text-slate-500 mt-0.5">Seat 36</span>
                           </div>
 
                           <div className="flex flex-col items-center">
@@ -422,50 +432,50 @@ export default function HomePage() {
                               <img src="/images/train-delivery.jpg" alt="Anaya" className="w-full h-full object-cover" />
                             </div>
                             <span className="text-[9px] font-bold text-slate-800 mt-1 leading-none">Anaya</span>
-                            <span className="text-[7.5px] text-slate-400 mt-0.5">Daughter</span>
+                            <span className="text-[7.5px] text-slate-500 mt-0.5">Seat 37</span>
                           </div>
 
                           <div className="flex flex-col items-center cursor-pointer group" onClick={() => setPhoneSlide(1)}>
                             <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-blue-500 group-hover:text-blue-500 transition">
                               <Plus size={14} />
                             </div>
-                            <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">+ Add Member</span>
+                            <span className="text-[8px] font-medium text-slate-400 mt-1 leading-none">+ Add Seat</span>
                           </div>
                         </div>
 
-                        {/* Health Summary (3 cards) */}
+                        {/* Journey Meal Summary (3 cards) */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-[10px]">
-                            <span className="font-bold text-slate-800">Health Summary</span>
+                            <span className="font-bold text-slate-800">Journey Meal Summary</span>
                             <button onClick={() => setPhoneSlide(1)} className="text-[8.5px] font-bold text-[#1d4ed8] hover:underline">View All →</button>
                           </div>
 
                           <div className="grid grid-cols-3 gap-1.5 text-center">
                             <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                               <div className="flex items-center justify-center text-blue-600 mb-0.5">
-                                <Calendar size={11} />
+                                <Train size={11} />
                               </div>
                               <span className="text-xs font-black text-slate-900 block font-mono">2</span>
                               <span className="text-[7.5px] text-slate-700 font-bold block leading-tight">Upcoming</span>
-                              <span className="text-[7px] text-slate-400">This Week</span>
+                              <span className="text-[7px] text-slate-400">Bhopal, Itarsi</span>
                             </div>
 
                             <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                               <div className="flex items-center justify-center text-violet-600 mb-0.5">
-                                <FileText size={11} />
+                                <UtensilsCrossed size={11} />
                               </div>
                               <span className="text-xs font-black text-slate-900 block font-mono">3</span>
-                              <span className="text-[7.5px] text-slate-700 font-bold block leading-tight">Pending</span>
-                              <span className="text-[7px] text-slate-400">To Review</span>
+                              <span className="text-[7.5px] text-slate-700 font-bold block leading-tight">Pure Thalis</span>
+                              <span className="text-[7px] text-slate-400">Cooking Fresh</span>
                             </div>
 
                             <div className="bg-white rounded-xl p-1.5 border border-slate-200/70 shadow-2xs">
                               <div className="flex items-center justify-center text-emerald-600 mb-0.5">
-                                <Pill size={11} />
+                                <ShieldCheck size={11} />
                               </div>
-                              <span className="text-xs font-black text-slate-900 block font-mono">1</span>
-                              <span className="text-[7.5px] text-slate-700 font-bold block leading-tight">Medications</span>
-                              <span className="text-[7px] text-emerald-600 font-bold">Active</span>
+                              <span className="text-xs font-black text-slate-900 block font-mono">100%</span>
+                              <span className="text-[7.5px] text-slate-700 font-bold block leading-tight">Satvik Diet</span>
+                              <span className="text-[7px] text-emerald-600 font-bold">Zero Roots</span>
                             </div>
                           </div>
                         </div>
@@ -473,9 +483,9 @@ export default function HomePage() {
                         {/* Total Family Expenses Card with 4-Color Donut Chart */}
                         <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-[10px] text-slate-800">Total Family Expenses</span>
+                            <span className="font-bold text-[10px] text-slate-800">Total Family Meal Expenses</span>
                             <span className="text-[8px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                              <span>This Month</span>
+                              <span>This Journey</span>
                               <ChevronDown size={10} />
                             </span>
                           </div>
@@ -484,11 +494,11 @@ export default function HomePage() {
                             {/* Left Amount & Donut Chart */}
                             <div className="col-span-5 text-left flex flex-col items-start justify-center">
                               <div className="flex items-baseline gap-1">
-                                <span className="font-mono font-black text-sm text-slate-900">₹18,450</span>
+                                <span className="font-mono font-black text-sm text-slate-900">₹1,450</span>
                               </div>
                               <span className="text-[8px] text-slate-400 leading-tight">Total Spent</span>
                               <span className="text-[7px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded mt-0.5">
-                                ↑ 12% vs last month
+                                ✓ Sealed at Berth
                               </span>
 
                               {/* SVG Donut Chart */}
@@ -508,40 +518,40 @@ export default function HomePage() {
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-                                  <span className="text-slate-600">Consultations</span>
+                                  <span className="text-slate-600">Royal Jain Thalis</span>
                                 </div>
-                                <span className="font-mono font-bold text-slate-800">₹5,200</span>
+                                <span className="font-mono font-bold text-slate-800">₹650</span>
                               </div>
 
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                                  <span className="text-slate-600">Diagnostics</span>
+                                  <span className="text-slate-600">Satvik Combos</span>
                                 </div>
-                                <span className="font-mono font-bold text-slate-800">₹6,450</span>
+                                <span className="font-mono font-bold text-slate-800">₹450</span>
                               </div>
 
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                  <span className="text-slate-600">Medications</span>
+                                  <span className="text-slate-600">Travel Snacks</span>
                                 </div>
-                                <span className="font-mono font-bold text-slate-800">₹4,200</span>
+                                <span className="font-mono font-bold text-slate-800">₹200</span>
                               </div>
 
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                  <span className="text-slate-600">Procedures</span>
+                                  <span className="text-slate-600">Pure Sweets</span>
                                 </div>
-                                <span className="font-mono font-bold text-slate-800">₹2,600</span>
+                                <span className="font-mono font-bold text-slate-800">₹150</span>
                               </div>
                             </div>
                           </div>
 
                           <div className="pt-1 border-t border-slate-100 text-center">
                             <button onClick={() => setPhoneSlide(1)} className="text-[8px] font-bold text-[#1d4ed8] hover:underline block w-full text-center">
-                              View Expense History →
+                              View Meal & Purity Receipt →
                             </button>
                           </div>
                         </div>
@@ -552,37 +562,37 @@ export default function HomePage() {
                           <div className="grid grid-cols-4 gap-1 text-center">
                             <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                               <div className="w-5 h-5 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-0.5">
-                                <Plus size={10} />
+                                <UtensilsCrossed size={10} />
                               </div>
-                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Expense</span>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Add Meal</span>
                             </div>
 
                             <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                               <div className="w-5 h-5 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-0.5">
-                                <FileUp size={10} />
+                                <Train size={10} />
                               </div>
-                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Upload Report</span>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Train</span>
                             </div>
 
                             <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                               <div className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-0.5">
-                                <Calendar size={10} />
+                                <MapPin size={10} />
                               </div>
-                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Book Appt</span>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Seat Berth</span>
                             </div>
 
                             <div className="p-1 rounded-xl bg-white border border-slate-200/70 shadow-2xs flex flex-col items-center">
                               <div className="w-5 h-5 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-0.5">
-                                <Pill size={10} />
+                                <ShieldCheck size={10} />
                               </div>
-                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Track Med</span>
+                              <span className="text-[7.5px] font-medium text-slate-700 leading-tight">Purity Live</span>
                             </div>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    {/* SLIDE 1: Reference Cost Estimate & Part Payment (Exact Qureo Image 3 Match) */}
+                    {/* SLIDE 1: Pavitra Jain Meal Cost Estimate & Part Payment */}
                     {phoneSlide === 1 && (
                       <div className="space-y-2 text-[10px] text-slate-700 animate-fadeIn text-left">
                         {/* Screen Top Nav inside Phone */}
@@ -592,9 +602,9 @@ export default function HomePage() {
                           </button>
                           <div className="flex items-center gap-1">
                             <div className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[8px] font-bold">
-                              Q
+                              P
                             </div>
-                            <span className="font-bold text-[11px] text-slate-900 font-display">Qureo</span>
+                            <span className="font-bold text-[11px] text-slate-900 font-display">Pavitra Jain Meals</span>
                           </div>
                           <Bell size={13} className="text-slate-600" />
                         </div>
@@ -605,17 +615,17 @@ export default function HomePage() {
                             <div className="text-left">
                               <span className="text-[8px] font-bold text-emerald-600 flex items-center gap-0.5">
                                 <CheckCircle2 size={9} />
-                                <span>Verified Estimate</span>
+                                <span>Verified Satvik Kitchen</span>
                               </span>
                               <h4 className="font-extrabold text-[11px] text-slate-900 leading-tight mt-0.5">
-                                Treatment Cost Estimate by Rao Eye Clinic
+                                Royal Jain Thali Box (Vande Bharat & Exp)
                               </h4>
                               <p className="text-[7.5px] text-slate-400 mt-0.5">
-                                Treatment: Cataract • Procedure: Phacoemulsification (1 Eye)
+                                Kitchen: Rao Jain Rasoi • FSSAI: Satvik Certified
                               </p>
                             </div>
                             <div className="w-8 h-8 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                              <img src="/logo.jpg" alt="Clinic" className="w-full h-full object-cover" />
+                              <img src="/logo.jpg" alt="Kitchen" className="w-full h-full object-cover" />
                             </div>
                           </div>
                         </div>
@@ -624,7 +634,7 @@ export default function HomePage() {
                         <div className="bg-white rounded-2xl p-2 border border-blue-200 shadow-md space-y-1.5 -mt-1 relative z-20">
                           <div className="flex items-center gap-1.5 text-blue-700 font-bold text-[9px]">
                             <FileText size={12} className="text-blue-600" />
-                            <span className="uppercase tracking-wider">QUOTATION PDF READY</span>
+                            <span className="uppercase tracking-wider">OFFICIAL JAIN MEAL QUOTATION</span>
                           </div>
                           <div className="grid grid-cols-2 gap-1.5">
                             <Link
@@ -632,11 +642,11 @@ export default function HomePage() {
                               className="py-1 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-[9px] rounded-lg text-center flex items-center justify-center gap-1 shadow-xs transition"
                             >
                               <Eye size={10} />
-                              <span>View</span>
+                              <span>View Menu</span>
                             </Link>
                             <button
                               type="button"
-                              onClick={() => alert('Downloading official Quotation PDF...')}
+                              onClick={() => alert('Downloading official Jain Meal Quotation & Purity Certificate...')}
                               className="py-1 bg-white hover:bg-slate-50 text-[#1d4ed8] border border-blue-200 font-bold text-[9px] rounded-lg text-center flex items-center justify-center gap-1 shadow-2xs transition"
                             >
                               <Download size={10} />
@@ -648,39 +658,39 @@ export default function HomePage() {
                         {/* Cost Breakdown Table */}
                         <div className="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-2xs space-y-1 text-[8.5px]">
                           <span className="font-bold text-[8px] uppercase tracking-wider text-slate-400 block text-left">
-                            COST BREAKDOWN
+                            SATVIK MEAL BREAKDOWN
                           </span>
                           <div className="flex justify-between text-slate-600">
-                            <span>Consultation</span>
-                            <span className="font-mono font-bold text-slate-900">₹2,000</span>
+                            <span>Royal Shuddh Jain Thali (2)</span>
+                            <span className="font-mono font-bold text-slate-900">₹560</span>
                           </div>
                           <div className="flex justify-between text-slate-600">
-                            <span>Laboratory</span>
-                            <span className="font-mono font-bold text-slate-900">₹3,000</span>
+                            <span>Satvik Paneer Masala & Rotis</span>
+                            <span className="font-mono font-bold text-slate-900">₹240</span>
                           </div>
                           <div className="flex justify-between text-slate-600">
-                            <span>Medication</span>
-                            <span className="font-mono font-bold text-slate-900">₹2,000</span>
+                            <span>Steamed Basmati Rice & Dal Fry</span>
+                            <span className="font-mono font-bold text-slate-900">₹180</span>
                           </div>
                           <div className="flex justify-between text-slate-600">
-                            <span>Artificial Lens</span>
-                            <span className="font-mono font-bold text-slate-900">₹22,000</span>
+                            <span>Pure Ghee Jalebi (4 pcs)</span>
+                            <span className="font-mono font-bold text-slate-900">₹120</span>
                           </div>
                           <div className="flex justify-between text-slate-600">
-                            <span>Surgery Charges</span>
-                            <span className="font-mono font-bold text-slate-900">₹5,000</span>
+                            <span>Eco Packaging & Berth Delivery</span>
+                            <span className="font-mono font-bold text-slate-900">₹40</span>
                           </div>
                           <div className="pt-0.5 border-t border-slate-100 flex justify-between font-bold text-slate-800">
                             <span>Subtotal</span>
-                            <span className="font-mono">₹34,000</span>
+                            <span className="font-mono">₹1,140</span>
                           </div>
                           <div className="flex justify-between text-emerald-600 font-bold">
-                            <span>Discount</span>
-                            <span className="font-mono">-₹5,000</span>
+                            <span>Yatri Discount</span>
+                            <span className="font-mono">-₹140</span>
                           </div>
                           <div className="pt-0.5 border-t border-slate-200 flex justify-between font-extrabold text-slate-900">
                             <span>Total Estimate</span>
-                            <span className="font-mono text-[9.5px]">₹29,000</span>
+                            <span className="font-mono text-[9.5px]">₹1,000</span>
                           </div>
                         </div>
 
@@ -690,13 +700,13 @@ export default function HomePage() {
                             <CheckCircle2 size={12} className="text-emerald-600" />
                             <span>You Save</span>
                           </div>
-                          <span className="font-mono font-black text-[10px]">₹5,000</span>
+                          <span className="font-mono font-black text-[10px]">₹140</span>
                         </div>
 
                         {/* Dark Fading Indigo Bar: Net Pay */}
                         <div className="bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e3a8a] text-white px-2.5 py-1.5 rounded-xl flex items-center justify-between font-bold shadow-sm">
                           <span className="text-[9px] tracking-wide">Net Pay</span>
-                          <span className="font-mono font-black text-xs text-white">₹29,000</span>
+                          <span className="font-mono font-black text-xs text-white">₹1,000</span>
                         </div>
 
                         {/* Choose How Much To Pay & Part Payment */}
@@ -707,15 +717,15 @@ export default function HomePage() {
                           </div>
                           <label className="flex items-center gap-1.5 text-[8px] text-slate-600 cursor-pointer">
                             <input type="radio" name="payOption" defaultChecked className="accent-blue-600" />
-                            <span>₹29,000 (Pay full amount)</span>
+                            <span>₹1,000 (Pay full amount online)</span>
                           </label>
                           <label className="flex items-center gap-1.5 text-[8px] text-slate-600 cursor-pointer">
                             <input type="radio" name="payOption" className="accent-blue-600" />
-                            <span>₹14,500 (Pay half now, half at treatment)</span>
+                            <span>₹500 (Pay half now, balance at berth)</span>
                           </label>
                           <label className="flex items-center gap-1.5 text-[8px] text-slate-600 cursor-pointer">
                             <input type="radio" name="payOption" className="accent-blue-600" />
-                            <span>₹9,667 (Pay in 3 easy installments)</span>
+                            <span>Cash on Delivery (Pay to delivery runner)</span>
                           </label>
 
                           {/* Floating Part Payment Badge */}
@@ -729,7 +739,7 @@ export default function HomePage() {
                           to="/explore"
                           className="w-full py-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-[10px] rounded-xl text-center block shadow-xs transition"
                         >
-                          Proceed to Pay ₹9,667
+                          Proceed to Order Meal ₹1,000
                         </Link>
                       </div>
                     )}
@@ -737,27 +747,27 @@ export default function HomePage() {
 
                   {/* Bottom Tab Bar & Dots Area */}
                   <div>
-                    {/* Bottom Tab Bar inside Phone (Exact Qureo Match) */}
+                    {/* Bottom Tab Bar inside Phone (Pure Jain Food & Railway Tabs) */}
                     <div className="pt-1.5 border-t border-slate-200 flex items-center justify-around text-slate-400 text-[8px]">
                       <div className="flex flex-col items-center text-blue-600 font-bold">
                         <Home size={12} />
                         <span>Home</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <FileText size={12} />
-                        <span>Records</span>
+                        <UtensilsCrossed size={12} />
+                        <span>Menu</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <CreditCard size={12} />
-                        <span>Expenses</span>
+                        <ShoppingBag size={12} />
+                        <span>Orders</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <BarChart2 size={12} />
-                        <span>Insights</span>
+                        <Train size={12} />
+                        <span>Track</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-[10px] leading-none">•••</span>
-                        <span>More</span>
+                        <ShieldCheck size={12} />
+                        <span>Purity</span>
                       </div>
                     </div>
 
@@ -836,7 +846,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. STATS ROW - Exact Match of 100+ / 25+ / 150+ / 90+ from Qureo Screenshot */}
+      {/* 2. STATS ROW - High-Fidelity Stats with Pure Jain Train Catering Numbers */}
       <section className="py-12 border-b border-slate-100 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
@@ -846,7 +856,7 @@ export default function HomePage() {
                 100+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Quotes
+                Stations Covered
               </p>
             </div>
 
@@ -856,7 +866,7 @@ export default function HomePage() {
                 25+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Clinics
+                Pure Jain Kitchens
               </p>
             </div>
 
@@ -866,17 +876,17 @@ export default function HomePage() {
                 150+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Doctors
+                Satvik Dishes
               </p>
             </div>
 
             {/* Stat 4 */}
             <div className="space-y-1">
               <span className="text-4xl sm:text-5xl font-black font-display text-[#00b4d8] tracking-tight">
-                90+
+                50k+
               </span>
               <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Procedures
+                Happy Yatris Served
               </p>
             </div>
           </div>
