@@ -4,6 +4,7 @@ import {
   getCustomers,
   toggleBlockCustomer,
   getVendors,
+  getVendorDocuments,
   updateVendorStatus,
   getDeliveryPartners,
   updateDeliveryPartnerStatus,
@@ -63,6 +64,7 @@ router.put('/customers/:id/toggle-block', toggleBlockCustomer);
 
 // Vendors
 router.get('/vendors', getVendors);
+router.get('/vendors/:id/documents', getVendorDocuments);
 router.put('/vendors/:id/status', updateVendorStatus);
 
 // Delivery Partners

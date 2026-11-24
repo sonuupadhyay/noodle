@@ -60,13 +60,25 @@ const VendorSchema = new mongoose.Schema({
   fssaiExpiry: {
     type: Date
   },
+  fssaiPhoto: {
+    type: String,
+    default: ''
+  },
   panNumber: {
     type: String,
     trim: true
   },
+  panPhoto: {
+    type: String,
+    default: ''
+  },
   gstNumber: {
     type: String,
     trim: true
+  },
+  gstPhoto: {
+    type: String,
+    default: ''
   },
   bankDetails: {
     accountHolder: String,

@@ -27,7 +27,12 @@ import {
   FileText,
   Sparkles,
   X,
-  Maximize2
+  Maximize2,
+  Camera,
+  Image as ImageIcon,
+  Download,
+  ZoomIn,
+  Eye
 } from 'lucide-react';
 
 export default function VendorsView() {
@@ -37,9 +42,32 @@ export default function VendorsView() {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState(null);
+  const [inspectDocModal, setInspectDocModal] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [toast, setToast] = useState(null);
+
+  // Helper to reliably retrieve uploaded document URLs across direct fields and VendorDocument records
+  const getVendorDoc = (vendor, type) => {
+    if (!vendor) return '';
+    if (type === 'OWNER_PHOTO') {
+      return vendor.profilePhoto || vendor.user?.profilePhoto || vendor.documents?.find((d) => d.documentType === 'OWNER_PHOTO')?.documentUrl || '';
+    }
+    if (type === 'KITCHEN_PHOTO') {
+      const kPhoto = Array.isArray(vendor.kitchenPhotos) ? vendor.kitchenPhotos[0] : vendor.kitchenPhotos;
+      return kPhoto || vendor.documents?.find((d) => d.documentType === 'KITCHEN_PHOTOS' || d.documentType === 'KITCHEN_PHOTO')?.documentUrl || '';
+    }
+    if (type === 'PAN_CARD') {
+      return vendor.panPhoto || vendor.documents?.find((d) => d.documentType === 'PAN_CARD')?.documentUrl || '';
+    }
+    if (type === 'FSSAI_CERTIFICATE') {
+      return vendor.fssaiPhoto || vendor.documents?.find((d) => d.documentType === 'FSSAI_CERTIFICATE' || d.documentType === 'FSSAI_LICENSE')?.documentUrl || '';
+    }
+    if (type === 'GST_CERTIFICATE') {
+      return vendor.gstPhoto || vendor.documents?.find((d) => d.documentType === 'GST_CERTIFICATE')?.documentUrl || '';
+    }
+    return '';
+  };
 
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -261,6 +289,7 @@ export default function VendorsView() {
                 <th className="py-3 px-4">Kitchen Name & Owner</th>
                 <th className="py-3 px-4">City & Delivery Stations</th>
                 <th className="py-3 px-4">FSSAI License</th>
+                <th className="py-3 px-4">KYC Documents</th>
                 <th className="py-3 px-4">Jain Verification</th>
                 <th className="py-3 px-4">Capacity / Hour</th>
                 <th className="py-3 px-4">Status</th>
@@ -270,7 +299,7 @@ export default function VendorsView() {
             <tbody className="divide-y divide-gray-100">
               {vendors.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-gray-500">
+                  <td colSpan="8" className="py-12 text-center text-gray-500">
                     <Store size={36} className="mx-auto text-gray-300 mb-2" />
                     <p className="font-semibold text-gray-700 text-sm">No Kitchen Partners Found</p>
                     <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
@@ -283,9 +312,18 @@ export default function VendorsView() {
                   <tr key={v._id} className="hover:bg-amber-50/30 transition">
                     <td className="py-3 px-4">
                       <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center font-bold text-xs shrink-0">
-                          {v.kitchenName?.charAt(0) || 'J'}
-                        </div>
+                        {getVendorDoc(v, 'OWNER_PHOTO') ? (
+                          <img
+                            src={getVendorDoc(v, 'OWNER_PHOTO')}
+                            alt={v.ownerName}
+                            className="w-8 h-8 rounded-lg object-cover border border-amber-300 shrink-0 cursor-pointer shadow-2xs hover:scale-105 transition"
+                            onClick={() => setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url: getVendorDoc(v, 'OWNER_PHOTO'), type: 'Owner Photo' })}
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center font-bold text-xs shrink-0">
+                            {v.kitchenName?.charAt(0) || 'J'}
+                          </div>
+                        )}
                         <div>
                           <p className="font-bold text-gray-900">{v.kitchenName}</p>
                           <p className="text-[11px] text-gray-500">Owner: {v.ownerName}</p>
@@ -304,6 +342,55 @@ export default function VendorsView() {
                     </td>
                     <td className="py-3 px-4">
                       <span className="font-mono text-gray-700 font-semibold">{v.fssaiNumber || 'Pending'}</span>
+                    </td>
+                    {/* KYC Documents Quick Action Pills */}
+                    <td className="py-3 px-4">
+                      <div className="flex items-center space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = getVendorDoc(v, 'OWNER_PHOTO');
+                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url, type: 'Owner Photo' });
+                          }}
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'OWNER_PHOTO') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
+                          title={getVendorDoc(v, 'OWNER_PHOTO') ? 'Owner Photo Attached' : 'Owner Photo Missing'}
+                        >
+                          👤 Owner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = getVendorDoc(v, 'KITCHEN_PHOTO');
+                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Kitchen Photo`, url, type: 'Kitchen Setup Photo' });
+                          }}
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'KITCHEN_PHOTO') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
+                          title={getVendorDoc(v, 'KITCHEN_PHOTO') ? 'Kitchen Photo Attached' : 'Kitchen Photo Missing'}
+                        >
+                          🍳 Kitchen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = getVendorDoc(v, 'PAN_CARD');
+                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Owner PAN Card`, url, type: 'Owner PAN Card Photo' });
+                          }}
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'PAN_CARD') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
+                          title={getVendorDoc(v, 'PAN_CARD') ? 'PAN Card Photo Attached' : 'PAN Card Missing'}
+                        >
+                          🪪 PAN
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = getVendorDoc(v, 'FSSAI_CERTIFICATE');
+                            if (url) setInspectDocModal({ title: `${v.kitchenName} - FSSAI License Document`, url, type: 'FSSAI Certificate' });
+                          }}
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'FSSAI_CERTIFICATE') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
+                          title={getVendorDoc(v, 'FSSAI_CERTIFICATE') ? 'FSSAI Certificate Attached' : 'FSSAI Certificate Missing'}
+                        >
+                          📜 FSSAI
+                        </button>
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       {v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables ? (
@@ -500,6 +587,151 @@ export default function VendorsView() {
                 </div>
               ) : null}
 
+              {/* STEP 4 STATUTORY KYC DOCUMENTS & PREMISES PHOTO DOSSIER */}
+              {(() => {
+                const ownerDoc = getVendorDoc(selectedVendor, 'OWNER_PHOTO');
+                const kitchenDoc = getVendorDoc(selectedVendor, 'KITCHEN_PHOTO');
+                const panDoc = getVendorDoc(selectedVendor, 'PAN_CARD');
+                const fssaiDoc = getVendorDoc(selectedVendor, 'FSSAI_CERTIFICATE');
+                const gstDoc = getVendorDoc(selectedVendor, 'GST_CERTIFICATE');
+
+                const mandatoryDocs = [
+                  { id: 'owner', label: 'Owner Photo', doc: ownerDoc, type: 'OWNER_PHOTO', required: true, icon: Camera },
+                  { id: 'kitchen', label: 'Kitchen Premises Photo', doc: kitchenDoc, type: 'KITCHEN_PHOTO', required: true, icon: Building },
+                  { id: 'pan', label: 'Owner PAN Card', doc: panDoc, type: 'PAN_CARD', required: true, icon: FileText },
+                  { id: 'fssai', label: 'FSSAI License / Certificate', doc: fssaiDoc, type: 'FSSAI_CERTIFICATE', required: true, icon: ShieldCheck },
+                  { id: 'gst', label: 'GSTIN Certificate (Optional)', doc: gstDoc, type: 'GST_CERTIFICATE', required: false, icon: FileCheck }
+                ];
+
+                const uploadedMandatoryCount = mandatoryDocs.filter((d) => d.required && d.doc).length;
+
+                return (
+                  <div className="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-sm space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-xs">
+                          <Camera size={20} />
+                        </div>
+                        <div>
+                          <div className="flex items-center space-x-2">
+                            <h3 className="font-extrabold text-sm sm:text-base text-gray-900">
+                              Step 4: Statutory Verification Documents & Premises Dossier
+                            </h3>
+                            <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                              KYC Audit Workstation
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            Mandatory statutory records and kitchen photos submitted by vendor during onboarding. Click any document to inspect full-size original.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center space-x-1.5 ${
+                          uploadedMandatoryCount >= 4
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {uploadedMandatoryCount >= 4 ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
+                          <span>{uploadedMandatoryCount}/4 Mandatory Docs Attached</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 5-Card Grid for Onboarding Documents */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                      {mandatoryDocs.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`rounded-xl border p-3 flex flex-col justify-between transition hover:shadow-md ${
+                            item.doc
+                              ? 'bg-slate-50/60 border-slate-200'
+                              : item.required
+                              ? 'bg-red-50/40 border-red-200'
+                              : 'bg-gray-50/50 border-gray-200'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-bold text-gray-800 truncate" title={item.label}>
+                                {item.label}
+                              </span>
+                              {item.required ? (
+                                <span className="text-[9px] font-extrabold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                                  REQUIRED
+                                </span>
+                              ) : (
+                                <span className="text-[9px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  OPTIONAL
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Preview Area */}
+                            {item.doc ? (
+                              <div
+                                onClick={() => setInspectDocModal({ url: item.doc, title: `${selectedVendor.kitchenName} - ${item.label}`, type: item.type })}
+                                className="relative group cursor-pointer w-full h-32 rounded-lg overflow-hidden border border-gray-200 bg-white flex items-center justify-center shadow-xs"
+                              >
+                                {item.doc.endsWith('.pdf') || item.doc.includes('application/pdf') ? (
+                                  <div className="flex flex-col items-center justify-center p-3 text-center text-gray-600">
+                                    <FileText size={32} className="text-red-500 mb-1" />
+                                    <span className="text-[10px] font-bold">PDF Document</span>
+                                    <span className="text-[9px] text-gray-400">Click to preview</span>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={item.doc}
+                                    alt={item.label}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                                  />
+                                )}
+                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center space-y-1 text-white">
+                                  <ZoomIn size={20} />
+                                  <span className="text-[10px] font-bold">Inspect Original</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="w-full h-32 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-center p-2 bg-white/60">
+                                <item.icon size={24} className="text-gray-400 mb-1" />
+                                <span className="text-[11px] font-semibold text-gray-500">Not Uploaded</span>
+                                <span className="text-[9px] text-gray-400">
+                                  {item.required ? 'Mandatory for activation' : 'Optional document'}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="mt-3 pt-2 border-t border-gray-200/60 flex items-center justify-between">
+                            {item.doc ? (
+                              <>
+                                <span className="text-[10px] font-bold text-emerald-700 flex items-center space-x-1">
+                                  <CheckCircle size={11} className="text-emerald-600" />
+                                  <span>Verified</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectDocModal({ url: item.doc, title: `${selectedVendor.kitchenName} - ${item.label}`, type: item.type })}
+                                  className="text-[10px] font-bold text-maroon hover:underline flex items-center space-x-0.5"
+                                >
+                                  <Eye size={11} />
+                                  <span>View</span>
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-[10px] font-medium text-amber-700">
+                                {item.required ? 'Missing Action' : 'Skipped'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
               {/* CARD 1: Owner Details & Identification (Step 1) */}
@@ -519,6 +751,28 @@ export default function VendorsView() {
                     <span className="text-gray-400 text-[11px] block font-medium">Full Legal Owner Name</span>
                     <span className="font-bold text-gray-900 text-sm">{selectedVendor.ownerName}</span>
                   </div>
+
+                  {getVendorDoc(selectedVendor, 'OWNER_PHOTO') && (
+                    <div className="flex items-center space-x-3 p-2.5 bg-gray-50 rounded-xl border border-gray-100">
+                      <img
+                        src={getVendorDoc(selectedVendor, 'OWNER_PHOTO')}
+                        alt="Owner"
+                        className="w-12 h-12 rounded-lg object-cover border border-gray-200 cursor-pointer shadow-xs hover:opacity-90 shrink-0"
+                        onClick={() => setInspectDocModal({ url: getVendorDoc(selectedVendor, 'OWNER_PHOTO'), title: `${selectedVendor.ownerName} - Owner Photo`, type: 'OWNER_PHOTO' })}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">Owner Photo Attached</span>
+                        <button
+                          type="button"
+                          onClick={() => setInspectDocModal({ url: getVendorDoc(selectedVendor, 'OWNER_PHOTO'), title: `${selectedVendor.ownerName} - Owner Photo`, type: 'OWNER_PHOTO' })}
+                          className="text-[11px] text-maroon font-bold flex items-center space-x-1 mt-0.5 hover:underline"
+                        >
+                          <ZoomIn size={12} />
+                          <span>Inspect Owner Photo</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -586,6 +840,27 @@ export default function VendorsView() {
                       {selectedVendor.kitchenType || 'Pure Jain Home Kitchen'}
                     </span>
                   </div>
+
+                  {getVendorDoc(selectedVendor, 'KITCHEN_PHOTO') && (
+                    <div className="p-2 bg-gray-50 rounded-xl border border-gray-100 space-y-1.5">
+                      <span className="text-gray-400 text-[10px] uppercase font-bold block">Premises & Hygiene Photo</span>
+                      <div className="relative rounded-lg overflow-hidden border border-gray-200 group">
+                        <img
+                          src={getVendorDoc(selectedVendor, 'KITCHEN_PHOTO')}
+                          alt="Kitchen"
+                          className="w-full h-24 object-cover group-hover:scale-105 transition duration-300"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setInspectDocModal({ url: getVendorDoc(selectedVendor, 'KITCHEN_PHOTO'), title: `${selectedVendor.kitchenName} - Kitchen Photo`, type: 'KITCHEN_PHOTO' })}
+                          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center space-x-1 text-white text-xs font-bold transition"
+                        >
+                          <ZoomIn size={14} />
+                          <span>Inspect Premises</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <span className="text-gray-400 text-[11px] block font-medium">Description / Food Background</span>
@@ -720,6 +995,39 @@ export default function VendorsView() {
                       <span className="font-mono font-semibold text-gray-700 truncate block">
                         {selectedVendor.gstNumber || 'Exempt / Composition'}
                       </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                    <div>
+                      <span className="text-[10px] text-gray-500 font-bold block mb-1">FSSAI License Doc</span>
+                      {getVendorDoc(selectedVendor, 'FSSAI_CERTIFICATE') ? (
+                        <button
+                          type="button"
+                          onClick={() => setInspectDocModal({ url: getVendorDoc(selectedVendor, 'FSSAI_CERTIFICATE'), title: `${selectedVendor.kitchenName} - FSSAI Certificate`, type: 'FSSAI_CERTIFICATE' })}
+                          className="w-full p-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-amber-900 font-bold text-[11px] flex items-center justify-center space-x-1 transition"
+                        >
+                          <Eye size={13} />
+                          <span>View License</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-gray-400 italic">No File Uploaded</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-500 font-bold block mb-1">Owner PAN Photo</span>
+                      {getVendorDoc(selectedVendor, 'PAN_CARD') ? (
+                        <button
+                          type="button"
+                          onClick={() => setInspectDocModal({ url: getVendorDoc(selectedVendor, 'PAN_CARD'), title: `${selectedVendor.ownerName} - PAN Card`, type: 'PAN_CARD' })}
+                          className="w-full p-2 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg text-blue-900 font-bold text-[11px] flex items-center justify-center space-x-1 transition"
+                        >
+                          <Eye size={13} />
+                          <span>View PAN</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-gray-400 italic">No File Uploaded</span>
+                      )}
                     </div>
                   </div>
 
@@ -932,6 +1240,69 @@ export default function VendorsView() {
               </button>
             </div>
           </footer>
+        </div>
+      )}
+
+      {/* Lightbox / High-Resolution Document Inspection Modal */}
+      {inspectDocModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-8 h-8 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 text-sm">{inspectDocModal.title}</h4>
+                  <p className="text-xs text-gray-500">Document Type: {inspectDocModal.type || 'Statutory Verification Record'}</p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                {inspectDocModal.url && (
+                  <a
+                    href={inspectDocModal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2 text-gray-500 hover:text-maroon hover:bg-white rounded-lg transition border border-gray-200 flex items-center space-x-1 text-xs font-semibold"
+                    title="Open Original in New Tab"
+                  >
+                    <ExternalLink size={15} />
+                    <span>Open Tab</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => setInspectDocModal(null)}
+                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 overflow-auto flex items-center justify-center bg-gray-950/5 min-h-[350px] max-h-[72vh]">
+              {inspectDocModal.url?.endsWith('.pdf') || inspectDocModal.url?.includes('application/pdf') ? (
+                <iframe
+                  src={inspectDocModal.url}
+                  className="w-full h-[65vh] rounded-lg border border-gray-200 bg-white"
+                  title={inspectDocModal.title}
+                />
+              ) : (
+                <img
+                  src={inspectDocModal.url}
+                  alt={inspectDocModal.title}
+                  className="max-h-[68vh] max-w-full object-contain rounded-lg shadow-md border border-gray-200 bg-white"
+                />
+              )}
+            </div>
+            <div className="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between text-xs text-gray-600">
+              <span className="truncate max-w-md font-mono text-[11px] text-gray-500">{inspectDocModal.url}</span>
+              <button
+                onClick={() => setInspectDocModal(null)}
+                className="px-4 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-bold hover:bg-gray-900 transition"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

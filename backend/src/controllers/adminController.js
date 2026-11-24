@@ -1,6 +1,7 @@
 import { User } from '../models/User.js';
 import { CustomerProfile } from '../models/CustomerProfile.js';
 import { Vendor } from '../models/Vendor.js';
+import { VendorDocument } from '../models/VendorDocument.js';
 import { DeliveryPartner } from '../models/DeliveryPartner.js';
 import { Order } from '../models/Order.js';
 import { Train } from '../models/Train.js';
@@ -237,8 +238,34 @@ export async function getVendors(req, res, next) {
       ];
     }
 
-    const vendors = await Vendor.find(query).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 });
-    return sendSuccess(res, vendors);
+    const vendors = await Vendor.find(query).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 }).lean();
+
+    // Attach all uploaded verification documents for each vendor
+    const vendorIds = vendors.map(v => v._id);
+    const documents = await VendorDocument.find({ vendor: { $in: vendorIds } }).lean();
+
+    const docMap = {};
+    for (const doc of documents) {
+      const vId = doc.vendor.toString();
+      if (!docMap[vId]) docMap[vId] = [];
+      docMap[vId].push(doc);
+    }
+
+    const vendorsWithDocs = vendors.map(v => ({
+      ...v,
+      documents: docMap[v._id.toString()] || []
+    }));
+
+    return sendSuccess(res, vendorsWithDocs);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getVendorDocuments(req, res, next) {
+  try {
+    const documents = await VendorDocument.find({ vendor: req.params.id }).sort({ createdAt: -1 });
+    return sendSuccess(res, documents);
   } catch (err) {
     next(err);
   }

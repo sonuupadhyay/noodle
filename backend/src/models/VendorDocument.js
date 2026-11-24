@@ -10,12 +10,15 @@ const VendorDocumentSchema = new mongoose.Schema({
   documentType: {
     type: String,
     enum: [
+      'OWNER_PHOTO',
       'FSSAI_CERTIFICATE',
+      'FSSAI_LICENSE',
       'PAN_CARD',
       'AADHAAR_CARD',
       'GST_CERTIFICATE',
       'BANK_PASSBOOK_CHEQUE',
       'KITCHEN_PHOTOS',
+      'KITCHEN_PHOTO',
       'KITCHEN_VIDEO',
       'JAIN_AFFIDAVIT'
     ],

@@ -64,8 +64,11 @@ export async function registerVendor(req, res, next) {
       address,
       fssaiNumber,
       fssaiExpiry,
+      fssaiPhoto,
       panNumber,
+      panPhoto,
       gstNumber,
+      gstPhoto,
       bankDetails,
       deliveryStations = [],
       jainDeclaration = {},
@@ -97,6 +100,8 @@ export async function registerVendor(req, res, next) {
       return sendError(res, 'A kitchen registration already exists for this mobile number. Please sign in or contact support.', 400);
     }
 
+    const kPhotos = Array.isArray(kitchenPhotos) ? kitchenPhotos : kitchenPhotos ? [kitchenPhotos] : [];
+
     vendor = await Vendor.create({
       user: user._id,
       kitchenName: kitchenName || 'Jain Bhojanalaya',
@@ -106,13 +111,16 @@ export async function registerVendor(req, res, next) {
       dob: dob || '',
       aadhaarNumber: aadhaarNumber || '',
       profilePhoto: profilePhoto || '',
-      kitchenPhotos: Array.isArray(kitchenPhotos) ? kitchenPhotos : kitchenPhotos ? [kitchenPhotos] : [],
+      kitchenPhotos: kPhotos,
       kitchenVideo: kitchenVideo || '',
       address,
       fssaiNumber,
       fssaiExpiry,
+      fssaiPhoto: fssaiPhoto || '',
       panNumber,
+      panPhoto: panPhoto || '',
       gstNumber,
+      gstPhoto: gstPhoto || '',
       bankDetails,
       deliveryStations: (Array.isArray(deliveryStations) ? deliveryStations : [])
         .map(s => (typeof s === 'string' ? s.trim().toUpperCase() : s?.code || s?.stationCode ? (s.code || s.stationCode).toString().toUpperCase() : ''))
@@ -149,7 +157,61 @@ export async function registerVendor(req, res, next) {
     });
 
     user.role = 'VENDOR';
+    if (profilePhoto && !user.profilePhoto) {
+      user.profilePhoto = profilePhoto;
+    }
     await user.save();
+
+    // Auto-create VendorDocument records for admin review workstation
+    try {
+      const docsToCreate = [];
+      if (profilePhoto) {
+        docsToCreate.push({
+          vendor: vendor._id,
+          documentType: 'OWNER_PHOTO',
+          documentUrl: profilePhoto,
+          verificationStatus: 'PENDING'
+        });
+      }
+      if (kPhotos.length > 0 && kPhotos[0]) {
+        docsToCreate.push({
+          vendor: vendor._id,
+          documentType: 'KITCHEN_PHOTOS',
+          documentUrl: kPhotos[0],
+          verificationStatus: 'PENDING'
+        });
+      }
+      if (panPhoto) {
+        docsToCreate.push({
+          vendor: vendor._id,
+          documentType: 'PAN_CARD',
+          documentUrl: panPhoto,
+          verificationStatus: 'PENDING'
+        });
+      }
+      if (fssaiPhoto) {
+        docsToCreate.push({
+          vendor: vendor._id,
+          documentType: 'FSSAI_CERTIFICATE',
+          documentUrl: fssaiPhoto,
+          verificationStatus: 'PENDING'
+        });
+      }
+      if (gstPhoto) {
+        docsToCreate.push({
+          vendor: vendor._id,
+          documentType: 'GST_CERTIFICATE',
+          documentUrl: gstPhoto,
+          verificationStatus: 'PENDING'
+        });
+      }
+
+      if (docsToCreate.length > 0) {
+        await VendorDocument.insertMany(docsToCreate);
+      }
+    } catch (docErr) {
+      console.warn('[VendorRegister] Failed to create initial VendorDocument records:', docErr.message);
+    }
 
     return sendSuccess(res, vendor, 'Kitchen registration submitted. Verification is pending with Super Admin.', 201);
   } catch (err) {
