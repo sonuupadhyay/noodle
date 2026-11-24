@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { getSocket } from '../services/socket';
 import {
   ShoppingBag,
   Users,
@@ -155,6 +156,23 @@ export default function CustomerDashboard() {
 
   useEffect(() => {
     fetchAllData();
+
+    // Real-Time Socket updates for customer orders
+    const s = getSocket();
+    const handleOrderChange = (data) => {
+      console.log('⚡ [CustomerDashboard] Real-time order update received:', data);
+      api.get('/orders').then((res) => {
+        if (res.success && res.data) setOrders(res.data);
+      }).catch(() => {});
+    };
+
+    s.on('order_updated', handleOrderChange);
+    s.on('order_status_updated', handleOrderChange);
+
+    return () => {
+      s.off('order_updated', handleOrderChange);
+      s.off('order_status_updated', handleOrderChange);
+    };
   }, []);
 
   const handleLogout = () => {

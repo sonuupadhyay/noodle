@@ -14,10 +14,10 @@ let socket = null;
 export function getDeliverySocket() {
   if (!socket) {
     socket = io(SOCKET_SERVER_URL, {
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       autoConnect: true,
       reconnection: true,
-      reconnectionAttempts: 10,
+      reconnectionAttempts: 25,
       reconnectionDelay: 1000
     });
 
