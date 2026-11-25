@@ -27,6 +27,15 @@ import {
   Sparkles
 } from 'lucide-react';
 import { ALL_INDIAN_BANKS, POPULAR_BANKS, BANK_CATEGORIES, fetchIFSCDetails } from '../utils/bankData';
+import {
+  ALL_INDIAN_STATES,
+  STATE_GROUPS,
+  CITIES_BY_STATE,
+  POPULAR_CITIES_BY_STATE,
+  ALL_INDIAN_CITIES,
+  findStateForCity,
+  getCitiesForState
+} from '../utils/indiaLocations';
 
 export default function DeliveryRegister() {
   const navigate = useNavigate();
@@ -130,6 +139,45 @@ export default function DeliveryRegister() {
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setError('');
+  };
+
+  // Auto-detect and sync State & City
+  const handleCityInput = (val, isStep1 = false) => {
+    if (isStep1) {
+      setFormData((prev) => ({
+        ...prev,
+        city: val,
+        operatingCity: prev.operatingCity || val
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        operatingCity: val
+      }));
+    }
+    setError('');
+
+    // If city matches an Indian state, auto-sync operatingState
+    const detectedState = findStateForCity(val);
+    if (detectedState) {
+      setFormData((prev) => ({ ...prev, operatingState: detectedState }));
+    }
+  };
+
+  const handleStateChange = (selectedState) => {
+    setFormData((prev) => {
+      const stateCities = getCitiesForState(selectedState);
+      const cityMatchesState = stateCities.some(
+        (c) => c.toLowerCase() === (prev.operatingCity || '').toLowerCase()
+      );
+      return {
+        ...prev,
+        operatingState: selectedState,
+        // If current city is not in selected state, preselect top popular city or retain
+        operatingCity: cityMatchesState ? prev.operatingCity : (stateCities[0] || prev.operatingCity)
+      };
+    });
     setError('');
   };
 
@@ -458,17 +506,20 @@ export default function DeliveryRegister() {
                   <label className="block text-xs font-semibold text-gray-700 mb-1">City / Base Station *</label>
                   <input
                     type="text"
+                    list="step1-all-cities"
                     required
                     value={formData.city}
-                    onChange={(e) => {
-                      handleChange('city', e.target.value);
-                      if (!formData.operatingCity) {
-                        handleChange('operatingCity', e.target.value);
-                      }
-                    }}
-                    placeholder="e.g. Bhopal"
+                    onChange={(e) => handleCityInput(e.target.value, true)}
+                    placeholder="e.g. Jalandhar, Bhopal, Mumbai..."
                     className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
                   />
+                  <datalist id="step1-all-cities">
+                    {ALL_INDIAN_CITIES.map((c) => (
+                      <option key={`${c.city}-${c.state}`} value={c.city}>
+                        {c.city} ({c.state})
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Pincode *</label>
@@ -774,35 +825,114 @@ export default function DeliveryRegister() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">Operating State *</label>
-                      <select
-                        value={formData.operatingState}
-                        onChange={(e) => handleChange('operatingState', e.target.value)}
-                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
-                      >
-                        <option value="Madhya Pradesh">Madhya Pradesh</option>
-                        <option value="Delhi NCR">Delhi NCR</option>
-                        <option value="Rajasthan">Rajasthan</option>
-                        <option value="Maharashtra">Maharashtra</option>
-                        <option value="Uttar Pradesh">Uttar Pradesh</option>
-                        <option value="Gujarat">Gujarat</option>
-                        <option value="Punjab">Punjab</option>
-                        <option value="Bihar">Bihar</option>
-                      </select>
+                  {/* State and City Selection */}
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Operating State */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-semibold text-gray-700">Operating State *</label>
+                          <span className="text-[9.5px] font-bold text-railBlue bg-blue-100/70 px-1.5 py-0.2 rounded-full border border-blue-200">
+                            All 28 States & 8 UTs
+                          </span>
+                        </div>
+                        <select
+                          value={formData.operatingState}
+                          onChange={(e) => handleStateChange(e.target.value)}
+                          className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                        >
+                          <option value="">-- Select State / UT (All in India) --</option>
+                          {STATE_GROUPS.map((grp) => (
+                            <optgroup key={grp.group} label={`── ${grp.group} ──`}>
+                              {grp.states.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Operating City */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-semibold text-gray-700">Operating City *</label>
+                          <span className="text-[9.5px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.2 rounded-full border border-emerald-200">
+                            {formData.operatingState ? `${getCitiesForState(formData.operatingState).length} Cities in ${formData.operatingState}` : 'All Cities'}
+                          </span>
+                        </div>
+                        
+                        {/* Dual City Input with Datalist */}
+                        <div className="relative">
+                          <input
+                            type="text"
+                            list="operating-cities-list"
+                            required
+                            value={formData.operatingCity || formData.city}
+                            onChange={(e) => handleCityInput(e.target.value, false)}
+                            placeholder={formData.operatingState ? `Select or type city in ${formData.operatingState}...` : 'Type or select any Indian city...'}
+                            className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                          />
+                          <datalist id="operating-cities-list">
+                            {(formData.operatingState ? getCitiesForState(formData.operatingState) : ALL_INDIAN_CITIES.map(c => c.city)).map((c) => (
+                              <option key={c} value={c}>
+                                {c} {formData.operatingState ? '' : `(${ALL_INDIAN_CITIES.find(item => item.city === c)?.state || ''})`}
+                              </option>
+                            ))}
+                          </datalist>
+                        </div>
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">Operating City *</label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.operatingCity || formData.city}
-                        onChange={(e) => handleChange('operatingCity', e.target.value)}
-                        placeholder="e.g. Bhopal / New Delhi / Kota"
-                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
-                      />
+                    {/* Quick Popular Cities Pills for Selected State */}
+                    {formData.operatingState && getCitiesForState(formData.operatingState).length > 0 && (
+                      <div className="pt-0.5">
+                        <div className="flex items-center justify-between text-[10px] text-gray-500 mb-1">
+                          <span className="font-semibold text-gray-700">
+                            Cities in {formData.operatingState} ({getCitiesForState(formData.operatingState).length} available):
+                          </span>
+                          <span className="text-[9px] text-gray-400">Click any city to select</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 bg-white/90 rounded-xl border border-blue-200/70">
+                          {getCitiesForState(formData.operatingState).map((c) => {
+                            const isSelected = (formData.operatingCity || formData.city || '').toLowerCase() === c.toLowerCase();
+                            return (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => handleCityInput(c, false)}
+                                className={`px-2 py-0.5 text-[10px] rounded-lg border transition ${
+                                  isSelected
+                                    ? 'bg-railBlue text-white border-railBlue font-bold shadow-2xs'
+                                    : 'bg-white hover:bg-blue-50 text-gray-700 border-gray-200 font-medium'
+                                }`}
+                              >
+                                {c}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Quick Popular States Pills */}
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] pt-0.5">
+                      <span className="text-gray-400 font-semibold mr-0.5">Popular States:</span>
+                      {['Punjab', 'Maharashtra', 'Madhya Pradesh', 'Delhi NCR', 'Uttar Pradesh', 'Gujarat', 'Rajasthan', 'Bihar', 'Karnataka', 'West Bengal'].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => handleStateChange(st)}
+                          className={`px-2 py-0.5 rounded-md border text-[9.5px] transition ${
+                            formData.operatingState === st
+                              ? 'bg-maroon text-white border-maroon font-bold'
+                              : 'bg-white text-gray-600 hover:bg-gray-50 border-gray-200'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
                     </div>
                   </div>
 

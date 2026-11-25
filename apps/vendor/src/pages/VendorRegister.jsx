@@ -28,6 +28,15 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { ALL_INDIAN_BANKS, POPULAR_BANKS, BANK_CATEGORIES, fetchIFSCDetails } from '../utils/bankData';
+import {
+  ALL_INDIAN_STATES,
+  STATE_GROUPS,
+  CITIES_BY_STATE,
+  POPULAR_CITIES_BY_STATE,
+  ALL_INDIAN_CITIES,
+  findStateForCity,
+  getCitiesForState
+} from '../utils/indiaLocations';
 
 export default function VendorRegister() {
   const navigate = useNavigate();
@@ -129,6 +138,25 @@ export default function VendorRegister() {
   const updateField = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     setError('');
+  };
+
+  // State & City auto-detection and synchronization
+  const handleVendorCityInput = (val) => {
+    updateField('city', val);
+    const detectedState = findStateForCity(val);
+    if (detectedState) {
+      updateField('state', detectedState);
+    }
+  };
+
+  const handleVendorStateChange = (selectedState) => {
+    updateField('state', selectedState);
+    const stateCities = getCitiesForState(selectedState);
+    if (formData.city && !stateCities.some((c) => c.toLowerCase() === formData.city.toLowerCase())) {
+      if (stateCities.length > 0) {
+        updateField('city', stateCities[0]);
+      }
+    }
   };
 
   // Real-time IFSC lookup & branch location resolver
@@ -556,16 +584,85 @@ export default function VendorRegister() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-gray-700 font-semibold mb-1">City *</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-gray-700 font-semibold">State *</label>
+                      <span className="text-[10px] font-bold text-railBlue bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                        All 28 States & 8 UTs
+                      </span>
+                    </div>
+                    <select
+                      value={formData.state}
+                      onChange={(e) => handleVendorStateChange(e.target.value)}
+                      className="w-full p-2.5 border rounded-xl bg-white focus:outline-none focus:border-maroon font-medium text-sm"
+                    >
+                      <option value="">-- Select State / UT (All in India) --</option>
+                      {STATE_GROUPS.map((grp) => (
+                        <optgroup key={grp.group} label={`── ${grp.group} ──`}>
+                          {grp.states.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-gray-700 font-semibold">City *</label>
+                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        {formData.state ? `${getCitiesForState(formData.state).length} Cities in ${formData.state}` : 'All Cities'}
+                      </span>
+                    </div>
                     <input
                       type="text"
+                      list="vendor-cities-list"
                       required
                       value={formData.city}
-                      onChange={(e) => updateField('city', e.target.value)}
-                      placeholder="e.g. Bhopal"
-                      className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
+                      onChange={(e) => handleVendorCityInput(e.target.value)}
+                      placeholder={formData.state ? `Select or type city in ${formData.state}...` : 'e.g. Bhopal, Jalandhar, Mumbai...'}
+                      className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon text-sm"
                     />
+                    <datalist id="vendor-cities-list">
+                      {(formData.state ? getCitiesForState(formData.state) : ALL_INDIAN_CITIES.map(c => c.city)).map((c) => (
+                        <option key={c} value={c}>
+                          {c} {formData.state ? '' : `(${ALL_INDIAN_CITIES.find(item => item.city === c)?.state || ''})`}
+                        </option>
+                      ))}
+                    </datalist>
                   </div>
+
+                  {/* Popular Cities in selected state */}
+                  {formData.state && getCitiesForState(formData.state).length > 0 && (
+                    <div className="sm:col-span-2 pt-0.5">
+                      <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                        <span className="font-semibold text-gray-700">
+                          Cities in {formData.state} ({getCitiesForState(formData.state).length} available):
+                        </span>
+                        <span className="text-[11px] text-gray-400">Click any city to quick-select</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-gray-50 rounded-xl border border-gray-200">
+                        {getCitiesForState(formData.state).map((c) => {
+                          const isSelected = (formData.city || '').toLowerCase() === c.toLowerCase();
+                          return (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => handleVendorCityInput(c)}
+                              className={`px-2.5 py-1 text-xs rounded-lg border transition ${
+                                isSelected
+                                  ? 'bg-maroon text-white border-maroon font-bold shadow-xs'
+                                  : 'bg-white hover:bg-red-50 text-gray-700 border-gray-200 font-medium'
+                              }`}
+                            >
+                              {c}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="sm:col-span-2">
                     <label className="block text-gray-700 font-semibold mb-1">Street Address *</label>
                     <input
@@ -574,16 +671,6 @@ export default function VendorRegister() {
                       value={formData.street}
                       onChange={(e) => updateField('street', e.target.value)}
                       placeholder="Near Railway Station Platform 1, Station Road"
-                      className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-gray-700 font-semibold mb-1">State</label>
-                    <input
-                      type="text"
-                      value={formData.state}
-                      onChange={(e) => updateField('state', e.target.value)}
-                      placeholder="Madhya Pradesh"
                       className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
