@@ -110,7 +110,7 @@ export async function registerDeliveryPartner(req, res, next) {
     }
 
     let existingPartner = await DeliveryPartner.findOne({ user: targetUserId });
-    if (existingPartner) {
+    if (existingPartner && existingPartner.status !== 'PENDING') {
       return sendError(res, 'A delivery partner profile already exists for this mobile number.', 400);
     }
 
@@ -134,49 +134,93 @@ export async function registerDeliveryPartner(req, res, next) {
     const partnerCity = operatingCity || address?.city || '';
     const partnerState = operatingState || address?.state || '';
 
-    const partner = await DeliveryPartner.create({
-      user: targetUserId,
-      fullName: fullName || req.user?.name || `Delivery Partner ${phone?.slice(-4)}`,
-      workMode: workMode === 'RESTAURANT_SPECIFIC' ? 'RESTAURANT_SPECIFIC' : 'CITY_WIDE',
-      vendor: workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0 ? validRestaurantIds[0] : null,
-      registeredVendors: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
-      selectedRestaurantIds: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
-      restaurantAgreementAccepted: Boolean(restaurantAgreementAccepted),
-      operatingState: partnerState,
-      operatingCity: partnerCity,
-      serviceStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
-      workingHoursType: ['FULL_TIME', 'PART_TIME', 'Flexible'].includes(workingHoursType) ? workingHoursType : 'Flexible',
-      preferredStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
-      address: {
-        fullAddress: address?.fullAddress || '',
+    let partner;
+    if (existingPartner) {
+      existingPartner.fullName = fullName || req.user?.name || existingPartner.fullName;
+      existingPartner.workMode = workMode === 'RESTAURANT_SPECIFIC' ? 'RESTAURANT_SPECIFIC' : 'CITY_WIDE';
+      existingPartner.vendor = workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0 ? validRestaurantIds[0] : null;
+      existingPartner.registeredVendors = workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [];
+      existingPartner.selectedRestaurantIds = workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [];
+      existingPartner.restaurantAgreementAccepted = Boolean(restaurantAgreementAccepted);
+      existingPartner.operatingState = partnerState;
+      existingPartner.operatingCity = partnerCity;
+      existingPartner.serviceStations = sanitizedStations.length > 0 ? sanitizedStations : ['BPL'];
+      existingPartner.workingHoursType = ['FULL_TIME', 'PART_TIME', 'Flexible'].includes(workingHoursType) ? workingHoursType : 'Flexible';
+      existingPartner.preferredStations = sanitizedStations.length > 0 ? sanitizedStations : ['BPL'];
+      existingPartner.address = {
+        fullAddress: address?.fullAddress || existingPartner.address?.fullAddress || '',
         city: partnerCity,
-        pincode: address?.pincode || ''
-      },
-      vehicle: {
-        vehicleType: vehicle?.vehicleType || 'Motorcycle',
-        vehicleNumber: (vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
-        drivingLicenseNumber: (vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase()
-      },
-      bankDetails: {
-        accountHolder: bankDetails?.accountHolder || '',
-        bankName: bankDetails?.bankName || '',
-        accountNumber: bankDetails?.accountNumber || '',
-        ifsc: (bankDetails?.ifsc || '').toString().trim().toUpperCase()
-      },
-      documents: {
-        aadhaarNumber: documents?.aadhaarNumber || '',
-        drivingLicenseNumber: (documents?.drivingLicenseNumber || vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase(),
-        vehicleRcNumber: (documents?.vehicleRcNumber || vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
-        policeVerificationStatus: documents?.policeVerificationStatus || 'DECLARED_CLEAN'
-      },
-      serviceDetails: {
+        pincode: address?.pincode || existingPartner.address?.pincode || ''
+      };
+      existingPartner.vehicle = {
+        vehicleType: vehicle?.vehicleType || existingPartner.vehicle?.vehicleType || 'Motorcycle',
+        vehicleNumber: (vehicle?.vehicleNumber || existingPartner.vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
+        drivingLicenseNumber: (vehicle?.drivingLicenseNumber || existingPartner.vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase()
+      };
+      existingPartner.bankDetails = {
+        accountHolder: bankDetails?.accountHolder || existingPartner.bankDetails?.accountHolder || '',
+        bankName: bankDetails?.bankName || existingPartner.bankDetails?.bankName || '',
+        accountNumber: bankDetails?.accountNumber || existingPartner.bankDetails?.accountNumber || '',
+        ifsc: (bankDetails?.ifsc || existingPartner.bankDetails?.ifsc || '').toString().trim().toUpperCase()
+      };
+      existingPartner.documents = {
+        aadhaarNumber: documents?.aadhaarNumber || existingPartner.documents?.aadhaarNumber || '',
+        drivingLicenseNumber: (documents?.drivingLicenseNumber || vehicle?.drivingLicenseNumber || existingPartner.documents?.drivingLicenseNumber || '').toString().trim().toUpperCase(),
+        vehicleRcNumber: (documents?.vehicleRcNumber || vehicle?.vehicleNumber || existingPartner.documents?.vehicleRcNumber || '').toString().trim().toUpperCase(),
+        policeVerificationStatus: documents?.policeVerificationStatus || existingPartner.documents?.policeVerificationStatus || 'DECLARED_CLEAN'
+      };
+      existingPartner.serviceDetails = {
+        ...existingPartner.serviceDetails,
         ...serviceDetails,
         workingHours: workingHoursType || 'Flexible'
-      },
-      status: 'PENDING',
-      isOnline: false,
-      dutyStatus: 'OFFLINE'
-    });
+      };
+      await existingPartner.save();
+      partner = existingPartner;
+    } else {
+      partner = await DeliveryPartner.create({
+        user: targetUserId,
+        fullName: fullName || req.user?.name || `Delivery Partner ${phone?.slice(-4)}`,
+        workMode: workMode === 'RESTAURANT_SPECIFIC' ? 'RESTAURANT_SPECIFIC' : 'CITY_WIDE',
+        vendor: workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0 ? validRestaurantIds[0] : null,
+        registeredVendors: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
+        selectedRestaurantIds: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
+        restaurantAgreementAccepted: Boolean(restaurantAgreementAccepted),
+        operatingState: partnerState,
+        operatingCity: partnerCity,
+        serviceStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
+        workingHoursType: ['FULL_TIME', 'PART_TIME', 'Flexible'].includes(workingHoursType) ? workingHoursType : 'Flexible',
+        preferredStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
+        address: {
+          fullAddress: address?.fullAddress || '',
+          city: partnerCity,
+          pincode: address?.pincode || ''
+        },
+        vehicle: {
+          vehicleType: vehicle?.vehicleType || 'Motorcycle',
+          vehicleNumber: (vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
+          drivingLicenseNumber: (vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase()
+        },
+        bankDetails: {
+          accountHolder: bankDetails?.accountHolder || '',
+          bankName: bankDetails?.bankName || '',
+          accountNumber: bankDetails?.accountNumber || '',
+          ifsc: (bankDetails?.ifsc || '').toString().trim().toUpperCase()
+        },
+        documents: {
+          aadhaarNumber: documents?.aadhaarNumber || '',
+          drivingLicenseNumber: (documents?.drivingLicenseNumber || vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase(),
+          vehicleRcNumber: (documents?.vehicleRcNumber || vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
+          policeVerificationStatus: documents?.policeVerificationStatus || 'DECLARED_CLEAN'
+        },
+        serviceDetails: {
+          ...serviceDetails,
+          workingHours: workingHoursType || 'Flexible'
+        },
+        status: 'PENDING',
+        isOnline: false,
+        dutyStatus: 'OFFLINE'
+      });
+    }
 
     // If Restaurant-Specific, register with each selected restaurant
     if (workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0) {

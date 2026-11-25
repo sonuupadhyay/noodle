@@ -376,7 +376,10 @@ export default function DeliveryRegister() {
         setError(res.message || 'Registration failed');
       }
     } catch (err) {
-      setError(err.message || 'Failed to submit registration. Please try again.');
+      const errMsg = (err?.message && err.message.toLowerCase().includes('timeout'))
+        ? 'Connection timed out. Please check your network and click Submit to try again.'
+        : (err?.message || 'Failed to submit registration. Please try again.');
+      setError(errMsg);
     } finally {
       setLoading(false);
     }

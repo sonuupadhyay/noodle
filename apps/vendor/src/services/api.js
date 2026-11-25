@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const DEFAULT_PROD_BACKEND = 'https://jaintrainfood.onrender.com';
 const LOCAL_BACKEND = 'http://localhost:5000';
+const LOCAL_IPV4_BACKEND = 'http://127.0.0.1:5000';
 
 const isLocalhost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
@@ -16,7 +17,7 @@ export const API_BASE = activeBaseUrl;
 
 const api = axios.create({
   baseURL: activeBaseUrl,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -37,23 +38,50 @@ api.interceptors.response.use(
   (response) => response.data,
   async (error) => {
     const originalRequest = error.config;
-    // Auto fallback to production backend if local backend on port 5000 is unreachable
+    // Auto fallback handling
     if (
-      (!error.response || error.code === 'ERR_NETWORK') &&
+      (!error.response || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') &&
       originalRequest &&
-      !originalRequest._retryFallback &&
-      (originalRequest.baseURL?.includes('localhost:5000') || originalRequest.url?.includes('localhost:5000'))
+      !originalRequest._retryFallback
     ) {
-      originalRequest._retryFallback = true;
-      activeBaseUrl = `${DEFAULT_PROD_BACKEND}/api`;
-      api.defaults.baseURL = activeBaseUrl;
-      originalRequest.baseURL = activeBaseUrl;
-      console.warn(`[PJM Vendor] Local backend port 5000 unreachable. Auto-falling back to cloud: ${activeBaseUrl}`);
-      try {
-        const fallbackRes = await axios(originalRequest);
-        return fallbackRes.data;
-      } catch (fallbackErr) {
-        return Promise.reject(fallbackErr.response?.data || fallbackErr);
+      // 1. If localhost:5000 had a connection reset, retry on 127.0.0.1:5000 to bypass Windows IPv6 resolution issues
+      if (
+        (originalRequest.baseURL?.includes('localhost:5000') || originalRequest.url?.includes('localhost:5000')) &&
+        !originalRequest._retryIpv4
+      ) {
+        originalRequest._retryIpv4 = true;
+        originalRequest.baseURL = (originalRequest.baseURL || '').replace('localhost:5000', '127.0.0.1:5000');
+        if (originalRequest.url?.includes('localhost:5000')) {
+          originalRequest.url = originalRequest.url.replace('localhost:5000', '127.0.0.1:5000');
+        }
+        try {
+          const ipv4Res = await axios(originalRequest);
+          activeBaseUrl = `${LOCAL_IPV4_BACKEND}/api`;
+          api.defaults.baseURL = activeBaseUrl;
+          return ipv4Res.data;
+        } catch {
+          // Continue to cloud fallback below if local IPv4 is also unreachable
+        }
+      }
+
+      // 2. If local backend is completely stopped, fallback to cloud
+      if (
+        originalRequest.baseURL?.includes('5000') ||
+        originalRequest.url?.includes('5000')
+      ) {
+        originalRequest._retryFallback = true;
+        const cloudBaseUrl = `${DEFAULT_PROD_BACKEND}/api`;
+        originalRequest.baseURL = cloudBaseUrl;
+        originalRequest.timeout = 60000;
+        console.warn(`[PJM Vendor] Local backend unreachable. Retrying with cloud: ${cloudBaseUrl}`);
+        try {
+          const fallbackRes = await axios(originalRequest);
+          activeBaseUrl = cloudBaseUrl;
+          api.defaults.baseURL = activeBaseUrl;
+          return fallbackRes.data;
+        } catch (fallbackErr) {
+          return Promise.reject(fallbackErr.response?.data || fallbackErr);
+        }
       }
     }
 
