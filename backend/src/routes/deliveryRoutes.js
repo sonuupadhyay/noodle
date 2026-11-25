@@ -3,6 +3,7 @@ import {
   getDeliveryProfile,
   updateDeliveryProfile,
   registerDeliveryPartner,
+  checkDeliveryPartnerStatus,
   toggleAvailability,
   getDeliveryDashboard,
   getAssignments,
@@ -27,6 +28,7 @@ const router = express.Router();
 
 // Public routes for onboarding and station discovery
 router.post('/register', registerDeliveryPartner);
+router.get('/status', checkDeliveryPartnerStatus);
 router.get('/stations', getStationsList);
 router.get('/restaurants', getRestaurantsList);
 

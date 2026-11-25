@@ -230,7 +230,9 @@ export async function registerDeliveryPartner(req, res, next) {
       );
     }
 
-    const token = createToken(targetUserId, 'DELIVERY_PARTNER');
+    // Notice: Do NOT issue an operational JWT token for PENDING registration!
+    // Delivery partner must be approved by admin before they can log in.
+    const token = null;
 
     // Notify Admin of new delivery partner registration
     broadcastEvent('delivery_partner_registered', {
@@ -244,7 +246,9 @@ export async function registerDeliveryPartner(req, res, next) {
 
     return sendSuccess(res, {
       partner,
-      token,
+      token: null,
+      isApproved: false,
+      status: partner.status || 'PENDING',
       user: {
         id: targetUserId,
         name: partner.fullName,
@@ -252,6 +256,39 @@ export async function registerDeliveryPartner(req, res, next) {
         role: 'DELIVERY_PARTNER'
       }
     }, 'Delivery partner registration submitted successfully. Your documents are pending admin verification.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Public status check endpoint for onboarding partners
+export async function checkDeliveryPartnerStatus(req, res, next) {
+  try {
+    const { phone } = req.query;
+    if (!phone || phone.length < 10) {
+      return sendError(res, 'Valid 10-digit mobile number required.', 400);
+    }
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    const user = await User.findOne({ phone: cleanPhone });
+    if (!user) {
+      return sendError(res, 'No registered delivery partner found for this phone number.', 404, { isRegistered: false });
+    }
+    const partner = await DeliveryPartner.findOne({ user: user._id });
+    if (!partner) {
+      return sendError(res, 'No delivery partner profile found.', 404, { isRegistered: false });
+    }
+
+    return sendSuccess(res, {
+      id: partner._id,
+      phone: cleanPhone,
+      fullName: partner.fullName,
+      status: partner.status,
+      isApproved: partner.status === 'APPROVED',
+      workMode: partner.workMode,
+      operatingCity: partner.operatingCity,
+      preferredStations: partner.preferredStations,
+      submittedAt: partner.createdAt
+    }, 'Delivery partner status fetched successfully.');
   } catch (err) {
     next(err);
   }

@@ -45,6 +45,11 @@ export default function DeliveryRegister() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [availableStations, setAvailableStations] = useState([]);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submittedData, setSubmittedData] = useState(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [liveStatus, setLiveStatus] = useState(null);
+  const [statusMessage, setStatusMessage] = useState('');
 
   // Registered Restaurants for Option A
   const [restaurantsList, setRestaurantsList] = useState([]);
@@ -369,9 +374,17 @@ export default function DeliveryRegister() {
       const res = await api.post('/delivery/register', payload);
 
       if (res.success) {
-        localStorage.setItem('pjm_delivery_token', res.data.token);
-        localStorage.setItem('pjm_delivery_user', JSON.stringify(res.data.user));
-        navigate('/delivery');
+        setIsSubmitted(true);
+        setSubmittedData({
+          fullName: formData.fullName,
+          phone: formData.phone,
+          workMode: formData.workMode,
+          operatingCity: formData.operatingCity || formData.city,
+          stations: (formData.preferredStations || []).filter(Boolean),
+          vehicleNumber: formData.vehicleNumber
+        });
+        localStorage.removeItem('pjm_delivery_token');
+        localStorage.removeItem('pjm_delivery_user');
       } else {
         setError(res.message || 'Registration failed');
       }
@@ -382,6 +395,32 @@ export default function DeliveryRegister() {
       setError(errMsg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCheckStatus = async () => {
+    const targetPhone = submittedData?.phone || formData.phone;
+    if (!targetPhone) return;
+    setCheckingStatus(true);
+    setStatusMessage('');
+    try {
+      const res = await api.get(`/delivery/status?phone=${targetPhone}`);
+      if (res.success && res.data) {
+        setLiveStatus(res.data.status);
+        if (res.data.status === 'APPROVED') {
+          setStatusMessage('🎉 Congratulations! Your application has been approved by the Admin. You can now log in.');
+        } else if (res.data.status === 'PENDING') {
+          setStatusMessage('⏳ Your application is currently under review by the Super Admin team. Please check back shortly.');
+        } else if (res.data.status === 'REJECTED') {
+          setStatusMessage('❌ Your application was not approved by the Admin team. Please contact support.');
+        } else {
+          setStatusMessage(`Status: ${res.data.status}`);
+        }
+      }
+    } catch (err) {
+      setStatusMessage(err.message || 'Could not fetch status at this moment. Please try again.');
+    } finally {
+      setCheckingStatus(false);
     }
   };
 
@@ -410,43 +449,147 @@ export default function DeliveryRegister() {
         </div>
 
         {/* Stepper Progress - 5 Steps */}
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
-          <div className="flex items-center justify-between">
-            {[
-              { num: 1, label: 'Personal' },
-              { num: 2, label: 'Vehicle' },
-              { num: 3, label: 'Work Mode' },
-              { num: 4, label: 'Bank' },
-              { num: 5, label: 'Station' }
-            ].map((s) => (
-              <div key={s.num} className="flex flex-col items-center">
-                <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
-                    step === s.num
-                      ? 'bg-maroon text-white ring-4 ring-maroon/20'
-                      : step > s.num
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-gray-100 text-gray-400'
-                  }`}
-                >
-                  {step > s.num ? <CheckCircle2 size={15} /> : s.num}
+        {!isSubmitted && (
+          <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
+            <div className="flex items-center justify-between">
+              {[
+                { num: 1, label: 'Personal' },
+                { num: 2, label: 'Vehicle' },
+                { num: 3, label: 'Work Mode' },
+                { num: 4, label: 'Bank' },
+                { num: 5, label: 'Station' }
+              ].map((s) => (
+                <div key={s.num} className="flex flex-col items-center">
+                  <div
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                      step === s.num
+                        ? 'bg-maroon text-white ring-4 ring-maroon/20'
+                        : step > s.num
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-gray-100 text-gray-400'
+                    }`}
+                  >
+                    {step > s.num ? <CheckCircle2 size={15} /> : s.num}
+                  </div>
+                  <span className={`text-[10px] mt-1 font-semibold ${step === s.num ? 'text-maroon' : 'text-gray-400'}`}>
+                    {s.label}
+                  </span>
                 </div>
-                <span className={`text-[10px] mt-1 font-semibold ${step === s.num ? 'text-maroon' : 'text-gray-400'}`}>
-                  {s.label}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Main Step Form Container */}
         <div className="p-5 flex-1 overflow-y-auto">
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2 animate-shake">
-              <AlertCircle size={16} className="shrink-0 text-red-600" />
-              <span>{error}</span>
+          {isSubmitted ? (
+            <div className="py-6 px-2 md:px-6 flex flex-col justify-center items-center text-center space-y-5 animate-in fade-in duration-300">
+              <div className="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-3xl flex items-center justify-center shadow-md relative">
+                <CheckCircle2 size={42} className="text-emerald-600" />
+                <div className="absolute -top-1 -right-1 w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold shadow animate-pulse">
+                  <Clock size={12} />
+                </div>
+              </div>
+
+              <div>
+                <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 mb-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                  <span>PENDING SUPER ADMIN REVIEW</span>
+                </span>
+                <h2 className="text-xl md:text-2xl font-bold font-display text-gray-900">
+                  Application Submitted Successfully!
+                </h2>
+                <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
+                  Your delivery partner application has reached the Super Admin review queue.
+                  Our team is auditing your details, identity verification, vehicle records, and railway station coverage.
+                </p>
+              </div>
+
+              {/* Applicant Summary Card */}
+              <div className="w-full max-w-md bg-gray-50 rounded-2xl border border-gray-200 p-4 text-left space-y-2.5 text-xs shadow-2xs">
+                <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                  <span className="text-gray-500 font-medium">Applicant Name</span>
+                  <span className="font-bold text-gray-900">{submittedData?.fullName || formData.fullName}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                  <span className="text-gray-500 font-medium">Registered Mobile</span>
+                  <span className="font-bold text-gray-900 font-mono">+91 {submittedData?.phone || formData.phone}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                  <span className="text-gray-500 font-medium">Work Mode</span>
+                  <span className="font-bold text-maroon">
+                    {submittedData?.workMode === 'RESTAURANT_SPECIFIC' ? 'Restaurant-Specific Dedicated Fleet' : 'City-Wide Independent Fleet'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                  <span className="text-gray-500 font-medium">Operating City</span>
+                  <span className="font-bold text-gray-800">{submittedData?.operatingCity || formData.city}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 font-medium">Station Coverage</span>
+                  <div className="flex flex-wrap gap-1 justify-end">
+                    {(submittedData?.stations || formData.preferredStations || []).map((s) => (
+                      <span key={s} className="px-1.5 py-0.5 bg-white border border-gray-300 rounded font-bold font-mono text-[10px]">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Status message banner */}
+              {statusMessage && (
+                <div className={`w-full max-w-md p-3.5 rounded-xl text-xs font-semibold border flex items-center space-x-2 ${
+                  liveStatus === 'APPROVED'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                    : 'bg-blue-50 border-blue-200 text-blue-800'
+                }`}>
+                  {liveStatus === 'APPROVED' ? <CheckCircle2 size={16} className="text-emerald-600 shrink-0" /> : <Clock size={16} className="text-blue-600 shrink-0" />}
+                  <span>{statusMessage}</span>
+                </div>
+              )}
+
+              {/* Verification Steps Note */}
+              <div className="w-full max-w-md bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-[11px] text-amber-900 text-left space-y-1">
+                <p className="font-bold flex items-center space-x-1.5">
+                  <ShieldCheck size={14} className="text-amber-700" />
+                  <span>Important: Login Allowed After Admin Approval</span>
+                </p>
+                <p className="text-gray-600 text-[10.5px] leading-relaxed">
+                  As required by Railway security protocols, delivery partners cannot log in until verified and approved by the Super Admin. You can check your application status at any time below.
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="w-full max-w-md flex flex-col sm:flex-row gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCheckStatus}
+                  disabled={checkingStatus}
+                  className="flex-1 py-2.5 px-4 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-xl text-xs font-bold shadow-2xs flex items-center justify-center space-x-2 transition disabled:opacity-50"
+                >
+                  {checkingStatus ? <Loader2 size={14} className="animate-spin text-maroon" /> : <Sparkles size={14} className="text-amber-600" />}
+                  <span>Check Approval Status</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/delivery/login')}
+                  className="flex-1 py-2.5 px-4 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-center space-x-1.5 transition"
+                >
+                  <span>Go to Delivery Login</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
             </div>
-          )}
+          ) : (
+            <>
+              {error && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2 animate-shake">
+                  <AlertCircle size={16} className="shrink-0 text-red-600" />
+                  <span>{error}</span>
+                </div>
+              )}
 
           {/* STEP 1: Personal Details */}
           {step === 1 && (
@@ -1350,58 +1493,62 @@ export default function DeliveryRegister() {
               </div>
             </div>
           )}
+          </>
+        )}
         </div>
 
         {/* Footer Navigation Buttons */}
-        <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between">
-          {step > 1 ? (
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center space-x-1"
-            >
-              <ArrowLeft size={14} />
-              <span>Previous</span>
-            </button>
-          ) : (
-            <Link
-              to="/delivery/login"
-              className="text-xs font-bold text-maroon hover:underline py-2"
-            >
-              Existing Partner? Sign In
-            </Link>
-          )}
+        {!isSubmitted && (
+          <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between">
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center space-x-1"
+              >
+                <ArrowLeft size={14} />
+                <span>Previous</span>
+              </button>
+            ) : (
+              <Link
+                to="/delivery/login"
+                className="text-xs font-bold text-maroon hover:underline py-2"
+              >
+                Existing Partner? Sign In
+              </Link>
+            )}
 
-          {step < 5 ? (
-            <button
-              type="button"
-              onClick={handleNext}
-              className="px-5 py-2.5 rounded-xl bg-maroon hover:bg-maroon-dark text-white text-xs font-bold shadow flex items-center space-x-1.5 transition"
-            >
-              <span>Proceed to Step {step + 1}</span>
-              <ArrowRight size={14} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={loading}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center space-x-1.5 transition disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Registering Fleet Partner...</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={14} />
-                  <span>Submit for Verification</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
+            {step < 5 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="px-5 py-2.5 rounded-xl bg-maroon hover:bg-maroon-dark text-white text-xs font-bold shadow flex items-center space-x-1.5 transition"
+              >
+                <span>Proceed to Step {step + 1}</span>
+                <ArrowRight size={14} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center space-x-1.5 transition disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Registering Fleet Partner...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={14} />
+                    <span>Submit for Verification</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

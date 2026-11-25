@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import {
   Bike,
@@ -11,12 +11,14 @@ import {
   Sparkles,
   AlertCircle,
   RefreshCw,
-  UserPlus
+  UserPlus,
+  Clock
 } from 'lucide-react';
 
 export default function DeliveryLogin() {
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
+  const [searchParams] = useSearchParams();
+  const [phone, setPhone] = useState(searchParams.get('phone') || '');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devOtp, setDevOtp] = useState('');
@@ -24,6 +26,39 @@ export default function DeliveryLogin() {
   const [autoStatus, setAutoStatus] = useState(''); // 'GENERATING_OTP' | 'FETCHING_OTP' | 'AUTO_LOGGING_IN' | 'SUCCESS'
   const [error, setError] = useState('');
   const [unregisteredPhone, setUnregisteredPhone] = useState(null);
+  const [pendingApproval, setPendingApproval] = useState(
+    searchParams.get('status') === 'pending' ? { phone: searchParams.get('phone') || '' } : null
+  );
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [statusToast, setStatusToast] = useState(null);
+
+  // Check live approval status from backend
+  const checkApprovalStatus = async () => {
+    const targetPhone = pendingApproval?.phone || phone;
+    if (!targetPhone) return;
+    setCheckingStatus(true);
+    setStatusToast(null);
+    try {
+      const res = await api.get(`/delivery/status?phone=${targetPhone}`);
+      if (res.success && res.data) {
+        if (res.data.status === 'APPROVED') {
+          setStatusToast({ type: 'APPROVED', message: '🎉 Approved by Admin! Triggering login now...' });
+          setPendingApproval(null);
+          setTimeout(() => {
+            triggerSendAndAutoLogin(targetPhone);
+          }, 800);
+        } else if (res.data.status === 'PENDING') {
+          setStatusToast({ type: 'PENDING', message: '⏳ Application is still under review by Super Admin. Please check back shortly.' });
+        } else {
+          setStatusToast({ type: res.data.status, message: `Application status: ${res.data.status}` });
+        }
+      }
+    } catch (err) {
+      setStatusToast({ type: 'ERROR', message: err.message || 'Status check failed.' });
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   // Handle manual phone number entry (digits only, max 10)
   const handlePhoneChange = (e) => {
@@ -31,6 +66,7 @@ export default function DeliveryLogin() {
     setPhone(raw);
     setError('');
     setUnregisteredPhone(null);
+    setPendingApproval(null);
 
     // Auto-trigger when 10 digits are typed
     if (raw.length === 10 && !loading && !otpSent) {
@@ -61,7 +97,10 @@ export default function DeliveryLogin() {
       }
     } catch (err) {
       setAutoStatus('');
-      if (err.data?.isRegistered === false || err.message?.toLowerCase().includes('not registered')) {
+      if (err.data?.status === 'PENDING' || err.message?.toLowerCase().includes('under admin review') || err.message?.toLowerCase().includes('under review')) {
+        setPendingApproval({ phone: phoneToVerify, message: err.message });
+        setError('');
+      } else if (err.data?.isRegistered === false || err.message?.toLowerCase().includes('not registered')) {
         setUnregisteredPhone(phoneToVerify);
         setOtpSent(false);
         setError('This mobile number is not registered. Please register as a delivery partner first.');
@@ -84,6 +123,7 @@ export default function DeliveryLogin() {
     setLoading(true);
     setError('');
     setUnregisteredPhone(null);
+    setPendingApproval(null);
     setAutoStatus('GENERATING_OTP');
 
     try {
@@ -111,7 +151,10 @@ export default function DeliveryLogin() {
       }
     } catch (err) {
       setAutoStatus('');
-      if (err.data?.isRegistered === false || err.message?.toLowerCase().includes('not registered') || err.message?.toLowerCase().includes('register first')) {
+      if (err.data?.status === 'PENDING' || err.message?.toLowerCase().includes('under review')) {
+        setPendingApproval({ phone: targetPhone, message: err.message });
+        setError('');
+      } else if (err.data?.isRegistered === false || err.message?.toLowerCase().includes('not registered') || err.message?.toLowerCase().includes('register first')) {
         setUnregisteredPhone(targetPhone);
         setError('This mobile number is not registered as a delivery partner. Please complete your fleet registration first.');
       } else {
@@ -165,6 +208,51 @@ export default function DeliveryLogin() {
 
         {/* Main Login Card */}
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-saffron/20 my-auto">
+        {/* Pending Approval Alert with Check Status Call-to-Action */}
+        {pendingApproval && (
+          <div className="mb-4 p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl text-xs text-amber-950 animate-fadeIn space-y-2.5">
+            <div className="flex items-start space-x-2.5">
+              <div className="p-1.5 bg-amber-200/80 rounded-xl shrink-0 mt-0.5 text-amber-800">
+                <Clock size={18} className="animate-spin" style={{ animationDuration: '6s' }} />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold text-amber-900 text-xs">Application Under Admin Review</p>
+                  <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">
+                    PENDING APPROVAL
+                  </span>
+                </div>
+                <p className="text-[11px] text-amber-800 mt-1 leading-relaxed">
+                  Your delivery partner registration has been submitted and is currently being reviewed by the Super Admin.
+                  Login will unlock automatically once approved.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={checkApprovalStatus}
+                    disabled={checkingStatus}
+                    className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-white text-gray-800 border border-amber-300 text-[11px] font-bold rounded-xl shadow-2xs hover:bg-amber-100 transition disabled:opacity-50"
+                  >
+                    {checkingStatus ? <Loader2 size={13} className="animate-spin text-amber-800" /> : <RefreshCw size={13} className="text-amber-700" />}
+                    <span>{checkingStatus ? 'Checking Status...' : 'Check Approval Status'}</span>
+                  </button>
+                  <Link
+                    to={`/delivery/register?phone=${phone}`}
+                    className="inline-flex items-center space-x-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-[11px] font-bold rounded-xl shadow-2xs transition"
+                  >
+                    <span>View Application</span>
+                  </Link>
+                </div>
+                {statusToast && (
+                  <p className={`mt-2 text-[11px] font-bold ${statusToast.type === 'APPROVED' ? 'text-emerald-700' : 'text-blue-700'}`}>
+                    {statusToast.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Unregistered Alert with Registration Call-to-Action */}
         {unregisteredPhone && (
           <div className="mb-4 p-3.5 bg-amber-50 border-2 border-amber-300 rounded-xl text-xs text-amber-900 animate-fadeIn">

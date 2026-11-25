@@ -363,7 +363,15 @@ export async function updateDeliveryPartnerStatus(req, res, next) {
 
     const prev = partner.status;
     partner.status = status;
+    if (status !== 'APPROVED') {
+      partner.isOnline = false;
+      partner.dutyStatus = 'OFFLINE';
+    }
     await partner.save();
+
+    if (partner.user) {
+      await User.findByIdAndUpdate(partner.user, { isActive: status === 'APPROVED' });
+    }
 
     await auditService.logAction({
       adminId: req.user._id,

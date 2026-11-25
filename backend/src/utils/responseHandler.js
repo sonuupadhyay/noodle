@@ -12,6 +12,7 @@ export function sendError(res, message = 'Internal Server Error', statusCode = 5
     success: false,
     message,
     errors,
+    data: errors,
     timestamp: new Date().toISOString()
   });
 }

@@ -25,8 +25,33 @@ import {
   ShoppingBag,
   ShieldCheck,
   ChevronRight,
-  PhoneCall
+  PhoneCall,
+  Sparkles,
+  Zap,
+  Activity,
+  Compass,
+  CheckCircle2,
+  Signal,
+  Wifi
 } from 'lucide-react';
+
+const STATION_NAMES = {
+  BPL: 'Bhopal Junction',
+  ET: 'Itarsi Junction',
+  NDLS: 'New Delhi',
+  KOTA: 'Kota Junction',
+  DDU: 'Pt. Deen Dayal Upadhyaya',
+  CNB: 'Kanpur Central',
+  ADI: 'Ahmedabad Junction',
+  BRC: 'Vadodara Junction',
+  BSB: 'Varanasi Junction',
+  AGC: 'Agra Cantt',
+  AII: 'Ajmer Junction',
+  GKP: 'Gorakhpur Junction',
+  ST: 'Surat',
+  MMCT: 'Mumbai Central',
+  PNBE: 'Patna Junction'
+};
 
 export default function DeliveryDashboard() {
   const navigate = useNavigate();
@@ -43,6 +68,14 @@ export default function DeliveryDashboard() {
       if (res.success) {
         setData(res.data);
         setSecondsAgo(0);
+
+        // Security Guard: If delivery partner is not approved by admin, log out and redirect to login!
+        if (res.data?.partner && res.data.partner.status !== 'APPROVED') {
+          localStorage.removeItem('pjm_delivery_token');
+          localStorage.removeItem('pjm_delivery_user');
+          navigate(`/delivery/login?status=pending&phone=${res.data.partner.phone || ''}`);
+          return;
+        }
       }
     } catch (err) {
       console.error('Failed to load delivery dashboard', err);
@@ -153,93 +186,135 @@ export default function DeliveryDashboard() {
       <div className="space-y-5 md:space-y-6">
         
         {/* Work Mode & Fleet Status Pill Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 shadow-2xs">
-          <div className="flex items-center space-x-2">
-            <span className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center space-x-1.5 ${
-              partner?.workMode === 'RESTAURANT_SPECIFIC'
-                ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                : 'bg-blue-100 text-blue-900 border border-blue-200'
-            }`}>
-              {partner?.workMode === 'RESTAURANT_SPECIFIC' ? <Store size={13} /> : <Globe size={13} />}
-              <span>
-                {partner?.workMode === 'RESTAURANT_SPECIFIC'
-                  ? 'Restaurant-Specific Partner'
-                  : 'City-Wide Independent Runner'}
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/90 shadow-2xs space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center space-x-2 shadow-2xs ${
+                partner?.workMode === 'RESTAURANT_SPECIFIC'
+                  ? 'bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 border border-amber-300'
+                  : 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-900 border border-blue-300'
+              }`}>
+                {partner?.workMode === 'RESTAURANT_SPECIFIC' ? <Store size={14} className="text-amber-700" /> : <Globe size={14} className="text-blue-700" />}
+                <span>
+                  {partner?.workMode === 'RESTAURANT_SPECIFIC'
+                    ? 'Restaurant-Specific Dedicated Fleet'
+                    : 'City-Wide Independent Fleet Runner'}
+                </span>
               </span>
-            </span>
-            <span className="text-xs text-gray-500 font-medium hidden sm:inline">
-              {partner?.workMode === 'RESTAURANT_SPECIFIC'
-                ? 'Orders routed exclusively from your registered kitchen(s)'
-                : `Active across all kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`}
-            </span>
+
+              <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center space-x-1.5 ${
+                isOnline
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-300/80 shadow-2xs'
+                  : 'bg-slate-100 text-slate-700 border border-slate-200'
+              }`}>
+                <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`} />
+                <span>{isOnline ? 'RADAR ACTIVE • ACCEPTING TRAIN ORDERS' : 'OFF DUTY • DISPATCH PAUSED'}</span>
+              </span>
+            </div>
+
+            <div className="flex items-center space-x-2 text-[11px] text-gray-500 font-medium">
+              <span className="hidden sm:inline text-gray-400">Hub Coverage:</span>
+              <div className="flex flex-wrap gap-1">
+                {(partner?.serviceStations?.length ? partner.serviceStations : partner?.preferredStations || []).map((s) => (
+                  <span
+                    key={s}
+                    title={STATION_NAMES[s] || s}
+                    className="px-2 py-0.5 bg-slate-50 border border-slate-300/80 text-gray-800 rounded-lg font-bold font-mono text-[10px] hover:border-maroon transition shadow-2xs"
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center space-x-1.5 text-[11px] text-gray-500">
-            <span>Station Hubs:</span>
-            {(partner?.serviceStations?.length ? partner.serviceStations : partner?.preferredStations || []).map((s) => (
-              <span key={s} className="px-1.5 py-0.5 bg-gray-100 text-gray-800 rounded font-bold font-mono text-[10px]">
-                {s}
+          <div className="text-[11px] text-gray-500 flex flex-wrap items-center justify-between border-t border-gray-100 pt-2 gap-2">
+            <span className="font-medium text-gray-600 flex items-center space-x-1.5">
+              <Train size={13} className="text-maroon shrink-0" />
+              <span>
+                {partner?.workMode === 'RESTAURANT_SPECIFIC'
+                  ? `Direct coach delivery dispatch from partner kitchen: ${partner?.vendor?.kitchenName || 'Assigned Jain Kitchen'}`
+                  : `Operating across all certified Jain kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`}
               </span>
-            ))}
+            </span>
+            <span className="text-[10px] text-gray-400 font-mono">
+              Live Indian Railways Feed Sync • 10s Telemetry
+            </span>
           </div>
         </div>
         
-        {/* TOP SECTION: 4 KPI Overview Cards (Responsive 2 cols on mobile, 4 cols on desktop) */}
+        {/* TOP SECTION: 4 Elevated KPI Overview Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {/* 1. Today's Earnings */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs relative overflow-hidden transition hover:shadow-sm">
+          <div className="bg-white p-4.5 rounded-2xl border border-gray-200/90 shadow-2xs relative overflow-hidden transition-all duration-200 hover:shadow-md hover:border-emerald-300 group">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500" />
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Today's Payout</span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shadow-2xs group-hover:scale-105 transition">
                 ₹
               </div>
             </div>
-            <p className="text-xl md:text-2xl font-extrabold text-emerald-700 mt-2">
+            <p className="text-2xl md:text-3xl font-extrabold text-emerald-700 mt-2 font-display">
               ₹{(((stats.totalEarningsPaise || 0) / 100)).toFixed(2)}
             </p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">₹35.00 per station delivery</p>
+            <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
+              <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">+₹35 / delivery</span>
+              <span className="text-gray-400">Weekly auto-settle</span>
+            </div>
           </div>
 
           {/* 2. Today's Completed Deliveries */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs transition hover:shadow-sm">
+          <div className="bg-white p-4.5 rounded-2xl border border-gray-200/90 shadow-2xs relative overflow-hidden transition-all duration-200 hover:shadow-md hover:border-maroon/40 group">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-maroon to-saffron" />
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Today Done</span>
-              <div className="w-8 h-8 rounded-xl bg-maroon/10 text-maroon flex items-center justify-center">
-                <CheckCircle size={18} />
+              <div className="w-9 h-9 rounded-xl bg-maroon/10 text-maroon flex items-center justify-center shadow-2xs group-hover:scale-105 transition">
+                <CheckCircle2 size={18} />
               </div>
             </div>
-            <p className="text-xl md:text-2xl font-extrabold text-maroon mt-2">
+            <p className="text-2xl md:text-3xl font-extrabold text-maroon mt-2 font-display">
               {stats.completedToday || 0}
             </p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">Direct coach drop-offs</p>
+            <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
+              <span className="font-semibold text-gray-700">Coach drop-offs</span>
+              <span className="text-emerald-700 font-bold">{activeDeliveries.length} in transit</span>
+            </div>
           </div>
 
           {/* 3. Total Fleet Deliveries */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs transition hover:shadow-sm">
+          <div className="bg-white p-4.5 rounded-2xl border border-gray-200/90 shadow-2xs relative overflow-hidden transition-all duration-200 hover:shadow-md hover:border-blue-300 group">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Orders</span>
-              <div className="w-8 h-8 rounded-xl bg-blue-50 text-railBlue flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-railBlue flex items-center justify-center shadow-2xs group-hover:scale-105 transition">
                 <ShoppingBag size={18} />
               </div>
             </div>
-            <p className="text-xl md:text-2xl font-extrabold text-gray-900 mt-2">
+            <p className="text-2xl md:text-3xl font-extrabold text-gray-900 mt-2 font-display">
               {partner?.totalDeliveries || 0}
             </p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">Lifetime platform deliveries</p>
+            <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
+              <span className="font-semibold text-gray-700">Lifetime Deliveries</span>
+              <span className="text-gray-400 font-mono">100% Verified</span>
+            </div>
           </div>
 
           {/* 4. Fleet Rating */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs transition hover:shadow-sm">
+          <div className="bg-white p-4.5 rounded-2xl border border-gray-200/90 shadow-2xs relative overflow-hidden transition-all duration-200 hover:shadow-md hover:border-amber-300 group">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-yellow-500" />
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Passenger Rating</span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm shadow-2xs group-hover:scale-105 transition">
                 ★
               </div>
             </div>
-            <p className="text-xl md:text-2xl font-extrabold text-amber-600 mt-2">
+            <p className="text-2xl md:text-3xl font-extrabold text-amber-600 mt-2 font-display">
               {partner?.rating?.average || 4.9} <span className="text-xs text-gray-400 font-normal">/ 5.0</span>
             </p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">Satvik food handling certified</p>
+            <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
+              <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">Satvik Certified</span>
+              <span className="text-gray-400">Platform Star</span>
+            </div>
           </div>
         </div>
 
@@ -252,27 +327,70 @@ export default function DeliveryDashboard() {
             {/* INCOMING ASSIGNMENTS */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-xs md:text-sm font-extrabold text-gray-800 uppercase tracking-wider flex items-center space-x-2">
-                  <ShoppingBag size={16} className="text-maroon" />
+                <h2 className="text-xs md:text-sm font-extrabold text-gray-900 uppercase tracking-wider flex items-center space-x-2">
+                  <div className="p-1 bg-maroon/10 text-maroon rounded-lg">
+                    <ShoppingBag size={15} />
+                  </div>
                   <span>Incoming Delivery Requests ({newAssignments.length})</span>
                 </h2>
                 {newAssignments.length > 0 && (
-                  <span className="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 animate-pulse">
-                    Action Required
+                  <span className="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-300 animate-pulse shadow-2xs">
+                    ● Action Required ({newAssignments.length})
                   </span>
                 )}
               </div>
 
               {newAssignments.length === 0 ? (
-                <div className="bg-white p-8 md:p-10 rounded-2xl border border-dashed border-gray-200 text-center">
-                  <Bike size={36} className="mx-auto text-gray-300 mb-2.5" />
-                  <p className="text-sm font-bold text-gray-800">No Pending Requests</p>
-                  <p className="text-xs text-gray-400 max-w-sm mx-auto mt-1 leading-relaxed">
-                    {isOnline
-                      ? 'Keep this window active. Food orders ready at Jain kitchens for your assigned railway platforms will alert you here in real time.'
-                      : 'Switch your duty status to ONLINE to start receiving train platform delivery requests.'}
-                  </p>
-                </div>
+                isOnline ? (
+                  /* Online Radar Scanner Card */
+                  <div className="bg-gradient-to-b from-white to-emerald-50/30 p-8 md:p-10 rounded-2xl border-2 border-emerald-200/70 text-center shadow-xs space-y-4">
+                    <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
+                      <span className="animate-ping absolute inline-flex h-24 w-24 rounded-full bg-emerald-400/20" />
+                      <span className="animate-pulse absolute inline-flex h-16 w-16 rounded-full bg-emerald-300/30" />
+                      <div className="relative w-12 h-12 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                        <Radio size={24} className="animate-pulse" />
+                      </div>
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-gray-900 flex items-center justify-center space-x-2">
+                        <span>Station Platform Radar Active</span>
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                      </h3>
+                      <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
+                        Scanning railway platforms for hot Satvik Jain food orders. You will be alerted 20-30 minutes before train arrival with passenger coach and berth details.
+                      </p>
+                    </div>
+                    <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-2 bg-white/90 rounded-xl border border-emerald-200/80 text-[11px] text-gray-700">
+                      <span className="text-gray-400 font-semibold">Active Radar Stations:</span>
+                      {(partner?.serviceStations?.length ? partner.serviceStations : partner?.preferredStations || ['BPL']).map((stn) => (
+                        <span key={stn} className="px-2 py-0.5 bg-emerald-50 text-emerald-900 border border-emerald-300 rounded font-bold font-mono text-[10px]">
+                          {stn} ({STATION_NAMES[stn] || 'Station'})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  /* Offline Notice Card with 1-Click Go Online */
+                  <div className="bg-white p-8 md:p-10 rounded-2xl border-2 border-dashed border-gray-300 text-center shadow-2xs space-y-4">
+                    <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+                      <Bike size={32} />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-gray-800">You are Currently Offline</h3>
+                      <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
+                        Your radar is disconnected. Switch your duty status to ONLINE to receive incoming train platform dispatch requests and start earning ₹35 per verified delivery.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleOnline}
+                      className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs md:text-sm font-extrabold rounded-2xl shadow-md shadow-emerald-500/20 inline-flex items-center space-x-2 transition transform hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <Zap size={16} className="text-yellow-300 animate-pulse" />
+                      <span>TURN DUTY ONLINE NOW</span>
+                    </button>
+                  </div>
+                )
               ) : (
                 <div className="space-y-3 md:space-y-4">
                   {newAssignments.map((assignment) => {
@@ -281,7 +399,7 @@ export default function DeliveryDashboard() {
                     return (
                       <div
                         key={assignment._id}
-                        className="bg-white rounded-2xl border-2 border-saffron/60 p-4 md:p-5 shadow-sm space-y-3.5 relative overflow-hidden transition hover:shadow-md"
+                        className="bg-white rounded-2xl border-2 border-saffron/70 p-4 md:p-5 shadow-sm space-y-3.5 relative overflow-hidden transition hover:shadow-md"
                       >
                         <div className="flex items-start justify-between">
                           <div>
@@ -354,15 +472,43 @@ export default function DeliveryDashboard() {
             {/* ACTIVE DELIVERIES IN PROGRESS */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-xs md:text-sm font-extrabold text-gray-800 uppercase tracking-wider flex items-center space-x-2">
-                  <Bike size={16} className="text-railBlue" />
+                <h2 className="text-xs md:text-sm font-extrabold text-gray-900 uppercase tracking-wider flex items-center space-x-2">
+                  <div className="p-1 bg-blue-100 text-railBlue rounded-lg">
+                    <Bike size={15} />
+                  </div>
                   <span>Active Orders in Transit ({activeDeliveries.length})</span>
                 </h2>
               </div>
 
               {activeDeliveries.length === 0 ? (
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 text-center text-xs text-gray-400 font-medium">
-                  No deliveries currently in progress.
+                /* Step Pipeline when empty */
+                <div className="bg-white p-5 md:p-6 rounded-2xl border border-gray-200/90 shadow-2xs space-y-4">
+                  <div className="text-center">
+                    <p className="text-xs md:text-sm font-bold text-gray-800">No Orders in Transit Right Now</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">When you accept an incoming delivery, your step-by-step coach seat guide will appear here.</p>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-100 text-center">
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+                      <span className="w-5 h-5 bg-maroon text-white rounded-full flex items-center justify-center text-[10px] font-bold mx-auto mb-1">1</span>
+                      <p className="text-[11px] font-bold text-gray-800">Accept Request</p>
+                      <p className="text-[9.5px] text-gray-400">Within 60s</p>
+                    </div>
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+                      <span className="w-5 h-5 bg-amber-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold mx-auto mb-1">2</span>
+                      <p className="text-[11px] font-bold text-gray-800">Kitchen Pickup</p>
+                      <p className="text-[9.5px] text-gray-400">Runner OTP</p>
+                    </div>
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+                      <span className="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold mx-auto mb-1">3</span>
+                      <p className="text-[11px] font-bold text-gray-800">Platform Reach</p>
+                      <p className="text-[9.5px] text-gray-400">Train ETA track</p>
+                    </div>
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+                      <span className="w-5 h-5 bg-emerald-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold mx-auto mb-1">4</span>
+                      <p className="text-[11px] font-bold text-gray-800">Seat Handover</p>
+                      <p className="text-[9.5px] text-gray-400">Passenger OTP</p>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -370,7 +516,7 @@ export default function DeliveryDashboard() {
                     <div
                       key={ord._id}
                       onClick={() => navigate(`/delivery/orders/${ord._id}`)}
-                      className="bg-white p-4 md:p-5 rounded-2xl border border-gray-200 shadow-xs hover:border-maroon transition cursor-pointer space-y-3"
+                      className="bg-white p-4 md:p-5 rounded-2xl border-2 border-emerald-300 shadow-sm hover:border-maroon transition cursor-pointer space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -402,16 +548,16 @@ export default function DeliveryDashboard() {
               )}
             </div>
 
-            {/* Quick Action Shortcuts */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-2">
+            {/* Quick Action Shortcuts Grid (4 elevated cards) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
               <Link
                 to="/delivery/navigation"
-                className="p-4 bg-white rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3 hover:border-maroon transition hover:shadow-sm"
+                className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between hover:border-maroon transition hover:shadow-sm group"
               >
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-railBlue flex items-center justify-center shrink-0">
-                  <Navigation size={20} />
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-railBlue flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Navigation size={18} />
                 </div>
-                <div>
+                <div className="mt-3">
                   <p className="text-xs font-bold text-gray-900">Live Station Map</p>
                   <p className="text-[10px] text-gray-400">Routes & platform radar</p>
                 </div>
@@ -419,27 +565,40 @@ export default function DeliveryDashboard() {
 
               <Link
                 to="/delivery/earnings"
-                className="p-4 bg-white rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3 hover:border-maroon transition hover:shadow-sm"
+                className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between hover:border-maroon transition hover:shadow-sm group"
               >
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                  <DollarSign size={20} />
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <DollarSign size={18} />
                 </div>
-                <div>
+                <div className="mt-3">
                   <p className="text-xs font-bold text-gray-900">Wallet & Payouts</p>
                   <p className="text-[10px] text-gray-400">Bank settlements</p>
                 </div>
               </Link>
 
               <Link
-                to="/delivery/support"
-                className="col-span-2 md:col-span-1 p-4 bg-white rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3 hover:border-maroon transition hover:shadow-sm"
+                to="/delivery/history"
+                className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between hover:border-maroon transition hover:shadow-sm group"
               >
-                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                  <PhoneCall size={20} />
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Clock size={18} />
                 </div>
-                <div>
+                <div className="mt-3">
+                  <p className="text-xs font-bold text-gray-900">Delivery History</p>
+                  <p className="text-[10px] text-gray-400">Completed coach orders</p>
+                </div>
+              </Link>
+
+              <Link
+                to="/delivery/support"
+                className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between hover:border-maroon transition hover:shadow-sm group"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <PhoneCall size={18} />
+                </div>
+                <div className="mt-3">
                   <p className="text-xs font-bold text-gray-900">Fleet Support</p>
-                  <p className="text-[10px] text-gray-400">Platform assistance</p>
+                  <p className="text-[10px] text-gray-400">24/7 Platform helpline</p>
                 </div>
               </Link>
             </div>
@@ -450,62 +609,86 @@ export default function DeliveryDashboard() {
           <div className="lg:col-span-4 space-y-5 md:space-y-6">
             
             {/* GPS Live Tracking & Duty Status Ribbon Card */}
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3.5">
+            <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Duty & Dispatch</span>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center space-x-1.5">
+                  <Activity size={14} className="text-maroon" />
+                  <span>Duty & Dispatch Radar</span>
+                </span>
                 <span className="text-[10px] text-gray-400 font-mono">
                   {secondsAgo <= 1 ? 'Synced now' : `${secondsAgo}s ago`}
                 </span>
               </div>
 
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
                 <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
-                    isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-400'
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
+                    isOnline
+                      ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-emerald-500/30'
+                      : 'bg-slate-200 text-slate-500'
                   }`}
                 >
-                  <Radio size={22} className={isOnline ? 'animate-pulse text-emerald-600' : ''} />
+                  <Radio size={22} className={isOnline ? 'animate-pulse' : ''} />
                 </div>
-                <div>
-                  <div className="flex items-center space-x-1.5">
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-gray-900">
-                      {isOnline ? 'Active on Station Duty' : 'Currently Offline'}
+                      {isOnline ? 'Active on Duty' : 'Currently Offline'}
+                    </span>
+                    <span
+                      className={`text-[9.5px] px-2 py-0.5 rounded-full font-bold shadow-2xs ${
+                        isOnline
+                          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {isOnline ? 'RADAR ON' : 'OFF DUTY'}
                     </span>
                   </div>
-                  <span
-                    className={`inline-block mt-0.5 text-[9px] px-2 py-0.5 rounded-full font-bold ${
-                      isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'
-                    }`}
-                  >
-                    {isOnline ? 'LIVE GPS RADAR ON' : 'OFF DUTY'}
-                  </span>
+                  <p className="text-[10.5px] text-gray-500 mt-0.5">
+                    {isOnline ? 'Connected to platform dispatch' : 'Go online to receive train orders'}
+                  </p>
                 </div>
               </div>
 
-              <p className="text-xs text-gray-500 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-gray-100">
+              {/* Quick Duty Switch Button */}
+              <button
+                type="button"
+                onClick={handleToggleOnline}
+                className={`w-full py-2.5 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center space-x-2 transition shadow-xs ${
+                  isOnline
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'
+                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-500/20'
+                }`}
+              >
+                <Power size={14} />
+                <span>{isOnline ? 'PAUSE DUTY (GO OFFLINE)' : 'GO ONLINE (START ACCEPTING ORDERS)'}</span>
+              </button>
+
+              <p className="text-[11px] text-gray-500 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-gray-100">
                 {isOnline
                   ? gpsActive
-                    ? '✓ GPS telemetry active • Pinging platform server every 10s'
+                    ? '✓ Live GPS telemetry active • Pinging platform server every 10s'
                     : permissionDenied
                     ? '⚠ GPS permission denied (Operating in Manual Mode)'
                     : 'Searching for GPS coordinates...'
-                  : 'Toggle Online at the top bar to connect to the station dispatch radar.'}
+                  : 'Toggle Online to connect to the railway dispatch radar and accept orders.'}
               </p>
 
               <button
                 onClick={() => fetchDashboard(false)}
                 disabled={isRefreshing}
-                className="w-full py-2 px-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition"
+                className="w-full py-2 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition shadow-2xs"
               >
                 <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-maroon' : 'text-gray-500'} />
                 <span>Sync Real-Time Feed</span>
               </button>
             </div>
 
-            {/* Station Coverage Tags */}
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
+            {/* Station Coverage Tags with Names */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-800 flex items-center space-x-1.5">
+                <span className="text-xs font-bold text-gray-900 flex items-center space-x-1.5">
                   <MapPin size={15} className="text-maroon" />
                   <span>Covered Railway Stations</span>
                 </span>
@@ -514,27 +697,29 @@ export default function DeliveryDashboard() {
                 </Link>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {partner?.preferredStations?.length > 0 ? (
-                  partner.preferredStations.map((stn) => (
-                    <span
-                      key={stn}
-                      className="px-3 py-1 bg-blue-50 border border-blue-200 text-railBlue font-bold text-xs rounded-xl shadow-2xs"
-                    >
-                      {stn}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-xs text-gray-400">No station codes configured</span>
-                )}
+              <div className="space-y-1.5">
+                {(partner?.serviceStations?.length ? partner.serviceStations : partner?.preferredStations || []).map((stn) => (
+                  <div
+                    key={stn}
+                    className="p-2.5 bg-slate-50 hover:bg-blue-50/50 rounded-xl border border-slate-200 flex items-center justify-between text-xs transition"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <span className="px-2 py-0.5 bg-maroon text-white font-bold font-mono text-[10.5px] rounded-lg shadow-2xs">
+                        {stn}
+                      </span>
+                      <span className="font-bold text-gray-900">{STATION_NAMES[stn] || stn}</span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-gray-400">Junction Hub</span>
+                  </div>
+                ))}
               </div>
-              <p className="text-[11px] text-gray-400 leading-normal">
+              <p className="text-[10.5px] text-gray-400 leading-normal">
                 You will only receive food orders departing from or arriving at these approved station codes.
               </p>
             </div>
 
             {/* Emergency & Railway Helpdesk */}
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200 shadow-xs space-y-3 text-amber-950">
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200 shadow-2xs space-y-3 text-amber-950">
               <div className="flex items-center space-x-2">
                 <ShieldCheck size={18} className="text-amber-800 shrink-0" />
                 <h3 className="font-bold text-xs tracking-wide uppercase">Railway Emergency Speed Dials</h3>

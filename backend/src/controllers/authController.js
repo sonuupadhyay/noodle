@@ -66,7 +66,7 @@ export async function sendOtp(req, res, next) {
       }
     }
 
-    // Strict guard for Delivery Partner Login: must be an existing registered delivery partner
+    // Strict guard for Delivery Partner Login: must be an existing approved delivery partner
     if (role === 'DELIVERY_PARTNER') {
       const user = await User.findOne({ phone });
       const dp = user ? await DeliveryPartner.findOne({ user: user._id }) : null;
@@ -76,6 +76,30 @@ export async function sendOtp(req, res, next) {
           'This mobile number is not registered as a delivery partner. Please complete your registration first.',
           404,
           { isRegistered: false, phone }
+        );
+      }
+      if (dp.status === 'PENDING') {
+        return sendError(
+          res,
+          'Your application is currently under review by the Admin team. You will be able to log in once your application is approved.',
+          403,
+          { isRegistered: true, status: 'PENDING', isApproved: false, phone, fullName: dp.fullName }
+        );
+      }
+      if (dp.status === 'REJECTED') {
+        return sendError(
+          res,
+          'Your delivery partner application was not approved by the Admin team. Please contact support.',
+          403,
+          { isRegistered: true, status: 'REJECTED', isApproved: false, phone }
+        );
+      }
+      if (dp.status === 'SUSPENDED') {
+        return sendError(
+          res,
+          'Your delivery partner account has been suspended by the Admin. Please contact support.',
+          403,
+          { isRegistered: true, status: 'SUSPENDED', isApproved: false, phone }
         );
       }
     }
@@ -170,6 +194,30 @@ export async function verifyOtp(req, res, next) {
           'No registered delivery partner profile found. Please register first.',
           404,
           { isRegistered: false }
+        );
+      }
+      if (dp.status === 'PENDING') {
+        return sendError(
+          res,
+          'Your application is currently under admin review. Login is allowed only after admin approval.',
+          403,
+          { isRegistered: true, status: 'PENDING', isApproved: false }
+        );
+      }
+      if (dp.status === 'REJECTED') {
+        return sendError(
+          res,
+          'Your delivery partner application was rejected by the admin. Please contact support.',
+          403,
+          { isRegistered: true, status: 'REJECTED', isApproved: false }
+        );
+      }
+      if (dp.status === 'SUSPENDED') {
+        return sendError(
+          res,
+          'Your delivery partner account is suspended. Please contact admin support.',
+          403,
+          { isRegistered: true, status: 'SUSPENDED', isApproved: false }
         );
       }
     }

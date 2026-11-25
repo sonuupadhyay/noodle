@@ -182,14 +182,14 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             <button
               onClick={handleToggleOnline}
               disabled={toggling || !isApproved}
-              className={`px-3 md:px-4 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1.5 transition shadow-xs ${
+              className={`px-3 md:px-4 py-1.5 rounded-full text-xs font-bold flex items-center space-x-2 transition shadow-xs ${
                 !isApproved
                   ? 'bg-amber-100 text-amber-800 border border-amber-300 opacity-80 cursor-not-allowed'
                   : isOnline
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
-                  : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-500/20 ring-2 ring-emerald-400/30'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300/80'
               }`}
-              title={isOnline ? 'Go Offline' : 'Go Online'}
+              title={isOnline ? 'Active on duty - Click to go Offline' : 'Off duty - Click to go Online'}
             >
               {toggling ? (
                 <Loader2 size={13} className="animate-spin" />
@@ -200,12 +200,12 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   )}
                   <span
                     className={`relative inline-flex rounded-full h-2 w-2 ${
-                      isOnline ? 'bg-white' : 'bg-gray-400'
+                      isOnline ? 'bg-white shadow-xs' : 'bg-slate-400'
                     }`}
                   ></span>
                 </span>
               )}
-              <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+              <span className="tracking-wide">{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
             </button>
 
             {/* Notification Bell */}
