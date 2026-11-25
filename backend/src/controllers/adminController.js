@@ -337,13 +337,18 @@ export async function updateVendorStatus(req, res, next) {
 // ==========================================
 export async function getDeliveryPartners(req, res, next) {
   try {
-    const { status, isOnline } = req.query;
+    const { status, isOnline, workMode } = req.query;
     const query = {};
 
     if (status) query.status = status;
+    if (workMode) query.workMode = workMode;
     if (typeof isOnline === 'string') query.isOnline = isOnline === 'true';
 
-    const partners = await DeliveryPartner.find(query).populate('user', 'name phone email').sort({ createdAt: -1 });
+    const partners = await DeliveryPartner.find(query)
+      .populate('user', 'name phone email')
+      .populate('vendor', 'kitchenName address')
+      .populate('selectedRestaurantIds', 'kitchenName address deliveryStations')
+      .sort({ createdAt: -1 });
     return sendSuccess(res, partners);
   } catch (err) {
     next(err);
@@ -376,8 +381,16 @@ export async function updateDeliveryPartnerStatus(req, res, next) {
     broadcastEvent('delivery_partner_updated', {
       partnerId: partner._id,
       status,
-      fullName: partner.fullName
+      fullName: partner.fullName,
+      workMode: partner.workMode
     });
+    if (status === 'APPROVED') {
+      broadcastEvent('delivery_partner_approved', {
+        partnerId: partner._id,
+        fullName: partner.fullName,
+        workMode: partner.workMode
+      });
+    }
     broadcastEvent('dashboard_stats_updated', { trigger: 'delivery_partner_status_change' });
 
     return sendSuccess(res, partner, `Partner status set to ${status}.`);

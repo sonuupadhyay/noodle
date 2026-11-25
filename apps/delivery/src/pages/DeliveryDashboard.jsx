@@ -15,6 +15,7 @@ import {
   XCircle,
   Train,
   Store,
+  Globe,
   DollarSign,
   User,
   Radio,
@@ -150,6 +151,38 @@ export default function DeliveryDashboard() {
   return (
     <DeliveryLayout partnerInfo={partner} onToggleStatus={handleToggleOnline} refreshing={isRefreshing}>
       <div className="space-y-5 md:space-y-6">
+        
+        {/* Work Mode & Fleet Status Pill Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 shadow-2xs">
+          <div className="flex items-center space-x-2">
+            <span className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center space-x-1.5 ${
+              partner?.workMode === 'RESTAURANT_SPECIFIC'
+                ? 'bg-amber-100 text-amber-900 border border-amber-200'
+                : 'bg-blue-100 text-blue-900 border border-blue-200'
+            }`}>
+              {partner?.workMode === 'RESTAURANT_SPECIFIC' ? <Store size={13} /> : <Globe size={13} />}
+              <span>
+                {partner?.workMode === 'RESTAURANT_SPECIFIC'
+                  ? 'Restaurant-Specific Partner'
+                  : 'City-Wide Independent Runner'}
+              </span>
+            </span>
+            <span className="text-xs text-gray-500 font-medium hidden sm:inline">
+              {partner?.workMode === 'RESTAURANT_SPECIFIC'
+                ? 'Orders routed exclusively from your registered kitchen(s)'
+                : `Active across all kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`}
+            </span>
+          </div>
+
+          <div className="flex items-center space-x-1.5 text-[11px] text-gray-500">
+            <span>Station Hubs:</span>
+            {(partner?.serviceStations?.length ? partner.serviceStations : partner?.preferredStations || []).map((s) => (
+              <span key={s} className="px-1.5 py-0.5 bg-gray-100 text-gray-800 rounded font-bold font-mono text-[10px]">
+                {s}
+              </span>
+            ))}
+          </div>
+        </div>
         
         {/* TOP SECTION: 4 KPI Overview Cards (Responsive 2 cols on mobile, 4 cols on desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">

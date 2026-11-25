@@ -22,7 +22,9 @@ import {
   X,
   Maximize2,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  Store,
+  Globe
 } from 'lucide-react';
 
 export default function DeliveryPartnersView() {
@@ -30,6 +32,7 @@ export default function DeliveryPartnersView() {
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
+  const [workModeFilter, setWorkModeFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -113,15 +116,17 @@ export default function DeliveryPartnersView() {
     }
   };
 
-  // Client-side search filter
+  // Client-side search and work mode filter
   const filteredPartners = partners.filter((p) => {
+    if (workModeFilter && p.workMode !== workModeFilter) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     const nameMatch = (p.fullName || '').toLowerCase().includes(q);
     const phoneMatch = (p.user?.phone || p.phone || '').toLowerCase().includes(q);
     const vehicleMatch = (p.vehicle?.vehicleNumber || '').toLowerCase().includes(q);
     const stationMatch = (p.preferredStations || []).some((stn) => (stn || '').toLowerCase().includes(q));
-    return nameMatch || phoneMatch || vehicleMatch || stationMatch;
+    const cityMatch = (p.operatingCity || '').toLowerCase().includes(q);
+    return nameMatch || phoneMatch || vehicleMatch || stationMatch || cityMatch;
   });
 
   return (
@@ -163,18 +168,30 @@ export default function DeliveryPartnersView() {
             className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-maroon focus:ring-1 focus:ring-maroon"
           />
         </div>
-        <div className="flex items-center space-x-2 w-full sm:w-auto">
-          <Filter size={16} className="text-gray-400 shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center space-x-1.5">
+            <Filter size={15} className="text-gray-400 shrink-0" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="text-xs border border-gray-300 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:border-maroon font-medium"
+            >
+              <option value="">All Partner Statuses</option>
+              <option value="APPROVED">Approved Fleet</option>
+              <option value="PENDING">Pending Review</option>
+              <option value="SUSPENDED">Suspended</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+
           <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-maroon font-medium w-full sm:w-auto"
+            value={workModeFilter}
+            onChange={(e) => setWorkModeFilter(e.target.value)}
+            className="text-xs border border-gray-300 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:border-maroon font-medium"
           >
-            <option value="">All Partner Statuses</option>
-            <option value="APPROVED">Approved Fleet</option>
-            <option value="PENDING">Pending Review</option>
-            <option value="SUSPENDED">Suspended</option>
-            <option value="REJECTED">Rejected</option>
+            <option value="">All Fleet Modes</option>
+            <option value="RESTAURANT_SPECIFIC">Restaurant-Specific Fleet</option>
+            <option value="CITY_WIDE">City-Wide Independent Runners</option>
           </select>
         </div>
       </div>
@@ -186,6 +203,7 @@ export default function DeliveryPartnersView() {
             <thead>
               <tr className="bg-cream/60 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">Partner Name & Duty</th>
+                <th className="py-3 px-4">Fleet Mode & City</th>
                 <th className="py-3 px-4">Assigned Stations</th>
                 <th className="py-3 px-4">Vehicle Details</th>
                 <th className="py-3 px-4">Rating</th>
@@ -197,7 +215,7 @@ export default function DeliveryPartnersView() {
             <tbody className="divide-y divide-gray-100">
               {filteredPartners.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center text-gray-500 font-medium">
+                  <td colSpan="8" className="py-8 text-center text-gray-500 font-medium">
                     No delivery fleet partners found matching your search.
                   </td>
                 </tr>
@@ -216,6 +234,18 @@ export default function DeliveryPartnersView() {
                           <p className="text-[10px] text-gray-500">{p.isOnline ? 'Online (Available)' : 'Offline'}</p>
                         </div>
                       </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        p.workMode === 'CITY_WIDE'
+                          ? 'bg-blue-50 text-railBlue border-blue-200'
+                          : 'bg-amber-50 text-amber-900 border-amber-200'
+                      }`}>
+                        {p.workMode === 'CITY_WIDE' ? 'City-Wide Runner' : 'Dedicated Kitchen Fleet'}
+                      </span>
+                      <p className="text-[10px] text-gray-500 mt-0.5">
+                        {p.operatingCity || p.address?.city || 'Train Platform'}
+                      </p>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1">
@@ -404,6 +434,33 @@ export default function DeliveryPartnersView() {
                       <span className="text-gray-400 text-[11px] block font-medium">IFSC</span>
                       <span className="font-mono font-bold text-maroon">{selectedPartner.bankDetails?.ifsc || 'N/A'}</span>
                     </div>
+                  </div>
+
+                  <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 space-y-1">
+                    <span className="text-purple-900 font-bold text-[10px] uppercase block">Work Model & Distribution</span>
+                    <span className="font-bold text-gray-900 text-xs block">
+                      {selectedPartner.workMode === 'CITY_WIDE' ? 'City-Wide Independent Fleet' : 'Restaurant-Specific Dedicated Fleet'}
+                    </span>
+                    {selectedPartner.operatingCity && (
+                      <p className="text-[11px] text-gray-600">
+                        Operating Region: <strong>{selectedPartner.operatingCity}</strong>, {selectedPartner.operatingState || 'MP'}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-gray-600">
+                      Commitment: <strong>{selectedPartner.workingHoursType || selectedPartner.serviceDetails?.preferredShifts || 'Flexible'}</strong>
+                    </p>
+                    {selectedPartner.selectedRestaurantIds && selectedPartner.selectedRestaurantIds.length > 0 && (
+                      <div className="pt-1">
+                        <span className="text-[10px] text-gray-500 block">Associated Restaurants ({selectedPartner.selectedRestaurantIds.length}):</span>
+                        <div className="flex flex-wrap gap-1 mt-0.5">
+                          {selectedPartner.selectedRestaurantIds.map((rid, idx) => (
+                            <span key={idx} className="font-mono text-[9px] bg-white text-purple-900 px-1.5 py-0.5 rounded border border-purple-200">
+                              {typeof rid === 'object' && rid?.kitchenName ? rid.kitchenName : `ID: ${String(rid).slice(-4)}`}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 border-t">

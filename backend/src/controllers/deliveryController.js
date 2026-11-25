@@ -5,6 +5,7 @@ import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
 import { DeliveryTracking } from '../models/DeliveryTracking.js';
 import { Order } from '../models/Order.js';
 import { Station } from '../models/Station.js';
+import { Vendor } from '../models/Vendor.js';
 import { Notification } from '../models/Notification.js';
 import { SupportTicket } from '../models/SupportTicket.js';
 import { DeliverySettlement } from '../models/DeliverySettlement.js';
@@ -72,7 +73,15 @@ export async function registerDeliveryPartner(req, res, next) {
       vehicle = {},
       bankDetails = {},
       documents = {},
-      serviceDetails = {}
+      serviceDetails = {},
+      // Dual-Mode Work Preferences
+      workMode = 'CITY_WIDE',
+      selectedRestaurantIds = [],
+      restaurantAgreementAccepted = false,
+      operatingState = '',
+      operatingCity = '',
+      serviceStations = [],
+      workingHoursType = 'Flexible'
     } = req.body;
 
     let targetUserId = req.user ? req.user._id : null;
@@ -105,17 +114,42 @@ export async function registerDeliveryPartner(req, res, next) {
       return sendError(res, 'A delivery partner profile already exists for this mobile number.', 400);
     }
 
-    const sanitizedStations = (Array.isArray(preferredStations) ? preferredStations : [])
+    let sanitizedStations = (Array.isArray(preferredStations) ? preferredStations : [])
       .map(s => (typeof s === 'string' ? s.trim().toUpperCase() : s?.code || s?.stationCode ? (s.code || s.stationCode).toString().toUpperCase() : ''))
       .filter(Boolean);
+
+    // If Restaurant-Specific, ensure restaurants exist and pre-fill their stations
+    const validRestaurantIds = Array.isArray(selectedRestaurantIds) ? selectedRestaurantIds.filter(Boolean) : [];
+    if (workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0) {
+      const restVendors = await Vendor.find({ _id: { $in: validRestaurantIds } });
+      restVendors.forEach(v => {
+        if (v.deliveryStations) {
+          v.deliveryStations.forEach(stn => {
+            if (!sanitizedStations.includes(stn.toUpperCase())) sanitizedStations.push(stn.toUpperCase());
+          });
+        }
+      });
+    }
+
+    const partnerCity = operatingCity || address?.city || '';
+    const partnerState = operatingState || address?.state || '';
 
     const partner = await DeliveryPartner.create({
       user: targetUserId,
       fullName: fullName || req.user?.name || `Delivery Partner ${phone?.slice(-4)}`,
+      workMode: workMode === 'RESTAURANT_SPECIFIC' ? 'RESTAURANT_SPECIFIC' : 'CITY_WIDE',
+      vendor: workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0 ? validRestaurantIds[0] : null,
+      registeredVendors: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
+      selectedRestaurantIds: workMode === 'RESTAURANT_SPECIFIC' ? validRestaurantIds : [],
+      restaurantAgreementAccepted: Boolean(restaurantAgreementAccepted),
+      operatingState: partnerState,
+      operatingCity: partnerCity,
+      serviceStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
+      workingHoursType: ['FULL_TIME', 'PART_TIME', 'Flexible'].includes(workingHoursType) ? workingHoursType : 'Flexible',
       preferredStations: sanitizedStations.length > 0 ? sanitizedStations : ['BPL'],
       address: {
         fullAddress: address?.fullAddress || '',
-        city: address?.city || '',
+        city: partnerCity,
         pincode: address?.pincode || ''
       },
       vehicle: {
@@ -135,10 +169,22 @@ export async function registerDeliveryPartner(req, res, next) {
         vehicleRcNumber: (documents?.vehicleRcNumber || vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
         policeVerificationStatus: documents?.policeVerificationStatus || 'DECLARED_CLEAN'
       },
-      serviceDetails,
+      serviceDetails: {
+        ...serviceDetails,
+        workingHours: workingHoursType || 'Flexible'
+      },
       status: 'PENDING',
-      isOnline: false
+      isOnline: false,
+      dutyStatus: 'OFFLINE'
     });
+
+    // If Restaurant-Specific, register with each selected restaurant
+    if (workMode === 'RESTAURANT_SPECIFIC' && validRestaurantIds.length > 0) {
+      await Vendor.updateMany(
+        { _id: { $in: validRestaurantIds } },
+        { $addToSet: { deliveryPartners: partner._id } }
+      );
+    }
 
     const token = createToken(targetUserId, 'DELIVERY_PARTNER');
 
@@ -147,6 +193,8 @@ export async function registerDeliveryPartner(req, res, next) {
       partnerId: partner._id,
       fullName: partner.fullName,
       phone,
+      workMode: partner.workMode,
+      operatingCity: partner.operatingCity,
       preferredStations: partner.preferredStations
     });
 
@@ -184,6 +232,13 @@ export async function toggleAvailability(req, res, next) {
       dutyStatus: partner.dutyStatus
     });
 
+    if (partner.isOnline) {
+      broadcastEvent('delivery_partner_online', { partnerId: partner._id });
+      broadcastEvent('delivery_partner_available', { partnerId: partner._id });
+    } else {
+      broadcastEvent('delivery_partner_offline', { partnerId: partner._id });
+    }
+
     return sendSuccess(res, {
       isOnline: partner.isOnline,
       dutyStatus: partner.dutyStatus
@@ -201,23 +256,34 @@ export async function getDeliveryDashboard(req, res, next) {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
+    const isRestSpecific = partner.workMode === 'RESTAURANT_SPECIFIC';
+    const restIds = (partner.selectedRestaurantIds && partner.selectedRestaurantIds.length > 0)
+      ? partner.selectedRestaurantIds
+      : (partner.vendor ? [partner.vendor] : []);
+
+    let newAssignmentsQuery = {
+      deliveryPartner: partner._id,
+      status: 'OFFERED',
+      expiresAt: { $gt: new Date() }
+    };
+
     const [
-      newAssignments,
+      allOfferedAssignments,
       activeDeliveries,
       completedToday
     ] = await Promise.all([
-      DeliveryAssignment.find({ deliveryPartner: partner._id, status: 'OFFERED', expiresAt: { $gt: new Date() } })
+      DeliveryAssignment.find(newAssignmentsQuery)
         .populate({
           path: 'order',
           populate: [
-            { path: 'vendor', select: 'kitchenName address ownerName' },
+            { path: 'vendor', select: 'kitchenName profilePhoto kitchenPhotos address ownerName' },
             { path: 'customer', select: 'name phone' }
           ]
         }),
       Order.find({
         deliveryPartner: partner._id,
         orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
-      }).populate('vendor', 'kitchenName address ownerName'),
+      }).populate('vendor', 'kitchenName profilePhoto kitchenPhotos address ownerName'),
       Order.countDocuments({
         deliveryPartner: partner._id,
         orderStatus: 'DELIVERED',
@@ -225,18 +291,27 @@ export async function getDeliveryDashboard(req, res, next) {
       })
     ]);
 
+    let filteredAssignments = allOfferedAssignments;
+    if (isRestSpecific && restIds.length > 0) {
+      filteredAssignments = allOfferedAssignments.filter(a =>
+        a.order && a.order.vendor && restIds.some(r => r.toString() === (a.order.vendor._id || a.order.vendor).toString())
+      );
+    }
+
     return sendSuccess(res, {
       partner,
       stats: {
         isOnline: partner.isOnline,
         status: partner.status,
-        newAssignmentsCount: newAssignments.length,
+        workMode: partner.workMode,
+        operatingCity: partner.operatingCity,
+        newAssignmentsCount: filteredAssignments.length,
         activeDeliveriesCount: activeDeliveries.length,
         completedToday,
         totalEarningsPaise: partner.earningsPaise?.total || 0,
         pendingSettlementPaise: partner.earningsPaise?.pendingSettlement || 0
       },
-      newAssignments,
+      newAssignments: filteredAssignments,
       activeDeliveries
     });
   } catch (err) {
@@ -249,16 +324,27 @@ export async function getAssignments(req, res, next) {
     const partner = await DeliveryPartner.findOne({ user: req.user._id });
     if (!partner) return sendError(res, 'Partner not found', 404);
 
-    const assignments = await DeliveryAssignment.find({
+    const isRestSpecific = partner.workMode === 'RESTAURANT_SPECIFIC';
+    const restIds = (partner.selectedRestaurantIds && partner.selectedRestaurantIds.length > 0)
+      ? partner.selectedRestaurantIds
+      : (partner.vendor ? [partner.vendor] : []);
+
+    let assignments = await DeliveryAssignment.find({
       deliveryPartner: partner._id,
       status: { $in: ['OFFERED', 'ACCEPTED'] }
     }).populate({
       path: 'order',
       populate: [
-        { path: 'vendor', select: 'kitchenName address ownerName' },
+        { path: 'vendor', select: 'kitchenName profilePhoto kitchenPhotos address ownerName' },
         { path: 'customer', select: 'name phone' }
       ]
     }).sort({ createdAt: -1 });
+
+    if (isRestSpecific && restIds.length > 0) {
+      assignments = assignments.filter(a =>
+        a.order && a.order.vendor && restIds.some(r => r.toString() === (a.order.vendor._id || a.order.vendor).toString())
+      );
+    }
 
     return sendSuccess(res, assignments);
   } catch (err) {
@@ -278,7 +364,17 @@ export async function acceptAssignment(req, res, next) {
       return sendError(res, `Assignment is already ${assignment.status.toLowerCase()}`, 400);
     }
 
+    // Atomic active check
+    const activeCount = await Order.countDocuments({
+      deliveryPartner: partner._id,
+      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+    });
+    if (activeCount > 0) {
+      return sendError(res, 'You already have an active in-progress delivery.', 400);
+    }
+
     assignment.status = 'ACCEPTED';
+    assignment.deliveryPartner = partner._id;
     assignment.respondedAt = new Date();
     await assignment.save();
 
@@ -288,10 +384,27 @@ export async function acceptAssignment(req, res, next) {
       await order.save();
     }
 
+    partner.dutyStatus = 'BUSY';
+    await partner.save();
+
     broadcastEvent('assignment_accepted', {
       assignmentId: assignment._id,
       partnerId: partner._id,
       orderNumber: order?.orderNumber
+    });
+    broadcastEvent('delivery_assignment_accepted', {
+      assignmentId: assignment._id,
+      partnerId: partner._id,
+      orderNumber: order?.orderNumber
+    });
+    broadcastEvent('delivery_partner_busy', {
+      partnerId: partner._id,
+      orderNumber: order?.orderNumber
+    });
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      dutyStatus: 'BUSY',
+      isOnline: true
     });
 
     return sendSuccess(res, assignment, 'Assignment accepted! Please proceed to the vendor kitchen for pickup.');
@@ -312,6 +425,10 @@ export async function rejectAssignment(req, res, next) {
     await assignment.save();
 
     broadcastEvent('assignment_rejected', {
+      assignmentId: assignment._id,
+      reason
+    });
+    broadcastEvent('delivery_assignment_rejected', {
       assignmentId: assignment._id,
       reason
     });
@@ -551,6 +668,43 @@ export async function getStationsList(req, res, next) {
       state: s.state,
       platforms: s.platforms
     }));
+    return sendSuccess(res, formatted);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getRestaurantsList(req, res, next) {
+  try {
+    const { city, station } = req.query;
+    const query = { status: { $in: ['APPROVED', 'PENDING_VERIFICATION'] } };
+    if (city) {
+      query['address.city'] = new RegExp(city.trim(), 'i');
+    }
+    if (station) {
+      query.deliveryStations = station.trim().toUpperCase();
+    }
+    const restaurants = await Vendor.find(query)
+      .select('kitchenName ownerName address profilePhoto kitchenPhotos deliveryStations operatingHours rating jainDeclaration status')
+      .sort({ createdAt: -1 });
+
+    const formatted = restaurants.map(r => ({
+      _id: r._id,
+      id: r._id,
+      kitchenName: r.kitchenName,
+      ownerName: r.ownerName,
+      profilePhoto: r.profilePhoto || (r.kitchenPhotos && r.kitchenPhotos[0]) || '',
+      city: r.address?.city || '',
+      fullAddress: r.address?.street ? `${r.address.street}, ${r.address.city}` : (r.address?.city || ''),
+      deliveryStations: r.deliveryStations || [],
+      isOpen: r.operatingHours?.isOpen !== false,
+      operatingHours: r.operatingHours,
+      rating: r.rating?.average || 4.8,
+      ratingCount: r.rating?.count || 0,
+      jainDeclaration: r.jainDeclaration,
+      status: r.status
+    }));
+
     return sendSuccess(res, formatted);
   } catch (err) {
     next(err);

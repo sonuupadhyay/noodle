@@ -18,7 +18,8 @@ import {
   getDeliveryHistory,
   getDeliveryNotifications,
   createDeliverySupportTicket,
-  getStationsList
+  getStationsList,
+  getRestaurantsList
 } from '../controllers/deliveryController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
@@ -27,6 +28,7 @@ const router = express.Router();
 // Public routes for onboarding and station discovery
 router.post('/register', registerDeliveryPartner);
 router.get('/stations', getStationsList);
+router.get('/restaurants', getRestaurantsList);
 
 // Protected routes for active delivery fleet operations
 router.use(protect);

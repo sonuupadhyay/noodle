@@ -18,6 +18,40 @@ const DeliveryPartnerSchema = new mongoose.Schema({
     ref: 'Vendor',
     index: true
   }],
+  workMode: {
+    type: String,
+    enum: ['RESTAURANT_SPECIFIC', 'CITY_WIDE'],
+    default: 'CITY_WIDE',
+    index: true
+  },
+  selectedRestaurantIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Vendor',
+    index: true
+  }],
+  restaurantAgreementAccepted: {
+    type: Boolean,
+    default: false
+  },
+  operatingState: {
+    type: String,
+    default: '',
+    index: true
+  },
+  operatingCity: {
+    type: String,
+    default: '',
+    index: true
+  },
+  serviceStations: [{
+    type: String,
+    index: true
+  }],
+  workingHoursType: {
+    type: String,
+    enum: ['FULL_TIME', 'PART_TIME', 'Flexible'],
+    default: 'Flexible'
+  },
   fullName: {
     type: String,
     required: true,

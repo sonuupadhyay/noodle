@@ -14,7 +14,9 @@ import {
   Phone,
   Mail,
   Building,
-  FileText
+  FileText,
+  Store,
+  Globe
 } from 'lucide-react';
 
 export default function ProfileView() {
@@ -101,6 +103,40 @@ export default function ProfileView() {
               <p className="text-[11px] text-gray-400">
                 Contact operations manager if you need to update your covered station zones.
               </p>
+            </div>
+
+            {/* Work Mode & Partnership */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
+              <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider border-b border-gray-100 pb-2">
+                {partner.workMode === 'RESTAURANT_SPECIFIC' ? (
+                  <Store size={16} className="text-maroon" />
+                ) : (
+                  <Globe size={16} className="text-railBlue" />
+                )}
+                <span>Work Model & Partnership</span>
+              </div>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Fleet Type:</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    partner.workMode === 'RESTAURANT_SPECIFIC'
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'bg-blue-100 text-blue-900 border border-blue-300'
+                  }`}>
+                    {partner.workMode === 'RESTAURANT_SPECIFIC' ? 'Restaurant Dedicated' : 'City-Wide Independent'}
+                  </span>
+                </div>
+                {partner.operatingCity && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Operating City:</span>
+                    <span className="font-bold text-gray-900">{partner.operatingCity}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Working Hours:</span>
+                  <span className="font-bold text-gray-900">{partner.workingHoursType || partner.serviceDetails?.preferredShifts || 'Flexible'}</span>
+                </div>
+              </div>
             </div>
 
             {/* Logout Button */}

@@ -857,14 +857,33 @@ export async function getVendorDeliveryPartners(req, res, next) {
     const vendor = await Vendor.findOne({ user: req.user._id });
     if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
 
-    const partners = await DeliveryPartner.find({
+    const vendorCity = (vendor.address?.city || '').trim().toLowerCase();
+    const vendorStations = (vendor.deliveryStations || []).map(s => s.toUpperCase());
+
+    // 1. Restaurant-Specific partners registered with this restaurant
+    const registeredPartners = await DeliveryPartner.find({
       $or: [
         { vendor: vendor._id },
-        { registeredVendors: vendor._id }
+        { registeredVendors: vendor._id },
+        { selectedRestaurantIds: vendor._id }
       ]
     }).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 });
 
-    const enriched = await Promise.all(partners.map(async (partner) => {
+    const registeredIds = registeredPartners.map(p => p._id);
+
+    // 2. City-Wide independent partners in this city or serving vendor stations
+    const cityWidePartners = await DeliveryPartner.find({
+      workMode: 'CITY_WIDE',
+      _id: { $nin: registeredIds },
+      $or: [
+        { preferredStations: { $in: vendorStations } },
+        { serviceStations: { $in: vendorStations } },
+        { operatingCity: new RegExp(`^${vendorCity}$`, 'i') },
+        { 'address.city': new RegExp(`^${vendorCity}$`, 'i') }
+      ]
+    }).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 });
+
+    const enrichPartner = async (partner) => {
       const activeOrders = await Order.find({
         deliveryPartner: partner._id,
         orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
@@ -893,6 +912,7 @@ export async function getVendorDeliveryPartners(req, res, next) {
         email: partner.user?.email || '',
         profilePhotoUrl: partner.documents?.profilePhotoUrl || partner.user?.profilePhoto || '',
         status: partner.status,
+        workMode: partner.workMode || (partner.vendor ? 'RESTAURANT_SPECIFIC' : 'CITY_WIDE'),
         isOnline: Boolean(partner.isOnline),
         availabilityStatus,
         dutyStatus: partner.dutyStatus || (partner.isOnline ? (activeCount > 0 ? 'BUSY' : 'AVAILABLE') : 'OFFLINE'),
@@ -903,20 +923,33 @@ export async function getVendorDeliveryPartners(req, res, next) {
         ratingCount: partner.rating?.count || 12,
         vehicle: partner.vehicle || { vehicleType: 'Motorcycle' },
         preferredStations: partner.preferredStations || [],
+        serviceStations: partner.serviceStations || partner.preferredStations || [],
+        operatingCity: partner.operatingCity || partner.address?.city || '',
         address: partner.address || {},
         createdAt: partner.createdAt
       };
-    }));
-
-    const summary = {
-      total: enriched.length,
-      available: enriched.filter(p => p.availabilityStatus === 'Available').length,
-      busy: enriched.filter(p => p.availabilityStatus === 'Busy').length,
-      offline: enriched.filter(p => p.availabilityStatus === 'Offline').length,
-      inactive: enriched.filter(p => p.availabilityStatus === 'Inactive').length
     };
 
-    return sendSuccess(res, { partners: enriched, summary });
+    const enrichedRegistered = await Promise.all(registeredPartners.map(enrichPartner));
+    const enrichedCityWide = await Promise.all(cityWidePartners.map(enrichPartner));
+    const allEnriched = [...enrichedRegistered, ...enrichedCityWide];
+
+    const summary = {
+      total: allEnriched.length,
+      registeredCount: enrichedRegistered.length,
+      cityWideCount: enrichedCityWide.length,
+      available: allEnriched.filter(p => p.availabilityStatus === 'Available').length,
+      busy: allEnriched.filter(p => p.availabilityStatus === 'Busy').length,
+      offline: allEnriched.filter(p => p.availabilityStatus === 'Offline').length,
+      inactive: allEnriched.filter(p => p.availabilityStatus === 'Inactive').length
+    };
+
+    return sendSuccess(res, {
+      partners: allEnriched,
+      registeredPartners: enrichedRegistered,
+      cityWidePartners: enrichedCityWide,
+      summary
+    });
   } catch (err) {
     next(err);
   }
@@ -1049,16 +1082,27 @@ export async function assignDeliveryPartner(req, res, next) {
       return sendError(res, 'Order not found for this kitchen.', 404);
     }
 
-    const partner = await DeliveryPartner.findOne({
-      _id: deliveryPartnerId,
-      $or: [
-        { vendor: vendor._id },
-        { registeredVendors: vendor._id }
-      ]
-    }).populate('user', 'name phone');
+    const partner = await DeliveryPartner.findById(deliveryPartnerId).populate('user', 'name phone profilePhoto');
 
     if (!partner) {
-      return sendError(res, 'This delivery partner is not registered with your restaurant.', 403);
+      return sendError(res, 'Delivery partner not found.', 404);
+    }
+
+    const isRegisteredWithRestaurant =
+      (partner.vendor && partner.vendor.toString() === vendor._id.toString()) ||
+      (Array.isArray(partner.registeredVendors) && partner.registeredVendors.some(v => v.toString() === vendor._id.toString())) ||
+      (Array.isArray(partner.selectedRestaurantIds) && partner.selectedRestaurantIds.some(v => v.toString() === vendor._id.toString()));
+
+    const isEligibleCityWide = partner.workMode === 'CITY_WIDE' && (
+      !partner.operatingCity ||
+      !vendor.address?.city ||
+      partner.operatingCity.toLowerCase() === (vendor.address?.city || '').toLowerCase() ||
+      (Array.isArray(partner.serviceStations) && partner.serviceStations.includes(order.deliveryStationCode)) ||
+      (Array.isArray(partner.preferredStations) && partner.preferredStations.includes(order.deliveryStationCode))
+    );
+
+    if (!isRegisteredWithRestaurant && !isEligibleCityWide) {
+      return sendError(res, 'This delivery partner is not registered with your restaurant and does not service this city/station.', 403);
     }
 
     if (partner.status !== 'APPROVED') {
@@ -1148,6 +1192,21 @@ export async function assignDeliveryPartner(req, res, next) {
       partnerId: partner._id,
       dutyStatus: 'BUSY',
       isOnline: true
+    });
+
+    broadcastEvent('delivery_assignment_created', {
+      assignmentId: assignment._id,
+      partnerId: partner._id,
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      vendorId: vendor._id,
+      workMode: partner.workMode
+    });
+
+    broadcastEvent('delivery_partner_busy', {
+      partnerId: partner._id,
+      dutyStatus: 'BUSY',
+      orderId: order._id
     });
 
     return sendSuccess(res, { order: populatedOrder, assignment }, `Delivery partner ${partner.fullName} assigned successfully!`);

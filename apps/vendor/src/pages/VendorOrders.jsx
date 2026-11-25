@@ -30,7 +30,9 @@ import {
   RefreshCw,
   Radio,
   ShieldCheck,
-  AlertTriangle
+  AlertTriangle,
+  Store,
+  Globe
 } from 'lucide-react';
 
 export default function VendorOrders() {
@@ -815,11 +817,11 @@ export default function VendorOrders() {
             {/* Filter Tabs & Search Bar */}
             <div className="space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex bg-gray-100 p-1 rounded-xl text-[11px] font-bold text-gray-600 space-x-1">
+                <div className="flex flex-wrap bg-gray-100 p-1 rounded-xl text-[11px] font-bold text-gray-600 gap-1">
                   <button
                     type="button"
                     onClick={() => setPartnerTabFilter('ALL')}
-                    className={`px-3 py-1 rounded-lg transition ${
+                    className={`px-2.5 py-1 rounded-lg transition ${
                       partnerTabFilter === 'ALL' ? 'bg-white text-maroon shadow-sm font-bold' : 'hover:text-gray-900'
                     }`}
                   >
@@ -827,21 +829,32 @@ export default function VendorOrders() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setPartnerTabFilter('REGISTERED')}
+                    className={`px-2.5 py-1 rounded-lg transition flex items-center space-x-1 ${
+                      partnerTabFilter === 'REGISTERED' ? 'bg-white text-maroon shadow-sm font-bold' : 'hover:text-gray-900'
+                    }`}
+                  >
+                    <Store size={12} />
+                    <span>My Fleet ({partnerSummary.registeredCount || deliveryPartners.filter((p) => p.workMode !== 'CITY_WIDE').length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPartnerTabFilter('CITY_WIDE')}
+                    className={`px-2.5 py-1 rounded-lg transition flex items-center space-x-1 ${
+                      partnerTabFilter === 'CITY_WIDE' ? 'bg-white text-railBlue shadow-sm font-bold' : 'hover:text-gray-900'
+                    }`}
+                  >
+                    <Globe size={12} />
+                    <span>Book City-Wide ({partnerSummary.cityWideCount || deliveryPartners.filter((p) => p.workMode === 'CITY_WIDE').length})</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setPartnerTabFilter('AVAILABLE')}
-                    className={`px-3 py-1 rounded-lg transition ${
+                    className={`px-2.5 py-1 rounded-lg transition ${
                       partnerTabFilter === 'AVAILABLE' ? 'bg-white text-emerald-800 shadow-sm font-bold' : 'hover:text-gray-900'
                     }`}
                   >
                     Available Now ({partnerSummary.available})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPartnerTabFilter('UNAVAILABLE')}
-                    className={`px-3 py-1 rounded-lg transition ${
-                      partnerTabFilter === 'UNAVAILABLE' ? 'bg-white text-amber-800 shadow-sm font-bold' : 'hover:text-gray-900'
-                    }`}
-                  >
-                    Busy / Offline ({partnerSummary.busy + partnerSummary.offline})
                   </button>
                 </div>
 
@@ -979,6 +992,8 @@ export default function VendorOrders() {
               ) : (
                 (() => {
                   const filtered = deliveryPartners.filter((p) => {
+                    if (partnerTabFilter === 'REGISTERED' && p.workMode === 'CITY_WIDE') return false;
+                    if (partnerTabFilter === 'CITY_WIDE' && p.workMode !== 'CITY_WIDE') return false;
                     if (partnerTabFilter === 'AVAILABLE' && p.availabilityStatus !== 'Available') return false;
                     if (partnerTabFilter === 'UNAVAILABLE' && p.availabilityStatus === 'Available') return false;
                     if (partnerSearchQuery) {
@@ -1040,10 +1055,19 @@ export default function VendorOrders() {
 
                           {/* Info */}
                           <div className="space-y-1">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-1.5 flex-wrap">
                               <span className="font-bold text-gray-900 text-sm">{partner.fullName}</span>
                               <span className="font-mono text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
                                 {partner.partnerId}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold border ${
+                                  partner.workMode === 'CITY_WIDE'
+                                    ? 'bg-blue-50 text-railBlue border-blue-200'
+                                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                                }`}
+                              >
+                                {partner.workMode === 'CITY_WIDE' ? 'City-Wide Runner' : 'Dedicated'}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
@@ -1101,7 +1125,7 @@ export default function VendorOrders() {
                               className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold rounded-xl shadow text-xs flex items-center justify-center space-x-1.5 transition"
                             >
                               <Bike size={14} />
-                              <span>{assigningId === partner._id ? 'Assigning...' : 'Assign to Order'}</span>
+                              <span>{assigningId === partner._id ? 'Assigning...' : partner.workMode === 'CITY_WIDE' ? 'Book City-Wide Partner' : 'Assign to Order'}</span>
                             </button>
                           ) : isBusy ? (
                             <button

@@ -19,7 +19,12 @@ import {
   Search,
   Landmark,
   Check,
-  ChevronDown
+  ChevronDown,
+  Store,
+  Globe,
+  Star,
+  Clock,
+  Sparkles
 } from 'lucide-react';
 import { ALL_INDIAN_BANKS, POPULAR_BANKS, BANK_CATEGORIES, fetchIFSCDetails } from '../utils/bankData';
 
@@ -31,6 +36,11 @@ export default function DeliveryRegister() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [availableStations, setAvailableStations] = useState([]);
+
+  // Registered Restaurants for Option A
+  const [restaurantsList, setRestaurantsList] = useState([]);
+  const [restaurantsLoading, setRestaurantsLoading] = useState(false);
+  const [restaurantSearchQuery, setRestaurantSearchQuery] = useState('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -49,14 +59,22 @@ export default function DeliveryRegister() {
     aadhaarNumber: '',
     policeVerified: true,
 
-    // Step 3: Bank Details
+    // Step 3: Work Preferences (Dual-Mode)
+    workMode: 'RESTAURANT_SPECIFIC', // 'RESTAURANT_SPECIFIC' | 'CITY_WIDE'
+    selectedRestaurantIds: [],
+    restaurantAgreementAccepted: false,
+    operatingState: 'Madhya Pradesh',
+    operatingCity: '',
+    workingHoursType: 'FULL_TIME', // 'FULL_TIME' | 'PART_TIME' | 'Flexible'
+
+    // Step 4: Bank Details
     accountHolder: '',
     bankName: '',
     accountNumber: '',
     confirmAccountNumber: '',
     ifsc: '',
 
-    // Step 4: Service & Stations
+    // Step 5: Service & Stations
     preferredStations: ['BPL'],
     preferredShifts: 'All Day Flexible',
     emergencyContactName: '',
@@ -96,7 +114,18 @@ export default function DeliveryRegister() {
           setAvailableStations(mapped);
         }
       })
-      .catch((err) => console.log('Station load fallback'));
+      .catch(() => console.log('Station load fallback'));
+
+    // Load available restaurants directory for work preference selection
+    setRestaurantsLoading(true);
+    api.get('/delivery/restaurants')
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setRestaurantsList(res.data);
+        }
+      })
+      .catch((err) => console.log('Restaurants directory load error', err))
+      .finally(() => setRestaurantsLoading(false));
   }, []);
 
   const handleChange = (field, value) => {
@@ -149,6 +178,29 @@ export default function DeliveryRegister() {
     });
   };
 
+  const handleToggleRestaurant = (restaurantId) => {
+    if (!restaurantId) return;
+    setFormData((prev) => {
+      const exists = prev.selectedRestaurantIds.includes(restaurantId);
+      const updated = exists
+        ? prev.selectedRestaurantIds.filter((id) => id !== restaurantId)
+        : [...prev.selectedRestaurantIds, restaurantId];
+
+      // Auto-sync preferred stations from selected restaurants if available
+      const selectedRests = restaurantsList.filter((r) => updated.includes(r._id));
+      const restStations = new Set(prev.preferredStations);
+      selectedRests.forEach((r) => {
+        (r.deliveryStations || []).forEach((stn) => restStations.add(stn.toUpperCase()));
+      });
+
+      return {
+        ...prev,
+        selectedRestaurantIds: updated,
+        preferredStations: Array.from(restStations)
+      };
+    });
+  };
+
   const validateStep = (currentStep) => {
     if (currentStep === 1) {
       if (!formData.fullName.trim()) return 'Full name is required.';
@@ -162,6 +214,21 @@ export default function DeliveryRegister() {
       if (!formData.vehicleNumber.trim()) return 'Vehicle registration number is required.';
     }
     if (currentStep === 3) {
+      if (formData.workMode === 'RESTAURANT_SPECIFIC') {
+        if (!formData.selectedRestaurantIds || formData.selectedRestaurantIds.length === 0) {
+          return 'Please select at least one pure Jain restaurant to partner with.';
+        }
+        if (!formData.restaurantAgreementAccepted) {
+          return 'Please confirm the agreement checkbox to partner with the selected restaurant(s).';
+        }
+      } else {
+        const targetCity = formData.operatingCity || formData.city;
+        if (!targetCity.trim()) {
+          return 'Operating city is required for city-wide independent delivery partners.';
+        }
+      }
+    }
+    if (currentStep === 4) {
       if (!formData.accountHolder.trim()) return 'Bank account holder name is required.';
       if (!formData.bankName.trim()) return 'Please select your Bank Name from the list.';
       if (!formData.accountNumber.trim()) return 'Bank account number is required.';
@@ -173,7 +240,7 @@ export default function DeliveryRegister() {
         return 'Valid 11-character Indian IFSC code is required (e.g. SBIN0001234).';
       }
     }
-    if (currentStep === 4) {
+    if (currentStep === 5) {
       if (formData.preferredStations.length === 0) return 'Please select at least one railway delivery station.';
       if (!formData.emergencyContactPhone || formData.emergencyContactPhone.length < 10) {
         return 'Valid emergency contact number is required.';
@@ -199,7 +266,7 @@ export default function DeliveryRegister() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationErr = validateStep(4);
+    const validationErr = validateStep(5);
     if (validationErr) {
       setError(validationErr);
       return;
@@ -240,7 +307,15 @@ export default function DeliveryRegister() {
           preferredShifts: formData.preferredShifts || 'All Day Flexible',
           emergencyContactName: formData.emergencyContactName || '',
           emergencyContactPhone: formData.emergencyContactPhone || ''
-        }
+        },
+        // Dual-Mode Work Preferences
+        workMode: formData.workMode,
+        selectedRestaurantIds: formData.workMode === 'RESTAURANT_SPECIFIC' ? formData.selectedRestaurantIds : [],
+        restaurantAgreementAccepted: formData.workMode === 'RESTAURANT_SPECIFIC' ? formData.restaurantAgreementAccepted : false,
+        operatingState: formData.operatingState || 'Madhya Pradesh',
+        operatingCity: formData.operatingCity || formData.city || '',
+        serviceStations: (formData.preferredStations || []).filter(Boolean),
+        workingHoursType: formData.workingHoursType || 'FULL_TIME'
       };
 
       const res = await api.post('/delivery/register', payload);
@@ -259,6 +334,16 @@ export default function DeliveryRegister() {
     }
   };
 
+  // Filter restaurants for Step 3
+  const filteredRestaurants = restaurantsList.filter((r) => {
+    if (!restaurantSearchQuery.trim()) return true;
+    const q = restaurantSearchQuery.toLowerCase();
+    const nameMatch = (r.kitchenName || '').toLowerCase().includes(q);
+    const cityMatch = (r.city || '').toLowerCase().includes(q);
+    const stationMatch = (r.deliveryStations || []).some((stn) => stn.toLowerCase().includes(q));
+    return nameMatch || cityMatch || stationMatch;
+  });
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-cream via-slate-50 to-cream py-0 md:py-8 px-0 sm:px-4 flex flex-col justify-center items-center">
       <div className="w-full max-w-3xl bg-white md:rounded-3xl shadow-xl md:border border-gray-200 overflow-hidden flex flex-col min-h-screen md:min-h-0">
@@ -273,621 +358,918 @@ export default function DeliveryRegister() {
           <p className="text-xs text-saffron font-medium">Deliver Fresh Pure Jain Meals at Train Platforms</p>
         </div>
 
-      {/* Stepper Progress */}
-      <div className="bg-white border-b border-gray-200 px-6 py-3">
-        <div className="flex items-center justify-between">
-          {[
-            { num: 1, label: 'Personal' },
-            { num: 2, label: 'Vehicle' },
-            { num: 3, label: 'Bank' },
-            { num: 4, label: 'Station' }
-          ].map((s) => (
-            <div key={s.num} className="flex flex-col items-center">
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
-                  step === s.num
-                    ? 'bg-maroon text-white ring-4 ring-maroon/20'
-                    : step > s.num
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-gray-100 text-gray-400'
-                }`}
-              >
-                {step > s.num ? <CheckCircle2 size={15} /> : s.num}
-              </div>
-              <span className={`text-[10px] mt-1 font-semibold ${step === s.num ? 'text-maroon' : 'text-gray-400'}`}>
-                {s.label}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Step Form Container */}
-      <div className="p-5 flex-1 overflow-y-auto">
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2 animate-shake">
-            <AlertCircle size={16} className="shrink-0 text-red-600" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* STEP 1: Personal Details */}
-        {step === 1 && (
-          <div className="space-y-3.5">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-bold text-gray-900">Step 1: Rider Personal Details</h2>
-              <p className="text-[11px] text-gray-500">Provide legal identification details for railway platform clearance.</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Full Legal Name *</label>
-              <input
-                type="text"
-                required
-                value={formData.fullName}
-                onChange={(e) => handleChange('fullName', e.target.value)}
-                placeholder="e.g. Ramesh Kumar Jain"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Mobile Number *</label>
-                <input
-                  type="tel"
-                  maxLength={10}
-                  required
-                  value={formData.phone}
-                  onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="10-digit mobile"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleChange('email', e.target.value)}
-                  placeholder="rider@example.com"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Residential Address *</label>
-              <textarea
-                rows={2}
-                value={formData.address}
-                onChange={(e) => handleChange('address', e.target.value)}
-                placeholder="House No, Street, Landmark near Station"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">City / Base Station *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.city}
-                  onChange={(e) => handleChange('city', e.target.value)}
-                  placeholder="e.g. Bhopal"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Pincode *</label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  required
-                  value={formData.pincode}
-                  onChange={(e) => handleChange('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="462001"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: Identity & Vehicle Documents */}
-        {step === 2 && (
-          <div className="space-y-3.5">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-bold text-gray-900">Step 2: Identity & Vehicle Details</h2>
-              <p className="text-[11px] text-gray-500">Required by Railway Police & Platform Administration.</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Aadhaar / National ID Number *</label>
-              <input
-                type="text"
-                maxLength={12}
-                value={formData.aadhaarNumber}
-                onChange={(e) => handleChange('aadhaarNumber', e.target.value.replace(/\D/g, '').slice(0, 12))}
-                placeholder="12-digit Aadhaar Card number"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Driving License Number *</label>
-              <input
-                type="text"
-                value={formData.drivingLicenseNumber}
-                onChange={(e) => handleChange('drivingLicenseNumber', e.target.value.toUpperCase())}
-                placeholder="e.g. MP0420180012345"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Vehicle Type *</label>
-                <select
-                  value={formData.vehicleType}
-                  onChange={(e) => handleChange('vehicleType', e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
+        {/* Stepper Progress - 5 Steps */}
+        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
+          <div className="flex items-center justify-between">
+            {[
+              { num: 1, label: 'Personal' },
+              { num: 2, label: 'Vehicle' },
+              { num: 3, label: 'Work Mode' },
+              { num: 4, label: 'Bank' },
+              { num: 5, label: 'Station' }
+            ].map((s) => (
+              <div key={s.num} className="flex flex-col items-center">
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                    step === s.num
+                      ? 'bg-maroon text-white ring-4 ring-maroon/20'
+                      : step > s.num
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-gray-100 text-gray-400'
+                  }`}
                 >
-                  <option value="Motorcycle">Motorcycle</option>
-                  <option value="Scooter">Scooter</option>
-                  <option value="EV">Electric 2-Wheeler</option>
-                  <option value="Bicycle">Bicycle (Platform Hub)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Vehicle RC Number *</label>
-                <input
-                  type="text"
-                  value={formData.vehicleNumber}
-                  onChange={(e) => handleChange('vehicleNumber', e.target.value.toUpperCase())}
-                  placeholder="MP-04-AB-1234"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start space-x-2">
-              <input
-                type="checkbox"
-                id="policeCheck"
-                checked={formData.policeVerified}
-                onChange={(e) => handleChange('policeVerified', e.target.checked)}
-                className="mt-0.5 rounded text-maroon focus:ring-maroon"
-              />
-              <label htmlFor="policeCheck" className="text-[11px] text-gray-700 leading-tight">
-                I declare no criminal record and consent to official Railway Police verification for platform passenger delivery access.
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: Bank Account Details */}
-        {step === 3 && (
-          <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-bold text-gray-900">Step 3: Bank Payout Account</h2>
-              <p className="text-[11px] text-gray-500">Direct weekly settlement of delivery payouts (₹35 / delivery + bonuses).</p>
-            </div>
-
-            {/* Account Holder Name */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Account Holder Name *</label>
-              <input
-                type="text"
-                required
-                value={formData.accountHolder}
-                onChange={(e) => handleChange('accountHolder', e.target.value)}
-                placeholder="Full name as per Bank Passbook / Cheque"
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-              />
-            </div>
-
-            {/* Bank Name - All Banks in India Selection */}
-            <div className="relative space-y-1.5" ref={bankDropdownRef}>
-              <div className="flex items-center justify-between mb-0.5">
-                <label className="block text-xs font-semibold text-gray-700">Bank Name *</label>
-                <span className="text-[10px] text-maroon font-bold bg-cream px-2 py-0.5 rounded-full border border-saffron/30">
-                  All Indian Banks
+                  {step > s.num ? <CheckCircle2 size={15} /> : s.num}
+                </div>
+                <span className={`text-[10px] mt-1 font-semibold ${step === s.num ? 'text-maroon' : 'text-gray-400'}`}>
+                  {s.label}
                 </span>
               </div>
+            ))}
+          </div>
+        </div>
 
-              {/* Primary Categorized Bank Select Dropdown */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-maroon">
-                  <Landmark size={14} />
-                </div>
-                <select
-                  required
-                  value={formData.bankName}
-                  onChange={(e) => {
-                    handleChange('bankName', e.target.value);
-                    setIsBankDropdownOpen(false);
-                  }}
-                  className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium text-gray-800"
-                >
-                  <option value="">-- Select Your Bank (All Banks in India) --</option>
-                  {BANK_CATEGORIES.map((cat) => (
-                    <optgroup key={cat.category} label={`── ${cat.category} ──`}>
-                      {cat.banks.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-
-              {/* Quick Popular Banks Pills */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-[10px] text-gray-400 font-semibold py-0.5">Popular:</span>
-                {POPULAR_BANKS.slice(0, 6).map((b) => (
-                  <button
-                    key={b}
-                    type="button"
-                    onClick={() => {
-                      handleChange('bankName', b);
-                      setIsBankDropdownOpen(false);
-                    }}
-                    className={`px-2 py-0.5 text-[10px] rounded-lg border transition ${
-                      formData.bankName === b
-                        ? 'bg-maroon text-white border-maroon font-bold'
-                        : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 font-medium'
-                    }`}
-                  >
-                    {b.split('(')[0].trim()}
-                  </button>
-                ))}
-              </div>
+        {/* Main Step Form Container */}
+        <div className="p-5 flex-1 overflow-y-auto">
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2 animate-shake">
+              <AlertCircle size={16} className="shrink-0 text-red-600" />
+              <span>{error}</span>
             </div>
+          )}
 
-            {/* Account Number & Confirm Account Number */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* STEP 1: Personal Details */}
+          {step === 1 && (
+            <div className="space-y-3.5">
+              <div className="border-b border-gray-100 pb-2">
+                <h2 className="text-sm font-bold text-gray-900">Step 1: Rider Personal Details</h2>
+                <p className="text-[11px] text-gray-500">Provide legal identification details for railway platform clearance.</p>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Account Number *</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Full Legal Name *</label>
                 <input
                   type="text"
                   required
-                  value={formData.accountNumber}
-                  onChange={(e) => handleChange('accountNumber', e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter Bank Account Number"
+                  value={formData.fullName}
+                  onChange={(e) => handleChange('fullName', e.target.value)}
+                  placeholder="e.g. Ramesh Kumar Jain"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Mobile Number *</label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    required
+                    value={formData.phone}
+                    onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit mobile"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleChange('email', e.target.value)}
+                    placeholder="rider@example.com"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Residential Address *</label>
+                <textarea
+                  rows={2}
+                  value={formData.address}
+                  onChange={(e) => handleChange('address', e.target.value)}
+                  placeholder="House No, Street, Landmark near Station"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">City / Base Station *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.city}
+                    onChange={(e) => {
+                      handleChange('city', e.target.value);
+                      if (!formData.operatingCity) {
+                        handleChange('operatingCity', e.target.value);
+                      }
+                    }}
+                    placeholder="e.g. Bhopal"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Pincode *</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    required
+                    value={formData.pincode}
+                    onChange={(e) => handleChange('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="462001"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Identity & Vehicle Documents */}
+          {step === 2 && (
+            <div className="space-y-3.5">
+              <div className="border-b border-gray-100 pb-2">
+                <h2 className="text-sm font-bold text-gray-900">Step 2: Identity & Vehicle Details</h2>
+                <p className="text-[11px] text-gray-500">Required by Railway Police & Platform Administration.</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Aadhaar / National ID Number *</label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  value={formData.aadhaarNumber}
+                  onChange={(e) => handleChange('aadhaarNumber', e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  placeholder="12-digit Aadhaar Card number"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Driving License Number *</label>
+                <input
+                  type="text"
+                  value={formData.drivingLicenseNumber}
+                  onChange={(e) => handleChange('drivingLicenseNumber', e.target.value.toUpperCase())}
+                  placeholder="e.g. MP0420180012345"
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-gray-700">Confirm Account Number *</label>
-                  {formData.confirmAccountNumber && (
-                    formData.accountNumber === formData.confirmAccountNumber ? (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded-full">
-                        ✓ Match
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.2 rounded-full">
-                        ✗ Mismatch
-                      </span>
-                    )
-                  )}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Vehicle Type *</label>
+                  <select
+                    value={formData.vehicleType}
+                    onChange={(e) => handleChange('vehicleType', e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
+                  >
+                    <option value="Motorcycle">Motorcycle</option>
+                    <option value="Scooter">Scooter</option>
+                    <option value="EV">Electric 2-Wheeler</option>
+                    <option value="Bicycle">Bicycle (Platform Hub)</option>
+                  </select>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Vehicle RC Number *</label>
+                  <input
+                    type="text"
+                    value={formData.vehicleNumber}
+                    onChange={(e) => handleChange('vehicleNumber', e.target.value.toUpperCase())}
+                    placeholder="MP-04-AB-1234"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start space-x-2">
                 <input
-                  type="text"
-                  required
-                  value={formData.confirmAccountNumber}
-                  onChange={(e) => handleChange('confirmAccountNumber', e.target.value.replace(/\D/g, ''))}
-                  placeholder="Re-enter Account Number"
-                  className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none font-mono ${
-                    formData.confirmAccountNumber
-                      ? formData.accountNumber === formData.confirmAccountNumber
-                        ? 'border-emerald-500 bg-emerald-50/20 focus:border-emerald-600'
-                        : 'border-red-400 bg-red-50/20 focus:border-red-500'
-                      : 'border-gray-300 focus:border-maroon'
+                  type="checkbox"
+                  id="policeCheck"
+                  checked={formData.policeVerified}
+                  onChange={(e) => handleChange('policeVerified', e.target.checked)}
+                  className="mt-0.5 rounded text-maroon focus:ring-maroon"
+                />
+                <label htmlFor="policeCheck" className="text-[11px] text-gray-700 leading-tight">
+                  I declare no criminal record and consent to official Railway Police verification for platform passenger delivery access.
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Work Details & Delivery Preferences (NEW DUAL-MODE STEP) */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="border-b border-gray-100 pb-2">
+                <h2 className="text-sm font-bold text-gray-900 flex items-center space-x-1.5">
+                  <Sparkles size={16} className="text-saffron" />
+                  <span>Step 3: Work Details & Delivery Preferences</span>
+                </h2>
+                <p className="text-[11px] text-gray-500">
+                  Choose how you want to work: direct dedicated tie-up with specific Jain restaurants OR city-wide independent runner network.
+                </p>
+              </div>
+
+              {/* Mode Selector Tabs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* OPTION A BUTTON */}
+                <button
+                  type="button"
+                  onClick={() => handleChange('workMode', 'RESTAURANT_SPECIFIC')}
+                  className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
+                    formData.workMode === 'RESTAURANT_SPECIFIC'
+                      ? 'bg-maroon text-white border-maroon shadow-md ring-2 ring-maroon/20'
+                      : 'bg-white text-gray-800 border-gray-200 hover:border-maroon/40 hover:bg-gray-50/80'
                   }`}
-                />
-              </div>
-            </div>
-
-            {/* IFSC Code Input */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-gray-700">IFSC Code *</label>
-                <span className="text-[10px] text-gray-400">11 characters (e.g. SBIN0001234)</span>
-              </div>
-              <div className="relative">
-                <input
-                  type="text"
-                  maxLength={11}
-                  required
-                  value={formData.ifsc}
-                  onChange={(e) => handleIfscChange(e.target.value)}
-                  placeholder="Enter 11-digit IFSC (e.g. SBIN0001234)"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono uppercase"
-                />
-                {ifscLoading && (
-                  <div className="absolute right-3 top-2.5 flex items-center space-x-1.5 text-maroon text-[11px] font-semibold">
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>Verifying...</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* IFSC Verification Loading State */}
-            {ifscLoading && (
-              <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl flex items-center space-x-2 text-xs text-blue-800">
-                <Loader2 size={15} className="animate-spin text-[#1d4ed8] shrink-0" />
-                <span>Locating bank branch and verifying IFSC with Reserve Bank of India...</span>
-              </div>
-            )}
-
-            {/* IFSC Verification Error Alert */}
-            {ifscError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-2 text-xs text-red-700 animate-shake">
-                <AlertCircle size={15} className="text-red-600 shrink-0 mt-0.5" />
-                <span>{ifscError}</span>
-              </div>
-            )}
-
-            {/* IFSC VERIFIED BRANCH LOCATION CARD */}
-            {ifscDetails && !ifscLoading && (
-              <div className="p-4 bg-emerald-50/90 border border-emerald-300 rounded-2xl space-y-2.5 text-xs shadow-xs animate-in fade-in duration-200">
-                {/* Notice if typo corrected */}
-                {ifscDetails.isTypoCorrected && (
-                  <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs flex items-center justify-between">
-                    <div>
-                      <span className="font-bold">Branch Found:</span> For entered code <strong>{ifscDetails.originalInput}</strong>, the official registered code is <strong>{ifscDetails.suggestedCode}</strong>.
+                >
+                  <div className="flex items-start justify-between w-full mb-2">
+                    <div className="flex items-center space-x-2">
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                        formData.workMode === 'RESTAURANT_SPECIFIC' ? 'bg-white/20 text-white' : 'bg-cream text-maroon'
+                      }`}>
+                        <Store size={18} />
+                      </div>
+                      <div>
+                        <span className="text-[9px] uppercase tracking-wider font-extrabold opacity-80 block">Option A</span>
+                        <h3 className="font-bold text-xs leading-tight">Restaurant-Specific Partner</h3>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleChange('ifsc', ifscDetails.suggestedCode)}
-                      className="px-2.5 py-1 bg-amber-700 text-white font-bold rounded-lg text-[10px] hover:bg-amber-800 transition shrink-0 ml-2 shadow-xs"
-                    >
-                      Apply {ifscDetails.suggestedCode}
-                    </button>
+                    {formData.workMode === 'RESTAURANT_SPECIFIC' && (
+                      <CheckCircle2 size={18} className="text-saffron shrink-0" />
+                    )}
                   </div>
-                )}
+                  <p className={`text-[10.5px] leading-relaxed ${
+                    formData.workMode === 'RESTAURANT_SPECIFIC' ? 'text-cream/90' : 'text-gray-500'
+                  }`}>
+                    Work dedicatedly with one or multiple chosen Jain restaurants. Receive orders exclusively from them.
+                  </p>
+                </button>
 
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start space-x-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                      <Landmark size={16} />
+                {/* OPTION B BUTTON */}
+                <button
+                  type="button"
+                  onClick={() => handleChange('workMode', 'CITY_WIDE')}
+                  className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
+                    formData.workMode === 'CITY_WIDE'
+                      ? 'bg-railBlue text-white border-railBlue shadow-md ring-2 ring-railBlue/20'
+                      : 'bg-white text-gray-800 border-gray-200 hover:border-railBlue/40 hover:bg-gray-50/80'
+                  }`}
+                >
+                  <div className="flex items-start justify-between w-full mb-2">
+                    <div className="flex items-center space-x-2">
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                        formData.workMode === 'CITY_WIDE' ? 'bg-white/20 text-white' : 'bg-blue-50 text-railBlue'
+                      }`}>
+                        <Globe size={18} />
+                      </div>
+                      <div>
+                        <span className="text-[9px] uppercase tracking-wider font-extrabold opacity-80 block">Option B</span>
+                        <h3 className="font-bold text-xs leading-tight">City-Wide Independent Runner</h3>
+                      </div>
                     </div>
+                    {formData.workMode === 'CITY_WIDE' && (
+                      <CheckCircle2 size={18} className="text-saffron shrink-0" />
+                    )}
+                  </div>
+                  <p className={`text-[10.5px] leading-relaxed ${
+                    formData.workMode === 'CITY_WIDE' ? 'text-white/90' : 'text-gray-500'
+                  }`}>
+                    Work across all registered pure Jain kitchens in your city. Shared on-demand delivery pool with flexible hours.
+                  </p>
+                </button>
+              </div>
+
+              {/* OPTION A DETAILS: RESTAURANT-SPECIFIC SELECTION */}
+              {formData.workMode === 'RESTAURANT_SPECIFIC' && (
+                <div className="space-y-3 p-4 bg-orange-50/40 border border-orange-200 rounded-2xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-orange-200/60 pb-2">
                     <div>
-                      <h4 className="font-bold text-emerald-950 text-sm leading-snug">
-                        {ifscDetails.bank}
+                      <h4 className="font-bold text-xs text-gray-900 flex items-center space-x-1.5">
+                        <Store size={14} className="text-maroon" />
+                        <span>Select Pure Jain Kitchen(s) to Partner With *</span>
                       </h4>
-                      <p className="text-[11px] font-semibold text-emerald-800 mt-0.5">
-                        Branch: {ifscDetails.branch}
+                      <p className="text-[10.5px] text-gray-500">
+                        Select one or multiple kitchens where you will pick up food packages.
                       </p>
                     </div>
+                    <span className="text-[10.5px] font-bold text-maroon bg-white px-2.5 py-1 rounded-lg border border-orange-200 shadow-2xs shrink-0">
+                      {formData.selectedRestaurantIds.length} Selected
+                    </span>
                   </div>
-                  <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shadow-2xs shrink-0 flex items-center gap-1">
-                    <CheckCircle2 size={11} />
-                    <span>RBI Verified</span>
+
+                  {/* Search bar for restaurants */}
+                  <div className="relative">
+                    <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={restaurantSearchQuery}
+                      onChange={(e) => setRestaurantSearchQuery(e.target.value)}
+                      placeholder="Search kitchen by name, city or station code..."
+                      className="w-full pl-9 pr-3 py-1.5 text-xs border border-gray-300 rounded-xl bg-white focus:border-maroon focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Restaurant Cards Grid */}
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    {restaurantsLoading ? (
+                      <div className="py-8 text-center text-xs text-gray-400 flex items-center justify-center space-x-2">
+                        <Loader2 size={16} className="animate-spin text-maroon" />
+                        <span>Fetching registered Jain kitchens...</span>
+                      </div>
+                    ) : filteredRestaurants.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-gray-500 bg-white rounded-xl border">
+                        No registered kitchens found matching "{restaurantSearchQuery}".
+                      </div>
+                    ) : (
+                      filteredRestaurants.map((rest) => {
+                        const isSelected = formData.selectedRestaurantIds.includes(rest._id);
+                        return (
+                          <div
+                            key={rest._id}
+                            onClick={() => handleToggleRestaurant(rest._id)}
+                            className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${
+                              isSelected
+                                ? 'bg-white border-maroon ring-2 ring-maroon/20 shadow-xs'
+                                : 'bg-white hover:bg-gray-50 border-gray-200'
+                            }`}
+                          >
+                            <div className="flex items-center space-x-3 min-w-0">
+                              <img
+                                src={rest.profilePhoto || '/logo.jpg'}
+                                alt={rest.kitchenName}
+                                className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0 bg-white"
+                                onError={(e) => { e.target.src = '/logo.jpg'; }}
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center space-x-1.5 flex-wrap">
+                                  <h5 className="font-bold text-xs text-gray-900 truncate">{rest.kitchenName}</h5>
+                                  <span className="text-[9.5px] bg-green-50 text-green-700 font-bold px-1.5 py-0.2 rounded border border-green-200">
+                                    ★ {rest.rating?.toFixed(1) || '4.9'}
+                                  </span>
+                                  <span className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded ${
+                                    rest.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'
+                                  }`}>
+                                    {rest.isOpen ? 'Open Now' : 'Closed'}
+                                  </span>
+                                </div>
+                                <p className="text-[10px] text-gray-500 truncate mt-0.5">
+                                  {rest.fullAddress || rest.city || 'Train Station Kitchen'}
+                                </p>
+                                <div className="flex items-center space-x-1 mt-1 flex-wrap gap-1">
+                                  {(rest.deliveryStations || []).slice(0, 3).map((stn) => (
+                                    <span key={stn} className="text-[9px] bg-cream text-maroon font-extrabold px-1.5 py-0.2 rounded border border-saffron/30">
+                                      {stn}
+                                    </span>
+                                  ))}
+                                  <span className="text-[9px] text-emerald-700 font-bold flex items-center">
+                                    ✓ Accepting Fleet
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition ${
+                              isSelected ? 'bg-maroon text-white shadow-xs' : 'border border-gray-300'
+                            }`}>
+                              {isSelected && <Check size={13} />}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Mandatory Agreement Checkbox */}
+                  <div className="pt-2 border-t border-orange-200/60">
+                    <label className="flex items-start space-x-2 text-xs text-gray-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.restaurantAgreementAccepted}
+                        onChange={(e) => handleChange('restaurantAgreementAccepted', e.target.checked)}
+                        className="mt-0.5 rounded text-maroon focus:ring-maroon shrink-0"
+                      />
+                      <span className="text-[11px] leading-tight font-medium text-gray-700">
+                        I agree to work as a delivery partner for the selected restaurant(s) and receive delivery assignments from them.
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="p-2.5 bg-white/80 border border-orange-200 rounded-xl text-[10.5px] text-gray-600 leading-relaxed">
+                    <strong className="text-maroon">Restaurant Partner Rules:</strong> You will exclusively receive orders dispatched by your registered kitchen(s). Your dashboard will only display orders from these restaurants.
+                  </div>
+                </div>
+              )}
+
+              {/* OPTION B DETAILS: CITY-WIDE INDEPENDENT FLEET */}
+              {formData.workMode === 'CITY_WIDE' && (
+                <div className="space-y-3.5 p-4 bg-blue-50/50 border border-blue-200 rounded-2xl">
+                  <div className="border-b border-blue-200/60 pb-2">
+                    <h4 className="font-bold text-xs text-gray-900 flex items-center space-x-1.5">
+                      <Globe size={14} className="text-railBlue" />
+                      <span>City-Wide Operating Network Coverage</span>
+                    </h4>
+                    <p className="text-[10.5px] text-gray-500">
+                      Deliver across all participating Jain restaurants at railway platforms within your operating city.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">Operating State *</label>
+                      <select
+                        value={formData.operatingState}
+                        onChange={(e) => handleChange('operatingState', e.target.value)}
+                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                      >
+                        <option value="Madhya Pradesh">Madhya Pradesh</option>
+                        <option value="Delhi NCR">Delhi NCR</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                        <option value="Maharashtra">Maharashtra</option>
+                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                        <option value="Gujarat">Gujarat</option>
+                        <option value="Punjab">Punjab</option>
+                        <option value="Bihar">Bihar</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">Operating City *</label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.operatingCity || formData.city}
+                        onChange={(e) => handleChange('operatingCity', e.target.value)}
+                        placeholder="e.g. Bhopal / New Delhi / Kota"
+                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Working Hours Selection */}
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Working Hours Commitment *</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: 'FULL_TIME', title: 'Full-Time', desc: '08:00 - 22:00' },
+                        { id: 'PART_TIME', title: 'Part-Time', desc: 'Peak Meal Hours' },
+                        { id: 'Flexible', title: 'Flexible', desc: 'Anytime On-Demand' }
+                      ].map((hrs) => (
+                        <button
+                          key={hrs.id}
+                          type="button"
+                          onClick={() => handleChange('workingHoursType', hrs.id)}
+                          className={`p-2.5 rounded-xl border text-center transition ${
+                            formData.workingHoursType === hrs.id
+                              ? 'bg-railBlue text-white border-railBlue font-bold shadow-xs'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          <span className="text-xs block font-bold">{hrs.title}</span>
+                          <span className={`text-[9.5px] block mt-0.5 ${
+                            formData.workingHoursType === hrs.id ? 'text-white/80' : 'text-gray-400'
+                          }`}>
+                            {hrs.desc}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Explanation Banner */}
+                  <div className="p-3 bg-white/90 border border-blue-200 rounded-xl text-[11px] text-gray-700 space-y-1">
+                    <p className="font-semibold text-railBlue flex items-center space-x-1">
+                      <Sparkles size={12} />
+                      <span>Shared City Delivery Pool</span>
+                    </p>
+                    <p className="text-[10.5px] leading-relaxed text-gray-600">
+                      "As a city-wide delivery partner, you can receive delivery requests from different registered restaurants operating within your selected city. You have the flexibility to accept or reject requests in real-time."
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 4: Bank Account Details */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <div className="border-b border-gray-100 pb-2">
+                <h2 className="text-sm font-bold text-gray-900">Step 4: Bank Payout Account</h2>
+                <p className="text-[11px] text-gray-500">Direct weekly settlement of delivery payouts (₹35 / delivery + bonuses).</p>
+              </div>
+
+              {/* Account Holder Name */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Account Holder Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.accountHolder}
+                  onChange={(e) => handleChange('accountHolder', e.target.value)}
+                  placeholder="Full name as per Bank Passbook / Cheque"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                />
+              </div>
+
+              {/* Bank Name - All Banks in India Selection */}
+              <div className="relative space-y-1.5" ref={bankDropdownRef}>
+                <div className="flex items-center justify-between mb-0.5">
+                  <label className="block text-xs font-semibold text-gray-700">Bank Name *</label>
+                  <span className="text-[10px] text-maroon font-bold bg-cream px-2 py-0.5 rounded-full border border-saffron/30">
+                    All Indian Banks
                   </span>
                 </div>
 
-                {/* Physical Location Details */}
-                <div className="pt-2 border-t border-emerald-200/70 text-[11px] text-gray-700 space-y-1.5">
-                  <div className="flex items-start gap-1.5">
-                    <MapPin size={13} className="text-emerald-700 shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">
-                      <strong className="text-gray-900">Branch Address:</strong> {ifscDetails.address}
-                    </span>
+                {/* Primary Categorized Bank Select Dropdown */}
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-maroon">
+                    <Landmark size={14} />
                   </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px] bg-white/70 p-2 rounded-xl border border-emerald-200/50">
-                    <div>
-                      <span className="text-gray-500 block text-[10px]">City / Centre</span>
-                      <strong className="text-gray-900 font-semibold">{ifscDetails.city || 'N/A'}</strong>
-                    </div>
-                    <div>
-                      <span className="text-gray-500 block text-[10px]">District</span>
-                      <strong className="text-gray-900 font-semibold">{ifscDetails.district || 'N/A'}</strong>
-                    </div>
-                    <div>
-                      <span className="text-gray-500 block text-[10px]">State</span>
-                      <strong className="text-gray-900 font-semibold">{ifscDetails.state || 'N/A'}</strong>
-                    </div>
-                  </div>
-
-                  {ifscDetails.micr && (
-                    <div className="text-[10px] text-gray-500 flex items-center space-x-1.5 pt-0.5">
-                      <span>MICR Code:</span>
-                      <strong className="font-mono text-gray-800 bg-emerald-100/60 px-1.5 py-0.5 rounded text-[10px]">
-                        {ifscDetails.micr}
-                      </strong>
-                    </div>
-                  )}
+                  <select
+                    required
+                    value={formData.bankName}
+                    onChange={(e) => {
+                      handleChange('bankName', e.target.value);
+                      setIsBankDropdownOpen(false);
+                    }}
+                    className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium text-gray-800"
+                  >
+                    <option value="">-- Select Your Bank (All Banks in India) --</option>
+                    {BANK_CATEGORIES.map((cat) => (
+                      <optgroup key={cat.category} label={`── ${cat.category} ──`}>
+                        {cat.banks.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Real-Time Payment Routing Protocols */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-emerald-200/60">
-                  <span className="text-[10px] text-emerald-800 font-semibold mr-1">Payout Supported:</span>
-                  {ifscDetails.imps && (
-                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
-                      ✓ Instant IMPS
-                    </span>
-                  )}
-                  {ifscDetails.neft && (
-                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
-                      ✓ NEFT
-                    </span>
-                  )}
-                  {ifscDetails.rtgs && (
-                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
-                      ✓ RTGS
-                    </span>
-                  )}
-                  {ifscDetails.upi && (
-                    <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
-                      ✓ UPI Direct
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STEP 4: Railway Stations & Shift Coverage */}
-        {step === 4 && (
-          <div className="space-y-3.5">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-bold text-gray-900">Step 4: Railway Station Coverage</h2>
-              <p className="text-[11px] text-gray-500">Select railway stations where you can deliver food to train coaches.</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Select Operating Railway Stations *
-              </label>
-              <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 border border-gray-200 rounded-xl bg-gray-50/50">
-                {(availableStations.length > 0
-                  ? availableStations
-                  : [
-                      { code: 'BPL', name: 'Bhopal Junction' },
-                      { code: 'NDLS', name: 'New Delhi' },
-                      { code: 'KOTA', name: 'Kota Junction' },
-                      { code: 'AGC', name: 'Agra Cantt' },
-                      { code: 'JP', name: 'Jaipur Junction' },
-                      { code: 'ET', name: 'Itarsi Junction' }
-                    ]
-                ).map((stn, idx) => {
-                  const stationCode = stn.code || stn.stationCode;
-                  const stationName = stn.name || stn.stationName || stn.city;
-                  if (!stationCode) return null;
-                  const selected = formData.preferredStations.includes(stationCode);
-
-                  return (
+                {/* Quick Popular Banks Pills */}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <span className="text-[10px] text-gray-400 font-semibold py-0.5">Popular:</span>
+                  {POPULAR_BANKS.slice(0, 6).map((b) => (
                     <button
-                      key={stationCode || `stn-${idx}`}
+                      key={b}
                       type="button"
-                      onClick={() => handleStationToggle(stationCode)}
-                      className={`p-2.5 text-left rounded-xl text-xs font-medium border transition flex items-center justify-between ${
-                        selected
-                          ? 'bg-maroon text-white border-maroon shadow-sm'
-                          : 'bg-white text-gray-800 border-gray-200 hover:border-maroon/60'
+                      onClick={() => {
+                        handleChange('bankName', b);
+                        setIsBankDropdownOpen(false);
+                      }}
+                      className={`px-2 py-0.5 text-[10px] rounded-lg border transition ${
+                        formData.bankName === b
+                          ? 'bg-maroon text-white border-maroon font-bold'
+                          : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 font-medium'
                       }`}
                     >
-                      <div className="min-w-0 pr-1">
-                        <span className={`font-bold tracking-wide ${selected ? 'text-white' : 'text-gray-900'}`}>
-                          {stationCode}
+                      {b.split('(')[0].trim()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Account Number & Confirm Account Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Account Number *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.accountNumber}
+                    onChange={(e) => handleChange('accountNumber', e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter Bank Account Number"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-gray-700">Confirm Account Number *</label>
+                    {formData.confirmAccountNumber && (
+                      formData.accountNumber === formData.confirmAccountNumber ? (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded-full">
+                          ✓ Match
                         </span>
-                        <p className={`text-[10px] truncate max-w-[110px] ${selected ? 'text-cream/90' : 'text-gray-500'}`}>
-                          {stationName}
+                      ) : (
+                        <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.2 rounded-full">
+                          ✗ Mismatch
+                        </span>
+                      )
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={formData.confirmAccountNumber}
+                    onChange={(e) => handleChange('confirmAccountNumber', e.target.value.replace(/\D/g, ''))}
+                    placeholder="Re-enter Account Number"
+                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none font-mono ${
+                      formData.confirmAccountNumber
+                        ? formData.accountNumber === formData.confirmAccountNumber
+                          ? 'border-emerald-500 bg-emerald-50/20 focus:border-emerald-600'
+                          : 'border-red-400 bg-red-50/20 focus:border-red-500'
+                        : 'border-gray-300 focus:border-maroon'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* IFSC Code Input */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-gray-700">IFSC Code *</label>
+                  <span className="text-[10px] text-gray-400">11 characters (e.g. SBIN0001234)</span>
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    maxLength={11}
+                    required
+                    value={formData.ifsc}
+                    onChange={(e) => handleIfscChange(e.target.value)}
+                    placeholder="Enter 11-digit IFSC (e.g. SBIN0001234)"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono uppercase"
+                  />
+                  {ifscLoading && (
+                    <div className="absolute right-3 top-2.5 flex items-center space-x-1.5 text-maroon text-[11px] font-semibold">
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>Verifying...</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* IFSC Verification Loading State */}
+              {ifscLoading && (
+                <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl flex items-center space-x-2 text-xs text-blue-800">
+                  <Loader2 size={15} className="animate-spin text-[#1d4ed8] shrink-0" />
+                  <span>Locating bank branch and verifying IFSC with Reserve Bank of India...</span>
+                </div>
+              )}
+
+              {/* IFSC Verification Error Alert */}
+              {ifscError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-2 text-xs text-red-700 animate-shake">
+                  <AlertCircle size={15} className="text-red-600 shrink-0 mt-0.5" />
+                  <span>{ifscError}</span>
+                </div>
+              )}
+
+              {/* IFSC VERIFIED BRANCH LOCATION CARD */}
+              {ifscDetails && !ifscLoading && (
+                <div className="p-4 bg-emerald-50/90 border border-emerald-300 rounded-2xl space-y-2.5 text-xs shadow-xs animate-in fade-in duration-200">
+                  {ifscDetails.isTypoCorrected && (
+                    <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs flex items-center justify-between">
+                      <div>
+                        <span className="font-bold">Branch Found:</span> For entered code <strong>{ifscDetails.originalInput}</strong>, the official registered code is <strong>{ifscDetails.suggestedCode}</strong>.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleChange('ifsc', ifscDetails.suggestedCode)}
+                        className="px-2.5 py-1 bg-amber-700 text-white font-bold rounded-lg text-[10px] hover:bg-amber-800 transition shrink-0 ml-2 shadow-xs"
+                      >
+                        Apply {ifscDetails.suggestedCode}
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start space-x-2">
+                      <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                        <Landmark size={16} />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-emerald-950 text-sm leading-snug">
+                          {ifscDetails.bank}
+                        </h4>
+                        <p className="text-[11px] font-semibold text-emerald-800 mt-0.5">
+                          Branch: {ifscDetails.branch}
                         </p>
                       </div>
-                      {selected ? (
-                        <CheckCircle2 size={16} className="shrink-0 text-saffron" />
-                      ) : (
-                        <div className="w-4 h-4 rounded-full border border-gray-300 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
+                    </div>
+                    <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shadow-2xs shrink-0 flex items-center gap-1">
+                      <CheckCircle2 size={11} />
+                      <span>RBI Verified</span>
+                    </span>
+                  </div>
+
+                  {/* Physical Location Details */}
+                  <div className="pt-2 border-t border-emerald-200/70 text-[11px] text-gray-700 space-y-1.5">
+                    <div className="flex items-start gap-1.5">
+                      <MapPin size={13} className="text-emerald-700 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">
+                        <strong className="text-gray-900">Branch Address:</strong> {ifscDetails.address}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px] bg-white/70 p-2 rounded-xl border border-emerald-200/50">
+                      <div>
+                        <span className="text-gray-500 block text-[10px]">City / Centre</span>
+                        <strong className="text-gray-900 font-semibold">{ifscDetails.city || 'N/A'}</strong>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 block text-[10px]">District</span>
+                        <strong className="text-gray-900 font-semibold">{ifscDetails.district || 'N/A'}</strong>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 block text-[10px]">State</span>
+                        <strong className="text-gray-900 font-semibold">{ifscDetails.state || 'N/A'}</strong>
+                      </div>
+                    </div>
+
+                    {ifscDetails.micr && (
+                      <div className="text-[10px] text-gray-500 flex items-center space-x-1.5 pt-0.5">
+                        <span>MICR Code:</span>
+                        <strong className="font-mono text-gray-800 bg-emerald-100/60 px-1.5 py-0.5 rounded text-[10px]">
+                          {ifscDetails.micr}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Real-Time Payment Routing Protocols */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-emerald-200/60">
+                    <span className="text-[10px] text-emerald-800 font-semibold mr-1">Payout Supported:</span>
+                    {ifscDetails.imps && (
+                      <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                        ✓ Instant IMPS
+                      </span>
+                    )}
+                    {ifscDetails.neft && (
+                      <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                        ✓ NEFT
+                      </span>
+                    )}
+                    {ifscDetails.rtgs && (
+                      <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                        ✓ RTGS
+                      </span>
+                    )}
+                    {ifscDetails.upi && (
+                      <span className="px-2 py-0.5 bg-white text-emerald-900 text-[9.5px] font-bold rounded-md border border-emerald-200 shadow-2xs">
+                        ✓ UPI Direct
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 5: Railway Stations & Shift Coverage */}
+          {step === 5 && (
+            <div className="space-y-3.5">
+              <div className="border-b border-gray-100 pb-2">
+                <h2 className="text-sm font-bold text-gray-900">Step 5: Railway Station Coverage</h2>
+                <p className="text-[11px] text-gray-500">Select railway stations where you can deliver food to train coaches.</p>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Preferred Shift</label>
-              <select
-                value={formData.preferredShifts}
-                onChange={(e) => handleChange('preferredShifts', e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
-              >
-                <option value="All Day Flexible">All Day Flexible (Max Order Volume)</option>
-                <option value="Morning Shift">Morning (06:00 - 14:00)</option>
-                <option value="Evening Shift">Evening (14:00 - 22:00)</option>
-                <option value="Night Train Express">Night Train Express (22:00 - 06:00)</option>
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Emergency Contact Name *</label>
-                <input
-                  type="text"
-                  value={formData.emergencyContactName}
-                  onChange={(e) => handleChange('emergencyContactName', e.target.value)}
-                  placeholder="Father / Spouse / Friend"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Select Operating Railway Stations *
+                </label>
+                <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 border border-gray-200 rounded-xl bg-gray-50/50">
+                  {(availableStations.length > 0
+                    ? availableStations
+                    : [
+                        { code: 'BPL', name: 'Bhopal Junction' },
+                        { code: 'NDLS', name: 'New Delhi' },
+                        { code: 'KOTA', name: 'Kota Junction' },
+                        { code: 'AGC', name: 'Agra Cantt' },
+                        { code: 'JP', name: 'Jaipur Junction' },
+                        { code: 'ET', name: 'Itarsi Junction' }
+                      ]
+                  ).map((stn, idx) => {
+                    const stationCode = stn.code || stn.stationCode;
+                    const stationName = stn.name || stn.stationName || stn.city;
+                    if (!stationCode) return null;
+                    const selected = formData.preferredStations.includes(stationCode);
+
+                    return (
+                      <button
+                        key={stationCode || `stn-${idx}`}
+                        type="button"
+                        onClick={() => handleStationToggle(stationCode)}
+                        className={`p-2.5 text-left rounded-xl text-xs font-medium border transition flex items-center justify-between ${
+                          selected
+                            ? 'bg-maroon text-white border-maroon shadow-sm'
+                            : 'bg-white text-gray-800 border-gray-200 hover:border-maroon/60'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-1">
+                          <span className={`font-bold tracking-wide ${selected ? 'text-white' : 'text-gray-900'}`}>
+                            {stationCode}
+                          </span>
+                          <p className={`text-[10px] truncate max-w-[110px] ${selected ? 'text-cream/90' : 'text-gray-500'}`}>
+                            {stationName}
+                          </p>
+                        </div>
+                        {selected ? (
+                          <CheckCircle2 size={16} className="shrink-0 text-saffron" />
+                        ) : (
+                          <div className="w-4 h-4 rounded-full border border-gray-300 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Emergency Phone *</label>
-                <input
-                  type="tel"
-                  maxLength={10}
-                  value={formData.emergencyContactPhone}
-                  onChange={(e) => handleChange('emergencyContactPhone', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="10-digit number"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
-                />
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Preferred Shift</label>
+                <select
+                  value={formData.preferredShifts}
+                  onChange={(e) => handleChange('preferredShifts', e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none bg-white font-medium"
+                >
+                  <option value="All Day Flexible">All Day Flexible (Max Order Volume)</option>
+                  <option value="Morning Shift">Morning (06:00 - 14:00)</option>
+                  <option value="Evening Shift">Evening (14:00 - 22:00)</option>
+                  <option value="Night Train Express">Night Train Express (22:00 - 06:00)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Emergency Contact Name *</label>
+                  <input
+                    type="text"
+                    value={formData.emergencyContactName}
+                    onChange={(e) => handleChange('emergencyContactName', e.target.value)}
+                    placeholder="Father / Spouse / Friend"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Emergency Phone *</label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={formData.emergencyContactPhone}
+                    onChange={(e) => handleChange('emergencyContactPhone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit number"
+                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* Footer Navigation Buttons */}
-      <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between">
-        {step > 1 ? (
-          <button
-            type="button"
-            onClick={handlePrev}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center space-x-1"
-          >
-            <ArrowLeft size={14} />
-            <span>Previous</span>
-          </button>
-        ) : (
-          <Link
-            to="/delivery/login"
-            className="text-xs font-bold text-maroon hover:underline py-2"
-          >
-            Existing Partner? Sign In
-          </Link>
-        )}
+        {/* Footer Navigation Buttons */}
+        <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={handlePrev}
+              className="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center space-x-1"
+            >
+              <ArrowLeft size={14} />
+              <span>Previous</span>
+            </button>
+          ) : (
+            <Link
+              to="/delivery/login"
+              className="text-xs font-bold text-maroon hover:underline py-2"
+            >
+              Existing Partner? Sign In
+            </Link>
+          )}
 
-        {step < 4 ? (
-          <button
-            type="button"
-            onClick={handleNext}
-            className="px-5 py-2.5 rounded-xl bg-maroon hover:bg-maroon-dark text-white text-xs font-bold shadow flex items-center space-x-1.5 transition"
-          >
-            <span>Proceed to Step {step + 1}</span>
-            <ArrowRight size={14} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center space-x-1.5 transition disabled:opacity-50"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                <span>Registering Fleet Partner...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={14} />
-                <span>Submit for Verification</span>
-              </>
-            )}
-          </button>
-        )}
+          {step < 5 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="px-5 py-2.5 rounded-xl bg-maroon hover:bg-maroon-dark text-white text-xs font-bold shadow flex items-center space-x-1.5 transition"
+            >
+              <span>Proceed to Step {step + 1}</span>
+              <ArrowRight size={14} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={loading}
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center space-x-1.5 transition disabled:opacity-50"
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Registering Fleet Partner...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={14} />
+                  <span>Submit for Verification</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 }
-

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { subscribeToVendorUpdates } from '../services/socket';
 import {
@@ -21,13 +22,28 @@ import {
   X,
   CreditCard,
   FileText,
-  AlertTriangle
+  AlertTriangle,
+  Store,
+  Globe,
+  Sparkles
 } from 'lucide-react';
 
 export default function VendorDeliveryPartners() {
+  const navigate = useNavigate();
   const [partners, setPartners] = useState([]);
-  const [summary, setSummary] = useState({ total: 0, available: 0, busy: 0, offline: 0, inactive: 0 });
+  const [registeredPartners, setRegisteredPartners] = useState([]);
+  const [cityWidePartners, setCityWidePartners] = useState([]);
+  const [summary, setSummary] = useState({
+    total: 0,
+    registeredCount: 0,
+    cityWideCount: 0,
+    available: 0,
+    busy: 0,
+    offline: 0,
+    inactive: 0
+  });
   const [loading, setLoading] = useState(true);
+  const [fleetSection, setFleetSection] = useState('REGISTERED'); // 'REGISTERED' | 'CITY_WIDE' | 'ALL'
   const [filterTab, setFilterTab] = useState('ALL'); // 'ALL' | 'AVAILABLE' | 'BUSY' | 'OFFLINE'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPartner, setSelectedPartner] = useState(null);
@@ -54,7 +70,17 @@ export default function VendorDeliveryPartners() {
       const res = await api.get('/vendor/delivery-partners');
       if (res.success && res.data) {
         setPartners(res.data.partners || []);
-        setSummary(res.data.summary || { total: 0, available: 0, busy: 0, offline: 0, inactive: 0 });
+        setRegisteredPartners(res.data.registeredPartners || []);
+        setCityWidePartners(res.data.cityWidePartners || []);
+        setSummary(res.data.summary || {
+          total: 0,
+          registeredCount: 0,
+          cityWideCount: 0,
+          available: 0,
+          busy: 0,
+          offline: 0,
+          inactive: 0
+        });
       }
     } catch (err) {
       console.error('Failed to load delivery partners', err);
@@ -135,7 +161,15 @@ export default function VendorDeliveryPartners() {
     }
   };
 
-  const filteredPartners = partners.filter((p) => {
+  // Select list based on active section
+  const baseList =
+    fleetSection === 'REGISTERED'
+      ? registeredPartners
+      : fleetSection === 'CITY_WIDE'
+      ? cityWidePartners
+      : partners;
+
+  const filteredPartners = baseList.filter((p) => {
     if (filterTab === 'AVAILABLE' && p.availabilityStatus !== 'Available') return false;
     if (filterTab === 'BUSY' && p.availabilityStatus !== 'Busy') return false;
     if (filterTab === 'OFFLINE' && p.availabilityStatus !== 'Offline') return false;
@@ -159,12 +193,12 @@ export default function VendorDeliveryPartners() {
             <h1 className="text-xl font-bold font-display text-maroon">
               Delivery Partner Management
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200">
-              Kitchen Fleet Hub
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 uppercase tracking-wider">
+              Dual-Fleet Network
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-0.5">
-            Real-time management of runners registered with your restaurant for platform coach delivery
+            Manage your kitchen's registered delivery runners & dispatch on-demand city-wide runners
           </p>
         </div>
 
@@ -181,7 +215,7 @@ export default function VendorDeliveryPartners() {
             className="px-4 py-2 bg-gradient-to-r from-maroon to-maroon-dark hover:from-maroon-dark hover:to-maroon text-white font-bold rounded-xl shadow text-xs flex items-center space-x-1.5 transition active:scale-95"
           >
             <UserPlus size={15} />
-            <span>Register Delivery Partner</span>
+            <span>Register Dedicated Partner</span>
           </button>
         </div>
       </div>
@@ -191,11 +225,21 @@ export default function VendorDeliveryPartners() {
         {/* Total Registered */}
         <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-1">
           <div className="flex justify-between items-center text-gray-500 text-xs">
-            <span>Total Fleet</span>
-            <Bike size={18} className="text-gray-400" />
+            <span className="font-semibold">My Restaurant Fleet</span>
+            <Store size={18} className="text-maroon" />
           </div>
-          <p className="text-2xl font-black font-display text-gray-900">{summary.total}</p>
-          <span className="text-[10px] text-gray-400 block">Registered with this kitchen</span>
+          <p className="text-2xl font-black font-display text-gray-900">{summary.registeredCount || 0}</p>
+          <span className="text-[10px] text-gray-400 block">Dedicated to your kitchen</span>
+        </div>
+
+        {/* City-Wide Independent Fleet */}
+        <div className="bg-blue-50/50 p-4 rounded-3xl border border-blue-200 shadow-sm space-y-1">
+          <div className="flex justify-between items-center text-blue-800 text-xs font-semibold">
+            <span>City-Wide Network</span>
+            <Globe size={18} className="text-railBlue" />
+          </div>
+          <p className="text-2xl font-black font-display text-blue-950">{summary.cityWideCount || 0}</p>
+          <span className="text-[10px] text-blue-700 block">On-demand city runners</span>
         </div>
 
         {/* Available Now */}
@@ -208,7 +252,7 @@ export default function VendorDeliveryPartners() {
             <CheckCircle2 size={18} className="text-emerald-600" />
           </div>
           <p className="text-2xl font-black font-display text-emerald-950">{summary.available}</p>
-          <span className="text-[10px] text-emerald-700 block">Online & ready for assignment</span>
+          <span className="text-[10px] text-emerald-700 block">Ready for immediate dispatch</span>
         </div>
 
         {/* Busy on Delivery */}
@@ -221,31 +265,59 @@ export default function VendorDeliveryPartners() {
             <Clock size={18} className="text-amber-600" />
           </div>
           <p className="text-2xl font-black font-display text-amber-950">{summary.busy}</p>
-          <span className="text-[10px] text-amber-700 block">In active delivery transit</span>
+          <span className="text-[10px] text-amber-700 block">Handling platform deliveries</span>
         </div>
+      </div>
 
-        {/* Offline Partners */}
-        <div className="bg-gray-100/60 p-4 rounded-3xl border border-gray-200 shadow-sm space-y-1">
-          <div className="flex justify-between items-center text-gray-600 text-xs font-semibold">
-            <span className="flex items-center space-x-1.5">
-              <span className="w-2 h-2 rounded-full bg-gray-400"></span>
-              <span>Offline Fleet</span>
-            </span>
-            <Power size={18} className="text-gray-400" />
-          </div>
-          <p className="text-2xl font-black font-display text-gray-800">{summary.offline}</p>
-          <span className="text-[10px] text-gray-500 block">Not currently on duty</span>
-        </div>
+      {/* DUAL-MODE PRIMARY SECTION TABS (Section A vs Section B) */}
+      <div className="bg-gray-100 p-1 rounded-2xl flex flex-col sm:flex-row gap-1 text-xs font-bold">
+        <button
+          type="button"
+          onClick={() => { setFleetSection('REGISTERED'); setFilterTab('ALL'); }}
+          className={`flex-1 py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-2 ${
+            fleetSection === 'REGISTERED'
+              ? 'bg-white text-maroon shadow-sm ring-1 ring-black/5 font-extrabold'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Store size={15} />
+          <span>Section A: My Registered Delivery Partners ({summary.registeredCount || 0})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setFleetSection('CITY_WIDE'); setFilterTab('ALL'); }}
+          className={`flex-1 py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-2 ${
+            fleetSection === 'CITY_WIDE'
+              ? 'bg-white text-railBlue shadow-sm ring-1 ring-black/5 font-extrabold'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Globe size={15} />
+          <span>Section B: City-Wide Delivery Partners ({summary.cityWideCount || 0})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setFleetSection('ALL'); setFilterTab('ALL'); }}
+          className={`py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-1.5 ${
+            fleetSection === 'ALL'
+              ? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5 font-extrabold'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <span>All ({summary.total})</span>
+        </button>
       </div>
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-3">
         <div className="flex space-x-2 text-xs font-semibold overflow-x-auto pb-1">
           {[
-            { id: 'ALL', label: `All Fleet (${summary.total})` },
-            { id: 'AVAILABLE', label: `Available (${summary.available})` },
-            { id: 'BUSY', label: `Busy (${summary.busy})` },
-            { id: 'OFFLINE', label: `Offline (${summary.offline})` }
+            { id: 'ALL', label: `All (${baseList.length})` },
+            { id: 'AVAILABLE', label: `Available (${baseList.filter((p) => p.availabilityStatus === 'Available').length})` },
+            { id: 'BUSY', label: `Busy (${baseList.filter((p) => p.availabilityStatus === 'Busy').length})` },
+            { id: 'OFFLINE', label: `Offline (${baseList.filter((p) => p.availabilityStatus === 'Offline').length})` }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -273,25 +345,60 @@ export default function VendorDeliveryPartners() {
         </div>
       </div>
 
+      {/* Section Explanatory Subtitle */}
+      {fleetSection === 'REGISTERED' ? (
+        <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-center justify-between text-xs text-amber-900">
+          <div className="flex items-center space-x-2">
+            <Store size={16} className="text-maroon shrink-0" />
+            <span>
+              <strong>Dedicated Restaurant Fleet:</strong> These delivery partners specifically registered with your restaurant and only receive assignments from your kitchen.
+            </span>
+          </div>
+        </div>
+      ) : fleetSection === 'CITY_WIDE' ? (
+        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between text-xs text-blue-900">
+          <div className="flex items-center space-x-2">
+            <Globe size={16} className="text-railBlue shrink-0" />
+            <span>
+              <strong>City-Wide Shared Fleet:</strong> Independent approved partners available across your city. You can book them on-demand if your dedicated fleet is busy.
+            </span>
+          </div>
+          <button
+            onClick={() => navigate('/vendor/orders?tab=ready')}
+            className="px-3 py-1 bg-railBlue text-white rounded-xl font-bold text-[11px] shadow hover:bg-blue-800 shrink-0 ml-2"
+          >
+            Dispatch to Order →
+          </button>
+        </div>
+      ) : null}
+
       {/* Partners Cards Grid */}
       {loading ? (
         <div className="flex items-center justify-center py-24">
           <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
         </div>
-      ) : partners.length === 0 ? (
+      ) : baseList.length === 0 ? (
         <div className="bg-white p-12 text-center rounded-3xl border border-dashed border-gray-200 space-y-3">
           <Bike size={48} className="mx-auto text-gray-300" />
-          <p className="text-base font-bold text-gray-800">No Delivery Partners Registered Yet</p>
-          <p className="text-xs text-gray-500 max-w-md mx-auto">
-            You currently have no delivery fleet registered for your kitchen. Register your local platform runners to enable instant order assignment and coach dispatch.
+          <p className="text-base font-bold text-gray-800">
+            {fleetSection === 'REGISTERED'
+              ? 'No Dedicated Restaurant Partners Registered'
+              : 'No City-Wide Delivery Partners Active'}
           </p>
-          <button
-            onClick={() => { setRegError(''); setShowRegisterModal(true); }}
-            className="px-5 py-2.5 bg-maroon hover:bg-maroon-dark text-white rounded-xl font-bold shadow inline-flex items-center space-x-1.5 text-xs transition"
-          >
-            <UserPlus size={14} />
-            <span>Register First Delivery Partner</span>
-          </button>
+          <p className="text-xs text-gray-500 max-w-md mx-auto">
+            {fleetSection === 'REGISTERED'
+              ? 'Register your local platform runners to enable instant order assignment and coach dispatch.'
+              : 'Approved city-wide runners operating in your city will automatically appear here when online.'}
+          </p>
+          {fleetSection === 'REGISTERED' && (
+            <button
+              onClick={() => { setRegError(''); setShowRegisterModal(true); }}
+              className="px-5 py-2.5 bg-maroon hover:bg-maroon-dark text-white rounded-xl font-bold shadow inline-flex items-center space-x-1.5 text-xs transition"
+            >
+              <UserPlus size={14} />
+              <span>Register Dedicated Delivery Partner</span>
+            </button>
+          )}
         </div>
       ) : filteredPartners.length === 0 ? (
         <div className="bg-white p-10 text-center rounded-3xl border border-gray-100">
@@ -303,6 +410,7 @@ export default function VendorDeliveryPartners() {
             const isAvail = partner.availabilityStatus === 'Available';
             const isBusy = partner.availabilityStatus === 'Busy';
             const isOffline = partner.availabilityStatus === 'Offline';
+            const isCityWide = partner.workMode === 'CITY_WIDE';
 
             return (
               <div
@@ -333,7 +441,18 @@ export default function VendorDeliveryPartners() {
                       </div>
 
                       <div>
-                        <h3 className="font-bold text-gray-900 text-sm">{partner.fullName}</h3>
+                        <div className="flex items-center space-x-1.5 flex-wrap">
+                          <h3 className="font-bold text-gray-900 text-sm">{partner.fullName}</h3>
+                          <span
+                            className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border ${
+                              isCityWide
+                                ? 'bg-blue-50 text-railBlue border-blue-200'
+                                : 'bg-amber-50 text-amber-900 border-amber-200'
+                            }`}
+                          >
+                            {isCityWide ? 'City-Wide' : 'Dedicated'}
+                          </span>
+                        </div>
                         <p className="text-[10px] text-gray-500 font-mono">{partner.partnerId}</p>
                         <a
                           href={`tel:${partner.phone}`}
@@ -379,7 +498,7 @@ export default function VendorDeliveryPartners() {
                       <div className="flex justify-between items-center">
                         <span className="text-gray-400 text-[10px] uppercase font-bold">Serving Stations</span>
                         <span className="font-mono font-bold text-maroon">
-                          {partner.preferredStations?.join(', ') || 'BPL'}
+                          {(partner.serviceStations?.length ? partner.serviceStations : partner.preferredStations)?.join(', ') || 'BPL'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
@@ -420,18 +539,28 @@ export default function VendorDeliveryPartners() {
                     <span>View Profile</span>
                   </button>
 
-                  <button
-                    onClick={() => handleToggleOnline(partner._id)}
-                    disabled={togglingId === partner._id}
-                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center space-x-1 text-[11px] transition ${
-                      partner.isOnline
-                        ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200'
-                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow'
-                    }`}
-                  >
-                    <Power size={12} />
-                    <span>{partner.isOnline ? 'Set Offline' : 'Set Online'}</span>
-                  </button>
+                  {isCityWide ? (
+                    <button
+                      onClick={() => navigate('/vendor/orders?tab=ready')}
+                      className="px-3 py-1.5 bg-railBlue hover:bg-blue-800 text-white rounded-xl font-bold flex items-center space-x-1 text-[11px] shadow"
+                    >
+                      <span>Book Runner</span>
+                      <ChevronRight size={12} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleToggleOnline(partner._id)}
+                      disabled={togglingId === partner._id}
+                      className={`px-3 py-1.5 rounded-xl font-bold flex items-center space-x-1 text-[11px] transition ${
+                        partner.isOnline
+                          ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow'
+                      }`}
+                    >
+                      <Power size={12} />
+                      <span>{partner.isOnline ? 'Set Offline' : 'Set Online'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -447,7 +576,7 @@ export default function VendorDeliveryPartners() {
               <div>
                 <h3 className="font-bold text-base text-maroon font-display flex items-center space-x-1.5">
                   <UserPlus size={18} />
-                  <span>Register Kitchen Delivery Partner</span>
+                  <span>Register Dedicated Kitchen Partner</span>
                 </h3>
                 <p className="text-[11px] text-gray-500">
                   Onboard a verified platform delivery runner directly linked to your restaurant
@@ -596,11 +725,17 @@ export default function VendorDeliveryPartners() {
             <div className="space-y-2.5">
               <div className="p-3 bg-gray-50 rounded-xl space-y-1">
                 <p><strong>Mobile Phone:</strong> {selectedPartner.phone}</p>
+                <p>
+                  <strong>Work Mode:</strong>{' '}
+                  <span className="font-bold text-maroon">
+                    {selectedPartner.workMode === 'CITY_WIDE' ? 'City-Wide Independent' : 'Restaurant Dedicated'}
+                  </span>
+                </p>
                 <p><strong>Status:</strong> {selectedPartner.availabilityStatus}</p>
                 <p><strong>Rating:</strong> {selectedPartner.rating} ★ ({selectedPartner.ratingCount || 0} reviews)</p>
                 <p><strong>Completed Deliveries:</strong> {selectedPartner.completedDeliveries || 0}</p>
                 <p><strong>Vehicle:</strong> {selectedPartner.vehicle?.vehicleType} ({selectedPartner.vehicle?.vehicleNumber || 'No plate recorded'})</p>
-                <p><strong>Station Coverage:</strong> {selectedPartner.preferredStations?.join(', ')}</p>
+                <p><strong>Station Coverage:</strong> {(selectedPartner.serviceStations || selectedPartner.preferredStations)?.join(', ')}</p>
               </div>
 
               {selectedPartner.activeOrders && selectedPartner.activeOrders.length > 0 && (
