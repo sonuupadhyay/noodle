@@ -13,6 +13,8 @@ import { Payment } from '../models/Payment.js';
 import { Refund } from '../models/Refund.js';
 import { VendorSettlement } from '../models/VendorSettlement.js';
 import { DeliverySettlement } from '../models/DeliverySettlement.js';
+import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
+import { DeliveryTracking } from '../models/DeliveryTracking.js';
 import { Ledger } from '../models/Ledger.js';
 import { SupportTicket } from '../models/SupportTicket.js';
 import { AuditLog } from '../models/AuditLog.js';
@@ -492,24 +494,128 @@ export async function getAllOrders(req, res, next) {
     const { status, vendorId, stationCode, search } = req.query;
     const query = {};
 
-    if (status) query.orderStatus = status;
+    if (status && status !== 'ALL') query.orderStatus = status;
     if (vendorId) query.vendor = vendorId;
     if (stationCode) query.deliveryStationCode = stationCode.toUpperCase();
     if (search) {
       query.$or = [
         { orderNumber: { $regex: search, $options: 'i' } },
         { trainNumber: { $regex: search, $options: 'i' } },
-        { passengerName: { $regex: search, $options: 'i' } }
+        { trainName: { $regex: search, $options: 'i' } },
+        { passengerName: { $regex: search, $options: 'i' } },
+        { passengerPhone: { $regex: search, $options: 'i' } }
       ];
     }
 
     const orders = await Order.find(query)
-      .populate('customer', 'name phone')
-      .populate('vendor', 'kitchenName address')
-      .populate('deliveryPartner', 'fullName vehicle rating')
+      .populate('customer', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'deliveryPartner',
+        select: 'fullName vehicle rating profilePhotoUrl dutyStatus isOnline documents user',
+        populate: { path: 'user', select: 'phone profilePhoto' }
+      })
       .sort({ createdAt: -1 });
 
     return sendSuccess(res, orders);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getVendorOrdersAdmin(req, res, next) {
+  try {
+    const { vendorId } = req.params;
+    const { status, search } = req.query;
+
+    const vendor = await Vendor.findById(vendorId)
+      .select('kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status');
+    if (!vendor) return sendError(res, 'Vendor not found', 404);
+
+    const query = { vendor: vendorId };
+    if (status && status !== 'ALL') query.orderStatus = status;
+    if (search) {
+      query.$or = [
+        { orderNumber: { $regex: search, $options: 'i' } },
+        { trainNumber: { $regex: search, $options: 'i' } },
+        { trainName: { $regex: search, $options: 'i' } },
+        { passengerName: { $regex: search, $options: 'i' } },
+        { passengerPhone: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const orders = await Order.find(query)
+      .populate('customer', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'deliveryPartner',
+        select: 'fullName vehicle rating profilePhotoUrl dutyStatus isOnline documents user',
+        populate: { path: 'user', select: 'phone profilePhoto' }
+      })
+      .sort({ createdAt: -1 });
+
+    const stats = {
+      total: orders.length,
+      activePrep: orders.filter(o => ['VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'].includes(o.orderStatus)).length,
+      outForDelivery: orders.filter(o => ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(o.orderStatus)).length,
+      delivered: orders.filter(o => o.orderStatus === 'DELIVERED').length,
+      cancelled: orders.filter(o => ['CANCELLED', 'REFUNDED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus)).length,
+      totalRevenuePaise: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + (o.pricing?.totalPayablePaise || 0), 0),
+      vendorNetSharePaise: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + (o.pricing?.vendorPayablePaise || 0), 0)
+    };
+
+    return sendSuccess(res, {
+      vendor,
+      stats,
+      orders
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getOrderDetailAdmin(req, res, next) {
+  try {
+    const orderId = req.params.orderId || req.params.id;
+    const order = await Order.findById(orderId)
+      .populate('customer', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'deliveryPartner',
+        select: 'fullName vehicle rating profilePhotoUrl dutyStatus isOnline documents user',
+        populate: { path: 'user', select: 'phone profilePhoto' }
+      });
+
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    let assignment = null;
+    try {
+      assignment = await DeliveryAssignment.findOne({ order: order._id })
+        .populate('deliveryPartner', 'fullName vehicle rating profilePhotoUrl');
+    } catch (e) {}
+
+    let tracking = null;
+    try {
+      tracking = await DeliveryTracking.findOne({ order: order._id }).sort({ timestamp: -1 });
+    } catch (e) {}
+
+    return sendSuccess(res, {
+      order,
+      assignment,
+      tracking
+    });
   } catch (err) {
     next(err);
   }

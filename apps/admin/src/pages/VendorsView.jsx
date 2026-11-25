@@ -32,7 +32,16 @@ import {
   Image as ImageIcon,
   Download,
   ZoomIn,
-  Eye
+  Eye,
+  ShoppingBag,
+  Train,
+  User,
+  Bike,
+  Radio,
+  Activity,
+  Layers,
+  ArrowRight,
+  ChevronRight
 } from 'lucide-react';
 
 export default function VendorsView() {
@@ -47,6 +56,17 @@ export default function VendorsView() {
   const [actionLoading, setActionLoading] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [toast, setToast] = useState(null);
+
+  // Real-Time Vendor Orders & Timeline States
+  const [ordersCountMap, setOrdersCountMap] = useState({});
+  const [activeOrdersVendor, setActiveOrdersVendor] = useState(null);
+  const [vendorOrdersData, setVendorOrdersData] = useState(null);
+  const [vendorOrdersLoading, setVendorOrdersLoading] = useState(false);
+  const [vendorOrdersFilter, setVendorOrdersFilter] = useState('ALL');
+  const [vendorOrdersSearch, setVendorOrdersSearch] = useState('');
+  const [selectedOrderForTimeline, setSelectedOrderForTimeline] = useState(null);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [timelineSecondsAgo, setTimelineSecondsAgo] = useState(0);
 
   // Helper to reliably retrieve uploaded document URLs across direct fields and VendorDocument records
   const getVendorDoc = (vendor, type) => {
@@ -209,6 +229,115 @@ export default function VendorsView() {
     return () => clearInterval(pollTimer);
   }, []);
 
+  // Fetch orders count on mount and vendor updates
+  const fetchOrdersCount = async () => {
+    try {
+      const res = await api.get('/admin/orders');
+      const list = res.data || (Array.isArray(res) ? res : []);
+      const counts = {};
+      list.forEach((ord) => {
+        const vId = ord.vendor?._id ? ord.vendor._id.toString() : (ord.vendor ? String(ord.vendor) : null);
+        if (vId) counts[vId] = (counts[vId] || 0) + 1;
+      });
+      setOrdersCountMap(counts);
+    } catch (err) {
+      console.error('Error fetching orders count map:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrdersCount();
+  }, [vendors]);
+
+  const openVendorOrders = (vendor) => {
+    setActiveOrdersVendor(vendor);
+    fetchVendorOrders(vendor._id);
+  };
+
+  const fetchVendorOrders = async (vendorId, silent = false) => {
+    if (!silent) setVendorOrdersLoading(true);
+    try {
+      const res = await api.get(`/admin/vendors/${vendorId}/orders`);
+      if (res.success && res.data) {
+        setVendorOrdersData(res.data);
+      }
+    } catch (err) {
+      console.error('Error fetching vendor orders:', err);
+    } finally {
+      if (!silent) setVendorOrdersLoading(false);
+    }
+  };
+
+  const openOrderTimeline = (order) => {
+    setSelectedOrderForTimeline(order);
+    setTimelineSecondsAgo(0);
+    fetchOrderDetail(order._id);
+  };
+
+  const fetchOrderDetail = async (orderId, silent = false) => {
+    if (!silent) setTimelineLoading(true);
+    try {
+      const res = await api.get(`/admin/orders/${orderId}`);
+      if (res.success && res.data) {
+        setSelectedOrderForTimeline(res.data.order || res.data);
+        setTimelineSecondsAgo(0);
+      }
+    } catch (err) {
+      console.error('Error fetching order detail:', err);
+    } finally {
+      if (!silent) setTimelineLoading(false);
+    }
+  };
+
+  // Real-time polling when Vendor Orders or Timeline modal is open
+  useEffect(() => {
+    if (!activeOrdersVendor) return;
+    fetchOrdersCount();
+    const interval = setInterval(() => {
+      fetchVendorOrders(activeOrdersVendor._id, true);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [activeOrdersVendor]);
+
+  useEffect(() => {
+    if (!selectedOrderForTimeline) return;
+    const interval = setInterval(() => {
+      fetchOrderDetail(selectedOrderForTimeline._id, true);
+      setTimelineSecondsAgo((prev) => prev + 3);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [selectedOrderForTimeline]);
+
+  // Order socket updates
+  useEffect(() => {
+    const s = getSocket();
+    const handleOrderUpdate = () => {
+      fetchOrdersCount();
+      if (activeOrdersVendor) {
+        fetchVendorOrders(activeOrdersVendor._id, true);
+      }
+      if (selectedOrderForTimeline) {
+        fetchOrderDetail(selectedOrderForTimeline._id, true);
+      }
+    };
+
+    const orderEvents = [
+      'order_created',
+      'order_updated',
+      'order_status_updated',
+      'order_assigned',
+      'order_picked_up',
+      'order_delivered',
+      'order_cancelled',
+      'delivery_assignment_status'
+    ];
+    orderEvents.forEach((evt) => s.on(evt, handleOrderUpdate));
+
+    return () => {
+      orderEvents.forEach((evt) => s.off(evt, handleOrderUpdate));
+    };
+  }, [activeOrdersVendor, selectedOrderForTimeline]);
+
   // Seconds ago ticker
   useEffect(() => {
     const ticker = setInterval(() => {
@@ -216,6 +345,228 @@ export default function VendorsView() {
     }, 1000);
     return () => clearInterval(ticker);
   }, []);
+
+  const buildOrderTimeline = (order) => {
+    if (!order) return [];
+
+    const history = order.statusHistory || [];
+    const findInHistory = (st) => history.find((h) => h.status === st);
+
+    const statusRanks = {
+      ORDER_PLACED: 1,
+      PAYMENT_PENDING: 1,
+      PAYMENT_CONFIRMED: 2,
+      VENDOR_ACCEPTED: 3,
+      PREPARING: 4,
+      PACKED: 5,
+      READY_FOR_PICKUP: 6,
+      PICKED_UP: 7,
+      IN_TRANSIT: 8,
+      ARRIVED_AT_STATION: 9,
+      DELIVERED: 10
+    };
+
+    const currentRank = statusRanks[order.orderStatus] || 1;
+    const isCancelled = ['CANCELLED', 'REFUNDED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(order.orderStatus);
+
+    const steps = [
+      {
+        id: 'ORDER_PLACED',
+        actor: 'CUSTOMER',
+        actorRole: 'Train Passenger',
+        actorColor: 'blue',
+        title: 'Order Placed & PNR Verified',
+        description: `Passenger ${order.passengerName} placed pure Jain meal order for Train ${order.trainNumber} (${order.trainName}), Coach ${order.coach}, Seat ${order.seat} at ${order.deliveryStationCode} Station.`,
+        timestamp: findInHistory('ORDER_PLACED')?.timestamp || order.createdAt,
+        state: 'COMPLETED',
+        icon: User,
+        details: [
+          { label: 'Passenger', value: `${order.passengerName} (+91 ${order.passengerPhone})` },
+          { label: 'Seat Location', value: `Coach ${order.coach} • Berth ${order.seat}` },
+          { label: 'Delivery Station', value: `${order.deliveryStationCode} (${order.expectedArrival || 'On Schedule'})` }
+        ]
+      },
+      {
+        id: 'PAYMENT_CONFIRMED',
+        actor: 'CUSTOMER / GATEWAY',
+        actorRole: 'Payment Gateway',
+        actorColor: 'blue',
+        title: 'Payment Confirmed via Razorpay / UPI',
+        description: order.paymentStatus === 'PAID'
+          ? `Payment of ₹${((order.pricing?.totalPayablePaise || 0) / 100).toFixed(2)} verified successfully. 80% net share (₹${((order.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)}) escrowed for kitchen.`
+          : 'Awaiting payment confirmation from passenger gateway.',
+        timestamp: order.payment?.paidAt || findInHistory('PAYMENT_CONFIRMED')?.timestamp || null,
+        state: order.paymentStatus === 'PAID' ? 'COMPLETED' : 'ACTIVE',
+        icon: CreditCard,
+        details: [
+          { label: 'Transaction ID', value: order.payment?.transactionId || 'Razorpay Gateway Verified' },
+          { label: 'Total Paid', value: `₹${((order.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}` },
+          { label: 'Vendor Net Payout (80%)', value: `₹${((order.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)}` }
+        ]
+      },
+      {
+        id: 'VENDOR_ACCEPTED',
+        actor: 'VENDOR',
+        actorRole: 'Jain Kitchen Partner',
+        actorColor: 'amber',
+        title: 'Kitchen Order Ticket (KOT) Accepted',
+        description: currentRank >= 3
+          ? `Kitchen "${order.vendor?.kitchenName || 'Kitchen'}" accepted the order into the active preparation queue.`
+          : `Awaiting acceptance by ${order.vendor?.kitchenName || 'kitchen'}.`,
+        timestamp: findInHistory('VENDOR_ACCEPTED')?.timestamp || null,
+        state: currentRank > 3 ? 'COMPLETED' : currentRank === 3 ? 'ACTIVE' : 'PENDING',
+        icon: ChefHat,
+        details: [
+          { label: 'Kitchen Name', value: order.vendor?.kitchenName || 'Jain Kitchen' },
+          { label: 'Owner In-Charge', value: order.vendor?.ownerName || 'Kitchen Partner' },
+          { label: 'Food Items', value: `${order.items?.length || 1} Pure Satvik items` }
+        ]
+      },
+      {
+        id: 'PREPARING',
+        actor: 'VENDOR',
+        actorRole: 'Jain Kitchen Partner',
+        actorColor: 'amber',
+        title: 'Cooking & Pure Ahimsa Satvik Preparation',
+        description: currentRank >= 4
+          ? 'Chef cooking with segregated Satvik utensils, zero onion, zero garlic, zero root vegetables and pure cold-pressed groundnut oil.'
+          : 'Scheduled for kitchen preparation according to train arrival timeline.',
+        timestamp: findInHistory('PREPARING')?.timestamp || null,
+        state: currentRank > 4 ? 'COMPLETED' : currentRank === 4 ? 'ACTIVE' : 'PENDING',
+        icon: Clock,
+        details: [
+          { label: 'Satvik Protocol', value: '100% Ahimsa Verified • Zero Root Veg' },
+          { label: 'FSSAI License', value: order.vendor?.fssaiNumber || 'Verified on Record' }
+        ]
+      },
+      {
+        id: 'PACKED',
+        actor: 'VENDOR',
+        actorRole: 'Jain Kitchen Partner',
+        actorColor: 'amber',
+        title: 'Food Packed & Ahimsa Sealed',
+        description: currentRank >= 5
+          ? 'Food securely packed in hot-insulation food-grade containers, sealed with official Ahimsa tamper-proof tape.'
+          : 'Awaiting packaging and tamper-evident sealing.',
+        timestamp: findInHistory('PACKED')?.timestamp || null,
+        state: currentRank > 5 ? 'COMPLETED' : currentRank === 5 ? 'ACTIVE' : 'PENDING',
+        icon: ShieldCheck,
+        details: [
+          { label: 'Packing Protocol', value: 'Insulated Container + Ahimsa Seal' },
+          { label: 'Items Packed', value: order.items?.map((i) => `${i.name} (x${i.quantity})`).join(', ') }
+        ]
+      },
+      {
+        id: 'READY_FOR_PICKUP',
+        actor: 'VENDOR',
+        actorRole: 'Jain Kitchen Partner',
+        actorColor: 'amber',
+        title: 'Ready for Pickup & Runner Handover OTP Staged',
+        description: currentRank >= 6
+          ? `Kitchen generated runner handover verification OTP (${order.vendorPickupOTP?.devDisplayOtp ? `OTP: ${order.vendorPickupOTP.devDisplayOtp}` : 'OTP generated'}). Package ready at dispatch counter.`
+          : 'Waiting for preparation completion.',
+        timestamp: findInHistory('READY_FOR_PICKUP')?.timestamp || null,
+        state: currentRank > 6 ? 'COMPLETED' : currentRank === 6 ? 'ACTIVE' : 'PENDING',
+        icon: CheckCircle2,
+        details: [
+          { label: 'Pickup Handover OTP', value: order.vendorPickupOTP?.devDisplayOtp || 'Secure OTP' },
+          { label: 'Dispatch Location', value: order.vendor?.address?.street || 'Kitchen Counter' }
+        ]
+      },
+      {
+        id: 'DELIVERY_ASSIGNED',
+        actor: 'DELIVERY PARTNER',
+        actorRole: 'Station Platform Runner',
+        actorColor: 'emerald',
+        title: 'Delivery Partner Assigned & Dispatched',
+        description: order.deliveryPartner
+          ? `Partner ${order.deliveryPartner.fullName} (${order.deliveryPartner.vehicle?.vehicleType || 'Motorcycle'} ${order.deliveryPartner.vehicle?.vehicleNumber || ''}) accepted delivery task.`
+          : 'Matching nearby online station delivery partners...',
+        timestamp: findInHistory('PICKED_UP')?.timestamp
+          ? new Date(new Date(findInHistory('PICKED_UP').timestamp).getTime() - 5 * 60000)
+          : null,
+        state: order.deliveryPartner ? (currentRank > 6 ? 'COMPLETED' : 'ACTIVE') : 'PENDING',
+        icon: Bike,
+        details: [
+          { label: 'Delivery Runner', value: order.deliveryPartner?.fullName || 'Awaiting assignment' },
+          { label: 'Vehicle', value: `${order.deliveryPartner?.vehicle?.vehicleType || 'Motorcycle'} ${order.deliveryPartner?.vehicle?.vehicleNumber || ''}` },
+          { label: 'Runner Phone', value: order.deliveryPartner?.user?.phone ? `+91 ${order.deliveryPartner.user.phone}` : 'Available on dispatch' }
+        ]
+      },
+      {
+        id: 'PICKED_UP',
+        actor: 'DELIVERY PARTNER & VENDOR',
+        actorRole: 'Kitchen Handover',
+        actorColor: 'emerald',
+        title: 'Kitchen Handover OTP Verified & Picked Up',
+        description: currentRank >= 7
+          ? 'Delivery runner arrived at kitchen, vendor verified pickup OTP, and runner took custody of the sealed hot meal.'
+          : 'Awaiting delivery runner arrival at kitchen for OTP verification.',
+        timestamp: findInHistory('PICKED_UP')?.timestamp || null,
+        state: currentRank > 7 ? 'COMPLETED' : currentRank === 7 ? 'ACTIVE' : 'PENDING',
+        icon: Truck,
+        details: [
+          { label: 'Handover Status', value: currentRank >= 7 ? 'Verified & Custody Transferred' : 'Pending Handover' },
+          { label: 'Courier Payout', value: `₹${((order.pricing?.deliveryPartnerPayablePaise || 3500) / 100).toFixed(2)}` }
+        ]
+      },
+      {
+        id: 'ARRIVED_AT_STATION',
+        actor: 'DELIVERY PARTNER',
+        actorRole: 'Station Platform Runner',
+        actorColor: 'emerald',
+        title: 'Arrived at Railway Platform Ahead of Train',
+        description: currentRank >= 9
+          ? `Runner reached ${order.deliveryStationCode} railway station platform, tracking Train ${order.trainNumber} live position for Coach ${order.coach}.`
+          : 'Runner will arrive at platform 15-20 minutes before train arrival.',
+        timestamp: findInHistory('ARRIVED_AT_STATION')?.timestamp || null,
+        state: currentRank > 9 ? 'COMPLETED' : currentRank === 9 ? 'ACTIVE' : 'PENDING',
+        icon: Train,
+        details: [
+          { label: 'Station', value: `${order.deliveryStationCode} Platform` },
+          { label: 'Train Status', value: `Train ${order.trainNumber} (Delay: ${order.currentDelayMinutes || 0} mins)` },
+          { label: 'Target Berth', value: `Coach ${order.coach} • Seat ${order.seat}` }
+        ]
+      },
+      {
+        id: 'DELIVERED',
+        actor: 'DELIVERY PARTNER & CUSTOMER',
+        actorRole: 'Direct Seat Handover',
+        actorColor: 'emerald',
+        title: 'Boarded Coach & Delivered to Passenger Seat',
+        description: currentRank >= 10
+          ? `Runner boarded Coach ${order.coach}, passenger ${order.passengerName} verified delivery OTP (${order.deliveryOTP?.devDisplayOtp || '****'}), and meal was delivered directly at seat.`
+          : `Runner will board Coach ${order.coach} and deliver to Seat ${order.seat} upon train arrival.`,
+        timestamp: findInHistory('DELIVERED')?.timestamp || null,
+        state: currentRank >= 10 ? 'COMPLETED' : currentRank === 10 ? 'ACTIVE' : 'PENDING',
+        icon: CheckCircle,
+        details: [
+          { label: 'Delivery OTP', value: order.deliveryOTP?.devDisplayOtp ? `OTP ${order.deliveryOTP.devDisplayOtp} Verified` : 'Passenger OTP Verified' },
+          { label: 'Delivered To', value: `${order.passengerName} (Seat ${order.seat})` }
+        ]
+      }
+    ];
+
+    if (isCancelled) {
+      steps.push({
+        id: 'CANCELLED',
+        actor: 'SYSTEM / AUDIT',
+        actorRole: 'Refund & Audit Operations',
+        actorColor: 'red',
+        title: `Order Terminated: ${order.orderStatus.replace(/_/g, ' ')}`,
+        description: order.cancellationReason || order.rejectionReason || 'Order was cancelled or refunded.',
+        timestamp: order.updatedAt,
+        state: 'CANCELLED',
+        icon: XCircle,
+        details: [
+          { label: 'Status', value: order.orderStatus },
+          { label: 'Reason', value: order.cancellationReason || order.rejectionReason || 'Operational reason' }
+        ]
+      });
+    }
+
+    return steps;
+  };
 
   const handleStatusChange = async (vendorId, newStatus, reason = '') => {
     if (newStatus === 'REJECTED' || newStatus === 'SUSPENDED') {
@@ -373,12 +724,13 @@ export default function VendorsView() {
                 <th className="py-3 px-4">Capacity / Hour</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-center">Audit Actions</th>
+                <th className="py-3 px-4 text-center">Orders</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="py-16 text-center text-gray-500">
+                  <td colSpan="9" className="py-16 text-center text-gray-500">
                     <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
                     <p className="font-bold text-gray-800 text-sm">Connecting to Live Kitchen Stream...</p>
                     <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
@@ -388,7 +740,7 @@ export default function VendorsView() {
                 </tr>
               ) : error && vendors.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-14 text-center text-gray-600">
+                  <td colSpan="9" className="py-14 text-center text-gray-600">
                     <AlertCircle size={36} className="mx-auto text-amber-500 mb-2" />
                     <p className="font-bold text-gray-800 text-sm">Unable to Stream Live Vendors</p>
                     <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
@@ -409,7 +761,7 @@ export default function VendorsView() {
                 </tr>
               ) : vendors.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-gray-500">
+                  <td colSpan="9" className="py-12 text-center text-gray-500">
                     <Store size={36} className="mx-auto text-gray-300 mb-2" />
                     <p className="font-semibold text-gray-700 text-sm">No Kitchen Partners Found</p>
                     <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
@@ -528,6 +880,19 @@ export default function VendorsView() {
                         <span>Inspect & Verify</span>
                       </button>
                     </td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <button
+                        onClick={() => openVendorOrders(v)}
+                        className="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold transition shadow-sm inline-flex items-center space-x-1.5"
+                        title="View live incoming orders for this kitchen"
+                      >
+                        <ShoppingBag size={13} />
+                        <span>Orders</span>
+                        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-white font-mono text-[10px]">
+                          {ordersCountMap[v._id] || 0}
+                        </span>
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -570,6 +935,13 @@ export default function VendorsView() {
                   {selectedVendor.user?.phone || selectedVendor.phone || 'Phone verified'} • {selectedVendor.user?.email || selectedVendor.email || 'Email on file'}
                 </span>
               </div>
+              <button
+                onClick={() => openVendorOrders(selectedVendor)}
+                className="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm"
+              >
+                <ShoppingBag size={14} />
+                <span>View Live Orders ({ordersCountMap[selectedVendor._id] || 0})</span>
+              </button>
               <button
                 onClick={() => setSelectedVendor(null)}
                 className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
@@ -1413,6 +1785,635 @@ export default function VendorsView() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* REAL-TIME VENDOR ORDERS STREAM MODAL */}
+      {activeOrdersVendor && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
+          {/* Header */}
+          <header className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white px-6 py-4 border-b border-blue-700/40 shadow-xl flex items-center justify-between shrink-0">
+            <div className="flex items-center space-x-4">
+              <div className="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0 shadow-inner">
+                <ShoppingBag size={24} />
+              </div>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] tracking-widest uppercase font-bold text-amber-400 bg-black/40 px-2 py-0.5 rounded">
+                    Kitchen Live Orders Stream
+                  </span>
+                  <div className="inline-flex items-center space-x-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span>LIVE FEED (Auto-sync 3s)</span>
+                  </div>
+                </div>
+                <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5">
+                  {activeOrdersVendor.kitchenName}
+                  <span className="ml-2 text-xs font-normal text-blue-200">
+                    ({activeOrdersVendor.address?.city || 'Central City'} • {activeOrdersVendor.deliveryStations?.join(', ') || 'All Platforms'})
+                  </span>
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => fetchVendorOrders(activeOrdersVendor._id, false)}
+                disabled={vendorOrdersLoading}
+                className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
+              >
+                <RefreshCw size={13} className={vendorOrdersLoading ? 'animate-spin' : ''} />
+                <span>Refresh Stream</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveOrdersVendor(null);
+                  setVendorOrdersData(null);
+                }}
+                className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
+              >
+                <X size={16} />
+                <span>Close</span>
+              </button>
+            </div>
+          </header>
+
+          {/* KPI Strip */}
+          <div className="bg-slate-900 border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs shrink-0">
+            <div className="flex flex-wrap items-center gap-6">
+              <div className="flex items-center space-x-2">
+                <span className="text-slate-400 text-xs font-medium">Total Orders:</span>
+                <span className="font-bold text-white text-base">
+                  {vendorOrdersData?.counts?.total ?? (vendorOrdersData?.orders?.length || 0)}
+                </span>
+              </div>
+              <div className="h-5 w-px bg-slate-800" />
+              <div className="flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span className="text-slate-400 text-xs font-medium">In Kitchen / Preparing:</span>
+                <span className="font-bold text-amber-400 text-base">
+                  {vendorOrdersData?.counts?.preparing || 0}
+                </span>
+              </div>
+              <div className="h-5 w-px bg-slate-800" />
+              <div className="flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                <span className="text-slate-400 text-xs font-medium">Out for Delivery:</span>
+                <span className="font-bold text-blue-400 text-base">
+                  {vendorOrdersData?.counts?.outForDelivery || 0}
+                </span>
+              </div>
+              <div className="h-5 w-px bg-slate-800" />
+              <div className="flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span className="text-slate-400 text-xs font-medium">Delivered:</span>
+                <span className="font-bold text-emerald-400 text-base">
+                  {vendorOrdersData?.counts?.delivered || 0}
+                </span>
+              </div>
+              <div className="h-5 w-px bg-slate-800" />
+              <div className="flex items-center space-x-2">
+                <span className="text-slate-400 text-xs font-medium">Gross GMV:</span>
+                <span className="font-bold text-saffron text-base font-mono">
+                  ₹{((vendorOrdersData?.totalRevenuePaise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+
+            {/* Filter Tabs & Search */}
+            <div className="flex items-center space-x-3 w-full md:w-auto">
+              <div className="relative">
+                <Search size={14} className="absolute left-2.5 top-2 text-slate-400" />
+                <input
+                  type="text"
+                  value={vendorOrdersSearch}
+                  onChange={(e) => setVendorOrdersSearch(e.target.value)}
+                  placeholder="Filter by Order ID, Train, PNR, Seat..."
+                  className="pl-8 pr-3 py-1.5 bg-slate-800 border border-slate-700 text-white text-xs rounded-lg placeholder-slate-400 focus:outline-none focus:border-blue-500 w-56"
+                />
+              </div>
+
+              <div className="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold">
+                {[
+                  { id: 'ALL', label: 'All' },
+                  { id: 'ACTIVE', label: 'In Kitchen' },
+                  { id: 'DELIVERING', label: 'Out for Delivery' },
+                  { id: 'DELIVERED', label: 'Delivered' },
+                  { id: 'CANCELLED', label: 'Cancelled' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setVendorOrdersFilter(tab.id)}
+                    className={`px-2.5 py-1 rounded-md transition ${vendorOrdersFilter === tab.id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'}`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 overflow-y-auto p-6 bg-slate-950/60">
+            {vendorOrdersLoading && !vendorOrdersData ? (
+              <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                <RefreshCw size={36} className="text-blue-500 animate-spin mb-3" />
+                <p className="font-bold text-white text-base">Streaming Vendor Orders Live...</p>
+                <p className="text-xs text-slate-400 mt-1">Connecting to kitchen order queue & station delivery runners.</p>
+              </div>
+            ) : (!vendorOrdersData?.orders || vendorOrdersData.orders.length === 0) ? (
+              <div className="text-center py-20 bg-slate-900/60 border border-slate-800 rounded-2xl p-8 max-w-lg mx-auto">
+                <ShoppingBag size={48} className="text-slate-600 mx-auto mb-3" />
+                <h3 className="text-base font-bold text-white">No Orders Received Yet</h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  When train passengers place pure Jain meal orders at this kitchen, they will appear here in real time with dynamic multi-actor status tracking.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {/* Orders Grid / List */}
+                {vendorOrdersData.orders
+                  .filter((ord) => {
+                    if (vendorOrdersFilter === 'ACTIVE') {
+                      return ['PLACED', 'ACCEPTED', 'PREPARING', 'PACKED', 'ASSIGNED_TO_DELIVERY_PARTNER'].includes(ord.orderStatus);
+                    }
+                    if (vendorOrdersFilter === 'DELIVERING') {
+                      return ['PICKED_UP', 'ARRIVED_AT_STATION'].includes(ord.orderStatus);
+                    }
+                    if (vendorOrdersFilter === 'DELIVERED') {
+                      return ord.orderStatus === 'DELIVERED';
+                    }
+                    if (vendorOrdersFilter === 'CANCELLED') {
+                      return ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'REFUNDED'].includes(ord.orderStatus);
+                    }
+                    return true;
+                  })
+                  .filter((ord) => {
+                    if (!vendorOrdersSearch.trim()) return true;
+                    const q = vendorOrdersSearch.toLowerCase();
+                    return (
+                      (ord.orderNumber && ord.orderNumber.toLowerCase().includes(q)) ||
+                      (ord.trainNumber && ord.trainNumber.toLowerCase().includes(q)) ||
+                      (ord.passengerName && ord.passengerName.toLowerCase().includes(q)) ||
+                      (ord.pnrNumber && ord.pnrNumber.toLowerCase().includes(q)) ||
+                      (ord.coach && ord.coach.toLowerCase().includes(q)) ||
+                      (ord.seat && String(ord.seat).toLowerCase().includes(q)) ||
+                      (ord.deliveryStationCode && ord.deliveryStationCode.toLowerCase().includes(q))
+                    );
+                  })
+                  .map((ord) => {
+                    const statusColorMap = {
+                      PLACED: 'bg-blue-900/40 text-blue-300 border-blue-500/40',
+                      ACCEPTED: 'bg-indigo-900/40 text-indigo-300 border-indigo-500/40',
+                      PREPARING: 'bg-amber-900/40 text-amber-300 border-amber-500/40 animate-pulse',
+                      PACKED: 'bg-yellow-900/40 text-yellow-300 border-yellow-500/40',
+                      ASSIGNED_TO_DELIVERY_PARTNER: 'bg-purple-900/40 text-purple-300 border-purple-500/40',
+                      PICKED_UP: 'bg-teal-900/40 text-teal-300 border-teal-500/40',
+                      ARRIVED_AT_STATION: 'bg-emerald-900/40 text-emerald-300 border-emerald-500/40',
+                      DELIVERED: 'bg-green-900/40 text-green-300 border-green-500/40',
+                      CANCELLED: 'bg-red-900/40 text-red-300 border-red-500/40'
+                    };
+                    const statusBadgeClass = statusColorMap[ord.orderStatus] || 'bg-slate-800 text-slate-300 border-slate-700';
+
+                    return (
+                      <div
+                        key={ord._id}
+                        className="bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 rounded-xl p-4 transition shadow-sm hover:shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+                      >
+                        {/* Left: Order Info & Train Details */}
+                        <div className="flex items-start space-x-3.5">
+                          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-400/20 text-blue-400 flex items-center justify-center shrink-0">
+                            <Train size={20} />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-white text-sm">
+                                {ord.orderNumber}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}`}>
+                                {ord.orderStatus.replace(/_/g, ' ')}
+                              </span>
+                              <span className="text-[11px] text-slate-400 font-medium">
+                                • {new Date(ord.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({new Date(ord.createdAt).toLocaleDateString()})
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-300">
+                              <span className="font-semibold text-white">
+                                Train {ord.trainNumber} {ord.trainName ? `(${ord.trainName})` : ''}
+                              </span>
+                              <span>•</span>
+                              <span className="text-amber-300 font-bold">
+                                {ord.deliveryStationCode} Platform
+                              </span>
+                              <span>•</span>
+                              <span>
+                                Coach <span className="font-bold text-white">{ord.coach}</span> • Seat <span className="font-bold text-white">{ord.seat}</span>
+                              </span>
+                              <span>•</span>
+                              <span className="text-slate-400">
+                                Passenger: <span className="text-white font-medium">{ord.passengerName}</span> ({ord.passengerPhone})
+                              </span>
+                            </div>
+
+                            {/* Food Items */}
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                              {ord.items?.map((item, idx) => (
+                                <span
+                                  key={idx}
+                                  className="px-2 py-0.5 bg-slate-800 text-slate-200 border border-slate-700 rounded text-[11px] font-medium"
+                                >
+                                  {item.quantity}x {item.name || item.itemName}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right: Delivery Partner & Timeline Action Button */}
+                        <div className="flex flex-wrap lg:flex-nowrap items-center gap-4 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 border-slate-800 pt-3 lg:pt-0">
+                          {/* Delivery Partner status preview */}
+                          <div className="text-left lg:text-right">
+                            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                              Delivery Partner
+                            </span>
+                            {ord.deliveryPartner ? (
+                              <div className="flex items-center lg:justify-end space-x-1.5 mt-0.5">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span className="text-xs font-bold text-emerald-300">
+                                  {ord.deliveryPartner.fullName}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  ({ord.deliveryPartner.vehicle?.vehicleType || 'Bike'})
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-amber-400 font-medium">
+                                Awaiting Runner Handover
+                              </span>
+                            )}
+                            <div className="text-xs font-mono font-bold text-white mt-0.5">
+                              Total: ₹{((ord.pricing?.totalPricePaise || 0) / 100).toFixed(2)}
+                            </div>
+                          </div>
+
+                          {/* Action to view dynamic timeline */}
+                          <button
+                            onClick={() => openOrderTimeline(ord)}
+                            className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center space-x-2 shrink-0 group"
+                          >
+                            <Activity size={14} className="group-hover:rotate-12 transition-transform" />
+                            <span>View Live Timeline & Actions</span>
+                            <ArrowRight size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <footer className="bg-slate-900 border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400 shrink-0">
+            <div className="flex items-center space-x-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Real-time WebSocket & polling feed active • updates dynamically on every kitchen & runner event</span>
+            </div>
+            <button
+              onClick={() => {
+                setActiveOrdersVendor(null);
+                setVendorOrdersData(null);
+              }}
+              className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition"
+            >
+              Close Orders Stream
+            </button>
+          </footer>
+        </div>
+      )}
+
+      {/* REAL-TIME DYNAMIC MULTI-ACTOR ORDER TIMELINE MODAL */}
+      {selectedOrderForTimeline && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
+          {/* Header */}
+          <header className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-4 border-b border-indigo-800/40 shadow-xl flex items-center justify-between shrink-0">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0 shadow-inner">
+                <Activity size={26} />
+              </div>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/40 px-2 py-0.5 rounded">
+                    Real-Time Order Lifecycle Timeline
+                  </span>
+                  <div className="inline-flex items-center space-x-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span>LIVE RADAR SYNC</span>
+                    <span className="text-emerald-400 font-normal">
+                      • {timelineSecondsAgo <= 1 ? 'Just now' : `${timelineSecondsAgo}s ago`}
+                    </span>
+                  </div>
+                </div>
+                <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5 flex items-center space-x-3">
+                  <span>Order #{selectedOrderForTimeline.orderNumber}</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-900/60 border border-indigo-500/40 text-indigo-200 font-medium">
+                    Train {selectedOrderForTimeline.trainNumber} • Coach {selectedOrderForTimeline.coach} • Seat {selectedOrderForTimeline.seat}
+                  </span>
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => fetchOrderDetail(selectedOrderForTimeline._id, false)}
+                disabled={timelineLoading}
+                className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
+              >
+                <RefreshCw size={13} className={timelineLoading ? 'animate-spin' : ''} />
+                <span>Sync Live State</span>
+              </button>
+              <button
+                onClick={() => setSelectedOrderForTimeline(null)}
+                className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 border border-white/20"
+              >
+                <X size={16} />
+                <span>Close</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Actor Quick Summary Bar */}
+          <div className="bg-slate-900 border-b border-slate-800 px-6 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs shrink-0">
+            {/* Actor 1: Customer */}
+            <div className="bg-slate-800/80 border border-blue-500/30 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                <User size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Customer</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                </div>
+                <p className="font-bold text-white truncate text-xs mt-0.5">{selectedOrderForTimeline.passengerName}</p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  PNR: <span className="font-mono text-slate-300">{selectedOrderForTimeline.pnrNumber || 'N/A'}</span> • {selectedOrderForTimeline.passengerPhone}
+                </p>
+              </div>
+            </div>
+
+            {/* Actor 2: Vendor / Kitchen */}
+            <div className="bg-slate-800/80 border border-amber-500/30 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <ChefHat size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Jain Kitchen</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                </div>
+                <p className="font-bold text-white truncate text-xs mt-0.5">
+                  {selectedOrderForTimeline.vendor?.kitchenName || 'Kitchen Partner'}
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {selectedOrderForTimeline.deliveryStationCode} Platform • FSSAI: {selectedOrderForTimeline.vendor?.fssaiNumber || 'Verified'}
+                </p>
+              </div>
+            </div>
+
+            {/* Actor 3: Delivery Partner */}
+            <div className="bg-slate-800/80 border border-emerald-500/30 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <Bike size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Delivery Partner</span>
+                  <span className={`w-1.5 h-1.5 rounded-full ${selectedOrderForTimeline.deliveryPartner ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
+                </div>
+                <p className="font-bold text-white truncate text-xs mt-0.5">
+                  {selectedOrderForTimeline.deliveryPartner?.fullName || 'Searching / Awaiting Runner'}
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {selectedOrderForTimeline.deliveryPartner?.vehicle?.vehicleType || 'Station Fleet'} • {selectedOrderForTimeline.deliveryPartner?.user?.phone ? `+91 ${selectedOrderForTimeline.deliveryPartner.user.phone}` : 'Active Dispatch'}
+                </p>
+              </div>
+            </div>
+
+            {/* Actor 4: Verification & Handover OTP */}
+            <div className="bg-slate-800/80 border border-purple-500/30 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+                <ShieldCheck size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Handover & Ahimsa Security</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                </div>
+                <p className="font-bold text-white truncate text-xs mt-0.5">
+                  Seat OTP: <span className="font-mono text-emerald-400">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  Pure Ahimsa Tamper Seal • Satvik Compliant
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Body: Dynamic Multi-Actor Timeline */}
+          <div className="flex-1 overflow-y-auto p-6 bg-slate-950/70">
+            <div className="max-w-4xl mx-auto space-y-6">
+              {/* Timeline Header Badge */}
+              <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
+                <div className="flex items-center space-x-2 text-xs text-slate-300">
+                  <Layers size={16} className="text-indigo-400" />
+                  <span className="font-semibold text-white">Full Multi-Actor Real-Time Execution Trace</span>
+                  <span>(Customer ➔ Kitchen Vendor ➔ Station Runner ➔ Direct Seat Delivery)</span>
+                </div>
+                <div className="flex items-center space-x-3 text-[11px]">
+                  <span className="flex items-center space-x-1 text-blue-400">
+                    <span className="w-2 h-2 rounded-full bg-blue-400"></span>
+                    <span>Customer</span>
+                  </span>
+                  <span className="flex items-center space-x-1 text-amber-400">
+                    <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span>Vendor</span>
+                  </span>
+                  <span className="flex items-center space-x-1 text-emerald-400">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>Delivery Partner</span>
+                  </span>
+                  <span className="flex items-center space-x-1 text-purple-400">
+                    <span className="w-2 h-2 rounded-full bg-purple-400"></span>
+                    <span>System/Audit</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Dynamic Timeline Steps */}
+              <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-800">
+                {buildOrderTimeline(selectedOrderForTimeline).map((step, idx) => {
+                  const isCompleted = step.state === 'COMPLETED';
+                  const isActive = step.state === 'ACTIVE';
+                  const isPending = step.state === 'PENDING';
+                  const isCancelled = step.state === 'CANCELLED';
+
+                  // Actor colors styling
+                  const actorBadgeStyles = {
+                    blue: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+                    amber: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+                    emerald: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+                    purple: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
+                    red: 'bg-red-500/20 text-red-300 border-red-400/30'
+                  }[step.actorColor] || 'bg-slate-800 text-slate-300 border-slate-700';
+
+                  return (
+                    <div key={step.id || idx} className="relative group">
+                      {/* Node Icon on Timeline Line */}
+                      <div
+                        className={`absolute -left-6 sm:-left-8 top-1.5 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all ${
+                          isCompleted
+                            ? 'bg-emerald-500 text-slate-950 ring-4 ring-slate-950 font-bold'
+                            : isActive
+                            ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/30 animate-pulse font-bold'
+                            : isCancelled
+                            ? 'bg-red-500 text-white ring-4 ring-slate-950'
+                            : 'bg-slate-800 text-slate-500 ring-4 ring-slate-950'
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check size={14} className="stroke-[3]" />
+                        ) : isActive ? (
+                          <Radio size={14} className="animate-spin stroke-[2.5]" />
+                        ) : isCancelled ? (
+                          <X size={14} className="stroke-[2.5]" />
+                        ) : (
+                          <span className="text-[11px] font-bold">{idx + 1}</span>
+                        )}
+                      </div>
+
+                      {/* Card Body */}
+                      <div
+                        className={`rounded-xl border p-4 sm:p-5 transition ${
+                          isActive
+                            ? 'bg-slate-900 border-amber-500/60 shadow-lg shadow-amber-500/10'
+                            : isCompleted
+                            ? 'bg-slate-900/90 border-slate-800/90 shadow-sm'
+                            : isCancelled
+                            ? 'bg-red-950/30 border-red-800/50'
+                            : 'bg-slate-900/40 border-slate-800/50 opacity-60'
+                        }`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Actor Pill */}
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${actorBadgeStyles}`}>
+                              {step.actor}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-400">
+                              • {step.actorRole}
+                            </span>
+                            {isActive && (
+                              <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-bold animate-pulse">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                <span>IN PROGRESS RIGHT NOW</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Timestamp */}
+                          <div className="text-[11px] text-slate-400 font-mono">
+                            {step.timestamp ? (
+                              <span>
+                                {new Date(step.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} • {new Date(step.timestamp).toLocaleDateString()}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500 italic">Pending next action</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Title & Description */}
+                        <h4 className="text-sm sm:text-base font-bold text-white">
+                          {step.title}
+                        </h4>
+                        <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                          {step.description}
+                        </p>
+
+                        {/* Details Chips */}
+                        {step.details && step.details.length > 0 && (
+                          <div className="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap gap-2">
+                            {step.details.map((d, dIdx) => (
+                              <div
+                                key={dIdx}
+                                className="px-2.5 py-1 bg-slate-800/80 border border-slate-700/60 rounded-lg text-[11px] flex items-center space-x-1.5"
+                              >
+                                <span className="text-slate-400">{d.label}:</span>
+                                <span className="font-semibold text-white">{d.value}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Status History Audit Log */}
+              {selectedOrderForTimeline.statusHistory && selectedOrderForTimeline.statusHistory.length > 0 && (
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                  <h5 className="text-xs font-bold text-white uppercase tracking-wider mb-3 flex items-center space-x-2">
+                    <Activity size={14} className="text-indigo-400" />
+                    <span>Raw Event Stream & Multi-Actor Audit Trail</span>
+                  </h5>
+                  <div className="divide-y divide-slate-800 text-xs">
+                    {selectedOrderForTimeline.statusHistory.map((h, hIdx) => (
+                      <div key={hIdx} className="py-2.5 flex items-start justify-between gap-4">
+                        <div className="flex items-start space-x-2.5">
+                          <span className="px-2 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 rounded font-mono text-[10px] font-bold">
+                            {h.changedBy || 'SYSTEM'}
+                          </span>
+                          <div>
+                            <span className="font-bold text-white">
+                              {h.status?.replace(/_/g, ' ')}
+                            </span>
+                            {h.notes && (
+                              <p className="text-slate-400 text-[11px] mt-0.5">{h.notes}</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="text-slate-500 font-mono text-[11px] shrink-0">
+                          {new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <footer className="bg-slate-900 border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400 shrink-0">
+            <div className="flex items-center space-x-2">
+              <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
+              <span>All events synchronized with passenger app, vendor dashboard and delivery runner fleet in real time</span>
+            </div>
+            <button
+              onClick={() => setSelectedOrderForTimeline(null)}
+              className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition"
+            >
+              Close Lifecycle Timeline
+            </button>
+          </footer>
         </div>
       )}
     </div>

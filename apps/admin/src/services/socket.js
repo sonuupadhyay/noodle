@@ -40,22 +40,31 @@ export function subscribeToRealtimeUpdates(callback) {
     if (callback) callback(data);
   };
 
-  s.on('order_created', handleUpdate);
-  s.on('order_updated', handleUpdate);
-  s.on('dashboard_stats_updated', handleUpdate);
-  s.on('vendor_status_updated', handleUpdate);
-  s.on('vendor_registered', handleUpdate);
-  s.on('delivery_partner_updated', handleUpdate);
-  s.on('delivery_partner_registered', handleUpdate);
+  const events = [
+    'order_created',
+    'order_updated',
+    'order_status_updated',
+    'kot_generated',
+    'order_assigned',
+    'order_picked_up',
+    'order_delivered',
+    'order_cancelled',
+    'delivery_assignment_status',
+    'delivery_location_updated',
+    'dashboard_stats_updated',
+    'vendor_status_updated',
+    'vendor_registered',
+    'delivery_partner_updated',
+    'delivery_partner_registered',
+    'delivery_partner_online',
+    'delivery_partner_offline',
+    'delivery_partner_status_changed'
+  ];
+
+  events.forEach((evt) => s.on(evt, handleUpdate));
 
   return () => {
-    s.off('order_created', handleUpdate);
-    s.off('order_updated', handleUpdate);
-    s.off('dashboard_stats_updated', handleUpdate);
-    s.off('vendor_status_updated', handleUpdate);
-    s.off('vendor_registered', handleUpdate);
-    s.off('delivery_partner_updated', handleUpdate);
-    s.off('delivery_partner_registered', handleUpdate);
+    events.forEach((evt) => s.off(evt, handleUpdate));
   };
 }
 

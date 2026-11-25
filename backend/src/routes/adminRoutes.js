@@ -13,6 +13,8 @@ import {
   getStationsMaster,
   createStationMaster,
   getAllOrders,
+  getVendorOrdersAdmin,
+  getOrderDetailAdmin,
   reassignDeliveryPartner,
   getLiveDeliveriesMap,
   getFinancialSummary,
@@ -80,6 +82,8 @@ router.post('/stations', createStationMaster);
 
 // Orders & Deliveries
 router.get('/orders', getAllOrders);
+router.get('/orders/:orderId', getOrderDetailAdmin);
+router.get('/vendors/:vendorId/orders', getVendorOrdersAdmin);
 router.put('/orders/:orderId/reassign-delivery', reassignDeliveryPartner);
 router.get('/deliveries/live', getLiveDeliveriesMap);
 
