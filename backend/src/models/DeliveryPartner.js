@@ -57,6 +57,10 @@ const DeliveryPartnerSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  profilePhotoUrl: {
+    type: String,
+    default: ''
+  },
   status: {
     type: String,
     enum: ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'SUSPENDED'],

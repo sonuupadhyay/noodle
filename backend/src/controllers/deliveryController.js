@@ -22,7 +22,7 @@ function createToken(userId, role) {
 
 export async function getDeliveryProfile(req, res, next) {
   try {
-    const partner = await DeliveryPartner.findOne({ user: req.user._id }).populate('user', 'name phone email');
+    const partner = await DeliveryPartner.findOne({ user: req.user._id }).populate('user', 'name phone email profilePhoto');
     if (!partner) return sendError(res, 'Delivery partner profile not found.', 404);
     return sendSuccess(res, partner);
   } catch (err) {
@@ -41,10 +41,23 @@ export async function updateDeliveryProfile(req, res, next) {
       vehicle,
       bankDetails,
       address,
-      serviceDetails
+      serviceDetails,
+      profilePhotoUrl,
+      profilePhoto
     } = req.body;
 
-    if (fullName) partner.fullName = fullName;
+    const photoUrl = profilePhotoUrl || profilePhoto;
+    if (photoUrl) {
+      partner.profilePhotoUrl = photoUrl;
+      if (!partner.documents) partner.documents = {};
+      partner.documents.profilePhotoUrl = photoUrl;
+      await User.findByIdAndUpdate(req.user._id, { profilePhoto: photoUrl });
+    }
+
+    if (fullName) {
+      partner.fullName = fullName;
+      await User.findByIdAndUpdate(req.user._id, { name: fullName });
+    }
     if (preferredStations && Array.isArray(preferredStations)) {
       partner.preferredStations = preferredStations
         .map(s => (typeof s === 'string' ? s.trim().toUpperCase() : s?.code || s?.stationCode ? (s.code || s.stationCode).toString().toUpperCase() : ''))
@@ -56,7 +69,16 @@ export async function updateDeliveryProfile(req, res, next) {
     if (serviceDetails) partner.serviceDetails = { ...partner.serviceDetails, ...serviceDetails };
 
     await partner.save();
-    return sendSuccess(res, partner, 'Profile updated successfully.');
+
+    // Broadcast profile update to listeners (e.g., vendor order queue, admin fleet map)
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      fullName: partner.fullName,
+      profilePhotoUrl: partner.profilePhotoUrl
+    });
+
+    const refreshed = await DeliveryPartner.findById(partner._id).populate('user', 'name phone email profilePhoto');
+    return sendSuccess(res, refreshed, 'Profile updated successfully.');
   } catch (err) {
     next(err);
   }
@@ -74,6 +96,8 @@ export async function registerDeliveryPartner(req, res, next) {
       bankDetails = {},
       documents = {},
       serviceDetails = {},
+      profilePhotoUrl = '',
+      profilePhoto = '',
       // Dual-Mode Work Preferences
       workMode = 'CITY_WIDE',
       selectedRestaurantIds = [],
@@ -85,6 +109,8 @@ export async function registerDeliveryPartner(req, res, next) {
     } = req.body;
 
     let targetUserId = req.user ? req.user._id : null;
+
+    const resolvedPhotoUrl = profilePhotoUrl || profilePhoto || documents?.profilePhotoUrl || '';
 
     if (!targetUserId) {
       if (!phone || phone.length < 10) {
@@ -98,12 +124,14 @@ export async function registerDeliveryPartner(req, res, next) {
           email: email || `delivery_${phone.slice(-4)}@pavitrajainmeals.com`,
           name: fullName || `Delivery Fleet ${phone.slice(-4)}`,
           role: 'DELIVERY_PARTNER',
-          isActive: true
+          isActive: false,
+          profilePhoto: resolvedPhotoUrl
         });
       } else {
         user.role = 'DELIVERY_PARTNER';
         if (fullName) user.name = fullName;
         if (email) user.email = email;
+        if (resolvedPhotoUrl) user.profilePhoto = resolvedPhotoUrl;
         await user.save();
       }
       targetUserId = user._id;
@@ -210,8 +238,10 @@ export async function registerDeliveryPartner(req, res, next) {
           aadhaarNumber: documents?.aadhaarNumber || '',
           drivingLicenseNumber: (documents?.drivingLicenseNumber || vehicle?.drivingLicenseNumber || '').toString().trim().toUpperCase(),
           vehicleRcNumber: (documents?.vehicleRcNumber || vehicle?.vehicleNumber || '').toString().trim().toUpperCase(),
-          policeVerificationStatus: documents?.policeVerificationStatus || 'DECLARED_CLEAN'
+          policeVerificationStatus: documents?.policeVerificationStatus || 'DECLARED_CLEAN',
+          profilePhotoUrl: resolvedPhotoUrl
         },
+        profilePhotoUrl: resolvedPhotoUrl,
         serviceDetails: {
           ...serviceDetails,
           workingHours: workingHoursType || 'Flexible'

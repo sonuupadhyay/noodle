@@ -32,6 +32,30 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
   useEffect(() => {
     if (partnerInfo) {
       setPartner(partnerInfo);
+      try {
+        localStorage.setItem('pjm_delivery_partner', JSON.stringify(partnerInfo));
+      } catch (e) {}
+    } else {
+      // Try to load cached profile first for instant rendering
+      try {
+        const cached = localStorage.getItem('pjm_delivery_partner');
+        if (cached) setPartner(JSON.parse(cached));
+      } catch (e) {}
+
+      // Fetch fresh profile
+      const token = localStorage.getItem('pjm_delivery_token');
+      if (token) {
+        api.get('/delivery/profile')
+          .then((res) => {
+            if (res.success && res.data) {
+              setPartner(res.data);
+              try {
+                localStorage.setItem('pjm_delivery_partner', JSON.stringify(res.data));
+              } catch (e) {}
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, [partnerInfo]);
 
@@ -86,6 +110,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
 
   const isOnline = partner?.isOnline;
   const isApproved = partner?.status === 'APPROVED';
+  const partnerPhoto = partner?.profilePhotoUrl || partner?.documents?.profilePhotoUrl || partner?.user?.profilePhoto || null;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full relative">
@@ -216,6 +241,48 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             >
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#0284C7] rounded-full"></span>
+            </Link>
+
+            {/* Delivery Partner Profile Photo & Quick Access (Right-hand side of screen) */}
+            <Link
+              to="/delivery/profile"
+              className="flex items-center space-x-2 py-1 px-1.5 sm:px-2 rounded-full hover:bg-slate-100 transition border border-slate-200/80 shadow-2xs group shrink-0"
+              title="View Fleet Partner Profile & Settings"
+            >
+              <div className="relative">
+                {partnerPhoto ? (
+                  <img
+                    src={partnerPhoto}
+                    alt={partner?.fullName || 'Profile Photo'}
+                    className="w-8 h-8 rounded-full object-cover border-2 border-sky-500 shadow-2xs group-hover:scale-105 transition"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex';
+                    }}
+                  />
+                ) : null}
+                <div
+                  style={{ display: partnerPhoto ? 'none' : 'flex' }}
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0284C7] to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-2xs border-2 border-white"
+                >
+                  {partner?.fullName?.charAt(0)?.toUpperCase() || 'D'}
+                </div>
+
+                {/* Duty / Status Pulsing Indicator */}
+                <span
+                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                    isOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                  }`}
+                />
+              </div>
+
+              {/* Partner Name on larger screens */}
+              <div className="hidden xl:block text-left leading-none pr-1">
+                <div className="text-[11px] font-bold text-gray-800 truncate max-w-[90px] group-hover:text-[#0284C7] transition">
+                  {partner?.fullName?.split(' ')[0] || 'Partner'}
+                </div>
+                <span className="text-[9px] text-gray-400 font-medium">Profile</span>
+              </div>
             </Link>
 
             {/* Desktop Logout Button */}

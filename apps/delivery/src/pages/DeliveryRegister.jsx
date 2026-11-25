@@ -24,7 +24,9 @@ import {
   Globe,
   Star,
   Clock,
-  Sparkles
+  Sparkles,
+  Camera,
+  UploadCloud
 } from 'lucide-react';
 import { ALL_INDIAN_BANKS, POPULAR_BANKS, BANK_CATEGORIES, fetchIFSCDetails } from '../utils/bankData';
 import {
@@ -72,6 +74,7 @@ export default function DeliveryRegister() {
     drivingLicenseNumber: '',
     aadhaarNumber: '',
     policeVerified: true,
+    profilePhotoUrl: '',
 
     // Step 3: Work Preferences (Dual-Mode)
     workMode: 'RESTAURANT_SPECIFIC', // 'RESTAURANT_SPECIFIC' | 'CITY_WIDE'
@@ -145,6 +148,39 @@ export default function DeliveryRegister() {
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setError('');
+  };
+
+  const [photoUploading, setPhotoUploading] = useState(false);
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (JPEG, PNG, or WebP).');
+      return;
+    }
+
+    setPhotoUploading(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('image', file);
+      form.append('folder', 'pavitra-jain-meals/delivery-partners');
+
+      const res = await api.post('/upload/image', form, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const photoUrl = res.data?.url || res.url;
+      if (photoUrl) {
+        handleChange('profilePhotoUrl', photoUrl);
+      }
+    } catch (err) {
+      console.error('Photo upload error:', err);
+      setError(err.message || 'Failed to upload photo.');
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
   // Auto-detect and sync State & City
@@ -354,8 +390,10 @@ export default function DeliveryRegister() {
           aadhaarNumber: formData.aadhaarNumber || '',
           drivingLicenseNumber: (formData.drivingLicenseNumber || '').toUpperCase().trim(),
           vehicleRcNumber: (formData.vehicleNumber || '').toUpperCase().trim(),
-          policeVerificationStatus: formData.policeVerified ? 'DECLARED_CLEAN' : 'NOT_SUBMITTED'
+          policeVerificationStatus: formData.policeVerified ? 'DECLARED_CLEAN' : 'NOT_SUBMITTED',
+          profilePhotoUrl: formData.profilePhotoUrl || ''
         },
+        profilePhotoUrl: formData.profilePhotoUrl || '',
         serviceDetails: {
           preferredShifts: formData.preferredShifts || 'All Day Flexible',
           emergencyContactName: formData.emergencyContactName || '',
@@ -737,6 +775,54 @@ export default function DeliveryRegister() {
                     placeholder="MP-04-AB-1234"
                     className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none font-mono"
                   />
+                </div>
+              </div>
+
+              {/* Profile Photo Upload */}
+              <div className="p-3.5 bg-sky-50/50 border border-sky-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-gray-800">
+                    Profile Photo (Platform Delivery ID)
+                  </label>
+                  <span className="text-[10px] text-gray-400 font-medium">Optional (Can upload later)</span>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="relative shrink-0">
+                    {formData.profilePhotoUrl ? (
+                      <img
+                        src={formData.profilePhotoUrl}
+                        alt="Preview"
+                        className="w-14 h-14 rounded-xl object-cover border-2 border-sky-400 shadow-2xs"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-xl bg-white border border-dashed border-sky-300 flex items-center justify-center text-sky-500 shadow-2xs">
+                        <Camera size={20} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0284C7] hover:bg-sky-600 text-white shadow-2xs cursor-pointer transition">
+                      {photoUploading ? (
+                        <>
+                          <Loader2 size={13} className="animate-spin" />
+                          <span>Uploading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <UploadCloud size={14} />
+                          <span>{formData.profilePhotoUrl ? 'Change Photo' : 'Upload Passport Photo'}</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handlePhotoUpload}
+                        disabled={photoUploading}
+                      />
+                    </label>
+                    <p className="text-[10px] text-gray-500 mt-1">Clear front-facing photo for train passenger identification.</p>
+                  </div>
                 </div>
               </div>
 

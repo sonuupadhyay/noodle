@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
 import { User, DeliveryPartner } from '../models/index.js';
-import { checkDeliveryPartnerStatus } from '../controllers/deliveryController.js';
+import { checkDeliveryPartnerStatus, updateDeliveryProfile, getDeliveryProfile } from '../controllers/deliveryController.js';
 import { sendOtp, verifyOtp } from '../controllers/authController.js';
 
 test('Delivery Partner Application Admin Review & Approval Login Workflow', async (t) => {
@@ -137,6 +137,39 @@ test('Delivery Partner Application Admin Review & Approval Login Workflow', asyn
     assert.equal(verifyResponse.success, true);
     assert.ok(verifyResponse.data.token);
     assert.equal(verifyResponse.data.user.role, 'DELIVERY_PARTNER');
+  });
+
+  await t.test('7. Delivery partner updates profile photo and it is saved & visible on profile', async () => {
+    const testPhotoUrl = 'https://res.cloudinary.com/oxftoxwi/image/upload/v12345/pavitra-jain-meals/delivery-partners/rider_face.jpg';
+    const updateReq = {
+      user: { _id: testUser._id },
+      body: {
+        profilePhotoUrl: testPhotoUrl
+      }
+    };
+    let updateResponse = null;
+    const updateRes = {
+      status(code) { this.statusCode = code; return this; },
+      json(data) { updateResponse = data; return this; }
+    };
+
+    await updateDeliveryProfile(updateReq, updateRes, (err) => { if (err) throw err; });
+    assert.equal(updateResponse.success, true);
+    assert.equal(updateResponse.data.profilePhotoUrl, testPhotoUrl);
+    assert.equal(updateResponse.data.documents.profilePhotoUrl, testPhotoUrl);
+
+    // Verify GET /delivery/profile returns the photo
+    const getReq = { user: { _id: testUser._id } };
+    let getResponse = null;
+    const getRes = {
+      status(code) { this.statusCode = code; return this; },
+      json(data) { getResponse = data; return this; }
+    };
+
+    await getDeliveryProfile(getReq, getRes, (err) => { if (err) throw err; });
+    assert.equal(getResponse.success, true);
+    assert.equal(getResponse.data.profilePhotoUrl, testPhotoUrl);
+    assert.equal(getResponse.data.user.profilePhoto, testPhotoUrl);
   });
 
   // Cleanup
