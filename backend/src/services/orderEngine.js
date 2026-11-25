@@ -14,10 +14,10 @@ const ALLOWED_TRANSITIONS = {
   PAYMENT_CONFIRMED: ['VENDOR_ACCEPTED', 'VENDOR_REJECTED', 'CANCELLED', 'REFUND_INITIATED'],
   VENDOR_ACCEPTED: ['PREPARING', 'CANCELLED', 'REFUND_INITIATED'],
   PREPARING: ['PACKED', 'CANCELLED'],
-  PACKED: ['READY_FOR_PICKUP'],
-  READY_FOR_PICKUP: ['PICKED_UP'],
-  PICKED_UP: ['IN_TRANSIT', 'DELIVERY_FAILED'],
-  IN_TRANSIT: ['ARRIVED_AT_STATION', 'DELIVERY_FAILED'],
+  PACKED: ['READY_FOR_PICKUP', 'PICKED_UP', 'CANCELLED'],
+  READY_FOR_PICKUP: ['PICKED_UP', 'CANCELLED', 'DELIVERY_FAILED'],
+  PICKED_UP: ['IN_TRANSIT', 'ARRIVED_AT_STATION', 'DELIVERED', 'DELIVERY_FAILED'],
+  IN_TRANSIT: ['ARRIVED_AT_STATION', 'DELIVERED', 'DELIVERY_FAILED'],
   ARRIVED_AT_STATION: ['DELIVERED', 'DELIVERY_FAILED'],
   DELIVERED: [],
   VENDOR_REJECTED: ['REFUND_INITIATED'],
@@ -52,8 +52,8 @@ export class OrderEngine {
       note
     });
 
-    // Generate Delivery OTP when food is packed or ready
-    if (newStatus === 'READY_FOR_PICKUP' && (!order.deliveryOTP || !order.deliveryOTP.code)) {
+    // Generate Delivery OTP when food is packed, ready, picked up, or arriving at platform
+    if (['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(newStatus) && (!order.deliveryOTP || !order.deliveryOTP.code)) {
       const rawDeliveryOtp = generateNumericOTP(4);
       order.deliveryOTP = {
         code: hashString(rawDeliveryOtp),
@@ -146,6 +146,33 @@ export class OrderEngine {
     await order.save();
     logger.info(`Order ${order.orderNumber} transitioned: ${currentStatus} -> ${newStatus} by ${changedBy}`);
     notifyOrderChange(order, 'order_updated');
+
+    if (newStatus === 'ARRIVED_AT_STATION') {
+      broadcastEvent('order_arrived_station', {
+        orderId: order._id,
+        orderNumber: order.orderNumber,
+        status: newStatus,
+        station: order.deliveryStationCode,
+        timestamp: new Date()
+      });
+      broadcastEvent('delivery_location_updated', {
+        orderId: order._id,
+        orderNumber: order.orderNumber,
+        status: newStatus,
+        station: order.deliveryStationCode,
+        timestamp: new Date()
+      });
+    }
+
+    if (newStatus === 'DELIVERED') {
+      broadcastEvent('order_delivered', {
+        orderId: order._id,
+        orderNumber: order.orderNumber,
+        status: newStatus,
+        deliveredAt: new Date()
+      });
+    }
+
     return order;
   }
 
@@ -188,8 +215,19 @@ export class OrderEngine {
       return { success: false, message: 'Unauthorized delivery partner for this order.' };
     }
 
-    if (order.orderStatus !== 'ARRIVED_AT_STATION' && order.orderStatus !== 'IN_TRANSIT') {
+    if (order.orderStatus !== 'ARRIVED_AT_STATION' && order.orderStatus !== 'IN_TRANSIT' && order.orderStatus !== 'PICKED_UP') {
       return { success: false, message: `Cannot complete delivery for order in ${order.orderStatus} status.` };
+    }
+
+    if (!order.deliveryOTP || (!order.deliveryOTP.code && !order.deliveryOTP.devDisplayOtp)) {
+      const rawDeliveryOtp = generateNumericOTP(4);
+      order.deliveryOTP = {
+        code: hashString(rawDeliveryOtp),
+        devDisplayOtp: rawDeliveryOtp,
+        attemptCount: 0,
+        isVerified: false
+      };
+      await order.save();
     }
 
     if (order.deliveryOTP.attemptCount >= 5) {
@@ -197,8 +235,11 @@ export class OrderEngine {
     }
 
     const inputHash = hashString(inputOtp);
-    if (inputHash !== order.deliveryOTP?.code && inputOtp !== order.deliveryOTP?.devDisplayOtp) {
-      order.deliveryOTP.attemptCount += 1;
+    const matchesCode = order.deliveryOTP?.code && inputHash === order.deliveryOTP.code;
+    const matchesDisplay = order.deliveryOTP?.devDisplayOtp && inputOtp === order.deliveryOTP.devDisplayOtp;
+
+    if (!matchesCode && !matchesDisplay) {
+      order.deliveryOTP.attemptCount = (order.deliveryOTP.attemptCount || 0) + 1;
       await order.save();
       return {
         success: false,

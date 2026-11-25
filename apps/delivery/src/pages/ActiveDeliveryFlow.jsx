@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import { subscribeToDeliveryUpdates } from '../services/socket';
 import { useGeolocationTracker } from '../hooks/useGeolocationTracker';
 import {
   Bike,
@@ -55,8 +56,16 @@ export default function ActiveDeliveryFlow() {
 
   useEffect(() => {
     fetchOrder();
-    const interval = setInterval(fetchOrder, 6000);
-    return () => clearInterval(interval);
+    const unsubscribe = subscribeToDeliveryUpdates((data) => {
+      if (!data || !data.orderId || String(data.orderId) === String(orderId)) {
+        fetchOrder();
+      }
+    });
+    const interval = setInterval(fetchOrder, 3000);
+    return () => {
+      if (unsubscribe) unsubscribe();
+      clearInterval(interval);
+    };
   }, [orderId]);
 
   // Step 1: Verify Pickup OTP at Vendor
@@ -73,6 +82,7 @@ export default function ActiveDeliveryFlow() {
       const res = await api.post(`/delivery/orders/${orderId}/picked-up`, { pickupOtp });
       if (res.success) {
         setSuccessMsg('Food package verified & picked up! Please proceed to the railway station platform.');
+        setOrder((prev) => (prev ? { ...prev, orderStatus: 'PICKED_UP' } : prev));
         fetchOrder();
       }
     } catch (err) {
@@ -92,6 +102,7 @@ export default function ActiveDeliveryFlow() {
       });
       if (res.success) {
         setSuccessMsg('Arrived at station platform! Passenger has received the delivery OTP.');
+        setOrder((prev) => (prev ? { ...prev, orderStatus: 'ARRIVED_AT_STATION' } : prev));
         fetchOrder();
       }
     } catch (err) {
@@ -115,6 +126,7 @@ export default function ActiveDeliveryFlow() {
       const res = await api.post(`/delivery/orders/${orderId}/verify-delivery-otp`, { otp: deliveryOtp });
       if (res.success) {
         setSuccessMsg('Delivery verified successfully! ₹35 payout credited to your wallet.');
+        setOrder((prev) => (prev ? { ...prev, orderStatus: 'DELIVERED' } : prev));
         fetchOrder();
       }
     } catch (err) {

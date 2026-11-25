@@ -42,12 +42,18 @@ export function subscribeToDeliveryUpdates(callback) {
 
   s.on('assignment_offered', handleUpdate);
   s.on('order_updated', handleUpdate);
+  s.on('order_status_updated', handleUpdate);
+  s.on('order_arrived_station', handleUpdate);
+  s.on('order_delivered', handleUpdate);
   s.on('delivery_location_update', handleUpdate);
   s.on('train_delay_alert', handleUpdate);
 
   return () => {
     s.off('assignment_offered', handleUpdate);
     s.off('order_updated', handleUpdate);
+    s.off('order_status_updated', handleUpdate);
+    s.off('order_arrived_station', handleUpdate);
+    s.off('order_delivered', handleUpdate);
     s.off('delivery_location_update', handleUpdate);
     s.off('train_delay_alert', handleUpdate);
   };
