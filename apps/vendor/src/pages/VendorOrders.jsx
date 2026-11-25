@@ -336,7 +336,10 @@ export default function VendorOrders() {
                         ₹{((ord.pricing?.foodSubtotalPaise || 0) / 100).toFixed(2)}
                       </span>
                       <span className="text-[10px] text-green-700 font-bold block">
-                        Net: ₹{((ord.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)} (80%)
+                        Kitchen Net: ₹{((ord.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)} (80%)
+                      </span>
+                      <span className="text-[10px] text-sky-700 font-semibold block">
+                        Delivery Charge: ₹{Number(ord.deliveryChargeTotal ?? ((ord.pricing?.deliveryFeePaise || 0) / 100)).toFixed(2)}
                       </span>
                     </div>
                   </div>

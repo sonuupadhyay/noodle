@@ -37,6 +37,16 @@ const FoodItemSchema = new mongoose.Schema({
   discountPricePaise: {
     type: Number
   },
+  deliveryCharge: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  deliveryChargePaise: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
   prepTimeMinutes: {
     type: Number,
     default: 20

@@ -210,6 +210,16 @@ export default function FinanceView() {
         >
           Customer Refunds ({data.refunds.length})
         </button>
+        <button
+          onClick={() => setActiveTab('delivery')}
+          className={`pb-3 border-b-2 transition ${
+            activeTab === 'delivery'
+              ? 'border-maroon text-maroon font-bold'
+              : 'border-transparent text-gray-500 hover:text-gray-900'
+          }`}
+        >
+          Delivery Partner Earnings & Settlements
+        </button>
       </div>
 
       {/* Tab 1: Vendor Settlements */}
@@ -412,6 +422,118 @@ export default function FinanceView() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Delivery Partner Earnings & Settlements */}
+      {activeTab === 'delivery' && (
+        <div className="space-y-5">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+              <span className="text-gray-500 font-semibold block uppercase text-[10px]">Total Delivery Charges Collected</span>
+              <p className="text-xl font-bold text-gray-900 mt-1">
+                {formatPaise(data.deliverySummary?.totalDeliveryChargesCollectedPaise)}
+              </p>
+              <p className="text-[10px] text-gray-400 mt-0.5">Paid by passengers for coach delivery</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+              <span className="text-gray-500 font-semibold block uppercase text-[10px]">Total Delivery Partner Earnings</span>
+              <p className="text-xl font-bold text-emerald-700 mt-1">
+                {formatPaise(data.deliverySummary?.totalDeliveryPartnerEarningsPaise)}
+              </p>
+              <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">100% credited to runners</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-amber-200 shadow-sm bg-amber-50/20">
+              <span className="text-amber-800 font-semibold block uppercase text-[10px]">Pending Delivery Settlements</span>
+              <p className="text-xl font-bold text-amber-700 mt-1">
+                {formatPaise(data.deliverySummary?.pendingDeliverySettlementsPaise)}
+              </p>
+              <p className="text-[10px] text-amber-700 mt-0.5">Weekly Tuesday cycle</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+              <span className="text-gray-500 font-semibold block uppercase text-[10px]">Completed Settlements</span>
+              <p className="text-xl font-bold text-railBlue mt-1">
+                {data.deliverySummary?.completedSettlementsCount || 0} batches
+              </p>
+              <p className="text-[10px] text-gray-400 mt-0.5">Cleared via NEFT / IMPS</p>
+            </div>
+          </div>
+
+          {/* Order-wise Delivery Fee Breakdown */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-xs uppercase tracking-wider text-gray-800">
+                  Order-Wise Delivery Fee Breakdown & Runner Reconciliation
+                </h3>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Dynamic customer delivery fee matched 1:1 with delivery partner earnings for verified drop-offs.
+                </p>
+              </div>
+              <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+                {data.deliverySummary?.recentOrders?.length || 0} Verified Deliveries
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-cream/50 border-b text-gray-700 font-semibold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4">Order ID</th>
+                    <th className="py-3 px-4">Kitchen Vendor</th>
+                    <th className="py-3 px-4">Delivery Partner</th>
+                    <th className="py-3 px-4">Station</th>
+                    <th className="py-3 px-4 text-right">Customer Delivery Fee</th>
+                    <th className="py-3 px-4 text-right">Partner Earning</th>
+                    <th className="py-3 px-4 text-center">Settlement Status</th>
+                    <th className="py-3 px-4 text-right">Delivered At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {(!data.deliverySummary?.recentOrders || data.deliverySummary.recentOrders.length === 0) ? (
+                    <tr>
+                      <td colSpan="8" className="py-8 text-center text-gray-400">
+                        No delivery fee records logged yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    data.deliverySummary.recentOrders.map((ord, idx) => (
+                      <tr key={idx} className="hover:bg-gray-50">
+                        <td className="py-3 px-4 font-mono font-bold text-gray-900">#{ord.orderNumber}</td>
+                        <td className="py-3 px-4 font-bold text-gray-800">{ord.restaurantName}</td>
+                        <td className="py-3 px-4 font-semibold text-railBlue">{ord.deliveryPartnerName}</td>
+                        <td className="py-3 px-4 font-mono">{ord.deliveryStation}</td>
+                        <td className="py-3 px-4 text-right font-mono font-bold text-gray-900">
+                          ₹{Number(ord.deliveryCharge || 0).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 text-sm">
+                          ₹{Number(ord.partnerEarnings || 0).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              ord.settlementStatus === 'SETTLED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {ord.settlementStatus || 'PENDING'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right text-gray-500 font-mono">
+                          {ord.deliveredAt ? new Date(ord.deliveredAt).toLocaleDateString() : 'Recent'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

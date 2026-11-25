@@ -670,27 +670,76 @@ export async function verifyDeliveryOtp(req, res, next) {
     const { otp } = req.body;
     const orderId = req.params.orderId;
     const partner = await DeliveryPartner.findOne({ user: req.user._id });
+    if (!partner) return sendError(res, 'Partner profile not found.', 404);
 
     if (!otp || otp.length !== 4) {
       return sendError(res, 'Please enter a 4-digit Delivery OTP given by passenger.', 400);
     }
+
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found', 404);
 
     const result = await orderEngine.verifyDeliveryOTP(orderId, otp, partner._id);
     if (!result.success) {
       return sendError(res, result.message, 400);
     }
 
-    // Book delivery earnings for partner (₹35 per delivery payout)
-    const payoutPaise = 3500;
-    partner.earningsPaise.total = (partner.earningsPaise.total || 0) + payoutPaise;
-    partner.earningsPaise.pendingSettlement = (partner.earningsPaise.pendingSettlement || 0) + payoutPaise;
-    partner.totalDeliveries = (partner.totalDeliveries || 0) + 1;
-    await partner.save();
+    // Dynamic Delivery Partner Earning = exact customer delivery charge configured for this order
+    const payoutPaise = (order.pricing?.deliveryPartnerPayablePaise !== undefined && order.pricing?.deliveryPartnerPayablePaise !== null)
+      ? order.pricing.deliveryPartnerPayablePaise
+      : (order.pricing?.deliveryFeePaise || 0);
 
+    // Prevent duplicate credits using strict order-based idempotency check
+    if (!order.deliveryEarningsCredited) {
+      partner.earningsPaise = partner.earningsPaise || { total: 0, pendingSettlement: 0, paid: 0 };
+      partner.earningsPaise.total = (partner.earningsPaise.total || 0) + payoutPaise;
+      partner.earningsPaise.pendingSettlement = (partner.earningsPaise.pendingSettlement || 0) + payoutPaise;
+      partner.totalDeliveries = (partner.totalDeliveries || 0) + 1;
+      await partner.save();
+
+      order.deliveryEarningsCredited = true;
+      order.deliveryEarning = payoutPaise / 100;
+      order.deliveryEarningPaise = payoutPaise;
+      order.deliverySettlementStatus = 'PENDING';
+      order.deliveryPartner = partner._id;
+      order.deliveryPartnerId = partner._id;
+      await order.save();
+
+      // Update DeliveryAssignment
+      await DeliveryAssignment.updateMany(
+        { order: order._id, deliveryPartner: partner._id },
+        {
+          $set: {
+            status: 'COMPLETED',
+            completedAt: new Date(),
+            deliveryCharge: (order.pricing?.deliveryFeePaise || 0) / 100,
+            partnerEarning: payoutPaise / 100,
+            partnerEarningPaise: payoutPaise,
+            settlementStatus: 'PENDING'
+          }
+        }
+      );
+
+      broadcastEvent('delivery_completed', {
+        orderId: order._id,
+        orderNumber: order.orderNumber,
+        partnerId: partner._id,
+        payoutPaise
+      });
+
+      broadcastEvent('earnings_updated', {
+        partnerId: partner._id,
+        totalEarningsPaise: partner.earningsPaise.total,
+        payoutPaise
+      });
+    }
+
+    const payoutRupees = (payoutPaise / 100).toFixed(2);
     return sendSuccess(res, {
       payoutPaise,
+      payoutRupees,
       totalEarningsPaise: partner.earningsPaise.total
-    }, 'Delivery verified! ₹35 payout credited to your wallet.');
+    }, `Delivery verified! ₹${payoutRupees} payout credited to your wallet.`);
   } catch (err) {
     next(err);
   }
@@ -767,14 +816,79 @@ export async function getEarnings(req, res, next) {
     const completedDeliveries = await Order.find({
       deliveryPartner: partner._id,
       orderStatus: 'DELIVERED'
-    }).select('orderNumber deliveryStationCode items pricing createdAt');
+    })
+      .populate('vendor', 'kitchenName name')
+      .sort({ updatedAt: -1, createdAt: -1 });
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay());
+    startOfWeek.setHours(0, 0, 0, 0);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    let todayEarningsPaise = 0;
+    let weeklyEarningsPaise = 0;
+    let monthlyEarningsPaise = 0;
+    const totalEarningsPaise = partner.earningsPaise?.total || 0;
+    const pendingEarningsPaise = partner.earningsPaise?.pendingSettlement || 0;
+
+    const formattedHistory = completedDeliveries.map((ord) => {
+      const deliveryChargePaise = ord.pricing?.deliveryFeePaise || ord.deliveryChargeTotalPaise || 0;
+      const partnerEarningPaise = ord.pricing?.deliveryPartnerPayablePaise || ord.deliveryEarningPaise || deliveryChargePaise;
+      const orderDate = ord.updatedAt || ord.createdAt;
+
+      if (orderDate >= startOfToday) {
+        todayEarningsPaise += partnerEarningPaise;
+      }
+      if (orderDate >= startOfWeek) {
+        weeklyEarningsPaise += partnerEarningPaise;
+      }
+      if (orderDate >= startOfMonth) {
+        monthlyEarningsPaise += partnerEarningPaise;
+      }
+
+      return {
+        _id: ord._id,
+        orderId: ord._id,
+        orderNumber: ord.orderNumber,
+        restaurantName: ord.vendor?.kitchenName || ord.vendor?.name || 'Jain Kitchen Partner',
+        deliveryDate: orderDate,
+        deliveryStation: ord.deliveryStationName || ord.deliveryStationCode || 'Station Platform',
+        deliveryStationCode: ord.deliveryStationCode,
+        deliveryCharge: deliveryChargePaise / 100,
+        deliveryChargePaise,
+        partnerEarnings: partnerEarningPaise / 100,
+        partnerEarningsPaise: partnerEarningPaise,
+        settlementStatus: ord.deliverySettlementStatus || 'PENDING',
+        itemsCount: ord.items?.length || 0,
+        trainNumber: ord.trainNumber,
+        coach: ord.coach,
+        seat: ord.seat
+      };
+    });
 
     const settlements = await DeliverySettlement.find({ deliveryPartner: partner._id }).sort({ createdAt: -1 });
 
     return sendSuccess(res, {
-      earnings: partner.earningsPaise,
-      totalDeliveries: partner.totalDeliveries,
-      history: completedDeliveries,
+      earnings: {
+        total: totalEarningsPaise,
+        today: todayEarningsPaise,
+        weekly: weeklyEarningsPaise,
+        monthly: monthlyEarningsPaise,
+        pendingSettlement: pendingEarningsPaise,
+        paid: partner.earningsPaise?.paid || 0
+      },
+      metrics: {
+        totalEarningsPaise,
+        todayEarningsPaise,
+        weeklyEarningsPaise,
+        monthlyEarningsPaise,
+        pendingEarningsPaise,
+        completedDeliveries: completedDeliveries.length
+      },
+      totalDeliveries: completedDeliveries.length || partner.totalDeliveries || 0,
+      history: formattedHistory,
       settlements
     });
   } catch (err) {

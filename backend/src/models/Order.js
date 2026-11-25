@@ -23,6 +23,14 @@ const OrderItemSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  deliveryCharge: {
+    type: Number,
+    default: 0
+  },
+  deliveryChargePaise: {
+    type: Number,
+    default: 0
+  },
   specialInstructions: {
     type: String,
     default: ''
@@ -182,7 +190,31 @@ const OrderSchema = new mongoose.Schema({
   cancellationReason: String,
   rejectionReason: String,
   deliveryFailureReason: String,
-  deliveryNotes: String
+  deliveryNotes: String,
+  deliveryChargeTotal: { type: Number, default: 0 },
+  deliveryChargeTotalPaise: { type: Number, default: 0 },
+  deliveryFeeBreakdown: [{
+    foodItemId: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodItem' },
+    name: String,
+    quantity: Number,
+    perItemDeliveryChargePaise: Number,
+    totalDeliveryChargePaise: Number
+  }],
+  deliveryPartnerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DeliveryPartner'
+  },
+  deliveryEarning: { type: Number, default: 0 },
+  deliveryEarningPaise: { type: Number, default: 0 },
+  deliverySettlementStatus: {
+    type: String,
+    enum: ['PENDING', 'SETTLED', 'FAILED'],
+    default: 'PENDING'
+  },
+  deliveryEarningsCredited: {
+    type: Boolean,
+    default: false
+  }
 }, {
   timestamps: true
 });

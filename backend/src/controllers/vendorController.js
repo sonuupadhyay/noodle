@@ -445,6 +445,8 @@ export async function addMenuItem(req, res, next) {
       categoryId,
       priceRupees,
       discountPriceRupees,
+      deliveryChargeRupees,
+      deliveryCharge,
       prepTimeMinutes = 20,
       jainTags = ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
       ingredients = [],
@@ -462,6 +464,17 @@ export async function addMenuItem(req, res, next) {
       return sendError(res, 'A valid regular price (₹) is required.', 400);
     }
     const regularPaise = Math.round(parsedPrice * 100);
+
+    // Validate and parse delivery charge (defaults to 0, non-negative)
+    let parsedDeliveryCharge = 0;
+    const rawDeliveryCharge = deliveryChargeRupees !== undefined ? deliveryChargeRupees : deliveryCharge;
+    if (rawDeliveryCharge !== undefined && rawDeliveryCharge !== null && rawDeliveryCharge !== '') {
+      parsedDeliveryCharge = parseFloat(rawDeliveryCharge);
+      if (isNaN(parsedDeliveryCharge) || parsedDeliveryCharge < 0) {
+        return sendError(res, 'A valid non-negative delivery charge (₹) is required.', 400);
+      }
+    }
+    const deliveryChargePaise = Math.round(parsedDeliveryCharge * 100);
 
     let targetCategoryId = categoryId;
     if (!targetCategoryId || !mongoose.Types.ObjectId.isValid(targetCategoryId)) {
@@ -510,6 +523,8 @@ export async function addMenuItem(req, res, next) {
       description: description ? description.trim() : '',
       pricePaise: regularPaise,
       discountPricePaise: discountPaise,
+      deliveryCharge: parsedDeliveryCharge,
+      deliveryChargePaise,
       prepTimeMinutes: parseInt(prepTimeMinutes, 10) || 20,
       deliveryStations: formattedStations,
       jainTags: Array.isArray(jainTags) && jainTags.length > 0 ? jainTags : ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables'],
@@ -540,6 +555,8 @@ export async function updateMenuItem(req, res, next) {
       categoryId,
       priceRupees,
       discountPriceRupees,
+      deliveryChargeRupees,
+      deliveryCharge,
       isAvailable,
       prepTimeMinutes,
       jainTags,
@@ -554,6 +571,17 @@ export async function updateMenuItem(req, res, next) {
     if (categoryId !== undefined) item.category = categoryId;
     if (priceRupees !== undefined && !isNaN(priceRupees)) {
       item.pricePaise = Math.round(parseFloat(priceRupees) * 100);
+    }
+    const rawDeliveryUpdate = deliveryChargeRupees !== undefined ? deliveryChargeRupees : deliveryCharge;
+    if (rawDeliveryUpdate !== undefined && rawDeliveryUpdate !== null && rawDeliveryUpdate !== '') {
+      const parsedDelivery = parseFloat(rawDeliveryUpdate);
+      if (isNaN(parsedDelivery) || parsedDelivery < 0) {
+        return sendError(res, 'A valid non-negative delivery charge (₹) is required.', 400);
+      }
+      item.deliveryCharge = parsedDelivery;
+      item.deliveryChargePaise = Math.round(parsedDelivery * 100);
+      item.markModified('deliveryCharge');
+      item.markModified('deliveryChargePaise');
     }
     if (discountPriceRupees !== undefined) {
       if (discountPriceRupees === null || discountPriceRupees === '' || isNaN(discountPriceRupees)) {

@@ -125,7 +125,8 @@ export default function ActiveDeliveryFlow() {
     try {
       const res = await api.post(`/delivery/orders/${orderId}/verify-delivery-otp`, { otp: deliveryOtp });
       if (res.success) {
-        setSuccessMsg('Delivery verified successfully! ₹35 payout credited to your wallet.');
+        const payoutStr = res.data?.payoutRupees || ((order?.pricing?.deliveryPartnerPayablePaise || 0) / 100).toFixed(2);
+        setSuccessMsg(`Delivery verified successfully! ₹${payoutStr} payout credited to your wallet.`);
         setOrder((prev) => (prev ? { ...prev, orderStatus: 'DELIVERED' } : prev));
         fetchOrder();
       }
@@ -499,7 +500,7 @@ export default function ActiveDeliveryFlow() {
               The pure Jain meal was delivered on-time to Coach {order.coach}, Seat {order.seat}.
             </p>
             <div className="inline-block bg-white text-emerald-800 font-extrabold text-sm px-4 py-1.5 rounded-full shadow-md">
-              +₹35.00 Credited to Wallet
+              +₹{((order.pricing?.deliveryPartnerPayablePaise ?? order.pricing?.deliveryFeePaise ?? order.deliveryEarningPaise ?? 0) / 100).toFixed(2)} Credited to Wallet
             </div>
             <div className="pt-2">
               <button

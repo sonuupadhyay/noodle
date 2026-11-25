@@ -70,6 +70,10 @@ export function CartProvider({ children }) {
             const foodObj = i.foodItem || {};
             const mrp = foodObj.pricePaise || i.pricePaise || 0;
             const selling = i.pricePaise || foodObj.discountPricePaise || foodObj.pricePaise || mrp;
+            const dChargePaise = foodObj.deliveryChargePaise !== undefined
+              ? foodObj.deliveryChargePaise
+              : (foodObj.deliveryCharge !== undefined ? Math.round(foodObj.deliveryCharge * 100) : (i.deliveryChargePaise || 0));
+
             return {
               _id: i._id,
               foodItemId: foodObj._id || i.foodItem,
@@ -77,6 +81,8 @@ export function CartProvider({ children }) {
               quantity: i.quantity || 1,
               pricePaise: selling,
               mrpPaise: mrp,
+              deliveryCharge: dChargePaise / 100,
+              deliveryChargePaise: dChargePaise,
               specialInstructions: i.specialInstructions || ''
             };
           });
@@ -165,6 +171,9 @@ export function CartProvider({ children }) {
 
       const mrp = food.pricePaise || (food.price ? Math.round(food.price * 100) : 0);
       const selling = food.discountPricePaise || food.pricePaise || mrp;
+      const itemDeliveryPaise = food.deliveryChargePaise !== undefined
+        ? food.deliveryChargePaise
+        : (food.deliveryCharge !== undefined ? Math.round(food.deliveryCharge * 100) : 0);
 
       // Update local cart state immediately
       let updatedItems = [...cart.items];
@@ -177,7 +186,9 @@ export function CartProvider({ children }) {
           ...updatedItems[existingIdx],
           quantity: updatedItems[existingIdx].quantity + quantity,
           pricePaise: selling,
-          mrpPaise: mrp
+          mrpPaise: mrp,
+          deliveryCharge: itemDeliveryPaise / 100,
+          deliveryChargePaise: itemDeliveryPaise
         };
       } else {
         updatedItems.push({
@@ -186,6 +197,8 @@ export function CartProvider({ children }) {
           quantity,
           pricePaise: selling,
           mrpPaise: mrp,
+          deliveryCharge: itemDeliveryPaise / 100,
+          deliveryChargePaise: itemDeliveryPaise,
           specialInstructions: options.specialInstructions || ''
         });
       }
@@ -231,6 +244,10 @@ export function CartProvider({ children }) {
                 ...prev,
                 items: res.data.items.map((i) => {
                   const fObj = i.foodItem || food;
+                  const delChargePaise = fObj.deliveryChargePaise !== undefined
+                    ? fObj.deliveryChargePaise
+                    : (fObj.deliveryCharge !== undefined ? Math.round(fObj.deliveryCharge * 100) : (i.deliveryChargePaise || 0));
+
                   return {
                     _id: i._id,
                     foodItemId: fObj._id || i.foodItem,
@@ -238,6 +255,8 @@ export function CartProvider({ children }) {
                     quantity: i.quantity,
                     pricePaise: i.pricePaise,
                     mrpPaise: fObj.pricePaise || i.pricePaise,
+                    deliveryCharge: delChargePaise / 100,
+                    deliveryChargePaise: delChargePaise,
                     specialInstructions: i.specialInstructions || ''
                   };
                 }),
@@ -496,7 +515,16 @@ export function CartProvider({ children }) {
   const savingsPaise = Math.max(0, mrpTotalPaise - subtotalPaise);
 
   const couponDiscountPaise = cart.appliedCoupon?.discountPaise || 0;
-  const deliveryFeePaise = cart.items.length > 0 ? 5000 : 0; // ₹50.00
+  // Delivery Charges = Sum of configured delivery charges for all ordered dish quantities
+  const deliveryFeePaise = cart.items.reduce((sum, i) => {
+    const chargePaise = i.deliveryChargePaise !== undefined
+      ? i.deliveryChargePaise
+      : (i.foodItem?.deliveryChargePaise !== undefined
+          ? i.foodItem.deliveryChargePaise
+          : ((i.foodItem?.deliveryCharge ?? i.deliveryCharge ?? 0) * 100));
+    return sum + (Math.round(chargePaise) * (i.quantity || 1));
+  }, 0);
+
   const platformFeePaise = cart.items.length > 0 ? 1000 : 0; // ₹10.00
   const taxableBase = Math.max(0, subtotalPaise - couponDiscountPaise);
   const taxPaise = cart.items.length > 0 ? Math.round(taxableBase * 0.05) : 0; // 5% GST

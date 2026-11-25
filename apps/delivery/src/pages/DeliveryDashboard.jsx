@@ -277,7 +277,7 @@ export default function DeliveryDashboard() {
               ₹{(((stats.totalEarningsPaise || 0) / 100)).toFixed(2)}
             </p>
             <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
-              <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">+₹35 / delivery</span>
+              <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">100% Delivery Fee Earning</span>
               <span className="text-gray-400">Weekly auto-settle</span>
             </div>
           </div>
@@ -427,7 +427,7 @@ export default function DeliveryDashboard() {
                                 #{ord.orderNumber}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-md text-[10px] md:text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                +₹35.00 Payout
+                                +₹{((ord.pricing?.deliveryPartnerPayablePaise ?? ord.pricing?.deliveryFeePaise ?? assignment.partnerEarningPaise ?? assignment.payoutPaise ?? 0) / 100).toFixed(2)} Payout
                               </span>
                             </div>
                             <p className="text-xs md:text-sm font-bold text-railBlue mt-1 flex items-center space-x-1.5">

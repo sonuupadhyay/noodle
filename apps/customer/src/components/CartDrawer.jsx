@@ -203,6 +203,9 @@ export default function CartDrawer() {
                             )}
                             <span className="text-[10px] text-slate-400 font-sans">per plate</span>
                           </div>
+                          <div className="text-[11px] text-slate-600 font-medium">
+                            Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / dish
+                          </div>
                           {item.specialInstructions && (
                             <p className="text-[11px] text-slate-500 italic">
                               Note: "{item.specialInstructions}"
@@ -365,7 +368,7 @@ export default function CartDrawer() {
                   )}
 
                   <div className="flex justify-between">
-                    <span>Railway Station Delivery:</span>
+                    <span>Delivery Charges:</span>
                     <span className="font-mono">₹{(deliveryFeePaise / 100).toFixed(2)}</span>
                   </div>
 
@@ -375,7 +378,7 @@ export default function CartDrawer() {
                   </div>
 
                   <div className="flex justify-between">
-                    <span>Taxes (GST 5%):</span>
+                    <span>Applicable Taxes (GST 5%):</span>
                     <span className="font-mono">₹{(taxPaise / 100).toFixed(2)}</span>
                   </div>
 

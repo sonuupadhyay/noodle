@@ -672,11 +672,51 @@ export async function getFinancialSummary(req, res, next) {
     const ledgers = await Ledger.find().sort({ createdAt: -1 }).limit(100);
     const settlements = await VendorSettlement.find().populate('vendor', 'kitchenName').sort({ createdAt: -1 });
     const refunds = await Refund.find().populate('customer', 'name phone').sort({ createdAt: -1 });
+    const deliverySettlements = await DeliverySettlement.find().populate('deliveryPartner', 'fullName phone').sort({ createdAt: -1 });
+
+    const deliveredOrders = await Order.find({ orderStatus: 'DELIVERED' })
+      .populate('vendor', 'kitchenName')
+      .populate('deliveryPartner', 'fullName phone')
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .limit(50);
+
+    const allPaidOrders = await Order.find({ paymentStatus: 'PAID' });
+    let totalDeliveryChargesCollectedPaise = 0;
+    let totalDeliveryPartnerEarningsPaise = 0;
+
+    for (const ord of allPaidOrders) {
+      totalDeliveryChargesCollectedPaise += ord.pricing?.deliveryFeePaise || ord.deliveryChargeTotalPaise || 0;
+      if (ord.orderStatus === 'DELIVERED') {
+        totalDeliveryPartnerEarningsPaise += ord.pricing?.deliveryPartnerPayablePaise || ord.deliveryEarningPaise || ord.pricing?.deliveryFeePaise || 0;
+      }
+    }
+
+    const pendingDeliverySettlements = await DeliveryPartner.aggregate([
+      { $group: { _id: null, totalPending: { $sum: '$earningsPaise.pendingSettlement' } } }
+    ]);
+    const pendingDeliverySettlementsPaise = pendingDeliverySettlements[0]?.totalPending || 0;
 
     return sendSuccess(res, {
       ledgers,
       settlements,
-      refunds
+      refunds,
+      deliverySettlements,
+      deliverySummary: {
+        totalDeliveryChargesCollectedPaise,
+        totalDeliveryPartnerEarningsPaise,
+        pendingDeliverySettlementsPaise,
+        completedSettlementsCount: deliverySettlements.filter(s => s.status === 'SETTLED' || s.status === 'PROCESSED').length,
+        recentOrders: deliveredOrders.map(o => ({
+          orderNumber: o.orderNumber,
+          restaurantName: o.vendor?.kitchenName || 'Kitchen Partner',
+          deliveryPartnerName: o.deliveryPartner?.fullName || 'Assigned Partner',
+          deliveryStation: o.deliveryStationName || o.deliveryStationCode,
+          deliveryCharge: (o.pricing?.deliveryFeePaise || 0) / 100,
+          partnerEarnings: (o.pricing?.deliveryPartnerPayablePaise || o.deliveryEarningPaise || 0) / 100,
+          settlementStatus: o.deliverySettlementStatus || 'PENDING',
+          deliveredAt: o.updatedAt || o.createdAt
+        }))
+      }
     });
   } catch (err) {
     next(err);

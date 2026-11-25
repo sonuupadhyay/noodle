@@ -28,6 +28,26 @@ const DeliveryAssignmentSchema = new mongoose.Schema({
     type: Number,
     default: 3500 // ₹35
   },
+  deliveryCharge: {
+    type: Number,
+    default: 0
+  },
+  partnerEarning: {
+    type: Number,
+    default: 0
+  },
+  partnerEarningPaise: {
+    type: Number,
+    default: 0
+  },
+  settlementStatus: {
+    type: String,
+    enum: ['PENDING', 'SETTLED', 'FAILED'],
+    default: 'PENDING'
+  },
+  completedAt: {
+    type: Date
+  },
   offeredAt: {
     type: Date,
     default: Date.now

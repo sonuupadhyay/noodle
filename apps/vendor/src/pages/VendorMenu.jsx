@@ -16,7 +16,8 @@ import {
   Layers,
   MapPin,
   Train,
-  Search
+  Search,
+  Truck
 } from 'lucide-react';
 
 export default function VendorMenu({ defaultTab }) {
@@ -83,6 +84,7 @@ export default function VendorMenu({ defaultTab }) {
     discountPriceRupees: '',
     discountOffRupees: '',
     discountPercent: '',
+    deliveryChargeRupees: '0',
     prepTimeMinutes: 20,
     portionSize: '1 Serving Box',
     imageUrl: '',
@@ -535,12 +537,22 @@ export default function VendorMenu({ defaultTab }) {
       const sellPrice = formData.discountPriceRupees ? parseFloat(formData.discountPriceRupees) : null;
       const validDiscount = sellPrice && !isNaN(sellPrice) && sellPrice > 0 && sellPrice < regPrice ? sellPrice : null;
 
+      const delCharge = formData.deliveryChargeRupees !== undefined && formData.deliveryChargeRupees !== ''
+        ? parseFloat(formData.deliveryChargeRupees)
+        : 0;
+      if (isNaN(delCharge) || delCharge < 0) {
+        alert('Please enter a valid non-negative delivery charge (₹).');
+        return;
+      }
+
       const payload = {
         name: formData.name,
         description: formData.description,
         categoryId: effectiveCatId,
         priceRupees: regPrice,
         discountPriceRupees: validDiscount,
+        deliveryChargeRupees: delCharge,
+        deliveryCharge: delCharge,
         prepTimeMinutes: parseInt(formData.prepTimeMinutes, 10) || 20,
         portionSize: formData.portionSize || '1 Serving Box',
         imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
@@ -579,6 +591,10 @@ export default function VendorMenu({ defaultTab }) {
     const discountOff = hasDiscount ? (((item.pricePaise - item.discountPricePaise) / 100)).toFixed(2) : '';
     const discountPct = hasDiscount ? Math.round(((item.pricePaise - item.discountPricePaise) / item.pricePaise) * 100).toString() : '';
 
+    const delCharge = item.deliveryCharge !== undefined && item.deliveryCharge !== null
+      ? item.deliveryCharge.toString()
+      : (item.deliveryChargePaise ? (item.deliveryChargePaise / 100).toString() : '0');
+
     setFormData({
       name: item.name,
       description: item.description,
@@ -587,6 +603,7 @@ export default function VendorMenu({ defaultTab }) {
       discountPriceRupees: sellPrice,
       discountOffRupees: discountOff,
       discountPercent: discountPct,
+      deliveryChargeRupees: delCharge,
       prepTimeMinutes: item.prepTimeMinutes || 20,
       portionSize: item.portionSize || '1 Serving Box',
       imageUrl: item.imageUrl || '',
@@ -923,6 +940,11 @@ export default function VendorMenu({ defaultTab }) {
                       <span>Portion: {item.portionSize}</span>
                     </div>
 
+                    <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                      <Truck size={11} className="text-sky-600" />
+                      <span>Delivery Charge: ₹{Number(item.deliveryCharge ?? ((item.deliveryChargePaise || 0) / 100)).toFixed(2)}</span>
+                    </div>
+
                     {/* Discount Savings Banner on Card */}
                     {hasDiscount && (
                       <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
@@ -1041,7 +1063,7 @@ export default function VendorMenu({ defaultTab }) {
               </div>
 
               <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-gray-700 font-semibold">Category *</label>
@@ -1073,15 +1095,36 @@ export default function VendorMenu({ defaultTab }) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-gray-700 font-semibold mb-1">Portion Size</label>
-                    <input
-                      type="text"
-                      value={formData.portionSize}
-                      onChange={(e) => setFormData({ ...formData, portionSize: e.target.value })}
-                      placeholder="1 Executive Thali / 500g"
-                      className="w-full p-2.5 border rounded-xl"
-                    />
+                    <label className="block text-gray-700 font-semibold mb-1">
+                      Delivery Charge (₹) – Required *
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        required
+                        value={formData.deliveryChargeRupees}
+                        onChange={(e) => setFormData({ ...formData, deliveryChargeRupees: e.target.value })}
+                        placeholder="0.00"
+                        className="w-full pl-8 pr-3 py-2.5 border rounded-xl bg-white focus:outline-none focus:border-maroon font-medium"
+                      />
+                    </div>
+                    <p className="text-[10px] text-gray-500 mt-1">
+                      Configured delivery fee paid directly to the delivery partner upon coach handover. Default: ₹0.
+                    </p>
                   </div>
+                </div>
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Portion Size</label>
+                  <input
+                    type="text"
+                    value={formData.portionSize}
+                    onChange={(e) => setFormData({ ...formData, portionSize: e.target.value })}
+                    placeholder="1 Executive Thali / 500g"
+                    className="w-full p-2.5 border rounded-xl"
+                  />
                 </div>
 
                 {/* INLINE CATEGORY CREATION INTERFACE */}

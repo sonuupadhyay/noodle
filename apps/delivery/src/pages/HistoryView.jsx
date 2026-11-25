@@ -71,7 +71,9 @@ export default function HistoryView() {
                       <p className="text-[10px] text-gray-400">Coach {ord.coach}, Seat {ord.seat}</p>
                     </div>
                     <div className="text-right">
-                      <span className="font-bold text-emerald-700">+₹35.00</span>
+                      <span className="font-bold text-emerald-700">
+                        +₹{((ord.pricing?.deliveryPartnerPayablePaise ?? ord.deliveryEarningPaise ?? ord.pricing?.deliveryFeePaise ?? 0) / 100).toFixed(2)}
+                      </span>
                       <p className="text-[9px] text-gray-400">
                         {new Date(ord.createdAt).toLocaleDateString('en-IN')}
                       </p>

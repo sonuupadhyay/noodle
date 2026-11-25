@@ -207,7 +207,7 @@ export default function AssignmentsView() {
                         disabled={actionLoading}
                         className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition"
                       >
-                        Accept & Start (+₹35)
+                        Accept & Start (+₹{((ord?.pricing?.deliveryPartnerPayablePaise ?? ord?.pricing?.deliveryFeePaise ?? a.partnerEarningPaise ?? a.payoutPaise ?? 0) / 100).toFixed(2)})
                       </button>
                     </div>
                   ) : (

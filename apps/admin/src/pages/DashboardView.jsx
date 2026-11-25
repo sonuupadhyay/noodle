@@ -231,7 +231,7 @@ export default function DashboardView() {
       </div>
 
       {/* Network Scale Overview */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         <div className="bg-white p-4 rounded-xl border border-gray-200 text-center">
           <p className="text-xs text-gray-500 font-medium">Total Passengers</p>
           <p className="text-xl font-bold text-gray-800 mt-1">{kpis.totalCustomers || 0}</p>
@@ -255,6 +255,10 @@ export default function DashboardView() {
         <div className="bg-white p-4 rounded-xl border border-gray-200 text-center">
           <p className="text-xs text-gray-500 font-medium">Vendor Payables</p>
           <p className="text-xl font-bold text-maroon mt-1">{formatPaise(kpis.vendorPayablesPaise)}</p>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-gray-200 text-center">
+          <p className="text-xs text-gray-500 font-medium">Delivery Payables</p>
+          <p className="text-xl font-bold text-emerald-700 mt-1">{formatPaise(kpis.deliveryPayablesPaise)}</p>
         </div>
       </div>
 

@@ -53,9 +53,11 @@ export async function createOrder(req, res, next) {
       return sendError(res, 'Order must contain at least one food item.', 400);
     }
 
-    // 1. Calculate Food Subtotal
+    // 1. Calculate Food Subtotal & Configured Dynamic Delivery Charges
     let foodSubtotalPaise = 0;
+    let configuredDeliveryFeePaise = 0;
     const orderItems = [];
+    const deliveryFeeBreakdown = [];
 
     for (const item of items) {
       const food = await FoodItem.findById(item.foodItemId);
@@ -66,12 +68,28 @@ export async function createOrder(req, res, next) {
       const subtotal = price * item.quantity;
       foodSubtotalPaise += subtotal;
 
+      const itemDeliveryPaise = food.deliveryChargePaise !== undefined
+        ? food.deliveryChargePaise
+        : (food.deliveryCharge ? Math.round(food.deliveryCharge * 100) : 0);
+      const totalItemDeliveryPaise = itemDeliveryPaise * item.quantity;
+      configuredDeliveryFeePaise += totalItemDeliveryPaise;
+
+      deliveryFeeBreakdown.push({
+        foodItemId: food._id,
+        name: food.name,
+        quantity: item.quantity,
+        perItemDeliveryChargePaise: itemDeliveryPaise,
+        totalDeliveryChargePaise: totalItemDeliveryPaise
+      });
+
       orderItems.push({
         foodItem: food._id,
         name: food.name,
         quantity: item.quantity,
         pricePaise: price,
         subtotalPaise: subtotal,
+        deliveryCharge: itemDeliveryPaise / 100,
+        deliveryChargePaise: itemDeliveryPaise,
         specialInstructions: item.specialInstructions || ''
       });
     }
@@ -99,11 +117,12 @@ export async function createOrder(req, res, next) {
       }
     }
 
-    // 3. Compute Pricing via Commission Engine
+    // 3. Compute Pricing via Commission Engine with Configured Dynamic Delivery Fee
     const pricing = await commissionEngine.calculateOrderPricing({
       foodSubtotalPaise,
       vendorId,
-      customDiscountPaise
+      customDiscountPaise,
+      configuredDeliveryFeePaise
     });
 
     const orderNumber = generateOrderNumber();
@@ -130,6 +149,13 @@ export async function createOrder(req, res, next) {
       scheduledArrival: scheduledArrival || '18:30',
       items: orderItems,
       pricing,
+      deliveryChargeTotal: pricing.deliveryFeePaise / 100,
+      deliveryChargeTotalPaise: pricing.deliveryFeePaise,
+      deliveryFeeBreakdown,
+      deliveryEarning: pricing.deliveryPartnerPayablePaise / 100,
+      deliveryEarningPaise: pricing.deliveryPartnerPayablePaise,
+      deliverySettlementStatus: 'PENDING',
+      deliveryEarningsCredited: false,
       coupon: appliedCouponData || undefined,
       orderStatus: 'ORDER_PLACED',
       statusHistory: [{

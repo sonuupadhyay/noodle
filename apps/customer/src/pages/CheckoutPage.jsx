@@ -129,6 +129,8 @@ export default function CheckoutPage() {
           foodItemId: i.foodItemId || i.foodItem?._id || i._id,
           quantity: i.quantity,
           name: i.foodItem?.name || 'Jain Satvik Meal',
+          deliveryCharge: i.deliveryCharge,
+          deliveryChargePaise: i.deliveryChargePaise,
           specialInstructions: i.specialInstructions || ''
         }))
       };
@@ -531,22 +533,22 @@ export default function CheckoutPage() {
               )}
 
               <div className="flex justify-between">
-                <span className="font-sans">Station Platform Delivery:</span>
+                <span className="font-sans">Delivery Charges:</span>
                 <span>₹{(deliveryFeePaise / 100).toFixed(2)}</span>
               </div>
 
               <div className="flex justify-between">
-                <span className="font-sans">Platform & Handling Fee:</span>
+                <span className="font-sans">Platform & Packaging Fee:</span>
                 <span>₹{(platformFeePaise / 100).toFixed(2)}</span>
               </div>
 
               <div className="flex justify-between">
-                <span className="font-sans">GST (5%):</span>
+                <span className="font-sans">Applicable Taxes (GST 5%):</span>
                 <span>₹{(taxPaise / 100).toFixed(2)}</span>
               </div>
 
               <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
-                <span className="font-sans">Total Payable:</span>
+                <span className="font-sans">Grand Total Payable:</span>
                 <span className="text-[#1d4ed8] text-base">
                   ₹{(grandTotalPaise / 100).toFixed(2)}
                 </span>

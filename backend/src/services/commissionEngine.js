@@ -7,7 +7,7 @@ export class CommissionEngine {
   /**
    * Calculate complete order pricing breakdown
    */
-  async calculateOrderPricing({ foodSubtotalPaise, vendorId, customDiscountPaise = 0 }) {
+  async calculateOrderPricing({ foodSubtotalPaise, vendorId, customDiscountPaise = 0, configuredDeliveryFeePaise = null }) {
     const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }) || {
       financial: {
         defaultCommissionPercent: 20,
@@ -29,13 +29,19 @@ export class CommissionEngine {
 
     const platformCommissionPaise = Math.round((foodSubtotalPaise * commissionPercent) / 100);
     const vendorPayablePaise = foodSubtotalPaise - platformCommissionPaise;
-    const deliveryFeePaise = settings.financial.deliveryFeePaise;
-    const deliveryPartnerPayablePaise = settings.financial.deliveryPartnerSharePaise;
-    const platformFeePaise = settings.financial.platformFeePaise;
+
+    // Dynamic Delivery Fee: sum of configured delivery charges for dishes ordered
+    const deliveryFeePaise = (configuredDeliveryFeePaise !== null && configuredDeliveryFeePaise !== undefined)
+      ? Math.max(0, Math.round(Number(configuredDeliveryFeePaise)))
+      : (settings.financial?.deliveryFeePaise ?? 5000);
+
+    // Delivery Partner receives the exact customer delivery charge
+    const deliveryPartnerPayablePaise = deliveryFeePaise;
+    const platformFeePaise = settings.financial?.platformFeePaise ?? 1000;
 
     // GST calculated on commissionable services (Platform fee + commission)
     const taxableServicesPaise = platformCommissionPaise + platformFeePaise;
-    const taxPaise = Math.round((taxableServicesPaise * settings.financial.gstPercent) / 100);
+    const taxPaise = Math.round((taxableServicesPaise * (settings.financial?.gstPercent ?? 5)) / 100);
 
     const discountPaise = Math.min(customDiscountPaise, foodSubtotalPaise);
     const totalPayablePaise = foodSubtotalPaise + deliveryFeePaise + platformFeePaise + taxPaise - discountPaise;
