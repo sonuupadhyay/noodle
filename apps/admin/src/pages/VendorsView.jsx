@@ -1788,21 +1788,21 @@ export default function VendorsView() {
         </div>
       )}
 
-      {/* REAL-TIME VENDOR ORDERS STREAM MODAL */}
+      {/* REAL-TIME VENDOR ORDERS STREAM MODAL (LIGHT THEME) */}
       {activeOrdersVendor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white px-6 py-4 border-b border-blue-700/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
-              <div className="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0 shadow-inner">
+              <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <ShoppingBag size={24} />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-[10px] tracking-widest uppercase font-bold text-amber-400 bg-black/40 px-2 py-0.5 rounded">
+                  <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/30 px-2 py-0.5 rounded">
                     Kitchen Live Orders Stream
                   </span>
-                  <div className="inline-flex items-center space-x-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                  <div className="inline-flex items-center space-x-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
@@ -1812,7 +1812,7 @@ export default function VendorsView() {
                 </div>
                 <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5">
                   {activeOrdersVendor.kitchenName}
-                  <span className="ml-2 text-xs font-normal text-blue-200">
+                  <span className="ml-2 text-xs font-normal text-cream/80">
                     ({activeOrdersVendor.address?.city || 'Central City'} • {activeOrdersVendor.deliveryStations?.join(', ') || 'All Platforms'})
                   </span>
                 </h2>
@@ -1842,42 +1842,42 @@ export default function VendorsView() {
           </header>
 
           {/* KPI Strip */}
-          <div className="bg-slate-900 border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs shrink-0">
+          <div className="bg-white border-b border-gray-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs shrink-0 shadow-2xs">
             <div className="flex flex-wrap items-center gap-6">
               <div className="flex items-center space-x-2">
-                <span className="text-slate-400 text-xs font-medium">Total Orders:</span>
-                <span className="font-bold text-white text-base">
+                <span className="text-gray-500 text-xs font-medium">Total Orders:</span>
+                <span className="font-bold text-gray-900 text-base">
                   {vendorOrdersData?.counts?.total ?? (vendorOrdersData?.orders?.length || 0)}
                 </span>
               </div>
-              <div className="h-5 w-px bg-slate-800" />
+              <div className="h-5 w-px bg-gray-200" />
               <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                <span className="text-slate-400 text-xs font-medium">In Kitchen / Preparing:</span>
-                <span className="font-bold text-amber-400 text-base">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span className="text-gray-600 text-xs font-medium">In Kitchen / Preparing:</span>
+                <span className="font-bold text-amber-700 text-base">
                   {vendorOrdersData?.counts?.preparing || 0}
                 </span>
               </div>
-              <div className="h-5 w-px bg-slate-800" />
+              <div className="h-5 w-px bg-gray-200" />
               <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
-                <span className="text-slate-400 text-xs font-medium">Out for Delivery:</span>
-                <span className="font-bold text-blue-400 text-base">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                <span className="text-gray-600 text-xs font-medium">Out for Delivery:</span>
+                <span className="font-bold text-blue-700 text-base">
                   {vendorOrdersData?.counts?.outForDelivery || 0}
                 </span>
               </div>
-              <div className="h-5 w-px bg-slate-800" />
+              <div className="h-5 w-px bg-gray-200" />
               <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <span className="text-slate-400 text-xs font-medium">Delivered:</span>
-                <span className="font-bold text-emerald-400 text-base">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span className="text-gray-600 text-xs font-medium">Delivered:</span>
+                <span className="font-bold text-emerald-700 text-base">
                   {vendorOrdersData?.counts?.delivered || 0}
                 </span>
               </div>
-              <div className="h-5 w-px bg-slate-800" />
+              <div className="h-5 w-px bg-gray-200" />
               <div className="flex items-center space-x-2">
-                <span className="text-slate-400 text-xs font-medium">Gross GMV:</span>
-                <span className="font-bold text-saffron text-base font-mono">
+                <span className="text-gray-600 text-xs font-medium">Gross GMV:</span>
+                <span className="font-bold text-maroon text-base font-mono">
                   ₹{((vendorOrdersData?.totalRevenuePaise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -1886,17 +1886,17 @@ export default function VendorsView() {
             {/* Filter Tabs & Search */}
             <div className="flex items-center space-x-3 w-full md:w-auto">
               <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-2 text-slate-400" />
+                <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
                 <input
                   type="text"
                   value={vendorOrdersSearch}
                   onChange={(e) => setVendorOrdersSearch(e.target.value)}
                   placeholder="Filter by Order ID, Train, PNR, Seat..."
-                  className="pl-8 pr-3 py-1.5 bg-slate-800 border border-slate-700 text-white text-xs rounded-lg placeholder-slate-400 focus:outline-none focus:border-blue-500 w-56"
+                  className="pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-300 text-gray-800 text-xs rounded-lg placeholder-gray-400 focus:outline-none focus:border-maroon focus:bg-white w-64 shadow-2xs"
                 />
               </div>
 
-              <div className="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold">
+              <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200 text-[11px] font-semibold">
                 {[
                   { id: 'ALL', label: 'All' },
                   { id: 'ACTIVE', label: 'In Kitchen' },
@@ -1907,7 +1907,7 @@ export default function VendorsView() {
                   <button
                     key={tab.id}
                     onClick={() => setVendorOrdersFilter(tab.id)}
-                    className={`px-2.5 py-1 rounded-md transition ${vendorOrdersFilter === tab.id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'}`}
+                    className={`px-2.5 py-1 rounded-md transition ${vendorOrdersFilter === tab.id ? 'bg-white text-maroon font-bold shadow-xs border border-gray-200' : 'text-gray-600 hover:text-gray-900'}`}
                   >
                     {tab.label}
                   </button>
@@ -1917,18 +1917,18 @@ export default function VendorsView() {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-y-auto p-6 bg-slate-950/60">
+          <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
             {vendorOrdersLoading && !vendorOrdersData ? (
-              <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-                <RefreshCw size={36} className="text-blue-500 animate-spin mb-3" />
-                <p className="font-bold text-white text-base">Streaming Vendor Orders Live...</p>
-                <p className="text-xs text-slate-400 mt-1">Connecting to kitchen order queue & station delivery runners.</p>
+              <div className="flex flex-col items-center justify-center py-20 text-gray-500">
+                <RefreshCw size={36} className="text-maroon animate-spin mb-3" />
+                <p className="font-bold text-gray-800 text-base">Streaming Vendor Orders Live...</p>
+                <p className="text-xs text-gray-500 mt-1">Connecting to kitchen order queue & station delivery runners.</p>
               </div>
             ) : (!vendorOrdersData?.orders || vendorOrdersData.orders.length === 0) ? (
-              <div className="text-center py-20 bg-slate-900/60 border border-slate-800 rounded-2xl p-8 max-w-lg mx-auto">
-                <ShoppingBag size={48} className="text-slate-600 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-white">No Orders Received Yet</h3>
-                <p className="text-xs text-slate-400 mt-1">
+              <div className="text-center py-20 bg-white border border-gray-200 rounded-2xl p-8 max-w-lg mx-auto shadow-sm">
+                <ShoppingBag size={48} className="text-gray-300 mx-auto mb-3" />
+                <h3 className="text-base font-bold text-gray-800">No Orders Received Yet</h3>
+                <p className="text-xs text-gray-500 mt-1">
                   When train passengers place pure Jain meal orders at this kitchen, they will appear here in real time with dynamic multi-actor status tracking.
                 </p>
               </div>
@@ -1966,56 +1966,57 @@ export default function VendorsView() {
                   })
                   .map((ord) => {
                     const statusColorMap = {
-                      PLACED: 'bg-blue-900/40 text-blue-300 border-blue-500/40',
-                      ACCEPTED: 'bg-indigo-900/40 text-indigo-300 border-indigo-500/40',
-                      PREPARING: 'bg-amber-900/40 text-amber-300 border-amber-500/40 animate-pulse',
-                      PACKED: 'bg-yellow-900/40 text-yellow-300 border-yellow-500/40',
-                      ASSIGNED_TO_DELIVERY_PARTNER: 'bg-purple-900/40 text-purple-300 border-purple-500/40',
-                      PICKED_UP: 'bg-teal-900/40 text-teal-300 border-teal-500/40',
-                      ARRIVED_AT_STATION: 'bg-emerald-900/40 text-emerald-300 border-emerald-500/40',
-                      DELIVERED: 'bg-green-900/40 text-green-300 border-green-500/40',
-                      CANCELLED: 'bg-red-900/40 text-red-300 border-red-500/40'
+                      PLACED: 'bg-blue-50 text-blue-700 border-blue-200',
+                      ACCEPTED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                      PREPARING: 'bg-amber-50 text-amber-800 border-amber-300 font-bold animate-pulse',
+                      PACKED: 'bg-yellow-50 text-yellow-800 border-yellow-300',
+                      READY_FOR_PICKUP: 'bg-orange-50 text-orange-800 border-orange-300',
+                      ASSIGNED_TO_DELIVERY_PARTNER: 'bg-purple-50 text-purple-700 border-purple-200',
+                      PICKED_UP: 'bg-teal-50 text-teal-700 border-teal-200',
+                      ARRIVED_AT_STATION: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+                      DELIVERED: 'bg-green-50 text-green-700 border-green-300 font-bold',
+                      CANCELLED: 'bg-red-50 text-red-700 border-red-200'
                     };
-                    const statusBadgeClass = statusColorMap[ord.orderStatus] || 'bg-slate-800 text-slate-300 border-slate-700';
+                    const statusBadgeClass = statusColorMap[ord.orderStatus] || 'bg-gray-100 text-gray-700 border-gray-200';
 
                     return (
                       <div
                         key={ord._id}
-                        className="bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 rounded-xl p-4 transition shadow-sm hover:shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+                        className="bg-white border border-gray-200 hover:border-maroon/40 rounded-xl p-4 transition shadow-xs hover:shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
                       >
                         {/* Left: Order Info & Train Details */}
                         <div className="flex items-start space-x-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-400/20 text-blue-400 flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-maroon/10 border border-maroon/20 text-maroon flex items-center justify-center shrink-0">
                             <Train size={20} />
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono font-bold text-white text-sm">
+                              <span className="font-mono font-bold text-gray-900 text-sm">
                                 {ord.orderNumber}
                               </span>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}`}>
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}`}>
                                 {ord.orderStatus.replace(/_/g, ' ')}
                               </span>
-                              <span className="text-[11px] text-slate-400 font-medium">
+                              <span className="text-[11px] text-gray-500 font-medium">
                                 • {new Date(ord.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({new Date(ord.createdAt).toLocaleDateString()})
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-300">
-                              <span className="font-semibold text-white">
+                            <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-700">
+                              <span className="font-semibold text-gray-900">
                                 Train {ord.trainNumber} {ord.trainName ? `(${ord.trainName})` : ''}
                               </span>
                               <span>•</span>
-                              <span className="text-amber-300 font-bold">
+                              <span className="text-maroon font-bold bg-maroon/10 px-1.5 py-0.5 rounded">
                                 {ord.deliveryStationCode} Platform
                               </span>
                               <span>•</span>
                               <span>
-                                Coach <span className="font-bold text-white">{ord.coach}</span> • Seat <span className="font-bold text-white">{ord.seat}</span>
+                                Coach <span className="font-bold text-gray-900">{ord.coach}</span> • Seat <span className="font-bold text-gray-900">{ord.seat}</span>
                               </span>
                               <span>•</span>
-                              <span className="text-slate-400">
-                                Passenger: <span className="text-white font-medium">{ord.passengerName}</span> ({ord.passengerPhone})
+                              <span className="text-gray-500">
+                                Passenger: <span className="text-gray-900 font-medium">{ord.passengerName}</span> ({ord.passengerPhone})
                               </span>
                             </div>
 
@@ -2024,7 +2025,7 @@ export default function VendorsView() {
                               {ord.items?.map((item, idx) => (
                                 <span
                                   key={idx}
-                                  className="px-2 py-0.5 bg-slate-800 text-slate-200 border border-slate-700 rounded text-[11px] font-medium"
+                                  className="px-2.5 py-0.5 bg-gray-50 text-gray-800 border border-gray-200 rounded text-[11px] font-medium"
                                 >
                                   {item.quantity}x {item.name || item.itemName}
                                 </span>
@@ -2034,28 +2035,28 @@ export default function VendorsView() {
                         </div>
 
                         {/* Right: Delivery Partner & Timeline Action Button */}
-                        <div className="flex flex-wrap lg:flex-nowrap items-center gap-4 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 border-slate-800 pt-3 lg:pt-0">
+                        <div className="flex flex-wrap lg:flex-nowrap items-center gap-4 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 border-gray-100 pt-3 lg:pt-0">
                           {/* Delivery Partner status preview */}
                           <div className="text-left lg:text-right">
-                            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            <span className="text-[10px] uppercase font-bold text-gray-500 block">
                               Delivery Partner
                             </span>
                             {ord.deliveryPartner ? (
                               <div className="flex items-center lg:justify-end space-x-1.5 mt-0.5">
-                                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                                <span className="text-xs font-bold text-emerald-300">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span className="text-xs font-bold text-emerald-700">
                                   {ord.deliveryPartner.fullName}
                                 </span>
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-gray-500">
                                   ({ord.deliveryPartner.vehicle?.vehicleType || 'Bike'})
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-xs text-amber-400 font-medium">
+                              <span className="text-xs text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 inline-block mt-0.5">
                                 Awaiting Runner Handover
                               </span>
                             )}
-                            <div className="text-xs font-mono font-bold text-white mt-0.5">
+                            <div className="text-xs font-mono font-bold text-gray-900 mt-1">
                               Total: ₹{((ord.pricing?.totalPricePaise || 0) / 100).toFixed(2)}
                             </div>
                           </div>
@@ -2063,7 +2064,7 @@ export default function VendorsView() {
                           {/* Action to view dynamic timeline */}
                           <button
                             onClick={() => openOrderTimeline(ord)}
-                            className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center space-x-2 shrink-0 group"
+                            className="px-4 py-2 bg-gradient-to-r from-maroon to-[#981528] hover:from-maroon-dark hover:to-maroon text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow flex items-center space-x-2 shrink-0 group"
                           >
                             <Activity size={14} className="group-hover:rotate-12 transition-transform" />
                             <span>View Live Timeline & Actions</span>
@@ -2078,9 +2079,9 @@ export default function VendorsView() {
           </div>
 
           {/* Footer */}
-          <footer className="bg-slate-900 border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400 shrink-0">
+          <footer className="bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-between text-xs text-gray-600 shrink-0">
             <div className="flex items-center space-x-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span>Real-time WebSocket & polling feed active • updates dynamically on every kitchen & runner event</span>
             </div>
             <button
@@ -2088,7 +2089,7 @@ export default function VendorsView() {
                 setActiveOrdersVendor(null);
                 setVendorOrdersData(null);
               }}
-              className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition"
+              className="px-4 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold transition border border-gray-300"
             >
               Close Orders Stream
             </button>
@@ -2096,18 +2097,18 @@ export default function VendorsView() {
         </div>
       )}
 
-      {/* REAL-TIME DYNAMIC MULTI-ACTOR ORDER TIMELINE MODAL */}
+      {/* REAL-TIME DYNAMIC MULTI-ACTOR ORDER TIMELINE MODAL (LIGHT THEME) */}
       {selectedOrderForTimeline && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-4 border-b border-indigo-800/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0 shadow-inner">
-                <Activity size={26} />
+              <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
+                <Activity size={24} />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/40 px-2 py-0.5 rounded">
+                  <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/30 px-2 py-0.5 rounded">
                     Real-Time Order Lifecycle Timeline
                   </span>
                   <div className="inline-flex items-center space-x-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
@@ -2116,14 +2117,14 @@ export default function VendorsView() {
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
                     </span>
                     <span>LIVE RADAR SYNC</span>
-                    <span className="text-emerald-400 font-normal">
+                    <span className="text-emerald-300 font-normal">
                       • {timelineSecondsAgo <= 1 ? 'Just now' : `${timelineSecondsAgo}s ago`}
                     </span>
                   </div>
                 </div>
                 <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5 flex items-center space-x-3">
                   <span>Order #{selectedOrderForTimeline.orderNumber}</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-900/60 border border-indigo-500/40 text-indigo-200 font-medium">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white font-medium">
                     Train {selectedOrderForTimeline.trainNumber} • Coach {selectedOrderForTimeline.coach} • Seat {selectedOrderForTimeline.seat}
                   </span>
                 </h2>
@@ -2150,76 +2151,76 @@ export default function VendorsView() {
           </header>
 
           {/* Actor Quick Summary Bar */}
-          <div className="bg-slate-900 border-b border-slate-800 px-6 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs shrink-0">
+          <div className="bg-white border-b border-gray-200 px-6 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs shrink-0 shadow-2xs">
             {/* Actor 1: Customer */}
-            <div className="bg-slate-800/80 border border-blue-500/30 rounded-xl p-3 flex items-start space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+            <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 font-bold">
                 <User size={16} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Customer</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                  <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider">Customer</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                 </div>
-                <p className="font-bold text-white truncate text-xs mt-0.5">{selectedOrderForTimeline.passengerName}</p>
-                <p className="text-[11px] text-slate-400 truncate">
-                  PNR: <span className="font-mono text-slate-300">{selectedOrderForTimeline.pnrNumber || 'N/A'}</span> • {selectedOrderForTimeline.passengerPhone}
+                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">{selectedOrderForTimeline.passengerName}</p>
+                <p className="text-[11px] text-gray-600 truncate">
+                  PNR: <span className="font-mono text-gray-800 font-semibold">{selectedOrderForTimeline.pnrNumber || 'N/A'}</span> • {selectedOrderForTimeline.passengerPhone}
                 </p>
               </div>
             </div>
 
             {/* Actor 2: Vendor / Kitchen */}
-            <div className="bg-slate-800/80 border border-amber-500/30 rounded-xl p-3 flex items-start space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+            <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold">
                 <ChefHat size={16} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Jain Kitchen</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                  <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">Jain Kitchen</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                 </div>
-                <p className="font-bold text-white truncate text-xs mt-0.5">
+                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
                   {selectedOrderForTimeline.vendor?.kitchenName || 'Kitchen Partner'}
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-gray-600 truncate">
                   {selectedOrderForTimeline.deliveryStationCode} Platform • FSSAI: {selectedOrderForTimeline.vendor?.fssaiNumber || 'Verified'}
                 </p>
               </div>
             </div>
 
             {/* Actor 3: Delivery Partner */}
-            <div className="bg-slate-800/80 border border-emerald-500/30 rounded-xl p-3 flex items-start space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 font-bold">
                 <Bike size={16} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Delivery Partner</span>
-                  <span className={`w-1.5 h-1.5 rounded-full ${selectedOrderForTimeline.deliveryPartner ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
+                  <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">Delivery Partner</span>
+                  <span className={`w-1.5 h-1.5 rounded-full ${selectedOrderForTimeline.deliveryPartner ? 'bg-emerald-500' : 'bg-gray-400'}`}></span>
                 </div>
-                <p className="font-bold text-white truncate text-xs mt-0.5">
+                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
                   {selectedOrderForTimeline.deliveryPartner?.fullName || 'Searching / Awaiting Runner'}
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-gray-600 truncate">
                   {selectedOrderForTimeline.deliveryPartner?.vehicle?.vehicleType || 'Station Fleet'} • {selectedOrderForTimeline.deliveryPartner?.user?.phone ? `+91 ${selectedOrderForTimeline.deliveryPartner.user.phone}` : 'Active Dispatch'}
                 </p>
               </div>
             </div>
 
             {/* Actor 4: Verification & Handover OTP */}
-            <div className="bg-slate-800/80 border border-purple-500/30 rounded-xl p-3 flex items-start space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+            <div className="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 font-bold">
                 <ShieldCheck size={16} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Handover & Ahimsa Security</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                  <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">Handover & Ahimsa Security</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
                 </div>
-                <p className="font-bold text-white truncate text-xs mt-0.5">
-                  Seat OTP: <span className="font-mono text-emerald-400">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
+                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
+                  Seat OTP: <span className="font-mono text-emerald-700 font-bold">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-gray-600 truncate">
                   Pure Ahimsa Tamper Seal • Satvik Compliant
                 </p>
               </div>
@@ -2227,51 +2228,51 @@ export default function VendorsView() {
           </div>
 
           {/* Main Body: Dynamic Multi-Actor Timeline */}
-          <div className="flex-1 overflow-y-auto p-6 bg-slate-950/70">
+          <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
             <div className="max-w-4xl mx-auto space-y-6">
               {/* Timeline Header Badge */}
-              <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
-                <div className="flex items-center space-x-2 text-xs text-slate-300">
-                  <Layers size={16} className="text-indigo-400" />
-                  <span className="font-semibold text-white">Full Multi-Actor Real-Time Execution Trace</span>
-                  <span>(Customer ➔ Kitchen Vendor ➔ Station Runner ➔ Direct Seat Delivery)</span>
+              <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-xs">
+                <div className="flex items-center space-x-2 text-xs text-gray-700">
+                  <Layers size={16} className="text-maroon" />
+                  <span className="font-semibold text-gray-900">Full Multi-Actor Real-Time Execution Trace</span>
+                  <span className="text-gray-500">(Customer ➔ Kitchen Vendor ➔ Station Runner ➔ Direct Seat Delivery)</span>
                 </div>
                 <div className="flex items-center space-x-3 text-[11px]">
-                  <span className="flex items-center space-x-1 text-blue-400">
-                    <span className="w-2 h-2 rounded-full bg-blue-400"></span>
+                  <span className="flex items-center space-x-1 text-blue-700 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                     <span>Customer</span>
                   </span>
-                  <span className="flex items-center space-x-1 text-amber-400">
-                    <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                  <span className="flex items-center space-x-1 text-amber-700 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
                     <span>Vendor</span>
                   </span>
-                  <span className="flex items-center space-x-1 text-emerald-400">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span className="flex items-center space-x-1 text-emerald-700 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                     <span>Delivery Partner</span>
                   </span>
-                  <span className="flex items-center space-x-1 text-purple-400">
-                    <span className="w-2 h-2 rounded-full bg-purple-400"></span>
+                  <span className="flex items-center space-x-1 text-purple-700 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-purple-500"></span>
                     <span>System/Audit</span>
                   </span>
                 </div>
               </div>
 
               {/* Dynamic Timeline Steps */}
-              <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-800">
+              <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-gray-200">
                 {buildOrderTimeline(selectedOrderForTimeline).map((step, idx) => {
                   const isCompleted = step.state === 'COMPLETED';
                   const isActive = step.state === 'ACTIVE';
                   const isPending = step.state === 'PENDING';
                   const isCancelled = step.state === 'CANCELLED';
 
-                  // Actor colors styling
+                  // Actor colors styling in Light Theme
                   const actorBadgeStyles = {
-                    blue: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-                    amber: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
-                    emerald: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
-                    purple: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
-                    red: 'bg-red-500/20 text-red-300 border-red-400/30'
-                  }[step.actorColor] || 'bg-slate-800 text-slate-300 border-slate-700';
+                    blue: 'bg-blue-50 text-blue-700 border-blue-200',
+                    amber: 'bg-amber-50 text-amber-800 border-amber-200',
+                    emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    purple: 'bg-purple-50 text-purple-800 border-purple-200',
+                    red: 'bg-red-50 text-red-800 border-red-200'
+                  }[step.actorColor] || 'bg-gray-100 text-gray-700 border-gray-200';
 
                   return (
                     <div key={step.id || idx} className="relative group">
@@ -2279,12 +2280,12 @@ export default function VendorsView() {
                       <div
                         className={`absolute -left-6 sm:-left-8 top-1.5 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all ${
                           isCompleted
-                            ? 'bg-emerald-500 text-slate-950 ring-4 ring-slate-950 font-bold'
+                            ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 shadow-sm font-bold'
                             : isActive
-                            ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/30 animate-pulse font-bold'
+                            ? 'bg-amber-500 text-white ring-4 ring-amber-100 animate-pulse shadow-md font-bold'
                             : isCancelled
-                            ? 'bg-red-500 text-white ring-4 ring-slate-950'
-                            : 'bg-slate-800 text-slate-500 ring-4 ring-slate-950'
+                            ? 'bg-red-600 text-white ring-4 ring-red-100 shadow-sm'
+                            : 'bg-gray-100 text-gray-400 border border-gray-300 ring-4 ring-white'
                         }`}
                       >
                         {isCompleted ? (
@@ -2302,12 +2303,12 @@ export default function VendorsView() {
                       <div
                         className={`rounded-xl border p-4 sm:p-5 transition ${
                           isActive
-                            ? 'bg-slate-900 border-amber-500/60 shadow-lg shadow-amber-500/10'
+                            ? 'bg-white border-2 border-amber-400 shadow-md ring-1 ring-amber-200'
                             : isCompleted
-                            ? 'bg-slate-900/90 border-slate-800/90 shadow-sm'
+                            ? 'bg-white border-gray-200 shadow-xs'
                             : isCancelled
-                            ? 'bg-red-950/30 border-red-800/50'
-                            : 'bg-slate-900/40 border-slate-800/50 opacity-60'
+                            ? 'bg-red-50/70 border-red-200'
+                            : 'bg-white/60 border-gray-200/60 opacity-60'
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
@@ -2316,47 +2317,47 @@ export default function VendorsView() {
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${actorBadgeStyles}`}>
                               {step.actor}
                             </span>
-                            <span className="text-xs font-semibold text-slate-400">
+                            <span className="text-xs font-semibold text-gray-500">
                               • {step.actorRole}
                             </span>
                             {isActive && (
-                              <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-bold animate-pulse">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                              <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold animate-pulse">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
                                 <span>IN PROGRESS RIGHT NOW</span>
                               </span>
                             )}
                           </div>
 
                           {/* Timestamp */}
-                          <div className="text-[11px] text-slate-400 font-mono">
+                          <div className="text-[11px] text-gray-500 font-mono">
                             {step.timestamp ? (
                               <span>
                                 {new Date(step.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} • {new Date(step.timestamp).toLocaleDateString()}
                               </span>
                             ) : (
-                              <span className="text-slate-500 italic">Pending next action</span>
+                              <span className="text-gray-400 italic">Pending next action</span>
                             )}
                           </div>
                         </div>
 
                         {/* Title & Description */}
-                        <h4 className="text-sm sm:text-base font-bold text-white">
+                        <h4 className="text-sm sm:text-base font-bold text-gray-900">
                           {step.title}
                         </h4>
-                        <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                        <p className="text-xs text-gray-600 mt-1 leading-relaxed">
                           {step.description}
                         </p>
 
                         {/* Details Chips */}
                         {step.details && step.details.length > 0 && (
-                          <div className="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap gap-2">
+                          <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
                             {step.details.map((d, dIdx) => (
                               <div
                                 key={dIdx}
-                                className="px-2.5 py-1 bg-slate-800/80 border border-slate-700/60 rounded-lg text-[11px] flex items-center space-x-1.5"
+                                className="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-lg text-[11px] flex items-center space-x-1.5"
                               >
-                                <span className="text-slate-400">{d.label}:</span>
-                                <span className="font-semibold text-white">{d.value}</span>
+                                <span className="text-gray-500">{d.label}:</span>
+                                <span className="font-semibold text-gray-800">{d.value}</span>
                               </div>
                             ))}
                           </div>
@@ -2369,28 +2370,28 @@ export default function VendorsView() {
 
               {/* Status History Audit Log */}
               {selectedOrderForTimeline.statusHistory && selectedOrderForTimeline.statusHistory.length > 0 && (
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                  <h5 className="text-xs font-bold text-white uppercase tracking-wider mb-3 flex items-center space-x-2">
-                    <Activity size={14} className="text-indigo-400" />
+                <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs">
+                  <h5 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center space-x-2">
+                    <Activity size={14} className="text-maroon" />
                     <span>Raw Event Stream & Multi-Actor Audit Trail</span>
                   </h5>
-                  <div className="divide-y divide-slate-800 text-xs">
+                  <div className="divide-y divide-gray-100 text-xs">
                     {selectedOrderForTimeline.statusHistory.map((h, hIdx) => (
                       <div key={hIdx} className="py-2.5 flex items-start justify-between gap-4">
                         <div className="flex items-start space-x-2.5">
-                          <span className="px-2 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 rounded font-mono text-[10px] font-bold">
+                          <span className="px-2 py-0.5 bg-gray-100 border border-gray-200 text-gray-700 rounded font-mono text-[10px] font-bold">
                             {h.changedBy || 'SYSTEM'}
                           </span>
                           <div>
-                            <span className="font-bold text-white">
+                            <span className="font-bold text-gray-900">
                               {h.status?.replace(/_/g, ' ')}
                             </span>
                             {h.notes && (
-                              <p className="text-slate-400 text-[11px] mt-0.5">{h.notes}</p>
+                              <p className="text-gray-500 text-[11px] mt-0.5">{h.notes}</p>
                             )}
                           </div>
                         </div>
-                        <span className="text-slate-500 font-mono text-[11px] shrink-0">
+                        <span className="text-gray-400 font-mono text-[11px] shrink-0">
                           {new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </span>
                       </div>
@@ -2402,14 +2403,14 @@ export default function VendorsView() {
           </div>
 
           {/* Footer */}
-          <footer className="bg-slate-900 border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400 shrink-0">
+          <footer className="bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-between text-xs text-gray-600 shrink-0">
             <div className="flex items-center space-x-2">
-              <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>All events synchronized with passenger app, vendor dashboard and delivery runner fleet in real time</span>
             </div>
             <button
               onClick={() => setSelectedOrderForTimeline(null)}
-              className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition"
+              className="px-4 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold transition border border-gray-300"
             >
               Close Lifecycle Timeline
             </button>
