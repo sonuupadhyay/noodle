@@ -15,6 +15,21 @@ import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
 import { orderEngine } from '../services/orderEngine.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent, notifyOrderChange } from '../utils/socket.js';
+import { uploadBase64ToCloudinary } from '../services/uploadService.js';
+
+async function resolveImageUri(uri, folder) {
+  if (!uri || typeof uri !== 'string') return uri;
+  if (uri.startsWith('data:image/') || uri.startsWith('data:application/pdf')) {
+    try {
+      const res = await uploadBase64ToCloudinary(uri, { folder });
+      return res.url || uri;
+    } catch (e) {
+      console.warn(`[resolveImageUri] Cloudinary base64 upload failed for ${folder}:`, e.message);
+      return uri;
+    }
+  }
+  return uri;
+}
 
 export async function getVendorProfile(req, res, next) {
   try {
@@ -126,6 +141,27 @@ export async function registerVendor(req, res, next) {
 
     const kPhotos = Array.isArray(kitchenPhotos) ? kitchenPhotos : kitchenPhotos ? [kitchenPhotos] : [];
 
+    // Safely resolve any base64 data URLs to Cloudinary assets so MongoDB remains small and fast
+    let resolvedProfilePhoto = profilePhoto || '';
+    let resolvedFssaiPhoto = fssaiPhoto || '';
+    let resolvedPanPhoto = panPhoto || '';
+    let resolvedGstPhoto = gstPhoto || '';
+    let resolvedKitchenPhotos = [...kPhotos];
+
+    try {
+      [resolvedProfilePhoto, resolvedFssaiPhoto, resolvedPanPhoto, resolvedGstPhoto] = await Promise.all([
+        resolveImageUri(profilePhoto, 'pavitra-jain-meals/vendors/profiles'),
+        resolveImageUri(fssaiPhoto, 'pavitra-jain-meals/vendors/fssai'),
+        resolveImageUri(panPhoto, 'pavitra-jain-meals/vendors/pan'),
+        resolveImageUri(gstPhoto, 'pavitra-jain-meals/vendors/gst')
+      ]);
+      if (resolvedKitchenPhotos.length > 0 && resolvedKitchenPhotos[0]) {
+        resolvedKitchenPhotos[0] = await resolveImageUri(resolvedKitchenPhotos[0], 'pavitra-jain-meals/vendors/kitchens');
+      }
+    } catch (e) {
+      console.warn('[registerVendor] Photo resolution warning:', e.message);
+    }
+
     vendor = await Vendor.create({
       user: user._id,
       kitchenName: kitchenName || 'Jain Bhojanalaya',
@@ -134,17 +170,17 @@ export async function registerVendor(req, res, next) {
       kitchenDescription: kitchenDescription || '',
       dob: dob || '',
       aadhaarNumber: aadhaarNumber || '',
-      profilePhoto: profilePhoto || '',
-      kitchenPhotos: kPhotos,
+      profilePhoto: resolvedProfilePhoto,
+      kitchenPhotos: resolvedKitchenPhotos,
       kitchenVideo: kitchenVideo || '',
       address,
       fssaiNumber,
       fssaiExpiry,
-      fssaiPhoto: fssaiPhoto || '',
+      fssaiPhoto: resolvedFssaiPhoto,
       panNumber,
-      panPhoto: panPhoto || '',
+      panPhoto: resolvedPanPhoto,
       gstNumber,
-      gstPhoto: gstPhoto || '',
+      gstPhoto: resolvedGstPhoto,
       bankDetails,
       deliveryStations: (Array.isArray(deliveryStations) ? deliveryStations : [])
         .map(s => (typeof s === 'string' ? s.trim().toUpperCase() : s?.code || s?.stationCode ? (s.code || s.stationCode).toString().toUpperCase() : ''))
@@ -181,51 +217,51 @@ export async function registerVendor(req, res, next) {
     });
 
     user.role = 'VENDOR';
-    if (profilePhoto && !user.profilePhoto) {
-      user.profilePhoto = profilePhoto;
+    if (resolvedProfilePhoto && !user.profilePhoto) {
+      user.profilePhoto = resolvedProfilePhoto;
     }
     await user.save();
 
     // Auto-create VendorDocument records for admin review workstation
     try {
       const docsToCreate = [];
-      if (profilePhoto) {
+      if (resolvedProfilePhoto) {
         docsToCreate.push({
           vendor: vendor._id,
           documentType: 'OWNER_PHOTO',
-          documentUrl: profilePhoto,
+          documentUrl: resolvedProfilePhoto,
           verificationStatus: 'PENDING'
         });
       }
-      if (kPhotos.length > 0 && kPhotos[0]) {
+      if (resolvedKitchenPhotos.length > 0 && resolvedKitchenPhotos[0]) {
         docsToCreate.push({
           vendor: vendor._id,
           documentType: 'KITCHEN_PHOTOS',
-          documentUrl: kPhotos[0],
+          documentUrl: resolvedKitchenPhotos[0],
           verificationStatus: 'PENDING'
         });
       }
-      if (panPhoto) {
+      if (resolvedPanPhoto) {
         docsToCreate.push({
           vendor: vendor._id,
           documentType: 'PAN_CARD',
-          documentUrl: panPhoto,
+          documentUrl: resolvedPanPhoto,
           verificationStatus: 'PENDING'
         });
       }
-      if (fssaiPhoto) {
+      if (resolvedFssaiPhoto) {
         docsToCreate.push({
           vendor: vendor._id,
           documentType: 'FSSAI_CERTIFICATE',
-          documentUrl: fssaiPhoto,
+          documentUrl: resolvedFssaiPhoto,
           verificationStatus: 'PENDING'
         });
       }
-      if (gstPhoto) {
+      if (resolvedGstPhoto) {
         docsToCreate.push({
           vendor: vendor._id,
           documentType: 'GST_CERTIFICATE',
-          documentUrl: gstPhoto,
+          documentUrl: resolvedGstPhoto,
           verificationStatus: 'PENDING'
         });
       }

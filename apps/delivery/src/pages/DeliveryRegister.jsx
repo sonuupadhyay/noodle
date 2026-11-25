@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
+import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 import {
   Bike,
   User,
@@ -164,20 +165,27 @@ export default function DeliveryRegister() {
     setPhotoUploading(true);
     setError('');
     try {
+      const processedFile = await compressImageFile(file, 1280, 0.78);
       const form = new FormData();
-      form.append('image', file);
+      form.append('image', processedFile);
+      form.append('file', processedFile);
       form.append('folder', 'pavitra-jain-meals/delivery-partners');
 
       const res = await api.post('/upload/image', form, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        timeout: 15000
       });
       const photoUrl = res.data?.url || res.url;
       if (photoUrl) {
         handleChange('profilePhotoUrl', photoUrl);
       }
     } catch (err) {
-      console.error('Photo upload error:', err);
-      setError(err.message || 'Failed to upload photo.');
+      console.warn('Photo upload failed over network, using compact base64 fallback:', err);
+      try {
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        handleChange('profilePhotoUrl', compactDataUrl);
+      } catch (fallbackErr) {
+        setError(err.message || 'Failed to process photo.');
+      }
     } finally {
       setPhotoUploading(false);
     }

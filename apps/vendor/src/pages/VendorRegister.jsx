@@ -37,6 +37,7 @@ import {
   findStateForCity,
   getCitiesForState
 } from '../utils/indiaLocations';
+import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 
 export default function VendorRegister() {
   const navigate = useNavigate();
@@ -191,24 +192,27 @@ export default function VendorRegister() {
     }
   };
 
-  // Direct Cloudinary file upload helper with instant DataURL fallback
+  // Direct Cloudinary file upload helper with client-side compression & instant compact DataURL fallback
   const handleFileUpload = async (field, file) => {
     if (!file) return;
     setUploadingField(field);
     setError('');
 
     try {
+      const isPdf = file.type === 'application/pdf';
+      // Compress phone photos client-side in ~30ms down to ~100KB to prevent network timeouts
+      const processedFile = isPdf ? file : await compressImageFile(file, 1280, 0.78);
+
       const uploadData = new FormData();
-      uploadData.append('image', file);
-      uploadData.append('file', file);
-      uploadData.append('document', file);
+      uploadData.append('image', processedFile);
+      uploadData.append('file', processedFile);
+      uploadData.append('document', processedFile);
       uploadData.append('folder', 'jain-vendor-onboarding');
 
-      const isPdf = file.type === 'application/pdf';
       const endpoint = isPdf ? '/upload/document' : '/upload/image';
 
       const res = await api.post(endpoint, uploadData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        timeout: 15000
       });
 
       if (res.success && res.data?.url) {
@@ -217,13 +221,10 @@ export default function VendorRegister() {
         throw new Error(res.message || 'Upload did not return URL');
       }
     } catch (err) {
-      console.warn('Backend upload error, using instant data URL fallback', err);
+      console.warn('Backend upload error, using instant compact data URL fallback', err);
       try {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          updateField(field, reader.result);
-        };
-        reader.readAsDataURL(file);
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        updateField(field, compactDataUrl);
       } catch (readErr) {
         setError('Failed to process image file. Please try another image.');
       }
@@ -389,7 +390,7 @@ export default function VendorRegister() {
     };
 
     try {
-      const res = await api.post('/vendor/register', payload);
+      const res = await api.post('/vendor/register', payload, { timeout: 60000 });
       if (res.success) {
         setSuccess({
           kitchenName: formData.kitchenName,

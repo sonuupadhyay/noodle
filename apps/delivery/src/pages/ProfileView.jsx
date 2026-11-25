@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import DeliveryLayout from '../components/DeliveryLayout';
+import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 import {
   User,
   Bike,
@@ -91,17 +92,23 @@ export default function ProfileView() {
     setUploadSuccess('');
 
     try {
+      const processedFile = await compressImageFile(file, 1280, 0.78);
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', processedFile);
+      formData.append('file', processedFile);
       formData.append('folder', 'pavitra-jain-meals/delivery-partners');
 
-      const uploadRes = await api.post('/upload/image', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      let photoUrl = '';
+      try {
+        const uploadRes = await api.post('/upload/image', formData, { timeout: 15000 });
+        photoUrl = uploadRes.data?.url || uploadRes.url;
+      } catch (uploadErr) {
+        console.warn('[ProfileView] Upload failed, falling back to compact data URL:', uploadErr);
+        photoUrl = await compressToDataUrl(file, 1200, 0.75);
+      }
 
-      const photoUrl = uploadRes.data?.url || uploadRes.url;
       if (!photoUrl) {
-        throw new Error('Image server did not return a valid URL.');
+        throw new Error('Could not process image.');
       }
 
       // Update partner profile with photo URL

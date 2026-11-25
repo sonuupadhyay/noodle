@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 import {
   UtensilsCrossed,
   Plus,
@@ -208,25 +209,22 @@ export default function VendorMenu({ defaultTab }) {
     if (!file) return;
 
     setUploadingImage(true);
-    const data = new FormData();
-    data.append('image', file);
-    data.append('file', file);
-    data.append('folder', 'jain-food-menu');
 
     try {
-      const res = await api.post('/upload/image', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const processedFile = await compressImageFile(file, 1280, 0.78);
+      const data = new FormData();
+      data.append('image', processedFile);
+      data.append('file', processedFile);
+      data.append('folder', 'jain-food-menu');
+
+      const res = await api.post('/upload/image', data, { timeout: 15000 });
       if (res.success && res.data?.url) {
         setFormData(prev => ({ ...prev, imageUrl: res.data.url }));
       }
     } catch (err) {
       try {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setFormData(prev => ({ ...prev, imageUrl: reader.result }));
-        };
-        reader.readAsDataURL(file);
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        setFormData(prev => ({ ...prev, imageUrl: compactDataUrl }));
       } catch (readErr) {
         alert(err.message || 'Image upload failed. Please try a different image.');
       }
@@ -241,25 +239,22 @@ export default function VendorMenu({ defaultTab }) {
 
     setUploadingCategoryImage(true);
     setCategoryError('');
-    const data = new FormData();
-    data.append('image', file);
-    data.append('file', file);
-    data.append('folder', 'jain-categories');
 
     try {
-      const res = await api.post('/upload/image', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const processedFile = await compressImageFile(file, 1280, 0.78);
+      const data = new FormData();
+      data.append('image', processedFile);
+      data.append('file', processedFile);
+      data.append('folder', 'jain-categories');
+
+      const res = await api.post('/upload/image', data, { timeout: 15000 });
       if (res.success && res.data?.url) {
         setCategoryFormData(prev => ({ ...prev, imageUrl: res.data.url }));
       }
     } catch (err) {
       try {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setCategoryFormData(prev => ({ ...prev, imageUrl: reader.result }));
-        };
-        reader.readAsDataURL(file);
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        setCategoryFormData(prev => ({ ...prev, imageUrl: compactDataUrl }));
       } catch (readErr) {
         setCategoryError(err.message || 'Image upload failed. Please try a different image.');
       }
@@ -344,25 +339,22 @@ export default function VendorMenu({ defaultTab }) {
     if (!file) return;
 
     setUploadingInlineCategory(true);
-    const data = new FormData();
-    data.append('image', file);
-    data.append('file', file);
-    data.append('folder', 'jain-categories');
 
     try {
-      const res = await api.post('/upload/image', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const processedFile = await compressImageFile(file, 1280, 0.78);
+      const data = new FormData();
+      data.append('image', processedFile);
+      data.append('file', processedFile);
+      data.append('folder', 'jain-categories');
+
+      const res = await api.post('/upload/image', data, { timeout: 15000 });
       if (res.success && res.data?.url) {
         setInlineCategoryImage(res.data.url);
       }
     } catch (err) {
       try {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setInlineCategoryImage(reader.result);
-        };
-        reader.readAsDataURL(file);
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        setInlineCategoryImage(compactDataUrl);
       } catch (readErr) {
         alert('Failed to upload category image. Please try another file.');
       }

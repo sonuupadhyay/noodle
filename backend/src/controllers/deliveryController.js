@@ -13,6 +13,21 @@ import { orderEngine } from '../services/orderEngine.js';
 import { ENV } from '../config/env.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
+import { uploadBase64ToCloudinary } from '../services/uploadService.js';
+
+async function resolveImageUri(uri, folder) {
+  if (!uri || typeof uri !== 'string') return uri;
+  if (uri.startsWith('data:image/') || uri.startsWith('data:application/pdf')) {
+    try {
+      const res = await uploadBase64ToCloudinary(uri, { folder });
+      return res.url || uri;
+    } catch (e) {
+      console.warn(`[resolveImageUri] Cloudinary base64 upload failed for ${folder}:`, e.message);
+      return uri;
+    }
+  }
+  return uri;
+}
 
 function createToken(userId, role) {
   return jwt.sign({ id: userId, role }, ENV.JWT_SECRET, {
@@ -158,7 +173,10 @@ export async function registerDeliveryPartner(req, res, next) {
 
     let targetUserId = req.user ? req.user._id : null;
 
-    const resolvedPhotoUrl = profilePhotoUrl || profilePhoto || documents?.profilePhotoUrl || '';
+    let resolvedPhotoUrl = profilePhotoUrl || profilePhoto || documents?.profilePhotoUrl || '';
+    if (resolvedPhotoUrl && (resolvedPhotoUrl.startsWith('data:image/') || resolvedPhotoUrl.startsWith('data:application/pdf'))) {
+      resolvedPhotoUrl = await resolveImageUri(resolvedPhotoUrl, 'pavitra-jain-meals/delivery-partners');
+    }
 
     if (!targetUserId) {
       if (!phone || phone.length < 10) {

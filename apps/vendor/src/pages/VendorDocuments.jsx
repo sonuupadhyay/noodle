@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 import {
   FileText,
   UploadCloud,
@@ -46,7 +47,7 @@ export default function VendorDocuments() {
     fetchDocuments();
   }, []);
 
-  // Authenticated file upload helper using backend Cloudinary integration with DataURL fallback
+  // Authenticated file upload helper using backend Cloudinary integration with client-side compression & compact DataURL fallback
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -54,17 +55,19 @@ export default function VendorDocuments() {
     setFileName(file.name);
     setUploadProgress(true);
     try {
+      const isPdf = file.type === 'application/pdf';
+      const processedFile = isPdf ? file : await compressImageFile(file, 1280, 0.78);
+
       const formData = new FormData();
-      formData.append('image', file);
-      formData.append('file', file);
-      formData.append('document', file);
+      formData.append('image', processedFile);
+      formData.append('file', processedFile);
+      formData.append('document', processedFile);
       formData.append('folder', 'jain-vendor-documents');
 
-      const isPdf = file.type === 'application/pdf';
       const endpoint = isPdf ? '/upload/document' : '/upload/image';
 
       const res = await api.post(endpoint, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        timeout: 15000
       });
 
       if (res.success && res.data?.url) {
@@ -73,13 +76,10 @@ export default function VendorDocuments() {
         throw new Error(res.message || 'Upload did not return URL');
       }
     } catch (err) {
-      console.warn('Backend upload error, using instant data URL fallback', err);
+      console.warn('Backend upload error, using instant compact data URL fallback', err);
       try {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setDocForm((prev) => ({ ...prev, documentUrl: reader.result }));
-        };
-        reader.readAsDataURL(file);
+        const compactDataUrl = await compressToDataUrl(file, 1200, 0.75);
+        setDocForm((prev) => ({ ...prev, documentUrl: compactDataUrl }));
       } catch (readErr) {
         alert(err.message || 'Failed to process file. Please try another image.');
       }
