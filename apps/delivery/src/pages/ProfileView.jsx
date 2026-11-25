@@ -22,7 +22,11 @@ import {
   Loader2,
   Sparkles,
   RefreshCw,
-  Check
+  Check,
+  Clock,
+  Star,
+  Award,
+  ChevronRight
 } from 'lucide-react';
 
 export default function ProfileView() {
@@ -31,12 +35,14 @@ export default function ProfileView() {
   const cardFileInputRef = useRef(null);
 
   const [partner, setPartner] = useState(null);
+  const [allRestaurants, setAllRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadSuccess, setUploadSuccess] = useState('');
 
   useEffect(() => {
+    // 1. Fetch delivery partner profile with full populated restaurant mappings
     api.get('/delivery/profile')
       .then((res) => {
         if (res.success && res.data) {
@@ -46,8 +52,17 @@ export default function ProfileView() {
           } catch (e) {}
         }
       })
-      .catch((err) => console.log(err))
+      .catch((err) => console.log('Profile fetch error', err))
       .finally(() => setLoading(false));
+
+    // 2. Fetch restaurants list as fallback in case any mapped IDs are unpopulated
+    api.get('/delivery/restaurants')
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setAllRestaurants(res.data);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleLogout = () => {
@@ -123,6 +138,29 @@ export default function ProfileView() {
   const isApproved = partner.status === 'APPROVED';
   const partnerPhoto = partner.profilePhotoUrl || partner.documents?.profilePhotoUrl || partner.user?.profilePhoto || null;
 
+  // Extract all distinct mapped restaurants
+  const rawRestaurants = [
+    ...(Array.isArray(partner.selectedRestaurantIds) ? partner.selectedRestaurantIds : []),
+    ...(Array.isArray(partner.registeredVendors) ? partner.registeredVendors : []),
+    partner.vendor
+  ].filter(Boolean);
+
+  let mappedRestaurants = Array.from(
+    new Map(
+      rawRestaurants
+        .filter((r) => r && typeof r === 'object' && r.kitchenName)
+        .map((r) => [r._id ? r._id.toString() : String(r), r])
+    ).values()
+  );
+
+  // Fallback: If partner has string IDs that weren't populated, match against allRestaurants
+  if (mappedRestaurants.length === 0 && allRestaurants.length > 0) {
+    const rawIds = rawRestaurants
+      .map((item) => (typeof item === 'object' && item?._id ? item._id.toString() : String(item)))
+      .filter(Boolean);
+    mappedRestaurants = allRestaurants.filter((rest) => rawIds.includes(rest._id?.toString()));
+  }
+
   return (
     <DeliveryLayout partnerInfo={partner}>
       <div className="space-y-5 md:space-y-6">
@@ -132,7 +170,7 @@ export default function ProfileView() {
             <h1 className="text-lg md:text-xl font-extrabold text-gray-900 font-display">
               Delivery Partner Profile
             </h1>
-            <p className="text-xs text-gray-500">Fleet credentials, vehicle RC, bank payout account & platform coverage</p>
+            <p className="text-xs text-gray-500">Fleet credentials, restaurant partnership, vehicle RC & bank payout account</p>
           </div>
 
           {/* Quick upload trigger in header */}
@@ -172,7 +210,7 @@ export default function ProfileView() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-          {/* LEFT COLUMN: Profile Header & Station Coverage */}
+          {/* LEFT COLUMN: Profile Header, Station Coverage, Work Model & Restaurant Details */}
           <div className="space-y-5">
             {/* Profile Header Card */}
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs text-center space-y-3.5">
@@ -240,6 +278,150 @@ export default function ProfileView() {
               </div>
             </div>
 
+            {/* DEDICATED RESTAURANT DETAILS CARD (Crucial: Shows Name & Details of Restaurant) */}
+            {partner.workMode === 'RESTAURANT_SPECIFIC' && (
+              <div className="bg-white p-5 rounded-2xl border-2 border-amber-300 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-amber-100 pb-2.5">
+                  <div className="flex items-center space-x-2 text-xs font-bold text-gray-900 uppercase tracking-wider">
+                    <Store size={17} className="text-maroon" />
+                    <span>Mapped Jain Restaurant Details</span>
+                  </div>
+                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                    Dedicated Kitchen
+                  </span>
+                </div>
+
+                {mappedRestaurants.length > 0 ? (
+                  mappedRestaurants.map((rest, idx) => (
+                    <div
+                      key={rest._id || idx}
+                      className="bg-gradient-to-br from-amber-50/70 via-orange-50/40 to-amber-50/20 rounded-2xl p-4 border border-amber-200 space-y-3.5 shadow-2xs"
+                    >
+                      {/* Restaurant Header: Name, Type, Rating */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start space-x-3">
+                          {rest.profilePhoto ? (
+                            <img
+                              src={rest.profilePhoto}
+                              alt={rest.kitchenName}
+                              className="w-12 h-12 rounded-xl object-cover border border-amber-300 bg-white shrink-0 shadow-2xs"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-600 to-amber-700 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-2xs">
+                              {rest.kitchenName?.charAt(0)?.toUpperCase() || 'R'}
+                            </div>
+                          )}
+                          <div>
+                            <h3 className="text-base font-extrabold text-gray-900 leading-tight">
+                              {rest.kitchenName}
+                            </h3>
+                            <div className="text-[11px] text-gray-600 font-medium flex flex-wrap items-center gap-1.5 mt-0.5">
+                              <span className="text-amber-800 font-bold bg-amber-100/80 px-2 py-0.5 rounded-md">
+                                {rest.kitchenType || 'Certified Home Kitchen'}
+                              </span>
+                              <span>•</span>
+                              <span className="text-emerald-700 font-bold flex items-center">
+                                <CheckCircle2 size={12} className="mr-0.5 inline" />
+                                {rest.status || 'APPROVED'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {rest.rating?.average && (
+                          <div className="bg-white border border-amber-200 px-2.5 py-1 rounded-xl text-center shadow-2xs shrink-0">
+                            <span className="text-xs font-extrabold text-amber-900 flex items-center justify-center">
+                              ★ {rest.rating.average}
+                            </span>
+                            <span className="text-[9px] text-gray-400 block font-medium">Rating</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Detail Metrics: Owner, Phone, FSSAI */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
+                        <div className="p-2.5 bg-white rounded-xl border border-amber-200/80 shadow-2xs space-y-1">
+                          <span className="text-[10px] text-gray-400 font-medium block">Owner / Kitchen In-Charge</span>
+                          <span className="font-bold text-gray-900 text-xs block">{rest.ownerName || 'Kitchen Partner'}</span>
+                          {(rest.user?.phone || rest.phone) && (
+                            <span className="text-[11px] text-gray-600 font-mono block flex items-center pt-0.5">
+                              <Phone size={11} className="mr-1 text-maroon shrink-0" />
+                              +91 {rest.user?.phone || rest.phone}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="p-2.5 bg-white rounded-xl border border-amber-200/80 shadow-2xs space-y-1">
+                          <span className="text-[10px] text-gray-400 font-medium block">FSSAI License & Certification</span>
+                          <span className="font-mono font-bold text-maroon text-xs truncate block" title={rest.fssaiNumber}>
+                            {rest.fssaiNumber ? `FSSAI: ${rest.fssaiNumber}` : 'Verified FSSAI on Record'}
+                          </span>
+                          <span className="text-[10px] text-emerald-700 font-bold flex items-center">
+                            <ShieldCheck size={11} className="mr-1 shrink-0" />
+                            100% Ahimsa Satvik Food
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Physical Location / Pickup Address */}
+                      {rest.address && (
+                        <div className="p-2.5 bg-white rounded-xl border border-amber-200/80 shadow-2xs text-xs space-y-1">
+                          <span className="text-[10px] text-gray-400 font-medium block flex items-center">
+                            <MapPin size={11} className="mr-1 text-maroon" />
+                            Kitchen Food Pickup Address
+                          </span>
+                          <p className="font-medium text-gray-800 text-[11px] leading-snug">
+                            {[rest.address.street, rest.address.city, rest.address.state, rest.address.pincode]
+                              .filter(Boolean)
+                              .join(', ') || 'Registered platform kitchen address'}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Delivery Railway Stations */}
+                      {rest.deliveryStations && rest.deliveryStations.length > 0 && (
+                        <div className="space-y-1.5 pt-0.5">
+                          <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">
+                            Platform Delivery Stations Served:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {rest.deliveryStations.map((stn) => (
+                              <span
+                                key={stn}
+                                className="px-2.5 py-1 bg-white border border-amber-300 text-amber-950 font-mono font-bold text-[11px] rounded-lg shadow-2xs"
+                              >
+                                🚆 {stn} Station
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Timings & Ahimsa Standard */}
+                      <div className="flex items-center justify-between text-[11px] text-amber-950/80 bg-amber-100/60 rounded-xl px-3 py-2 border border-amber-200">
+                        <span className="flex items-center space-x-1.5 font-medium">
+                          <Clock size={12} className="text-amber-800" />
+                          <span>
+                            Kitchen Hours: {rest.operatingHours?.openTime || '06:00'} - {rest.operatingHours?.closeTime || '23:00'}
+                          </span>
+                        </span>
+                        <span className="font-bold text-emerald-800 text-[10px] uppercase tracking-wide">
+                          Exclusive Runner
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-200 text-center space-y-1.5">
+                    <p className="text-xs font-bold text-gray-800">Dedicated Restaurant Mapped</p>
+                    <p className="text-[11px] text-gray-500">
+                      Your fleet dispatch is dedicated to your registered Jain kitchen partner. Orders will be assigned exclusively from this kitchen.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Station Coverage */}
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
               <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider border-b border-gray-100 pb-2">
@@ -258,7 +440,7 @@ export default function ProfileView() {
               </p>
             </div>
 
-            {/* Work Mode & Partnership */}
+            {/* Work Mode & Partnership Overview */}
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
               <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider border-b border-gray-100 pb-2">
                 {partner.workMode === 'RESTAURANT_SPECIFIC' ? (
@@ -266,7 +448,7 @@ export default function ProfileView() {
                 ) : (
                   <Globe size={16} className="text-railBlue" />
                 )}
-                <span>Work Model & Partnership</span>
+                <span>Work Model & Partnership Overview</span>
               </div>
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
@@ -288,6 +470,12 @@ export default function ProfileView() {
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Working Hours:</span>
                   <span className="font-bold text-gray-900">{partner.workingHoursType || partner.serviceDetails?.preferredShifts || 'Flexible'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Order Routing:</span>
+                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">
+                    {partner.workMode === 'RESTAURANT_SPECIFIC' ? 'Exclusive to Mapped Kitchen' : 'All City Kitchens'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -356,6 +544,11 @@ export default function ProfileView() {
                     <div className="text-[11px] text-gray-300 font-mono">
                       ID: {partner._id?.slice(-8)?.toUpperCase() || 'PJM-FLEET'}
                     </div>
+                    {mappedRestaurants.length > 0 && (
+                      <div className="text-[11px] text-amber-300 font-bold truncate max-w-[200px]">
+                        Kitchen: {mappedRestaurants[0].kitchenName}
+                      </div>
+                    )}
                     <div className="text-[10px] text-sky-300">
                       Vehicle: {partner.vehicle?.vehicleType || 'Motorcycle'} ({partner.vehicle?.vehicleNumber || 'Verified'})
                     </div>

@@ -181,6 +181,12 @@ export default function DeliveryDashboard() {
   const isOnline = partner?.isOnline;
   const isApproved = partner?.status === 'APPROVED';
 
+  const dedicatedRestaurant = (
+    (partner?.selectedRestaurantIds && partner.selectedRestaurantIds[0]?.kitchenName ? partner.selectedRestaurantIds[0] : null) ||
+    (partner?.registeredVendors && partner.registeredVendors[0]?.kitchenName ? partner.registeredVendors[0] : null) ||
+    (partner?.vendor?.kitchenName ? partner.vendor : null)
+  );
+
   return (
     <DeliveryLayout partnerInfo={partner} onToggleStatus={handleToggleOnline} refreshing={isRefreshing}>
       <div className="space-y-5 md:space-y-6">
@@ -229,12 +235,25 @@ export default function DeliveryDashboard() {
           </div>
 
           <div className="text-[11px] text-gray-500 flex flex-wrap items-center justify-between border-t border-gray-100 pt-2 gap-2">
-            <span className="font-medium text-gray-600 flex items-center space-x-1.5">
+            <span className="font-medium text-gray-700 flex items-center space-x-1.5">
               <Train size={13} className="text-maroon shrink-0" />
               <span>
-                {partner?.workMode === 'RESTAURANT_SPECIFIC'
-                  ? `Direct coach delivery dispatch from partner kitchen: ${partner?.vendor?.kitchenName || 'Assigned Jain Kitchen'}`
-                  : `Operating across all certified Jain kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`}
+                {partner?.workMode === 'RESTAURANT_SPECIFIC' ? (
+                  <>
+                    <span>Exclusive dispatch for: </span>
+                    <strong className="text-gray-900 font-extrabold">{dedicatedRestaurant?.kitchenName || 'Assigned Jain Kitchen'}</strong>
+                    {dedicatedRestaurant?.ownerName && (
+                      <span className="text-gray-500 font-normal"> (Owner: {dedicatedRestaurant.ownerName})</span>
+                    )}
+                    {dedicatedRestaurant?.fssaiNumber && (
+                      <span className="text-maroon font-mono text-[10px] ml-1 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                        Lic: {dedicatedRestaurant.fssaiNumber}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  `Operating across all certified Jain kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`
+                )}
               </span>
             </span>
             <span className="text-[10px] text-gray-400 font-mono">

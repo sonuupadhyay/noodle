@@ -111,6 +111,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
   const isOnline = partner?.isOnline;
   const isApproved = partner?.status === 'APPROVED';
   const partnerPhoto = partner?.profilePhotoUrl || partner?.documents?.profilePhotoUrl || partner?.user?.profilePhoto || null;
+  const restName = partner?.selectedRestaurantIds?.[0]?.kitchenName || partner?.registeredVendors?.[0]?.kitchenName || partner?.vendor?.kitchenName || null;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full relative">
@@ -141,6 +142,11 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                 {isApproved && (
                   <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded text-[9px] font-bold hidden sm:inline">
                     Verified
+                  </span>
+                )}
+                {restName && (
+                  <span className="text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded text-[9px] font-bold hidden md:inline border border-amber-200 truncate max-w-[130px]">
+                    {restName}
                   </span>
                 )}
               </div>
@@ -278,10 +284,12 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
 
               {/* Partner Name on larger screens */}
               <div className="hidden xl:block text-left leading-none pr-1">
-                <div className="text-[11px] font-bold text-gray-800 truncate max-w-[90px] group-hover:text-[#0284C7] transition">
+                <div className="text-[11px] font-bold text-gray-800 truncate max-w-[95px] group-hover:text-[#0284C7] transition">
                   {partner?.fullName?.split(' ')[0] || 'Partner'}
                 </div>
-                <span className="text-[9px] text-gray-400 font-medium">Profile</span>
+                <span className="text-[9px] text-gray-400 font-medium truncate max-w-[95px] block mt-0.5">
+                  {restName || (isOnline ? 'Duty Active' : 'Off Duty')}
+                </span>
               </div>
             </Link>
 

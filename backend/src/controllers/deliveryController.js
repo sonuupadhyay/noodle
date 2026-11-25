@@ -22,7 +22,23 @@ function createToken(userId, role) {
 
 export async function getDeliveryProfile(req, res, next) {
   try {
-    const partner = await DeliveryPartner.findOne({ user: req.user._id }).populate('user', 'name phone email profilePhoto');
+    const partner = await DeliveryPartner.findOne({ user: req.user._id })
+      .populate('user', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'selectedRestaurantIds',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'registeredVendors',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      });
     if (!partner) return sendError(res, 'Delivery partner profile not found.', 404);
     return sendSuccess(res, partner);
   } catch (err) {
@@ -32,7 +48,23 @@ export async function getDeliveryProfile(req, res, next) {
 
 export async function updateDeliveryProfile(req, res, next) {
   try {
-    const partner = await DeliveryPartner.findOne({ user: req.user._id });
+    const partner = await DeliveryPartner.findOne({ user: req.user._id })
+      .populate('user', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'selectedRestaurantIds',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'registeredVendors',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      });
     if (!partner) return sendError(res, 'Delivery partner profile not found.', 404);
 
     const {
@@ -77,7 +109,23 @@ export async function updateDeliveryProfile(req, res, next) {
       profilePhotoUrl: partner.profilePhotoUrl
     });
 
-    const refreshed = await DeliveryPartner.findById(partner._id).populate('user', 'name phone email profilePhoto');
+    const refreshed = await DeliveryPartner.findById(partner._id)
+      .populate('user', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'selectedRestaurantIds',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'registeredVendors',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      });
     return sendSuccess(res, refreshed, 'Profile updated successfully.');
   } catch (err) {
     next(err);
@@ -361,7 +409,23 @@ export async function toggleAvailability(req, res, next) {
 
 export async function getDeliveryDashboard(req, res, next) {
   try {
-    const partner = await DeliveryPartner.findOne({ user: req.user._id });
+    const partner = await DeliveryPartner.findOne({ user: req.user._id })
+      .populate('user', 'name phone email profilePhoto')
+      .populate({
+        path: 'vendor',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'selectedRestaurantIds',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      })
+      .populate({
+        path: 'registeredVendors',
+        select: 'kitchenName ownerName phone address city state deliveryStations profilePhoto kitchenPhotos status rating fssaiNumber fssaiExpiry kitchenType operatingHours cookingCapacity jainDeclaration user',
+        populate: { path: 'user', select: 'phone email' }
+      });
     if (!partner) return sendError(res, 'Delivery partner profile not found.', 404);
 
     const todayStart = new Date();
