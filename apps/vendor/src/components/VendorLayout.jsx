@@ -98,7 +98,13 @@ export default function VendorLayout({ children }) {
         { name: '10. Categories', path: '/vendor/menu?tab=categories', icon: Layers },
         { name: '11. Inventory', path: '/vendor/inventory', icon: Boxes },
         { name: '12. Kitchen Availability', path: '/vendor/availability', icon: ToggleRight },
-        { name: '13. Cooking Timer', path: '/vendor/timer', icon: Hourglass },
+        { name: '13. Cooking Timer', path: '/vendor/timer', icon: Hourglass }
+      ]
+    },
+    {
+      title: 'DELIVERY FLEET & RUNNERS',
+      items: [
+        { name: 'Delivery Partner Management', path: '/vendor/delivery-partners', icon: Bike },
         { name: '14. Delivery Pickup', path: '/vendor/pickup', icon: Bike }
       ]
     },

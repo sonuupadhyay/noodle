@@ -10,9 +10,11 @@ import { InventoryItem } from '../models/InventoryItem.js';
 import { VendorDocument } from '../models/VendorDocument.js';
 import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
+import { DeliveryPartner } from '../models/DeliveryPartner.js';
+import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
 import { orderEngine } from '../services/orderEngine.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
-import { broadcastEvent } from '../utils/socket.js';
+import { broadcastEvent, notifyOrderChange } from '../utils/socket.js';
 
 export async function getVendorProfile(req, res, next) {
   try {
@@ -328,7 +330,11 @@ export async function getVendorOrders(req, res, next) {
     }
 
     const orders = await Order.find(query)
-      .populate('deliveryPartner', 'fullName vehicle rating')
+      .populate({
+        path: 'deliveryPartner',
+        select: 'fullName vehicle rating dutyStatus isOnline documents preferredStations',
+        populate: { path: 'user', select: 'name phone email profilePhoto' }
+      })
       .populate('customer', 'name phone')
       .sort({ createdAt: -1 });
 
@@ -841,6 +847,395 @@ export async function uploadVendorDocument(req, res, next) {
     });
 
     return sendSuccess(res, doc, 'Document uploaded for admin verification.', 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getVendorDeliveryPartners(req, res, next) {
+  try {
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
+
+    const partners = await DeliveryPartner.find({
+      $or: [
+        { vendor: vendor._id },
+        { registeredVendors: vendor._id }
+      ]
+    }).populate('user', 'name phone email profilePhoto').sort({ createdAt: -1 });
+
+    const enriched = await Promise.all(partners.map(async (partner) => {
+      const activeOrders = await Order.find({
+        deliveryPartner: partner._id,
+        orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      }).select('orderNumber trainNumber trainName coach seat deliveryStationCode orderStatus expectedArrival passengerName passengerPhone items pricing');
+
+      const activeCount = activeOrders.length;
+      const completedCount = partner.totalDeliveries || (await Order.countDocuments({ deliveryPartner: partner._id, orderStatus: 'DELIVERED' }));
+
+      let availabilityStatus = 'Available';
+      if (partner.status !== 'APPROVED') {
+        availabilityStatus = 'Inactive';
+      } else if (!partner.isOnline) {
+        availabilityStatus = 'Offline';
+      } else if (activeCount > 0) {
+        availabilityStatus = 'Busy';
+      } else {
+        availabilityStatus = 'Available';
+      }
+
+      return {
+        _id: partner._id,
+        id: partner._id,
+        partnerId: `PJM-DP-${partner._id.toString().slice(-4).toUpperCase()}`,
+        fullName: partner.fullName || partner.user?.name || 'Delivery Partner',
+        phone: partner.user?.phone || '',
+        email: partner.user?.email || '',
+        profilePhotoUrl: partner.documents?.profilePhotoUrl || partner.user?.profilePhoto || '',
+        status: partner.status,
+        isOnline: Boolean(partner.isOnline),
+        availabilityStatus,
+        dutyStatus: partner.dutyStatus || (partner.isOnline ? (activeCount > 0 ? 'BUSY' : 'AVAILABLE') : 'OFFLINE'),
+        activeOrdersCount: activeCount,
+        activeOrders,
+        completedDeliveries: completedCount,
+        rating: partner.rating?.average || 4.9,
+        ratingCount: partner.rating?.count || 12,
+        vehicle: partner.vehicle || { vehicleType: 'Motorcycle' },
+        preferredStations: partner.preferredStations || [],
+        address: partner.address || {},
+        createdAt: partner.createdAt
+      };
+    }));
+
+    const summary = {
+      total: enriched.length,
+      available: enriched.filter(p => p.availabilityStatus === 'Available').length,
+      busy: enriched.filter(p => p.availabilityStatus === 'Busy').length,
+      offline: enriched.filter(p => p.availabilityStatus === 'Offline').length,
+      inactive: enriched.filter(p => p.availabilityStatus === 'Inactive').length
+    };
+
+    return sendSuccess(res, { partners: enriched, summary });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function registerVendorDeliveryPartner(req, res, next) {
+  try {
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
+
+    const {
+      fullName,
+      phone,
+      email,
+      vehicleType = 'Motorcycle',
+      vehicleNumber = '',
+      drivingLicenseNumber = '',
+      aadhaarNumber = '',
+      preferredStations = [],
+      bankDetails = {}
+    } = req.body;
+
+    const cleanPhone = (phone || '').replace(/\D/g, '').slice(-10);
+    if (!cleanPhone || cleanPhone.length < 10) {
+      return sendError(res, 'A valid 10-digit mobile number is required.', 400);
+    }
+
+    if (!fullName || !fullName.trim()) {
+      return sendError(res, 'Delivery partner full name is required.', 400);
+    }
+
+    let user = await User.findOne({ phone: cleanPhone });
+    if (!user) {
+      user = await User.create({
+        phone: cleanPhone,
+        name: fullName.trim(),
+        email: email || `rider_${cleanPhone.slice(-4)}@pavitrajainmeals.com`,
+        role: 'DELIVERY_PARTNER',
+        isActive: true
+      });
+    } else {
+      user.role = 'DELIVERY_PARTNER';
+      if (fullName) user.name = fullName.trim();
+      await user.save();
+    }
+
+    let partner = await DeliveryPartner.findOne({ user: user._id });
+    const stations = (Array.isArray(preferredStations) && preferredStations.length > 0)
+      ? preferredStations
+      : (vendor.deliveryStations && vendor.deliveryStations.length > 0 ? vendor.deliveryStations : ['BPL']);
+
+    if (partner) {
+      partner.vendor = vendor._id;
+      if (!partner.registeredVendors) partner.registeredVendors = [];
+      if (!partner.registeredVendors.some(v => v.toString() === vendor._id.toString())) {
+        partner.registeredVendors.push(vendor._id);
+      }
+      partner.status = 'APPROVED';
+      partner.isOnline = true;
+      partner.dutyStatus = 'AVAILABLE';
+      partner.fullName = fullName.trim();
+      if (vehicleType) partner.vehicle.vehicleType = vehicleType;
+      if (vehicleNumber) partner.vehicle.vehicleNumber = vehicleNumber.toUpperCase().trim();
+      if (drivingLicenseNumber) partner.vehicle.drivingLicenseNumber = drivingLicenseNumber.toUpperCase().trim();
+      await partner.save();
+    } else {
+      partner = await DeliveryPartner.create({
+        user: user._id,
+        vendor: vendor._id,
+        registeredVendors: [vendor._id],
+        fullName: fullName.trim(),
+        status: 'APPROVED',
+        isOnline: true,
+        dutyStatus: 'AVAILABLE',
+        preferredStations: stations,
+        vehicle: {
+          vehicleType,
+          vehicleNumber: vehicleNumber.toUpperCase().trim(),
+          drivingLicenseNumber: drivingLicenseNumber.toUpperCase().trim()
+        },
+        documents: {
+          aadhaarNumber: aadhaarNumber.trim(),
+          drivingLicenseNumber: drivingLicenseNumber.toUpperCase().trim(),
+          policeVerificationStatus: 'VERIFIED_BY_RESTAURANT'
+        },
+        bankDetails
+      });
+    }
+
+    if (!vendor.deliveryPartners) vendor.deliveryPartners = [];
+    if (!vendor.deliveryPartners.some(p => p.toString() === partner._id.toString())) {
+      vendor.deliveryPartners.push(partner._id);
+      await vendor.save();
+    }
+
+    broadcastEvent('delivery_partner_registered', {
+      partnerId: partner._id,
+      fullName: partner.fullName,
+      phone: cleanPhone,
+      vendorId: vendor._id,
+      kitchenName: vendor.kitchenName
+    });
+
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      dutyStatus: 'AVAILABLE',
+      isOnline: true
+    });
+
+    return sendSuccess(res, partner, 'Delivery partner registered and approved successfully!');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function assignDeliveryPartner(req, res, next) {
+  try {
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
+
+    const { id: orderId } = req.params;
+    const { deliveryPartnerId } = req.body;
+
+    if (!deliveryPartnerId) {
+      return sendError(res, 'Delivery partner ID is required for assignment.', 400);
+    }
+
+    const order = await Order.findOne({ _id: orderId, vendor: vendor._id });
+    if (!order) {
+      return sendError(res, 'Order not found for this kitchen.', 404);
+    }
+
+    const partner = await DeliveryPartner.findOne({
+      _id: deliveryPartnerId,
+      $or: [
+        { vendor: vendor._id },
+        { registeredVendors: vendor._id }
+      ]
+    }).populate('user', 'name phone');
+
+    if (!partner) {
+      return sendError(res, 'This delivery partner is not registered with your restaurant.', 403);
+    }
+
+    if (partner.status !== 'APPROVED') {
+      return sendError(res, 'This delivery partner account is not active or approved.', 400);
+    }
+
+    if (!partner.isOnline) {
+      return sendError(res, 'Delivery partner is currently offline.', 400);
+    }
+
+    const activeDeliveryCount = await Order.countDocuments({
+      deliveryPartner: partner._id,
+      _id: { $ne: order._id },
+      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+    });
+
+    if (activeDeliveryCount > 0) {
+      return sendError(res, `Delivery partner ${partner.fullName} is currently Busy with another delivery.`, 400);
+    }
+
+    order.deliveryPartner = partner._id;
+    if (order.orderStatus === 'PACKED') {
+      order.orderStatus = 'READY_FOR_PICKUP';
+      order.statusHistory.push({
+        status: 'READY_FOR_PICKUP',
+        timestamp: new Date(),
+        changedBy: 'VENDOR',
+        note: `Assigned delivery partner ${partner.fullName}`
+      });
+    }
+    await order.save();
+
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const assignment = await DeliveryAssignment.findOneAndUpdate(
+      { order: order._id },
+      {
+        order: order._id,
+        deliveryPartner: partner._id,
+        stationCode: order.deliveryStationCode,
+        status: 'OFFERED',
+        payoutPaise: order.pricing?.deliveryPartnerPayablePaise || 3500,
+        expiresAt,
+        offeredAt: new Date(),
+        respondedAt: null
+      },
+      { upsert: true, new: true }
+    );
+
+    partner.dutyStatus = 'BUSY';
+    await partner.save();
+
+    const populatedOrder = await Order.findById(order._id)
+      .populate({
+        path: 'deliveryPartner',
+        select: 'fullName vehicle rating dutyStatus isOnline documents preferredStations',
+        populate: { path: 'user', select: 'name phone email profilePhoto' }
+      })
+      .populate('customer', 'name phone');
+
+    notifyOrderChange(populatedOrder, 'order_updated');
+
+    broadcastEvent('assignment_offered', {
+      assignmentId: assignment._id,
+      partnerId: partner._id,
+      order: populatedOrder,
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      station: order.deliveryStationCode,
+      trainNumber: order.trainNumber,
+      trainName: order.trainName,
+      coach: order.coach,
+      seat: order.seat,
+      passengerName: order.passengerName,
+      passengerPhone: order.passengerPhone,
+      vendor: {
+        id: vendor._id,
+        kitchenName: vendor.kitchenName,
+        ownerName: vendor.ownerName,
+        address: vendor.address
+      },
+      items: order.items,
+      instructions: order.items?.map(i => i.specialInstructions).filter(Boolean).join('; ') || '',
+      payoutPaise: assignment.payoutPaise
+    });
+
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      dutyStatus: 'BUSY',
+      isOnline: true
+    });
+
+    return sendSuccess(res, { order: populatedOrder, assignment }, `Delivery partner ${partner.fullName} assigned successfully!`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function unassignDeliveryPartner(req, res, next) {
+  try {
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
+
+    const { id: orderId } = req.params;
+    const order = await Order.findOne({ _id: orderId, vendor: vendor._id });
+    if (!order) return sendError(res, 'Order not found.', 404);
+
+    const prevPartnerId = order.deliveryPartner;
+    order.deliveryPartner = null;
+    await order.save();
+
+    if (prevPartnerId) {
+      await DeliveryAssignment.updateMany(
+        { order: order._id, deliveryPartner: prevPartnerId, status: { $in: ['OFFERED', 'ACCEPTED'] } },
+        { status: 'CANCELLED' }
+      );
+
+      const remainingActive = await Order.countDocuments({
+        deliveryPartner: prevPartnerId,
+        _id: { $ne: order._id },
+        orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      });
+
+      if (remainingActive === 0) {
+        const partner = await DeliveryPartner.findById(prevPartnerId);
+        if (partner) {
+          partner.dutyStatus = partner.isOnline ? 'AVAILABLE' : 'OFFLINE';
+          await partner.save();
+          broadcastEvent('delivery_partner_updated', {
+            partnerId: partner._id,
+            dutyStatus: partner.dutyStatus,
+            isOnline: partner.isOnline
+          });
+        }
+      }
+    }
+
+    notifyOrderChange(order, 'order_updated');
+    return sendSuccess(res, order, 'Delivery partner unassigned.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function togglePartnerOnline(req, res, next) {
+  try {
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    if (!vendor) return sendError(res, 'Vendor profile not found.', 404);
+
+    const partner = await DeliveryPartner.findOne({
+      _id: req.params.id,
+      $or: [
+        { vendor: vendor._id },
+        { registeredVendors: vendor._id }
+      ]
+    });
+    if (!partner) return sendError(res, 'Delivery partner not found.', 404);
+
+    partner.isOnline = !partner.isOnline;
+    if (!partner.isOnline) {
+      partner.dutyStatus = 'OFFLINE';
+    } else {
+      const activeCount = await Order.countDocuments({
+        deliveryPartner: partner._id,
+        orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      });
+      partner.dutyStatus = activeCount > 0 ? 'BUSY' : 'AVAILABLE';
+    }
+
+    await partner.save();
+
+    broadcastEvent('delivery_partner_updated', {
+      partnerId: partner._id,
+      dutyStatus: partner.dutyStatus,
+      isOnline: partner.isOnline
+    });
+
+    return sendSuccess(res, partner, `Partner is now ${partner.isOnline ? 'Online' : 'Offline'}`);
   } catch (err) {
     next(err);
   }

@@ -32,7 +32,12 @@ import {
   createVendorTicket,
   getVendorNotifications,
   getVendorDocuments,
-  uploadVendorDocument
+  uploadVendorDocument,
+  getVendorDeliveryPartners,
+  registerVendorDeliveryPartner,
+  assignDeliveryPartner,
+  unassignDeliveryPartner,
+  togglePartnerOnline
 } from '../controllers/vendorController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
@@ -54,6 +59,13 @@ router.post('/orders/:id/start-preparation', startPreparation);
 router.post('/orders/:id/mark-packed', markPacked);
 router.post('/orders/:id/ready-for-pickup', readyForPickup);
 router.post('/orders/:id/verify-pickup-otp', verifyPickupOtp);
+router.post('/orders/:id/assign-delivery', assignDeliveryPartner);
+router.post('/orders/:id/unassign-delivery', unassignDeliveryPartner);
+
+// Vendor Delivery Partner Fleet Management
+router.get('/delivery-partners', getVendorDeliveryPartners);
+router.post('/delivery-partners', registerVendorDeliveryPartner);
+router.put('/delivery-partners/:id/toggle-online', togglePartnerOnline);
 
 router.get('/menu', getVendorMenu);
 router.post('/menu', addMenuItem);

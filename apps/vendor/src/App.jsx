@@ -18,6 +18,7 @@ import VendorSupport from './pages/VendorSupport';
 import VendorNotifications from './pages/VendorNotifications';
 import VendorProfile from './pages/VendorProfile';
 import VendorDocuments from './pages/VendorDocuments';
+import VendorDeliveryPartners from './pages/VendorDeliveryPartners';
 
 function ProtectedVendorRoute({ children }) {
   const token = localStorage.getItem('pjm_vendor_token');
@@ -98,6 +99,14 @@ export default function App() {
           element={
             <ProtectedVendorRoute>
               <VendorPickup />
+            </ProtectedVendorRoute>
+          }
+        />
+        <Route
+          path="/vendor/delivery-partners"
+          element={
+            <ProtectedVendorRoute>
+              <VendorDeliveryPartners />
             </ProtectedVendorRoute>
           }
         />

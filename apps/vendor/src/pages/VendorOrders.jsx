@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import { subscribeToVendorUpdates } from '../services/socket';
 import {
   ChefHat,
   ShoppingBag,
@@ -21,7 +22,15 @@ import {
   Utensils,
   Hourglass,
   Layers,
-  ShieldAlert
+  ShieldAlert,
+  User,
+  UserPlus,
+  Star,
+  Search,
+  RefreshCw,
+  Radio,
+  ShieldCheck,
+  AlertTriangle
 } from 'lucide-react';
 
 export default function VendorOrders() {
@@ -48,6 +57,26 @@ export default function VendorOrders() {
   const [pickupOtp, setPickupOtp] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Delivery Partner Assignment State
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [orderToAssign, setOrderToAssign] = useState(null);
+  const [deliveryPartners, setDeliveryPartners] = useState([]);
+  const [partnerSummary, setPartnerSummary] = useState({ total: 0, available: 0, busy: 0, offline: 0 });
+  const [loadingPartners, setLoadingPartners] = useState(false);
+  const [assigningId, setAssigningId] = useState(null);
+  const [partnerTabFilter, setPartnerTabFilter] = useState('ALL'); // 'ALL' | 'AVAILABLE' | 'UNAVAILABLE'
+  const [partnerSearchQuery, setPartnerSearchQuery] = useState('');
+  const [showInlineRegister, setShowInlineRegister] = useState(false);
+  const [newPartnerForm, setNewPartnerForm] = useState({
+    fullName: '',
+    phone: '',
+    vehicleType: 'Motorcycle',
+    vehicleNumber: '',
+    drivingLicenseNumber: ''
+  });
+  const [registeringPartner, setRegisteringPartner] = useState(false);
+  const [registerError, setRegisterError] = useState('');
+
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -64,11 +93,111 @@ export default function VendorOrders() {
     }
   };
 
+  const fetchPartners = async () => {
+    setLoadingPartners(true);
+    try {
+      const res = await api.get('/vendor/delivery-partners');
+      if (res.success && res.data) {
+        setDeliveryPartners(res.data.partners || []);
+        setPartnerSummary(res.data.summary || { total: 0, available: 0, busy: 0, offline: 0 });
+      }
+    } catch (err) {
+      console.error('Failed to fetch vendor delivery partners:', err);
+    } finally {
+      setLoadingPartners(false);
+    }
+  };
+
   useEffect(() => {
     fetchOrders();
-    const interval = setInterval(fetchOrders, 10000);
+    const interval = setInterval(fetchOrders, 8000);
     return () => clearInterval(interval);
   }, [statusTab]);
+
+  // Real-time socket sync
+  useEffect(() => {
+    const unsubscribe = subscribeToVendorUpdates((eventData) => {
+      fetchOrders();
+      if (showAssignModal) {
+        fetchPartners();
+      }
+    });
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [statusTab, showAssignModal]);
+
+  const openAssignModal = (ord) => {
+    setOrderToAssign(ord);
+    setShowAssignModal(true);
+    setShowInlineRegister(false);
+    setRegisterError('');
+    setPartnerTabFilter('ALL');
+    setPartnerSearchQuery('');
+    fetchPartners();
+  };
+
+  const handleAssignPartner = async (partnerId) => {
+    if (!orderToAssign) return;
+    setAssigningId(partnerId);
+    try {
+      const res = await api.post(`/vendor/orders/${orderToAssign._id}/assign-delivery`, {
+        deliveryPartnerId: partnerId
+      });
+      if (res.success) {
+        alert(res.message || 'Delivery partner assigned successfully!');
+        setShowAssignModal(false);
+        setOrderToAssign(null);
+        fetchOrders();
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to assign delivery partner.');
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
+  const handleInlineRegisterPartner = async (e) => {
+    e.preventDefault();
+    setRegisterError('');
+    if (!newPartnerForm.fullName.trim()) {
+      setRegisterError('Partner full name is required');
+      return;
+    }
+    const cleanPhone = newPartnerForm.phone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length < 10) {
+      setRegisterError('Valid 10-digit mobile number is required');
+      return;
+    }
+
+    setRegisteringPartner(true);
+    try {
+      const res = await api.post('/vendor/delivery-partners', {
+        ...newPartnerForm,
+        phone: cleanPhone
+      });
+      if (res.success) {
+        alert('Delivery partner registered and approved!');
+        setShowInlineRegister(false);
+        const registered = res.data;
+        setNewPartnerForm({
+          fullName: '',
+          phone: '',
+          vehicleType: 'Motorcycle',
+          vehicleNumber: '',
+          drivingLicenseNumber: ''
+        });
+        await fetchPartners();
+        if (registered?._id && orderToAssign) {
+          await handleAssignPartner(registered._id);
+        }
+      }
+    } catch (err) {
+      setRegisterError(err.message || 'Failed to register delivery partner');
+    } finally {
+      setRegisteringPartner(false);
+    }
+  };
 
   const handleAction = async (orderId, endpoint, body = {}) => {
     setActionLoading(true);
@@ -278,14 +407,49 @@ export default function VendorOrders() {
 
                     {/* Assigned Delivery Partner Details */}
                     {ord.deliveryPartner && (
-                      <div className="p-3 bg-purple-50/60 rounded-2xl border border-purple-200 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] text-purple-900 font-bold block uppercase">Assigned Runner</span>
-                          <span className="font-bold text-gray-900">{ord.deliveryPartner.fullName}</span>
-                          <span className="text-[10px] text-gray-500 block">Platform Runner • {ord.deliveryPartner.vehicle?.model || 'Runner'}</span>
+                      <div className="p-3 bg-purple-50/70 rounded-2xl border border-purple-200 flex items-center justify-between">
+                        <div className="flex items-center space-x-2.5">
+                          {ord.deliveryPartner.profilePhotoUrl ? (
+                            <img
+                              src={ord.deliveryPartner.profilePhotoUrl}
+                              alt={ord.deliveryPartner.fullName}
+                              className="w-9 h-9 rounded-full object-cover border border-purple-300 shadow-sm"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-700 to-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                              {ord.deliveryPartner.fullName?.charAt(0) || 'R'}
+                            </div>
+                          )}
+                          <div>
+                            <div className="flex items-center space-x-1.5">
+                              <span className="font-bold text-gray-900">{ord.deliveryPartner.fullName}</span>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                ord.deliveryPartner.dutyStatus === 'BUSY' ? 'bg-amber-100 text-amber-900 border border-amber-200' :
+                                ord.deliveryPartner.dutyStatus === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-900 border border-emerald-200' :
+                                'bg-purple-100 text-purple-900 border border-purple-200'
+                              }`}>
+                                {ord.deliveryPartner.dutyStatus || 'ASSIGNED'}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-gray-500 flex items-center space-x-2 mt-0.5">
+                              {ord.deliveryPartner.user?.phone && (
+                                <a href={`tel:${ord.deliveryPartner.user.phone}`} className="text-maroon font-semibold hover:underline flex items-center space-x-0.5">
+                                  <Phone size={10} />
+                                  <span>{ord.deliveryPartner.user.phone}</span>
+                                </a>
+                              )}
+                              <span>• {ord.deliveryPartner.vehicle?.vehicleType || 'Motorcycle'} {ord.deliveryPartner.vehicle?.vehicleNumber ? `(${ord.deliveryPartner.vehicle.vehicleNumber})` : ''}</span>
+                            </p>
+                          </div>
                         </div>
                         <div className="text-right">
-                          <span className="text-[10px] text-gray-400 block">Rating: 4.9 ★</span>
+                          <span className="text-[10px] text-amber-600 font-bold block">★ {ord.deliveryPartner.rating?.average || 4.9}</span>
+                          <button
+                            onClick={() => openAssignModal(ord)}
+                            className="mt-1 text-[10px] text-purple-700 hover:text-purple-900 font-bold underline block"
+                          >
+                            Reassign Partner
+                          </button>
                         </div>
                       </div>
                     )}
@@ -350,25 +514,56 @@ export default function VendorOrders() {
 
                     {/* Packed -> Ready for Pickup */}
                     {isPacked && (
-                      <button
-                        onClick={() => handleAction(ord._id, 'ready-for-pickup')}
-                        disabled={actionLoading}
-                        className="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
-                      >
-                        <Bike size={14} />
-                        <span>Ready for Pickup</span>
-                      </button>
+                      <div className="flex items-center space-x-2">
+                        {!ord.deliveryPartner && (
+                          <button
+                            onClick={() => openAssignModal(ord)}
+                            className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl font-bold border border-purple-200 flex items-center space-x-1"
+                          >
+                            <Bike size={13} />
+                            <span>Pre-assign Partner</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleAction(ord._id, 'ready-for-pickup')}
+                          disabled={actionLoading}
+                          className="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
+                        >
+                          <Bike size={14} />
+                          <span>Ready for Pickup</span>
+                        </button>
+                      </div>
                     )}
 
-                    {/* Ready -> Verify Runner Pickup OTP */}
+                    {/* Ready -> Assign Delivery Partner & Verify Runner Pickup OTP */}
                     {isReady && (
-                      <button
-                        onClick={() => { setSelectedOrder(ord); setShowPickupModal(true); }}
-                        className="px-4 py-1.5 bg-green-700 hover:bg-green-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
-                      >
-                        <KeyRound size={14} />
-                        <span>Verify Runner Handover OTP</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!ord.deliveryPartner ? (
+                          <button
+                            onClick={() => openAssignModal(ord)}
+                            className="px-3.5 py-1.5 bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white rounded-xl font-bold shadow flex items-center space-x-1.5 active:scale-95 transition"
+                          >
+                            <Bike size={14} />
+                            <span>Assign Delivery Partner</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => openAssignModal(ord)}
+                            className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl font-bold border border-purple-200 flex items-center space-x-1 transition"
+                          >
+                            <Bike size={13} />
+                            <span>Reassign Partner</span>
+                          </button>
+                        )}
+
+                        <button
+                          onClick={() => { setSelectedOrder(ord); setShowPickupModal(true); }}
+                          className="px-4 py-1.5 bg-green-700 hover:bg-green-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
+                        >
+                          <KeyRound size={14} />
+                          <span>Verify Runner Handover OTP</span>
+                        </button>
+                      </div>
                     )}
 
                     {isPickedUp && (
@@ -537,6 +732,423 @@ export default function VendorOrders() {
                 <span>Verify & Complete Handover</span>
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ASSIGN DELIVERY PARTNER MODAL */}
+      {showAssignModal && orderToAssign && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border space-y-4 text-xs max-h-[92vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start border-b pb-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 uppercase tracking-wider">
+                    Runner Dispatch
+                  </span>
+                  <span className="font-mono font-bold text-gray-900 text-sm">
+                    #{orderToAssign.orderNumber}
+                  </span>
+                </div>
+                <h3 className="font-bold text-base text-maroon font-display mt-1">
+                  Assign Delivery Partner
+                </h3>
+                <p className="text-[11px] text-gray-500">
+                  Select an approved and available fleet runner registered with your kitchen for platform coach delivery.
+                </p>
+              </div>
+              <button
+                onClick={() => { setShowAssignModal(false); setOrderToAssign(null); }}
+                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Order Target Coordinates Banner */}
+            <div className="p-3 bg-cream/60 rounded-2xl border border-saffron/30 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <div>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Delivery Station</span>
+                <span className="font-bold text-maroon">{orderToAssign.deliveryStationCode}</span>
+              </div>
+              <div>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Train</span>
+                <span className="font-bold text-railBlue truncate block">{orderToAssign.trainNumber}</span>
+              </div>
+              <div>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Coach & Seat</span>
+                <span className="font-bold text-gray-900">Coach {orderToAssign.coach} • Seat {orderToAssign.seat}</span>
+              </div>
+              <div>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Passenger</span>
+                <span className="font-medium text-gray-800 truncate block">{orderToAssign.passengerName || 'Passenger'}</span>
+              </div>
+            </div>
+
+            {/* Availability Summary Badges */}
+            <div className="grid grid-cols-4 gap-2">
+              <div className="bg-gray-50 p-2 rounded-xl border text-center">
+                <span className="text-[10px] text-gray-500 block">Total Fleet</span>
+                <span className="font-bold text-sm text-gray-900">{partnerSummary.total}</span>
+              </div>
+              <div className="bg-emerald-50 p-2 rounded-xl border border-emerald-200 text-center">
+                <span className="text-[10px] text-emerald-800 font-semibold block flex items-center justify-center space-x-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Available</span>
+                </span>
+                <span className="font-bold text-sm text-emerald-900">{partnerSummary.available}</span>
+              </div>
+              <div className="bg-amber-50 p-2 rounded-xl border border-amber-200 text-center">
+                <span className="text-[10px] text-amber-800 font-semibold block flex items-center justify-center space-x-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  <span>Busy</span>
+                </span>
+                <span className="font-bold text-sm text-amber-900">{partnerSummary.busy}</span>
+              </div>
+              <div className="bg-gray-100 p-2 rounded-xl border text-center">
+                <span className="text-[10px] text-gray-600 block">Offline</span>
+                <span className="font-bold text-sm text-gray-700">{partnerSummary.offline}</span>
+              </div>
+            </div>
+
+            {/* Filter Tabs & Search Bar */}
+            <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex bg-gray-100 p-1 rounded-xl text-[11px] font-bold text-gray-600 space-x-1">
+                  <button
+                    type="button"
+                    onClick={() => setPartnerTabFilter('ALL')}
+                    className={`px-3 py-1 rounded-lg transition ${
+                      partnerTabFilter === 'ALL' ? 'bg-white text-maroon shadow-sm font-bold' : 'hover:text-gray-900'
+                    }`}
+                  >
+                    All ({deliveryPartners.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPartnerTabFilter('AVAILABLE')}
+                    className={`px-3 py-1 rounded-lg transition ${
+                      partnerTabFilter === 'AVAILABLE' ? 'bg-white text-emerald-800 shadow-sm font-bold' : 'hover:text-gray-900'
+                    }`}
+                  >
+                    Available Now ({partnerSummary.available})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPartnerTabFilter('UNAVAILABLE')}
+                    className={`px-3 py-1 rounded-lg transition ${
+                      partnerTabFilter === 'UNAVAILABLE' ? 'bg-white text-amber-800 shadow-sm font-bold' : 'hover:text-gray-900'
+                    }`}
+                  >
+                    Busy / Offline ({partnerSummary.busy + partnerSummary.offline})
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowInlineRegister(!showInlineRegister)}
+                  className="px-3 py-1.5 bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200 rounded-xl font-bold text-[11px] flex items-center justify-center space-x-1"
+                >
+                  <UserPlus size={13} />
+                  <span>{showInlineRegister ? 'Close Form' : '+ Register Delivery Partner'}</span>
+                </button>
+              </div>
+
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-3 text-gray-400" />
+                <input
+                  type="text"
+                  value={partnerSearchQuery}
+                  onChange={(e) => setPartnerSearchQuery(e.target.value)}
+                  placeholder="Filter by partner name, phone or vehicle registration..."
+                  className="w-full pl-9 pr-3 py-2 border rounded-xl bg-gray-50 text-xs focus:outline-none focus:bg-white focus:border-maroon"
+                />
+              </div>
+            </div>
+
+            {/* Inline Registration Form */}
+            {showInlineRegister && (
+              <form onSubmit={handleInlineRegisterPartner} className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 space-y-3">
+                <div className="flex justify-between items-center">
+                  <h4 className="font-bold text-sky-950 text-xs flex items-center space-x-1">
+                    <UserPlus size={14} />
+                    <span>Register New Delivery Partner for This Kitchen</span>
+                  </h4>
+                  <span className="text-[10px] text-sky-700">Instant Approved & Online</span>
+                </div>
+
+                {registerError && (
+                  <div className="p-2 bg-red-100 text-red-800 rounded-lg text-[11px]">
+                    {registerError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-0.5">Full Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Ramesh Kumar"
+                      value={newPartnerForm.fullName}
+                      onChange={(e) => setNewPartnerForm({ ...newPartnerForm, fullName: e.target.value })}
+                      className="w-full p-2 border rounded-xl bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-0.5">Mobile Number (10 Digits) *</label>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={10}
+                      placeholder="e.g. 9876543210"
+                      value={newPartnerForm.phone}
+                      onChange={(e) => setNewPartnerForm({ ...newPartnerForm, phone: e.target.value.replace(/\D/g, '') })}
+                      className="w-full p-2 border rounded-xl bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-0.5">Vehicle Type</label>
+                    <select
+                      value={newPartnerForm.vehicleType}
+                      onChange={(e) => setNewPartnerForm({ ...newPartnerForm, vehicleType: e.target.value })}
+                      className="w-full p-2 border rounded-xl bg-white"
+                    >
+                      <option value="Motorcycle">Motorcycle</option>
+                      <option value="Scooter">Scooter</option>
+                      <option value="EV">Electric 2-Wheeler (EV)</option>
+                      <option value="Bicycle">Bicycle</option>
+                      <option value="OnFoot">On Foot Platform Runner</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-0.5">Vehicle Number</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. MP 04 AB 1234"
+                      value={newPartnerForm.vehicleNumber}
+                      onChange={(e) => setNewPartnerForm({ ...newPartnerForm, vehicleNumber: e.target.value.toUpperCase() })}
+                      className="w-full p-2 border rounded-xl bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-2 pt-2 border-t border-sky-200/60">
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineRegister(false)}
+                    className="px-3 py-1.5 bg-white text-gray-700 rounded-xl font-semibold border"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={registeringPartner}
+                    className="px-4 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
+                  >
+                    {registeringPartner ? <span>Registering...</span> : <span>Register & Assign</span>}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Partners List Container */}
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-[160px]">
+              {loadingPartners ? (
+                <div className="py-12 text-center text-gray-400 flex flex-col items-center justify-center space-y-2">
+                  <div className="w-6 h-6 border-2 border-maroon border-t-transparent rounded-full animate-spin"></div>
+                  <span>Loading registered delivery partners...</span>
+                </div>
+              ) : deliveryPartners.length === 0 ? (
+                <div className="p-8 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200 space-y-2">
+                  <Bike size={36} className="mx-auto text-gray-300" />
+                  <p className="font-bold text-gray-700">No Delivery Partners Registered</p>
+                  <p className="text-[11px] text-gray-500 max-w-sm mx-auto">
+                    No delivery runners are currently registered for your restaurant. Click the button below to register a runner.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineRegister(true)}
+                    className="mt-2 px-4 py-2 bg-maroon text-white font-bold rounded-xl shadow inline-flex items-center space-x-1"
+                  >
+                    <UserPlus size={14} />
+                    <span>Register First Delivery Runner</span>
+                  </button>
+                </div>
+              ) : (
+                (() => {
+                  const filtered = deliveryPartners.filter((p) => {
+                    if (partnerTabFilter === 'AVAILABLE' && p.availabilityStatus !== 'Available') return false;
+                    if (partnerTabFilter === 'UNAVAILABLE' && p.availabilityStatus === 'Available') return false;
+                    if (partnerSearchQuery) {
+                      const q = partnerSearchQuery.toLowerCase();
+                      const matchName = (p.fullName || '').toLowerCase().includes(q);
+                      const matchPhone = (p.phone || '').includes(q);
+                      const matchVeh = (p.vehicle?.vehicleNumber || '').toLowerCase().includes(q);
+                      const matchId = (p.partnerId || '').toLowerCase().includes(q);
+                      if (!matchName && !matchPhone && !matchVeh && !matchId) return false;
+                    }
+                    return true;
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="py-8 text-center text-gray-400 bg-gray-50 rounded-xl">
+                        No partners match the selected filter.
+                      </div>
+                    );
+                  }
+
+                  return filtered.map((partner) => {
+                    const isAvail = partner.availabilityStatus === 'Available';
+                    const isBusy = partner.availabilityStatus === 'Busy';
+                    const isOffline = partner.availabilityStatus === 'Offline';
+                    const isInactive = partner.availabilityStatus === 'Inactive';
+
+                    return (
+                      <div
+                        key={partner._id}
+                        className={`p-3.5 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          isAvail
+                            ? 'bg-emerald-50/20 border-emerald-200 hover:border-emerald-400 hover:shadow-sm'
+                            : isBusy
+                            ? 'bg-amber-50/20 border-amber-200'
+                            : 'bg-gray-50 border-gray-200 opacity-75'
+                        }`}
+                      >
+                        <div className="flex items-start space-x-3">
+                          {/* Avatar & Online Dot */}
+                          <div className="relative shrink-0">
+                            {partner.profilePhotoUrl ? (
+                              <img
+                                src={partner.profilePhotoUrl}
+                                alt={partner.fullName}
+                                className="w-11 h-11 rounded-full object-cover border-2 border-white shadow"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-maroon to-saffron text-white font-bold flex items-center justify-center text-sm shadow">
+                                {partner.fullName?.charAt(0) || 'R'}
+                              </div>
+                            )}
+                            <span
+                              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+                                partner.isOnline ? 'bg-emerald-500' : 'bg-gray-400'
+                              }`}
+                            ></span>
+                          </div>
+
+                          {/* Info */}
+                          <div className="space-y-1">
+                            <div className="flex items-center space-x-2">
+                              <span className="font-bold text-gray-900 text-sm">{partner.fullName}</span>
+                              <span className="font-mono text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                                {partner.partnerId}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
+                                  isAvail
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : isBusy
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                    : isOffline
+                                    ? 'bg-gray-200 text-gray-600'
+                                    : 'bg-red-100 text-red-700'
+                                }`}
+                              >
+                                {partner.availabilityStatus}
+                              </span>
+                            </div>
+
+                            <p className="text-[11px] text-gray-600 flex items-center space-x-2">
+                              <a href={`tel:${partner.phone}`} className="text-maroon font-semibold hover:underline flex items-center space-x-1">
+                                <Phone size={11} />
+                                <span>{partner.phone}</span>
+                              </a>
+                              <span>•</span>
+                              <span>{partner.vehicle?.vehicleType || 'Motorcycle'} {partner.vehicle?.vehicleNumber ? `(${partner.vehicle.vehicleNumber})` : ''}</span>
+                            </p>
+
+                            <div className="flex items-center space-x-3 text-[10px] text-gray-500">
+                              <span className="flex items-center space-x-0.5 text-amber-600 font-bold">
+                                <Star size={11} fill="currentColor" />
+                                <span>{partner.rating} ({partner.ratingCount || 0})</span>
+                              </span>
+                              <span>•</span>
+                              <span>{partner.completedDeliveries || 0} completed</span>
+                              <span>•</span>
+                              <span className="font-medium text-gray-700">
+                                {partner.activeOrdersCount || 0} currently active
+                              </span>
+                            </div>
+
+                            {/* If Busy, display current active order details */}
+                            {isBusy && partner.activeOrders && partner.activeOrders.length > 0 && (
+                              <div className="mt-1 p-1.5 bg-amber-50 rounded-lg border border-amber-200 text-[10px] text-amber-900">
+                                <strong>Active Delivery:</strong> Order #{partner.activeOrders[0].orderNumber} • Train {partner.activeOrders[0].trainNumber} (Coach {partner.activeOrders[0].coach}, Seat {partner.activeOrders[0].seat})
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Action Column */}
+                        <div className="flex items-center sm:self-center shrink-0">
+                          {isAvail ? (
+                            <button
+                              type="button"
+                              onClick={() => handleAssignPartner(partner._id)}
+                              disabled={assigningId === partner._id}
+                              className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold rounded-xl shadow text-xs flex items-center justify-center space-x-1.5 transition"
+                            >
+                              <Bike size={14} />
+                              <span>{assigningId === partner._id ? 'Assigning...' : 'Assign to Order'}</span>
+                            </button>
+                          ) : isBusy ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full sm:w-auto px-3.5 py-2 bg-amber-100 text-amber-900 font-bold rounded-xl cursor-not-allowed text-[11px] border border-amber-200"
+                            >
+                              Currently Busy
+                            </button>
+                          ) : isOffline ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full sm:w-auto px-3.5 py-2 bg-gray-100 text-gray-500 font-semibold rounded-xl cursor-not-allowed text-[11px]"
+                            >
+                              Partner Offline
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full sm:w-auto px-3.5 py-2 bg-red-100 text-red-700 font-semibold rounded-xl cursor-not-allowed text-[11px]"
+                            >
+                              Not Approved
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-between items-center pt-3 border-t">
+              <span className="text-[10px] text-gray-400">
+                Only approved and currently available runners registered with your kitchen are eligible for assignment.
+              </span>
+              <button
+                type="button"
+                onClick={() => { setShowAssignModal(false); setOrderToAssign(null); }}
+                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

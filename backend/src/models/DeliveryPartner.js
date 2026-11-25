@@ -8,6 +8,16 @@ const DeliveryPartnerSchema = new mongoose.Schema({
     unique: true,
     index: true
   },
+  vendor: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Vendor',
+    index: true
+  },
+  registeredVendors: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Vendor',
+    index: true
+  }],
   fullName: {
     type: String,
     required: true,

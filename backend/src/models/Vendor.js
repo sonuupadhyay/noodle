@@ -101,6 +101,10 @@ const VendorSchema = new mongoose.Schema({
     type: String,
     index: true
   }],
+  deliveryPartners: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DeliveryPartner'
+  }],
   jainDeclaration: {
     noOnionGarlic: { type: Boolean, default: true },
     noRootVegetables: { type: Boolean, default: true },

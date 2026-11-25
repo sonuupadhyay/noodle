@@ -1,9 +1,11 @@
 import { Order } from '../models/Order.js';
+import { DeliveryPartner } from '../models/DeliveryPartner.js';
+import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
 import { commissionEngine } from './commissionEngine.js';
 import { generateNumericOTP, hashString } from '../utils/helpers.js';
 import { ENV } from '../config/env.js';
 import { logger } from '../utils/logger.js';
-import { notifyOrderChange } from '../utils/socket.js';
+import { notifyOrderChange, broadcastEvent } from '../utils/socket.js';
 
 // Enforced state transition table
 const ALLOWED_TRANSITIONS = {
@@ -75,6 +77,70 @@ export class OrderEngine {
     if (newStatus === 'PAYMENT_CONFIRMED') {
       order.paymentStatus = 'PAID';
       await commissionEngine.recordOrderLedgers(order);
+    }
+
+    // Complete active delivery assignment and release delivery partner back to AVAILABLE
+    if (newStatus === 'DELIVERED' && order.deliveryPartner) {
+      try {
+        await DeliveryAssignment.updateMany(
+          { order: order._id, deliveryPartner: order.deliveryPartner, status: { $in: ['OFFERED', 'ACCEPTED'] } },
+          { status: 'COMPLETED' }
+        );
+
+        const remainingActive = await Order.countDocuments({
+          deliveryPartner: order.deliveryPartner,
+          _id: { $ne: order._id },
+          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+        });
+
+        const partner = await DeliveryPartner.findById(order.deliveryPartner);
+        if (partner) {
+          partner.totalDeliveries = (partner.totalDeliveries || 0) + 1;
+          if (remainingActive === 0) {
+            partner.dutyStatus = partner.isOnline ? 'AVAILABLE' : 'OFFLINE';
+          }
+          await partner.save();
+
+          broadcastEvent('delivery_partner_updated', {
+            partnerId: partner._id,
+            dutyStatus: partner.dutyStatus,
+            isOnline: partner.isOnline,
+            totalDeliveries: partner.totalDeliveries
+          });
+        }
+      } catch (err) {
+        logger.error(`Error completing delivery partner assignment: ${err.message}`);
+      }
+    }
+
+    if (['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(newStatus) && order.deliveryPartner) {
+      try {
+        await DeliveryAssignment.updateMany(
+          { order: order._id, deliveryPartner: order.deliveryPartner, status: { $in: ['OFFERED', 'ACCEPTED'] } },
+          { status: 'CANCELLED' }
+        );
+
+        const remainingActive = await Order.countDocuments({
+          deliveryPartner: order.deliveryPartner,
+          _id: { $ne: order._id },
+          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+        });
+
+        if (remainingActive === 0) {
+          const partner = await DeliveryPartner.findById(order.deliveryPartner);
+          if (partner) {
+            partner.dutyStatus = partner.isOnline ? 'AVAILABLE' : 'OFFLINE';
+            await partner.save();
+            broadcastEvent('delivery_partner_updated', {
+              partnerId: partner._id,
+              dutyStatus: partner.dutyStatus,
+              isOnline: partner.isOnline
+            });
+          }
+        }
+      } catch (err) {
+        logger.error(`Error releasing delivery partner on cancellation: ${err.message}`);
+      }
     }
 
     await order.save();

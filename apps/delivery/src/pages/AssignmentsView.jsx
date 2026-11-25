@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import { subscribeToDeliveryUpdates } from '../services/socket';
 import DeliveryLayout from '../components/DeliveryLayout';
 import {
   ShoppingBag,
@@ -39,6 +40,15 @@ export default function AssignmentsView() {
 
   useEffect(() => {
     fetchAssignments();
+    const unsubscribe = subscribeToDeliveryUpdates((eventData) => {
+      console.log('⚡ [AssignmentsView] Live delivery update:', eventData);
+      fetchAssignments();
+    });
+    const interval = setInterval(fetchAssignments, 6000);
+    return () => {
+      if (unsubscribe) unsubscribe();
+      clearInterval(interval);
+    };
   }, []);
 
   const handleAccept = async (id) => {
