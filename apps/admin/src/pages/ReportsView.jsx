@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { exportMasterAnalyticsWorkbook } from '../utils/excelExport';
 import {
   FileText,
   Download,
@@ -20,6 +21,7 @@ export default function ReportsView() {
   const [reports, setReports] = useState(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState('30days');
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
 
   const fetchReports = async () => {
     setLoading(true);
@@ -38,6 +40,21 @@ export default function ReportsView() {
   useEffect(() => {
     fetchReports();
   }, [range]);
+
+  const handleDownloadExcel = async () => {
+    setIsExportingExcel(true);
+    try {
+      const res = await api.get(`/admin/analytics/export?range=${range === '7days' ? 'last7days' : range === '1year' ? 'thisYear' : 'last30days'}`);
+      if (res.success && res.data) {
+        exportMasterAnalyticsWorkbook(res.data, range.toUpperCase());
+      }
+    } catch (e) {
+      console.error('Failed to export Excel workbook', e);
+      alert('Error generating Excel file');
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
 
   const exportCSV = () => {
     if (!reports || !reports.dailyReports) return;
@@ -94,12 +111,22 @@ export default function ReportsView() {
             <option value="1year">Last 1 Year</option>
           </select>
 
+          {/* Export Master Excel */}
+          <button
+            onClick={handleDownloadExcel}
+            disabled={isExportingExcel}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-green-700 hover:bg-green-800 text-white font-bold text-xs rounded-lg shadow-sm transition"
+          >
+            <FileSpreadsheet size={15} className={isExportingExcel ? 'animate-spin' : ''} />
+            <span>{isExportingExcel ? 'Generating...' : 'Export Excel (.xlsx)'}</span>
+          </button>
+
           {/* Export CSV */}
           <button
             onClick={exportCSV}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-green-700 hover:bg-green-800 text-white font-bold text-xs rounded-lg shadow-sm transition"
+            className="flex items-center space-x-1.5 px-3 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-700 font-bold text-xs rounded-lg shadow-sm transition"
           >
-            <FileSpreadsheet size={15} />
+            <Download size={15} />
             <span>Export CSV</span>
           </button>
 

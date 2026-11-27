@@ -27,25 +27,20 @@ import { auditService } from '../services/auditService.js';
 import { orderEngine } from '../services/orderEngine.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
+import { calculateDateRange } from '../services/adminAnalyticsService.js';
 
 // ==========================================
 // 1. DASHBOARD & KPIS
 // ==========================================
 export async function getDashboardStats(req, res, next) {
   try {
-    const { range = 'last30days' } = req.query;
+    const { range = 'last30days', startDate: customStart, endDate: customEnd, vendorId } = req.query;
 
-    const now = new Date();
-    let startDate = new Date();
-    if (range === 'today') {
-      startDate.setHours(0, 0, 0, 0);
-    } else if (range === 'yesterday') {
-      startDate.setDate(startDate.getDate() - 1);
-      startDate.setHours(0, 0, 0, 0);
-    } else if (range === 'last7days') {
-      startDate.setDate(startDate.getDate() - 7);
-    } else {
-      startDate.setDate(startDate.getDate() - 30);
+    const { startDate, endDate } = calculateDateRange(range, customStart, customEnd);
+
+    const orderQuery = { createdAt: { $gte: startDate, $lte: endDate } };
+    if (vendorId && mongoose.Types.ObjectId.isValid(vendorId)) {
+      orderQuery.vendor = new mongoose.Types.ObjectId(vendorId);
     }
 
     const todayStart = new Date();
@@ -78,7 +73,7 @@ export async function getDashboardStats(req, res, next) {
       Order.countDocuments({ orderStatus: 'DELIVERED' }),
       Order.countDocuments({ orderStatus: { $in: ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'] } }),
       Order.countDocuments({ orderStatus: { $in: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] } }),
-      Order.find({ createdAt: { $gte: startDate } })
+      Order.find(orderQuery)
     ]);
 
     // Financial KPIs

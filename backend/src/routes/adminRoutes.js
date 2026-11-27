@@ -40,6 +40,14 @@ import {
   getAdminTeam,
   updateAdminUserRole
 } from '../controllers/adminController.js';
+import {
+  getDashboardOverview,
+  getVendorRegistrationReport,
+  getVendorSalesReport,
+  getVendorPerformance,
+  getPeriodReports,
+  getFullExport
+} from '../controllers/adminAnalyticsController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
 
@@ -107,6 +115,14 @@ router.put('/cms/pages/:slug', updateCmsPage);
 
 // Reports & Downloads (CSV / Excel / PDF)
 router.get('/reports', getAdminReports);
+
+// Real-Time Analytics & Business Intelligence System
+router.get('/analytics/overview', getDashboardOverview);
+router.get('/analytics/vendor-registrations', getVendorRegistrationReport);
+router.get('/analytics/vendor-sales', getVendorSalesReport);
+router.get('/analytics/vendor-performance', getVendorPerformance);
+router.get('/analytics/period-reports', getPeriodReports);
+router.get('/analytics/export', getFullExport);
 
 // Marketing & Promotions (Coupons & Banners)
 router.get('/marketing', getMarketingData);
