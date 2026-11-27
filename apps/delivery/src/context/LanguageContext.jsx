@@ -8,12 +8,14 @@ const STORAGE_LANG_KEY = 'pjm_language';
 const DYNAMIC_CACHE_KEY = 'pjm_delivery_hi_cache_v1';
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'PATH', 'TEXTAREA']);
-const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'];
+const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'label'];
 
 const originalTextMap = new WeakMap();
 const appliedTextMap = new WeakMap();
 const originalAttrMap = new WeakMap();
 const appliedAttrMap = new WeakMap();
+const originalInputValueMap = new WeakMap();
+const appliedInputValueMap = new WeakMap();
 
 function loadDynamicCache() {
   try {
@@ -31,9 +33,9 @@ function loadDynamicCache() {
 function saveDynamicCache(cacheObj) {
   try {
     const keys = Object.keys(cacheObj);
-    if (keys.length > 1500) {
+    if (keys.length > 2000) {
       const trimmed = {};
-      keys.slice(keys.length - 1200).forEach((k) => {
+      keys.slice(keys.length - 1500).forEach((k) => {
         trimmed[k] = cacheObj[k];
       });
       localStorage.setItem(DYNAMIC_CACHE_KEY, JSON.stringify(trimmed));
@@ -46,7 +48,8 @@ function saveDynamicCache(cacheObj) {
 }
 
 function normalizeKey(str) {
-  return str.trim().replace(/\s+/g, ' ');
+  if (!str) return '';
+  return String(str).trim().replace(/\s+/g, ' ');
 }
 
 function shouldSkipText(core) {
@@ -55,7 +58,11 @@ function shouldSkipText(core) {
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(core)) return true;
   if (/^https?:\/\//i.test(core)) return true;
   if (/^PJM-[A-Z0-9-]+$/i.test(core)) return true;
-  if (/^[A-Z0-9#/_-]{1,6}$/.test(core) && !HI_DICTIONARY[core]) return true;
+  const normalized = normalizeKey(core);
+  if (HI_DICTIONARY[normalized] || HI_DICTIONARY_NORMALIZED.has(normalized.toLowerCase())) {
+    return false;
+  }
+  if (/^[A-Z0-9#/_-]{1,6}$/.test(core)) return true;
   return false;
 }
 
@@ -75,6 +82,14 @@ function splitWhitespace(str) {
   const match = str.match(/^(\s*)([\s\S]*?)(\s*)$/);
   if (!match) return { leading: '', core: str, trailing: '' };
   return { leading: match[1], core: match[2], trailing: match[3] };
+}
+
+function isTranslatableInput(el) {
+  if (!el || el.tagName !== 'INPUT') return false;
+  const type = (el.type || 'text').toLowerCase();
+  if (['button', 'submit', 'reset'].includes(type)) return true;
+  if (el.getAttribute('data-translate-value') === 'true') return true;
+  return false;
 }
 
 export function LanguageProvider({ children }) {
@@ -139,7 +154,7 @@ export function LanguageProvider({ children }) {
         targetLang: 'hi'
       });
 
-      const translations = res?.data?.translations || {};
+      const translations = res?.data?.translations || res?.translations || {};
       let cacheDirty = false;
 
       for (const [orig, translated] of Object.entries(translations)) {
@@ -184,12 +199,32 @@ export function LanguageProvider({ children }) {
       if (!pendingQueueRef.current.has(normalizedCore)) {
         pendingQueueRef.current.set(normalizedCore, new Set());
       }
-      pendingQueueRef.current.get(normalizedCore).add(applyFn);
+      if (applyFn) {
+        pendingQueueRef.current.get(normalizedCore).add(applyFn);
+      }
+
       if (!flushTimerRef.current) {
         flushTimerRef.current = setTimeout(flushPendingTranslations, 50);
       }
     },
     [flushPendingTranslations]
+  );
+
+  const t = useCallback(
+    (key, fallback) => {
+      if (!key) return '';
+      if (language === 'en') return fallback || key;
+      const str = String(key);
+      const normalized = normalizeKey(str);
+      const instant = lookupLocalHindi(normalized);
+      if (instant) return instant;
+      if (dynamicCacheRef.current[normalized]) return dynamicCacheRef.current[normalized];
+      if (!shouldSkipText(normalized)) {
+        queueDynamicTranslation(normalized, () => {});
+      }
+      return fallback || key;
+    },
+    [language, lookupLocalHindi, queueDynamicTranslation]
   );
 
   const translateTextNodeToHindi = useCallback(
@@ -280,6 +315,28 @@ export function LanguageProvider({ children }) {
           });
         }
       }
+
+      if (isTranslatableInput(el)) {
+        const currentVal = el.value || '';
+        const lastApplied = appliedInputValueMap.get(el);
+        if (lastApplied === undefined || currentVal !== lastApplied) {
+          originalInputValueMap.set(el, currentVal);
+          const normalized = normalizeKey(currentVal);
+          if (!shouldSkipText(normalized)) {
+            const instantHindi = lookupLocalHindi(normalized);
+            if (instantHindi) {
+              appliedInputValueMap.set(el, instantHindi);
+              el.value = instantHindi;
+            } else {
+              queueDynamicTranslation(normalized, (translated) => {
+                if (!el.isConnected) return;
+                appliedInputValueMap.set(el, translated);
+                el.value = translated;
+              });
+            }
+          }
+        }
+      }
     },
     [lookupLocalHindi, queueDynamicTranslation]
   );
@@ -352,12 +409,40 @@ export function LanguageProvider({ children }) {
             }
           }
           appliedAttrMap.delete(current);
+
+          if (isTranslatableInput(current)) {
+            const origVal = originalInputValueMap.get(current);
+            const appVal = appliedInputValueMap.get(current);
+            if (origVal !== undefined && appVal !== undefined && current.value === appVal) {
+              current.value = origVal;
+            }
+            appliedInputValueMap.delete(current);
+          }
         }
         current = walker.nextNode();
       }
     } finally {
       isMutatingSelfRef.current = false;
     }
+  }, []);
+
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === STORAGE_LANG_KEY && (e.newValue === 'en' || e.newValue === 'hi')) {
+        setLanguageState(e.newValue);
+      }
+    };
+    const handleCustomChange = (e) => {
+      if (e.detail === 'en' || e.detail === 'hi') {
+        setLanguageState(e.detail);
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('pjm-language-change', handleCustomChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('pjm-language-change', handleCustomChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -417,7 +502,7 @@ export function LanguageProvider({ children }) {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: TRANSLATABLE_ATTRS
+      attributeFilter: [...TRANSLATABLE_ATTRS, 'value']
     });
 
     observerRef.current = observer;
@@ -431,11 +516,26 @@ export function LanguageProvider({ children }) {
   const setLanguage = useCallback((lang) => {
     if (lang === 'en' || lang === 'hi') {
       setLanguageState(lang);
+      try {
+        localStorage.setItem(STORAGE_LANG_KEY, lang);
+        window.dispatchEvent(new CustomEvent('pjm-language-change', { detail: lang }));
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
   const toggleLanguage = useCallback(() => {
-    setLanguageState((prev) => (prev === 'en' ? 'hi' : 'en'));
+    setLanguageState((prev) => {
+      const next = prev === 'en' ? 'hi' : 'en';
+      try {
+        localStorage.setItem(STORAGE_LANG_KEY, next);
+        window.dispatchEvent(new CustomEvent('pjm-language-change', { detail: next }));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   return (
@@ -444,6 +544,7 @@ export function LanguageProvider({ children }) {
         language,
         setLanguage,
         toggleLanguage,
+        t,
         isTranslating
       }}
     >

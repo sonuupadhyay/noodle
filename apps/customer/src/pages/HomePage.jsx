@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Train,
   Search,
@@ -34,14 +35,31 @@ import {
   Eye
 } from 'lucide-react';
 
+const POPULAR_EXPLORE_STATIONS = [
+  { code: 'BPL', name: 'Bhopal Jn' },
+  { code: 'NDLS', name: 'New Delhi' },
+  { code: 'KOTA', name: 'Kota Jn' },
+  { code: 'ADI', name: 'Ahmedabad Jn' },
+  { code: 'BRC', name: 'Vadodara Jn' },
+  { code: 'ST', name: 'Surat' },
+  { code: 'MMCT', name: 'Mumbai Central' },
+  { code: 'ET', name: 'Itarsi Jn' },
+  { code: 'NGP', name: 'Nagpur' },
+  { code: 'CNB', name: 'Kanpur Central' },
+  { code: 'PRYJ', name: 'Prayagraj Jn' }
+];
+
 export default function HomePage() {
   const navigate = useNavigate();
+  const { language, t } = useLanguage();
   const [phoneSlide, setPhoneSlide] = useState(0); // 0 = Journey Overview, 1 = Cost Estimate & Part Payment
   const [searchMode, setSearchMode] = useState('pnr'); // 'pnr' or 'train'
   const [pnr, setPnr] = useState('');
   const [trainNumber, setTrainNumber] = useState('');
-  const [specialtyInput, setSpecialtyInput] = useState('Any specialty');
-  const [stationQuery, setStationQuery] = useState('Bhopal');
+  const [specialtyInput, setSpecialtyInput] = useState('Pure Satvik (Zero Onion, Garlic & Root Veg)');
+  const [stationQuery, setStationQuery] = useState('Bhopal Jn (BPL)');
+  const [showDietaryDropdown, setShowDietaryDropdown] = useState(false);
+  const [showStationDropdown, setShowStationDropdown] = useState(false);
   const [journeyDate, setJourneyDate] = useState(new Date().toISOString().slice(0, 10));
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
@@ -85,8 +103,8 @@ export default function HomePage() {
             schedule: scheduleRes.data?.route || []
           });
         }
-      } else {
-        const queryTrain = trainNumber || '12952';
+      } else if (trainNumber) {
+        const queryTrain = trainNumber;
         const scheduleRes = await api.get(`/railway/trains/${queryTrain}/schedule`);
         if (scheduleRes.success) {
           setJourneyData({
@@ -100,6 +118,19 @@ export default function HomePage() {
             schedule: scheduleRes.data?.route || []
           });
         }
+      } else {
+        // Direct station exploration fallback
+        let targetCode = 'BPL';
+        const rawStation = (stationQuery || '').trim();
+        const matched = POPULAR_EXPLORE_STATIONS.find(
+          (s) => s.code.toLowerCase() === rawStation.toLowerCase() || rawStation.toLowerCase().includes(s.name.toLowerCase())
+        );
+        if (matched) {
+          targetCode = matched.code;
+        } else if (rawStation.length === 3 || rawStation.length === 4) {
+          targetCode = rawStation.toUpperCase();
+        }
+        navigate(`/explore?stationCode=${targetCode}`);
       }
     } catch (err) {
       setSearchError(err.message || 'Could not retrieve train schedule');
@@ -127,29 +158,29 @@ export default function HomePage() {
               {/* Trust Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-sky-200/90 bg-white/95 shadow-2xs text-[11px] font-medium text-slate-700">
                 <ShieldCheck size={14} className="text-[#0ea5e9]" />
-                <span>India's 1st Certified Pure Jain & Satvik Train Bhojan Platform</span>
+                <span>{t("India's 1st Certified Pure Jain & Satvik Train Bhojan Platform")}</span>
               </div>
 
               {/* Exact Qureo Headline Layout */}
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-slate-950 font-display">
-                <span className="whitespace-nowrap">Pure Jain Food | At Your Seat |</span>
+                <span className="whitespace-nowrap">{t('Pure Jain Food | At Your Seat |')}</span>
                 <span className="block text-[#00b4d8] font-black mt-1">
-                  100% Satvik Bhojan
+                  {t('100% Satvik Bhojan')}
                 </span>
               </h1>
 
               {/* Subheading & Paragraph */}
               <div className="space-y-2 pt-1">
                 <p className="font-semibold text-slate-800 text-base sm:text-[17px] leading-snug">
-                  Train journey meal decisions are peaceful when you know the purity first.
+                  {t('Train journey meal decisions are peaceful when you know the purity first.')}
                 </p>
                 <p className="text-xs sm:text-[13.5px] text-slate-500 leading-relaxed max-w-xl font-normal">
-                  Get certified Pure Satvik meal pricing, compare trusted Jain kitchens at upcoming stations, access sworn Ahimsa menus, and receive sealed tamper-proof meals right at your train berth — all from one platform.
+                  {t('Get certified Pure Satvik meal pricing, compare trusted Jain kitchens at upcoming stations, access sworn Ahimsa menus, and receive sealed tamper-proof meals right at your train berth — all from one platform.')}
                 </p>
               </div>
 
               {/* Floating Search Bar (Identical to Qureo Search Widget with Cyan Glowing Halo) */}
-              <div className="qureo-search-box rounded-3xl p-2.5 sm:p-3 max-w-2xl">
+              <div className="qureo-search-box rounded-3xl p-2.5 sm:p-3 max-w-2xl relative">
                 {searchError && (
                   <div className="mb-2 p-2 bg-red-50 text-red-700 text-xs rounded-xl flex items-center space-x-2">
                     <AlertCircle size={14} />
@@ -159,59 +190,149 @@ export default function HomePage() {
 
                 <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-2">
                   {/* Field 1: Jain Dietary / Train PNR */}
-                  <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
-                    <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                      <UtensilsCrossed size={18} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        JAIN DIETARY / PNR
-                      </span>
-                      <div className="flex items-center justify-between">
-                        <input
-                          type="text"
-                          value={searchMode === 'pnr' && pnr ? `PNR: ${pnr}` : (trainNumber ? `Train: ${trainNumber}` : (specialtyInput === 'Any specialty' ? 'Pure Satvik (Zero Onion/Garlic)' : specialtyInput))}
-                          onChange={(e) => {
-                            const val = e.target.value.replace('PNR: ', '').replace('Train: ', '');
-                            setSpecialtyInput(val);
-                            if (/^\d{10}$/.test(val)) {
-                              setSearchMode('pnr');
-                              setPnr(val);
-                            } else {
-                              setTrainNumber(val);
+                  <div className="flex-1 w-full relative">
+                    <div 
+                      className="flex items-center space-x-3 px-3 py-1.5 cursor-pointer rounded-2xl hover:bg-slate-50/70 transition"
+                      onClick={() => {
+                        setShowDietaryDropdown(!showDietaryDropdown);
+                        setShowStationDropdown(false);
+                      }}
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                        <UtensilsCrossed size={18} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                          {t('JAIN DIETARY / PNR')}
+                        </span>
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={
+                              searchMode === 'pnr' && pnr 
+                                ? `PNR: ${pnr}` 
+                                : trainNumber 
+                                ? `Train: ${trainNumber}` 
+                                : specialtyInput === 'Any specialty' || !specialtyInput || specialtyInput === 'Pure Satvik (Zero Onion, Garlic & Root Veg)'
+                                ? t('Pure Satvik (Zero Onion, Garlic & Root Veg)')
+                                : t(specialtyInput)
                             }
-                          }}
-                          placeholder="Pure Satvik (Zero Onion/Garlic)"
-                          className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
-                        />
-                        <ChevronDown size={14} className="text-slate-400 shrink-0" />
+                            onChange={(e) => {
+                              const val = e.target.value.replace('PNR: ', '').replace('Train: ', '');
+                              setSpecialtyInput(val);
+                              if (/^\d{10}$/.test(val)) {
+                                setSearchMode('pnr');
+                                setPnr(val);
+                              } else {
+                                setTrainNumber(val);
+                              }
+                            }}
+                            placeholder={t('Pure Satvik (Zero Onion, Garlic & Root Veg)')}
+                            className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                          />
+                          <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform duration-200 ${showDietaryDropdown ? 'rotate-180' : ''}`} />
+                        </div>
                       </div>
                     </div>
+
+                    {/* Dietary Dropdown Menu */}
+                    {showDietaryDropdown && (
+                      <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-fadeIn">
+                        {[
+                          'Pure Satvik (Zero Onion, Garlic & Root Veg)',
+                          'Pure Satvik (Zero Onion & Garlic)',
+                          'Swamivatsalya Special Thali',
+                          'Jain Pure Veg',
+                          'Search by 10-Digit PNR',
+                          'Search by Train Number'
+                        ].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              if (opt === 'Search by 10-Digit PNR') {
+                                setSearchMode('pnr');
+                                setPnr('');
+                                setTrainNumber('');
+                              } else if (opt === 'Search by Train Number') {
+                                setSearchMode('train');
+                                setTrainNumber('');
+                                setPnr('');
+                              } else {
+                                setSearchMode('pnr');
+                                setPnr('');
+                                setTrainNumber('');
+                                setSpecialtyInput(opt);
+                              }
+                              setShowDietaryDropdown(false);
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-sky-50 hover:text-[#1d4ed8] font-semibold flex items-center justify-between transition"
+                          >
+                            <span>{t(opt)}</span>
+                            {specialtyInput === opt && <Check size={14} className="text-[#1d4ed8]" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Vertical Divider */}
                   <div className="hidden md:block w-px h-9 bg-slate-200" />
 
                   {/* Field 2: Delivery Station / Junction */}
-                  <div className="flex-1 w-full flex items-center space-x-3 px-3 py-1.5">
-                    <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                      <MapPin size={18} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                        STATION / JUNCTION
-                      </span>
-                      <div className="flex items-center justify-between">
-                        <input
-                          type="text"
-                          value={stationQuery || 'Bhopal Jn (BPL)'}
-                          onChange={(e) => setStationQuery(e.target.value)}
-                          placeholder="Bhopal Jn (BPL)"
-                          className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
-                        />
-                        <ChevronDown size={14} className="text-slate-400 shrink-0" />
+                  <div className="flex-1 w-full relative">
+                    <div 
+                      className="flex items-center space-x-3 px-3 py-1.5 cursor-pointer rounded-2xl hover:bg-slate-50/70 transition"
+                      onClick={() => {
+                        setShowStationDropdown(!showStationDropdown);
+                        setShowDietaryDropdown(false);
+                      }}
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                        <MapPin size={18} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                          {t('STATION / JUNCTION')}
+                        </span>
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={
+                              stationQuery === 'Bhopal Jn (BPL)' || stationQuery === 'Bhopal' || stationQuery === 'BPL' || !stationQuery
+                                ? t('Bhopal Jn (BPL)')
+                                : (POPULAR_EXPLORE_STATIONS.find(s => s.code === stationQuery)
+                                    ? t(`${POPULAR_EXPLORE_STATIONS.find(s => s.code === stationQuery).name} (${stationQuery})`)
+                                    : t(stationQuery))
+                            }
+                            onChange={(e) => setStationQuery(e.target.value)}
+                            placeholder={t('Bhopal Jn (BPL)')}
+                            className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                          />
+                          <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform duration-200 ${showStationDropdown ? 'rotate-180' : ''}`} />
+                        </div>
                       </div>
                     </div>
+
+                    {/* Station Dropdown Menu */}
+                    {showStationDropdown && (
+                      <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 max-h-60 overflow-y-auto animate-fadeIn">
+                        {POPULAR_EXPLORE_STATIONS.map((stn) => (
+                          <button
+                            key={stn.code}
+                            type="button"
+                            onClick={() => {
+                              setStationQuery(stn.code);
+                              setShowStationDropdown(false);
+                            }}
+                            className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-sky-50 hover:text-[#1d4ed8] font-semibold flex items-center justify-between transition"
+                          >
+                            <span>{t(`${stn.name} (${stn.code})`)}</span>
+                            {stationQuery === stn.code && <Check size={14} className="text-[#1d4ed8]" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Search Button */}
@@ -221,7 +342,7 @@ export default function HomePage() {
                     className="w-full md:w-auto px-7 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                   >
                     <Search size={16} />
-                    <span>{searchLoading ? 'Searching...' : 'Search Pure Meals'}</span>
+                    <span>{searchLoading ? t('Searching...') : t('Search Pure Meals')}</span>
                   </button>
                 </form>
               </div>
@@ -232,7 +353,7 @@ export default function HomePage() {
                   to="/explore"
                   className="px-6 py-3.5 rounded-2xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
-                  <span>Explore Pure Jain Meals</span>
+                  <span>{t('Explore Pure Jain Meals')}</span>
                   <ArrowRight size={15} />
                 </Link>
 
