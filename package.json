@@ -30,6 +30,8 @@
     "pavitra-jain-meals"
   ],
   "author": "Pavitra Jain Meals Platform Team",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
 }
-
