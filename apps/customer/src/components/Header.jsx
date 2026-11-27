@@ -50,72 +50,84 @@ export default function Header() {
         </Link>
 
         {/* Center Desktop Navigation - Exact Qureo Pill Styling */}
-        <nav className="hidden lg:flex items-center space-x-1 xl:space-x-1.5 text-[14px] font-medium text-slate-600">
+        <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 text-[12.5px] xl:text-[14px] font-medium text-slate-600 shrink-0 whitespace-nowrap">
           <Link
             to="/"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('Home')}
+            <span className="whitespace-nowrap">{t('Home')}</span>
           </Link>
 
           <Link
             to="/how-it-works"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/how-it-works'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('How It Works')}
+            <span className="whitespace-nowrap">{t('How It Works')}</span>
           </Link>
 
           <Link
             to="/jain-promise"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/jain-promise'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('Jain Food Promise')}
+            <span className="whitespace-nowrap">{t('Jain Food Promise')}</span>
           </Link>
 
           <Link
             to="/explore"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/explore'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('Explore Menu')}
+            <span className="whitespace-nowrap">{t('Explore Menu')}</span>
+          </Link>
+
+          <Link
+            to="/railway"
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 flex items-center space-x-1.5 ${
+              location.pathname === '/railway' || location.pathname === '/track' || location.pathname === '/pnr'
+                ? 'bg-[#edf5fd] text-[#1d4ed8] font-bold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+            <span className="whitespace-nowrap">{t('Live Train & PNR')}</span>
           </Link>
 
           <Link
             to="/about"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/about'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('About Us')}
+            <span className="whitespace-nowrap">{t('About Us')}</span>
           </Link>
 
           {/* For Partner Dropdown (Matching Qureo's "For Partner v") */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setPartnerDropdownOpen(!partnerDropdownOpen)}
               onMouseEnter={() => setPartnerDropdownOpen(true)}
-              className="flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
+              className="flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
             >
-              <span>{t('For Partner')}</span>
-              <ChevronDown size={14} className={`transition-transform duration-200 ${partnerDropdownOpen ? 'rotate-180' : ''}`} />
+              <span className="whitespace-nowrap">{t('For Partner')}</span>
+              <ChevronDown size={14} className={`shrink-0 transition-transform duration-200 ${partnerDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {partnerDropdownOpen && (
@@ -150,13 +162,13 @@ export default function Header() {
 
           <Link
             to="/contact"
-            className={`px-3.5 py-1.5 rounded-xl transition duration-150 ${
+            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/contact'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            {t('Contact')}
+            <span className="whitespace-nowrap">{t('Contact')}</span>
           </Link>
         </nav>
 
@@ -321,6 +333,13 @@ export default function Header() {
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
             {t('Explore Food')}
+          </Link>
+          <Link
+            to="/railway"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-4 py-2.5 rounded-xl text-[#1d4ed8] font-bold bg-sky-50/50"
+          >
+            {t('Live Train & PNR')}
           </Link>
           <Link
             to="/jain-promise"

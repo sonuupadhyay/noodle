@@ -10,6 +10,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { CartProvider } from './context/CartContext';
 import HomePage from './pages/HomePage';
 import ExploreFoodPage from './pages/ExploreFoodPage';
+import RailwayHubPage from './pages/RailwayHubPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
@@ -54,6 +55,9 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/explore" element={<ExploreFoodPage />} />
+                <Route path="/railway" element={<RailwayHubPage />} />
+                <Route path="/track" element={<RailwayHubPage />} />
+                <Route path="/pnr" element={<RailwayHubPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route
                   path="/checkout"

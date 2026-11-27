@@ -2,12 +2,18 @@ import { Order } from '../models/Order.js';
 import { railwayService } from '../integrations/railway/railway.provider.js';
 import { Notification } from '../models/Notification.js';
 import { logger } from '../utils/logger.js';
+import { notifyOrderChange } from '../utils/socket.js';
 
 export class TrainDelayMonitor {
   /**
    * Check all active orders and poll live running status
    */
   async checkActiveOrderTrains() {
+    // If quota circuit breaker is tripped, skip background polling to preserve API access
+    if (railwayService.provider?.isQuotaThrottled && railwayService.provider.isQuotaThrottled()) {
+      return { checkedCount: 0, skipped: true, reason: 'QUOTA_THROTTLED' };
+    }
+
     const activeOrders = await Order.find({
       orderStatus: { $in: ['PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP', 'PICKED_UP'] }
     });
@@ -19,11 +25,11 @@ export class TrainDelayMonitor {
       try {
         const liveStatus = await railwayService.getLiveTrainStatus(order.trainNumber, order.deliveryStationCode);
         if (liveStatus?.data) {
-          const delayMinutes = liveStatus.data.delayMinutes || 0;
+          const delayMinutes = liveStatus.data.delayInMinutes || liveStatus.data.delayMinutes || 0;
           if (delayMinutes !== order.currentDelayMinutes) {
             const oldDelay = order.currentDelayMinutes;
             order.currentDelayMinutes = delayMinutes;
-            order.expectedArrival = liveStatus.data.expectedArrivalIST;
+            order.expectedArrival = liveStatus.data.expectedArrivalIST || liveStatus.data.lastUpdate || order.expectedArrival;
             await order.save();
 
             // Create notification for customer
@@ -35,6 +41,9 @@ export class TrainDelayMonitor {
               type: 'TRAIN_DELAY',
               orderId: order._id
             });
+
+            // Dispatch real-time websocket event across Customer, Vendor & Delivery Partner panels
+            notifyOrderChange(order, 'train_delay_update');
 
             updatedCount++;
             logger.info(`Train status updated for Order ${order.orderNumber}: Delay was ${oldDelay}m, now ${delayMinutes}m`);

@@ -187,9 +187,15 @@ export async function addToCart(req, res, next) {
       foodItemId,
       quantity = 1,
       deliveryStation,
+      deliveryStationName,
+      boardingStation,
+      destinationStation,
       coach,
       seat,
+      passengerName,
+      passengerPhone,
       trainNumber,
+      trainName,
       journeyDate,
       specialInstructions,
       replaceVendor = false
@@ -221,9 +227,15 @@ export async function addToCart(req, res, next) {
 
     cart.vendor = food.vendor;
     if (deliveryStation) cart.deliveryStation = deliveryStation;
+    if (deliveryStationName) cart.deliveryStationName = deliveryStationName;
+    if (boardingStation) cart.boardingStation = boardingStation;
+    if (destinationStation) cart.destinationStation = destinationStation;
     if (coach) cart.coach = coach;
     if (seat) cart.seat = seat;
+    if (passengerName) cart.passengerName = passengerName;
+    if (passengerPhone) cart.passengerPhone = passengerPhone;
     if (trainNumber) cart.trainNumber = trainNumber;
+    if (trainName) cart.trainName = trainName;
     if (journeyDate) cart.journeyDate = new Date(journeyDate);
 
     const dChargePaise = food.deliveryChargePaise !== undefined

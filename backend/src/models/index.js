@@ -33,4 +33,8 @@ export { OtpRequest } from './OtpRequest.js';
 export { CmsPage } from './CmsPage.js';
 export { Banner } from './Banner.js';
 export { InventoryItem } from './InventoryItem.js';
+export { TrainInformationCache } from './TrainInformationCache.js';
+export { StationInformationCache } from './StationInformationCache.js';
+export { LiveTrainSnapshot } from './LiveTrainSnapshot.js';
+export { RailwaySearchHistory } from './RailwaySearchHistory.js';
 

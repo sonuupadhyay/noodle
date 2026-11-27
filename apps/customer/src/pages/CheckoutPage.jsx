@@ -37,16 +37,30 @@ export default function CheckoutPage() {
 
   const currentUser = JSON.parse(localStorage.getItem('pjm_customer_user') || '{}');
   const token = localStorage.getItem('pjm_customer_token');
+  const journeySession = (() => {
+    try {
+      const saved = localStorage.getItem('pjm_journey_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  })();
 
-  // Form Fields
-  const [trainNumber, setTrainNumber] = useState(cart.trainNumber || '12952');
-  const [trainName, setTrainName] = useState('New Delhi - Mumbai Tejas Rajdhani');
-  const [deliveryStationCode, setDeliveryStationCode] = useState(
-    cart.deliveryStation || cart.vendor?.deliveryStations?.[0] || 'BPL'
+  // Form Fields pre-filled from journey session, cart, or user profile
+  const [trainNumber, setTrainNumber] = useState(
+    journeySession?.trainNumber || cart.trainNumber || '12952'
   );
-  const [coach, setCoach] = useState(cart.coach || 'B2');
-  const [seat, setSeat] = useState(cart.seat || '34');
-  const [passengerName, setPassengerName] = useState(currentUser.name || 'Rahul Jain');
+  const [trainName, setTrainName] = useState(
+    journeySession?.trainName || cart.trainName || 'MMCT TEJAS RAJ'
+  );
+  const [deliveryStationCode, setDeliveryStationCode] = useState(
+    journeySession?.deliveryStation || cart.deliveryStation || cart.vendor?.deliveryStations?.[0] || 'BPL'
+  );
+  const [coach, setCoach] = useState(journeySession?.coach || cart.coach || 'B2');
+  const [seat, setSeat] = useState(journeySession?.seat || cart.seat || '34');
+  const [passengerName, setPassengerName] = useState(
+    journeySession?.passengerName || currentUser.name || 'Rahul Jain'
+  );
   const [passengerPhone, setPassengerPhone] = useState(currentUser.phone || '9820012345');
   const [alternatePhone, setAlternatePhone] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('Please deliver hot directly at berth before train departs');
@@ -116,13 +130,19 @@ export default function CheckoutPage() {
         vendorId,
         trainNumber: trainNumber.trim(),
         trainName: trainName.trim(),
+        pnrNumber: journeySession?.pnr || '',
+        boardingStation: journeySession?.boardingStation || '',
+        destinationStation: journeySession?.destinationStation || '',
         deliveryStationCode: deliveryStationCode.trim().toUpperCase(),
-        deliveryStationName: deliveryStationCode.trim().toUpperCase(),
+        deliveryStationName: journeySession?.deliveryStationName || deliveryStationCode.trim().toUpperCase(),
         coach: coach.trim().toUpperCase(),
         seat: seat.trim().toUpperCase(),
         passengerName: passengerName.trim(),
         passengerPhone: passengerPhone.trim(),
         alternatePhone: alternatePhone.trim(),
+        journeyDate: journeySession?.journeyDate || new Date().toISOString(),
+        expectedArrival: journeySession?.scheduledArrival || '18:30',
+        expectedPlatformArrival: journeySession?.expectedPlatformArrival || journeySession?.scheduledArrival || '18:30',
         deliveryInstructions: deliveryInstructions.trim(),
         couponCode: cart.appliedCoupon?.code,
         items: cart.items.map((i) => ({

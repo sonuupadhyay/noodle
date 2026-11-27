@@ -15,13 +15,31 @@ const CartSchema = new mongoose.Schema({
   deliveryStation: {
     type: String
   },
+  deliveryStationName: {
+    type: String
+  },
+  boardingStation: {
+    type: String
+  },
+  destinationStation: {
+    type: String
+  },
   coach: {
     type: String
   },
   seat: {
     type: String
   },
+  passengerName: {
+    type: String
+  },
+  passengerPhone: {
+    type: String
+  },
   trainNumber: {
+    type: String
+  },
+  trainName: {
     type: String
   },
   journeyDate: {

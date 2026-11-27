@@ -59,6 +59,16 @@ export default function ExploreFoodPage() {
   const [detailQuantity, setDetailQuantity] = useState(1);
   const [addingFoodId, setAddingFoodId] = useState(null);
 
+  // Load persistent journey session
+  const [journeySession, setJourneySession] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pjm_journey_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
   const { addToCart, openDrawer } = useCart();
   const token = localStorage.getItem('pjm_customer_token');
 
@@ -164,11 +174,17 @@ export default function ExploreFoodPage() {
   const handleAddToCart = async (food, qty = 1) => {
     setAddingFoodId(food._id);
     try {
+      const activeStn = stationCode || journeySession?.deliveryStation || food.vendor?.deliveryStations?.[0] || 'BPL';
       await addToCart(food, qty, {
-        stationCode: stationCode || food.vendor?.deliveryStations?.[0] || '',
-        trainNumber: initialTrain,
-        coach: initialCoach,
-        seat: initialSeat
+        stationCode: activeStn,
+        deliveryStation: activeStn,
+        deliveryStationName: activeStn,
+        trainNumber: journeySession?.trainNumber || initialTrain || '12952',
+        trainName: journeySession?.trainName || 'MMCT TEJAS RAJ',
+        coach: journeySession?.coach || initialCoach || 'B2',
+        seat: journeySession?.seat || initialSeat || '34',
+        passengerName: journeySession?.passengerName || 'Passenger',
+        journeyDate: journeySession?.journeyDate || new Date().toISOString().slice(0, 10)
       });
       if (selectedFoodDetail) setSelectedFoodDetail(null);
     } catch (err) {
@@ -221,6 +237,44 @@ export default function ExploreFoodPage() {
           <span>Go to Cart</span>
         </button>
       </div>
+
+      {/* Journey Banner if Railway Journey Session Exists */}
+      {journeySession && (
+        <div className="bg-sky-50 border border-sky-200/90 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center shrink-0">
+              <Train size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-800 px-2 py-0.5 bg-sky-100 rounded-md">
+                  Active Railway Journey
+                </span>
+                <span className="text-xs font-bold text-slate-800">
+                  {journeySession.trainNumber} - {journeySession.trainName}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Delivering to Coach <span className="font-bold text-blue-700">{journeySession.coach}</span>, Berth <span className="font-bold text-blue-700">{journeySession.seat}</span> • Passenger: <span className="font-semibold text-slate-900">{journeySession.passengerName}</span>
+                {stationCode && <span> • Delivery at: <span className="font-bold text-emerald-700">{stationCode}</span></span>}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem('pjm_journey_session');
+                setJourneySession(null);
+              }}
+              className="px-3 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-lg transition"
+            >
+              Clear Journey
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filter & Search Bar - Qureo White Panel */}
       <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">

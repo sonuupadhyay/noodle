@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 const RailwayApiLogSchema = new mongoose.Schema({
   serviceName: {
     type: String,
-    enum: ['PNR_STATUS', 'TRAIN_SEARCH', 'TRAIN_SCHEDULE', 'STATION_SEARCH', 'LIVE_RUNNING_STATUS'],
     required: true,
     index: true
   },
@@ -14,11 +13,12 @@ const RailwayApiLogSchema = new mongoose.Schema({
   },
   provider: {
     type: String,
-    default: 'ROUNDPAY'
+    default: 'RAILKIT',
+    index: true
   },
   isMock: {
     type: Boolean,
-    default: true
+    default: false
   },
   endpoint: {
     type: String,
@@ -27,6 +27,10 @@ const RailwayApiLogSchema = new mongoose.Schema({
   httpStatus: {
     type: Number,
     required: true
+  },
+  success: {
+    type: Boolean,
+    default: true
   },
   responseTimeMs: {
     type: Number,
@@ -40,6 +44,23 @@ const RailwayApiLogSchema = new mongoose.Schema({
   },
   errorMessage: {
     type: String
+  },
+  cacheHit: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
+  trainNumber: {
+    type: String,
+    index: true
+  },
+  requestOrigin: {
+    type: String,
+    default: 'API'
+  },
+  apiCallCount: {
+    type: Number,
+    default: 1
   },
   timestamp: {
     type: Date,

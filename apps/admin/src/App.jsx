@@ -14,6 +14,7 @@ import StationsView from './pages/StationsView';
 import FoodManagementView from './pages/FoodManagementView';
 import FinanceView from './pages/FinanceView';
 import RailwayApiView from './pages/RailwayApiView';
+import RailwayIntelligenceView from './pages/RailwayIntelligenceView';
 import SupportTicketsView from './pages/SupportTicketsView';
 import CmsView from './pages/CmsView';
 import SettingsView from './pages/SettingsView';
@@ -135,7 +136,23 @@ export default function App() {
           path="/admin/railway-api"
           element={
             <ProtectedRoute>
-              <RailwayApiView />
+              <RailwayIntelligenceView defaultSection="monitoring" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/railway/:sub"
+          element={
+            <ProtectedRoute>
+              <RailwayIntelligenceView />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/railway"
+          element={
+            <ProtectedRoute>
+              <RailwayIntelligenceView defaultSection="tracking" />
             </ProtectedRoute>
           }
         />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -16,6 +16,7 @@ import {
   HeartHandshake,
   Sparkles,
   AlertCircle,
+  AlertTriangle,
   ChefHat,
   ChevronDown,
   ChevronRight,
@@ -32,7 +33,12 @@ import {
   Home,
   BarChart2,
   Download,
-  Eye
+  Eye,
+  Ticket,
+  User,
+  RotateCcw,
+  Compass,
+  X
 } from 'lucide-react';
 
 const POPULAR_EXPLORE_STATIONS = [
@@ -52,20 +58,71 @@ const POPULAR_EXPLORE_STATIONS = [
 export default function HomePage() {
   const navigate = useNavigate();
   const { language, t } = useLanguage();
-  const [phoneSlide, setPhoneSlide] = useState(0); // 0 = Journey Overview, 1 = Cost Estimate & Part Payment
-  const [searchMode, setSearchMode] = useState('pnr'); // 'pnr' or 'train'
+  const [phoneSlide, setPhoneSlide] = useState(0);
+
+  // Search Modes: 'pnr' | 'train' | 'station'
+  const [searchMode, setSearchMode] = useState('pnr');
+
+  // PNR Search State
   const [pnr, setPnr] = useState('');
-  const [trainNumber, setTrainNumber] = useState('');
-  const [specialtyInput, setSpecialtyInput] = useState('Pure Satvik (Zero Onion, Garlic & Root Veg)');
-  const [stationQuery, setStationQuery] = useState('Bhopal Jn (BPL)');
-  const [showDietaryDropdown, setShowDietaryDropdown] = useState(false);
-  const [showStationDropdown, setShowStationDropdown] = useState(false);
+
+  // Train Search State
+  const [trainQuery, setTrainQuery] = useState('');
+  const [trainSuggestions, setTrainSuggestions] = useState([]);
+  const [showTrainSuggestions, setShowTrainSuggestions] = useState(false);
+  const [selectedTrain, setSelectedTrain] = useState(null);
   const [journeyDate, setJourneyDate] = useState(new Date().toISOString().slice(0, 10));
+  const [trainRoute, setTrainRoute] = useState([]);
+  const [boardingStation, setBoardingStation] = useState('');
+  const [destinationStation, setDestinationStation] = useState('');
+
+  // Station Search State
+  const [stationQuery, setStationQuery] = useState('Bhopal Jn (BPL)');
+  const [stationSuggestions, setStationSuggestions] = useState([]);
+  const [showStationDropdown, setShowStationDropdown] = useState(false);
+  const [selectedStation, setSelectedStation] = useState({ code: 'BPL', name: 'Bhopal Jn' });
+
+  // Dietary Filter
+  const [dietaryFilter, setDietaryFilter] = useState('PURE_SATVIK'); // 'PURE_SATVIK' | 'NO_ONION_GARLIC' | 'ALL_SATVIK'
+
+  // Loading & Error States
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [journeyData, setJourneyData] = useState(null);
+  const [searchErrorCode, setSearchErrorCode] = useState('');
+
+  // Journey Confirmation Modal State
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [journeyCandidate, setJourneyCandidate] = useState(null);
+  const [selectedPassengerIndex, setSelectedPassengerIndex] = useState(0);
+  const [editableCoach, setEditableCoach] = useState('B2');
+  const [editableSeat, setEditableSeat] = useState('34');
+  const [editablePassengerName, setEditablePassengerName] = useState('');
+
+  // Confirmed Journey & Eligible Delivery Stations State
+  const [confirmedJourney, setConfirmedJourney] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pjm_journey_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [eligibleStations, setEligibleStations] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pjm_journey_session');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed?.eligibleStations || [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [isDiscoveringStations, setIsDiscoveringStations] = useState(false);
+
   const [featuredFoods, setFeaturedFoods] = useState([]);
   const [categories, setCategories] = useState([]);
+
+  const trainSearchTimer = useRef(null);
+  const stationSearchTimer = useRef(null);
 
   useEffect(() => {
     // Fetch featured foods & categories
@@ -82,72 +139,291 @@ export default function HomePage() {
       }
     };
     loadHomeData();
+
+    // If journey session already exists without cached stations, discover once
+    if (confirmedJourney && confirmedJourney.trainNumber && (!eligibleStations || eligibleStations.length === 0)) {
+      runEligibleStationsDiscovery(confirmedJourney);
+    }
   }, []);
 
+  // Train autocomplete handler - debounced with DB-first search
+  const handleTrainInputChange = (val) => {
+    setTrainQuery(val);
+    setSelectedTrain(null);
+    setTrainRoute([]);
+    setBoardingStation('');
+    setDestinationStation('');
+
+    if (trainSearchTimer.current) clearTimeout(trainSearchTimer.current);
+
+    if (!val || val.trim().length < 3) {
+      setTrainSuggestions([]);
+      setShowTrainSuggestions(false);
+      return;
+    }
+
+    trainSearchTimer.current = setTimeout(async () => {
+      try {
+        const res = await api.get(`/railway/trains/search?q=${encodeURIComponent(val.trim())}`);
+        if (res.success && res.data) {
+          const list = res.data.trains || (Array.isArray(res.data) ? res.data : []);
+          setTrainSuggestions(list);
+          setShowTrainSuggestions(list.length > 0);
+        }
+      } catch (e) {
+        setTrainSuggestions([]);
+      }
+    }, 450);
+  };
+
+  // Select train suggestion without firing premature schedule requests
+  const handleSelectTrainSuggestion = (train) => {
+    const tNum = train.trainNumber || train.train_no;
+    const tName = train.trainName || train.train_name;
+    setSelectedTrain({
+      trainNumber: tNum,
+      trainName: tName,
+      source: train.sourceStation || train.from_stn_code,
+      destination: train.destinationStation || train.to_stn_code
+    });
+    setTrainQuery(`${tNum} - ${tName}`);
+    setShowTrainSuggestions(false);
+  };
+
+  // Station autocomplete handler - debounced with DB-first search
+  const handleStationInputChange = (val) => {
+    setStationQuery(val);
+    setSelectedStation(null);
+
+    if (stationSearchTimer.current) clearTimeout(stationSearchTimer.current);
+
+    if (!val || val.trim().length < 2) {
+      setStationSuggestions([]);
+      return;
+    }
+
+    stationSearchTimer.current = setTimeout(async () => {
+      try {
+        const res = await api.get(`/railway/stations/search?q=${encodeURIComponent(val.trim())}`);
+        if (res.success && res.data) {
+          const list = res.data.stations || (Array.isArray(res.data) ? res.data : []);
+          setStationSuggestions(list);
+        }
+      } catch (e) {
+        setStationSuggestions([]);
+      }
+    }, 450);
+  };
+
+  const handleSelectStationSuggestion = (stn) => {
+    const sCode = stn.stationCode || stn.code;
+    const sName = stn.stationName || stn.name || sCode;
+    setSelectedStation({ code: sCode, name: sName });
+    setStationQuery(`${sName} (${sCode})`);
+    setShowStationDropdown(false);
+  };
+
+  // Run eligible delivery stations discovery backend service
+  const runEligibleStationsDiscovery = async (journey) => {
+    setIsDiscoveringStations(true);
+    try {
+      const res = await api.post('/railway/journey/plan', {
+        trainNumber: journey.trainNumber,
+        journeyDate: journey.journeyDate,
+        boardingStation: journey.boardingStation,
+        destinationStation: journey.destinationStation,
+        pnr: journey.pnr || null
+      });
+
+      if (res.success && res.data) {
+        const list = res.data.eligibleDeliveryStations || [];
+        setEligibleStations(list);
+        try {
+          const saved = localStorage.getItem('pjm_journey_session');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            parsed.eligibleStations = list;
+            localStorage.setItem('pjm_journey_session', JSON.stringify(parsed));
+          }
+        } catch (e) {}
+      } else {
+        setEligibleStations([]);
+      }
+    } catch (err) {
+      console.error('Failed to discover eligible stations:', err);
+      setEligibleStations([]);
+    } finally {
+      setIsDiscoveringStations(false);
+    }
+  };
+
+  // Main Search Submission Handler
   const handleSearch = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setSearchLoading(true);
     setSearchError('');
-    setJourneyData(null);
+    setSearchErrorCode('');
 
     try {
-      if (searchMode === 'pnr' && pnr) {
-        if (pnr.length !== 10) {
-          throw new Error('Please enter a valid 10-digit Indian Railways PNR.');
+      // 1. PNR MODE
+      if (searchMode === 'pnr') {
+        const cleanPnr = (pnr || '').trim();
+        if (cleanPnr.length !== 10 || !/^\d{10}$/.test(cleanPnr)) {
+          throw new Error('Please enter a valid 10-digit Indian Railways PNR number.');
         }
-        const res = await api.post('/railway/verify-pnr', { pnr });
-        if (res.success) {
-          const scheduleRes = await api.get(`/railway/trains/${res.data.trainNumber}/schedule`);
-          setJourneyData({
-            ...res.data,
-            schedule: scheduleRes.data?.route || []
-          });
+
+        const res = await api.post('/railway/verify-pnr', { pnr: cleanPnr });
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'Flushed PNR or booking details not yet generated by Indian Railways.');
         }
-      } else if (trainNumber) {
-        const queryTrain = trainNumber;
-        const scheduleRes = await api.get(`/railway/trains/${queryTrain}/schedule`);
-        if (scheduleRes.success) {
-          setJourneyData({
-            trainNumber: queryTrain,
-            trainName: scheduleRes.data?.trainName || `Train ${queryTrain}`,
-            boardingStation: scheduleRes.data?.source || '',
-            destinationStation: scheduleRes.data?.destination || '',
-            coach: '',
-            seat: '',
-            passengerName: '',
-            schedule: scheduleRes.data?.route || []
-          });
+
+        const pData = res.data;
+        const passengers = Array.isArray(pData.passengers) && pData.passengers.length > 0
+          ? pData.passengers
+          : [{ passengerNumber: 1, currentStatus: pData.currentStatus || 'CONFIRMED', coach: pData.coach || 'B2', berth: pData.seat || '34' }];
+
+        const firstPassenger = passengers[0];
+        const defaultCoach = firstPassenger.coach || pData.coach || 'B2';
+        const defaultSeat = firstPassenger.berth || pData.seat || '34';
+        const defaultPassengerName = firstPassenger.name || `Passenger ${firstPassenger.passengerNumber || 1}`;
+
+        setEditableCoach(defaultCoach);
+        setEditableSeat(defaultSeat);
+        setEditablePassengerName(defaultPassengerName);
+        setSelectedPassengerIndex(0);
+
+        const candidate = {
+          trainNumber: pData.trainNumber,
+          trainName: pData.trainName,
+          journeyDate: pData.journeyDate,
+          boardingStation: pData.boardingStation,
+          destinationStation: pData.destinationStation,
+          pnr: cleanPnr,
+          chartStatus: pData.chartStatus || 'CHART_NOT_PREPARED',
+          passengers,
+          coach: defaultCoach,
+          seat: defaultSeat,
+          passengerName: defaultPassengerName,
+          source: 'RAILKIT_PNR'
+        };
+
+        setJourneyCandidate(candidate);
+        setShowConfirmModal(true);
+
+      // 2. TRAIN MODE
+      } else if (searchMode === 'train') {
+        const cleanQuery = (trainQuery || '').trim();
+        let tNum = selectedTrain?.trainNumber ? String(selectedTrain.trainNumber).trim() : null;
+        if (!tNum) {
+          const match = cleanQuery.match(/\b\d{2,5}\b/);
+          if (match) tNum = match[0];
+          else if (/^\d{2,5}$/.test(cleanQuery)) tNum = cleanQuery;
         }
+
+        if (!tNum) {
+          throw new Error('Please enter a valid 2 to 5-digit Indian Railways train number (e.g. 01447, 20172, 12952).');
+        }
+
+        const scheduleRes = await api.get(`/railway/trains/${tNum}/schedule`);
+        if (!scheduleRes.success || !scheduleRes.data) {
+          throw new Error(scheduleRes.error || `Train ${tNum} schedule not found.`);
+        }
+
+        const tInfo = scheduleRes.data.trainInfo || {};
+        const route = scheduleRes.data.route || scheduleRes.data.schedule || [];
+        const tName = scheduleRes.data.trainName || tInfo.train_name || `Train ${tNum}`;
+        const bStn = boardingStation || (route[0]?.stnCode || route[0]?.stationCode || '');
+        const dStn = destinationStation || (route[route.length - 1]?.stnCode || route[route.length - 1]?.stationCode || '');
+
+        setEditableCoach('B2');
+        setEditableSeat('34');
+        setEditablePassengerName('Primary Passenger');
+
+        const candidate = {
+          trainNumber: tNum,
+          trainName: tName,
+          journeyDate,
+          boardingStation: bStn,
+          destinationStation: dStn,
+          pnr: '',
+          chartStatus: 'SCHEDULED',
+          passengers: [{ passengerNumber: 1, name: 'Primary Passenger', currentStatus: 'CONFIRMED', coach: 'B2', berth: '34' }],
+          coach: 'B2',
+          seat: '34',
+          passengerName: 'Primary Passenger',
+          source: 'RAILKIT_TRAIN'
+        };
+
+        setJourneyCandidate(candidate);
+        setShowConfirmModal(true);
+
+      // 3. STATION MODE
       } else {
-        // Direct station exploration fallback
-        let targetCode = 'BPL';
-        const rawStation = (stationQuery || '').trim();
-        const matched = POPULAR_EXPLORE_STATIONS.find(
-          (s) => s.code.toLowerCase() === rawStation.toLowerCase() || rawStation.toLowerCase().includes(s.name.toLowerCase())
-        );
-        if (matched) {
-          targetCode = matched.code;
-        } else if (rawStation.length === 3 || rawStation.length === 4) {
-          targetCode = rawStation.toUpperCase();
-        }
+        const targetCode = selectedStation?.code || 'BPL';
         navigate(`/explore?stationCode=${targetCode}`);
       }
     } catch (err) {
-      setSearchError(err.message || 'Could not retrieve train schedule');
+      const errMsg = err?.response?.data?.message || err?.response?.data?.error || err?.message || err?.error || 'Unable to retrieve railway journey information.';
+      const errCode = err?.response?.data?.code || err?.code || '';
+      setSearchError(errMsg);
+      setSearchErrorCode(errCode);
     } finally {
       setSearchLoading(false);
     }
   };
 
-  const handleSelectStation = (stationCode) => {
-    let url = `/explore?stationCode=${stationCode}&trainNumber=${journeyData?.trainNumber || trainNumber || '12952'}`;
-    if (journeyData?.coach) url += `&coach=${journeyData.coach}`;
-    if (journeyData?.seat) url += `&seat=${journeyData.seat}`;
+  // Confirm Journey in Modal and Activate Session
+  const handleConfirmJourney = async () => {
+    if (!journeyCandidate) return;
+
+    const confirmed = {
+      ...journeyCandidate,
+      coach: editableCoach.trim().toUpperCase(),
+      seat: editableSeat.trim(),
+      passengerName: editablePassengerName.trim() || 'Passenger',
+      confirmedAt: new Date().toISOString()
+    };
+
+    setConfirmedJourney(confirmed);
+    localStorage.setItem('pjm_journey_session', JSON.stringify(confirmed));
+    setShowConfirmModal(false);
+
+    // Run automatic delivery station discovery
+    await runEligibleStationsDiscovery(confirmed);
+
+    // Scroll to eligible stations section
+    const el = document.getElementById('eligible-delivery-stations');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  // Select a discovered delivery station and proceed to Explore Menu
+  const handleSelectDeliveryStation = (station) => {
+    if (!station || !station.stationCode) return;
+    const j = confirmedJourney || journeyCandidate || {};
+    let url = `/explore?stationCode=${station.stationCode}`;
+    if (j.trainNumber) url += `&trainNumber=${j.trainNumber}`;
+    if (j.coach) url += `&coach=${j.coach}`;
+    if (j.seat) url += `&seat=${j.seat}`;
+    if (j.journeyDate) url += `&journeyDate=${j.journeyDate}`;
+    if (dietaryFilter) url += `&jainDietary=${dietaryFilter}`;
+
     navigate(url);
   };
 
+  // Clear / Change Journey
+  const handleResetJourney = () => {
+    localStorage.removeItem('pjm_journey_session');
+    setConfirmedJourney(null);
+    setEligibleStations([]);
+    setPnr('');
+    setTrainQuery('');
+    setSelectedTrain(null);
+  };
+
   return (
-    <div className="bg-white">
+    <div className="bg-white overflow-x-hidden w-full max-w-full">
       {/* 1. HERO SECTION - Exact 1:1 Copy of QUREO Light Airy Aesthetic with Dark Fading Gradient Edges */}
       <section className="relative pt-8 pb-16 overflow-hidden qureo-light-hero border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -162,9 +438,9 @@ export default function HomePage() {
               </div>
 
               {/* Exact Qureo Headline Layout */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-slate-950 font-display">
-                <span className="whitespace-nowrap">{t('Pure Jain Food | At Your Seat |')}</span>
-                <span className="block text-[#00b4d8] font-black mt-1">
+              <h1 className="text-3xl xs:text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-tight sm:leading-[1.08] text-slate-950 font-display break-words">
+                <span className="block leading-tight">{t('Pure Jain Food | At Your Seat |')}</span>
+                <span className="block text-[#00b4d8] font-black mt-1 leading-tight">
                   {t('100% Satvik Bhojan')}
                 </span>
               </h1>
@@ -179,171 +455,437 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* Floating Search Bar (Identical to Qureo Search Widget with Cyan Glowing Halo) */}
-              <div className="qureo-search-box rounded-3xl p-2.5 sm:p-3 max-w-2xl relative">
-                {searchError && (
-                  <div className="mb-2 p-2 bg-red-50 text-red-700 text-xs rounded-xl flex items-center space-x-2">
-                    <AlertCircle size={14} />
-                    <span>{searchError}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-2">
-                  {/* Field 1: Jain Dietary / Train PNR */}
-                  <div className="flex-1 w-full relative">
-                    <div 
-                      className="flex items-center space-x-3 px-3 py-1.5 cursor-pointer rounded-2xl hover:bg-slate-50/70 transition"
-                      onClick={() => {
-                        setShowDietaryDropdown(!showDietaryDropdown);
-                        setShowStationDropdown(false);
-                      }}
-                    >
-                      <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                        <UtensilsCrossed size={18} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                          {t('JAIN DIETARY / PNR')}
-                        </span>
-                        <div className="flex items-center justify-between">
-                          <input
-                            type="text"
-                            value={
-                              searchMode === 'pnr' && pnr 
-                                ? `PNR: ${pnr}` 
-                                : trainNumber 
-                                ? `Train: ${trainNumber}` 
-                                : specialtyInput === 'Any specialty' || !specialtyInput || specialtyInput === 'Pure Satvik (Zero Onion, Garlic & Root Veg)'
-                                ? t('Pure Satvik (Zero Onion, Garlic & Root Veg)')
-                                : t(specialtyInput)
-                            }
-                            onChange={(e) => {
-                              const val = e.target.value.replace('PNR: ', '').replace('Train: ', '');
-                              setSpecialtyInput(val);
-                              if (/^\d{10}$/.test(val)) {
-                                setSearchMode('pnr');
-                                setPnr(val);
-                              } else {
-                                setTrainNumber(val);
-                              }
-                            }}
-                            placeholder={t('Pure Satvik (Zero Onion, Garlic & Root Veg)')}
-                            className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                          />
-                          <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform duration-200 ${showDietaryDropdown ? 'rotate-180' : ''}`} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Dietary Dropdown Menu */}
-                    {showDietaryDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-fadeIn">
-                        {[
-                          'Pure Satvik (Zero Onion, Garlic & Root Veg)',
-                          'Pure Satvik (Zero Onion & Garlic)',
-                          'Swamivatsalya Special Thali',
-                          'Jain Pure Veg',
-                          'Search by 10-Digit PNR',
-                          'Search by Train Number'
-                        ].map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                              if (opt === 'Search by 10-Digit PNR') {
-                                setSearchMode('pnr');
-                                setPnr('');
-                                setTrainNumber('');
-                              } else if (opt === 'Search by Train Number') {
-                                setSearchMode('train');
-                                setTrainNumber('');
-                                setPnr('');
-                              } else {
-                                setSearchMode('pnr');
-                                setPnr('');
-                                setTrainNumber('');
-                                setSpecialtyInput(opt);
-                              }
-                              setShowDietaryDropdown(false);
-                            }}
-                            className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-sky-50 hover:text-[#1d4ed8] font-semibold flex items-center justify-between transition"
-                          >
-                            <span>{t(opt)}</span>
-                            {specialtyInput === opt && <Check size={14} className="text-[#1d4ed8]" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Vertical Divider */}
-                  <div className="hidden md:block w-px h-9 bg-slate-200" />
-
-                  {/* Field 2: Delivery Station / Junction */}
-                  <div className="flex-1 w-full relative">
-                    <div 
-                      className="flex items-center space-x-3 px-3 py-1.5 cursor-pointer rounded-2xl hover:bg-slate-50/70 transition"
-                      onClick={() => {
-                        setShowStationDropdown(!showStationDropdown);
-                        setShowDietaryDropdown(false);
-                      }}
-                    >
-                      <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                        <MapPin size={18} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                          {t('STATION / JUNCTION')}
-                        </span>
-                        <div className="flex items-center justify-between">
-                          <input
-                            type="text"
-                            value={
-                              stationQuery === 'Bhopal Jn (BPL)' || stationQuery === 'Bhopal' || stationQuery === 'BPL' || !stationQuery
-                                ? t('Bhopal Jn (BPL)')
-                                : (POPULAR_EXPLORE_STATIONS.find(s => s.code === stationQuery)
-                                    ? t(`${POPULAR_EXPLORE_STATIONS.find(s => s.code === stationQuery).name} (${stationQuery})`)
-                                    : t(stationQuery))
-                            }
-                            onChange={(e) => setStationQuery(e.target.value)}
-                            placeholder={t('Bhopal Jn (BPL)')}
-                            className="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                          />
-                          <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform duration-200 ${showStationDropdown ? 'rotate-180' : ''}`} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Station Dropdown Menu */}
-                    {showStationDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 max-h-60 overflow-y-auto animate-fadeIn">
-                        {POPULAR_EXPLORE_STATIONS.map((stn) => (
-                          <button
-                            key={stn.code}
-                            type="button"
-                            onClick={() => {
-                              setStationQuery(stn.code);
-                              setShowStationDropdown(false);
-                            }}
-                            className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-sky-50 hover:text-[#1d4ed8] font-semibold flex items-center justify-between transition"
-                          >
-                            <span>{t(`${stn.name} (${stn.code})`)}</span>
-                            {stationQuery === stn.code && <Check size={14} className="text-[#1d4ed8]" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Search Button */}
+              {/* Dynamic 3-Mode Railway Journey Search Widget */}
+              <div className="qureo-search-box rounded-3xl p-3 sm:p-4 max-w-2xl relative bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-md">
+                
+                {/* Mode Selector Tabs */}
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 rounded-2xl mb-3 text-xs font-bold text-slate-600">
                   <button
-                    type="submit"
-                    disabled={searchLoading}
-                    className="w-full md:w-auto px-7 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                    type="button"
+                    onClick={() => { setSearchMode('pnr'); setSearchError(''); setSearchErrorCode(''); }}
+                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                      searchMode === 'pnr'
+                        ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
+                        : 'hover:text-slate-900 text-slate-600'
+                    }`}
                   >
-                    <Search size={16} />
-                    <span>{searchLoading ? t('Searching...') : t('Search Pure Meals')}</span>
+                    <Ticket size={14} className="shrink-0" />
+                    <span className="truncate">{t('Search by PNR')}</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setSearchMode('train'); setSearchError(''); setSearchErrorCode(''); }}
+                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                      searchMode === 'train'
+                        ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
+                        : 'hover:text-slate-900 text-slate-600'
+                    }`}
+                  >
+                    <Train size={14} className="shrink-0" />
+                    <span className="truncate">{t('Search by Train')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setSearchMode('station'); setSearchError(''); setSearchErrorCode(''); }}
+                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                      searchMode === 'station'
+                        ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
+                        : 'hover:text-slate-900 text-slate-600'
+                    }`}
+                  >
+                    <MapPin size={14} className="shrink-0" />
+                    <span className="truncate">{t('Search by Station')}</span>
+                  </button>
+                </div>
+
+                {(() => {
+                  const isQuotaExhausted = searchErrorCode === 'QUOTA_EXHAUSTED' ||
+                    (searchError && (
+                      searchError.toLowerCase().includes('usage limit') ||
+                      searchError.toLowerCase().includes('billing cycle') ||
+                      searchError.toLowerCase().includes('quota')
+                    ));
+
+                  if (isQuotaExhausted) {
+                    return (
+                      <div className="mb-3 p-3.5 bg-amber-50 text-amber-900 text-xs rounded-2xl border border-amber-200/90 shadow-2xs space-y-2.5 animate-fadeIn">
+                        <div className="flex items-start gap-2.5">
+                          <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-amber-950 text-xs">
+                              {t('Live Railway API Quota Limit Reached')}
+                            </p>
+                            <p className="text-[11px] text-amber-800/90 mt-0.5 leading-relaxed">
+                              {t('The RailKit upstream API billing cycle limit (50/50 requests) is temporarily reached. Live-data verification is pending API quota renewal. You can explore pure Jain kitchens by station directly, or use cached train journeys.')}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => { setSearchError(''); setSearchErrorCode(''); }}
+                            className="text-amber-600 hover:text-amber-900 text-xs font-bold"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/60">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchMode('station');
+                              setSearchError('');
+                              setSearchErrorCode('');
+                            }}
+                            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-[11px] flex items-center gap-1 transition-all shadow-xs"
+                          >
+                            <MapPin size={12} />
+                            <span>{t('Explore Meals by Station')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTrainQuery('20172');
+                              setSelectedTrain({ trainNumber: '20172', trainName: 'VANDE BHARAT EXP' });
+                              setSearchError('');
+                              setSearchErrorCode('');
+                            }}
+                            className="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-semibold text-[11px] transition-all"
+                          >
+                            20172 (Vande Bharat)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTrainQuery('12952');
+                              setSelectedTrain({ trainNumber: '12952', trainName: 'MMCT TEJAS RAJ' });
+                              setSearchError('');
+                              setSearchErrorCode('');
+                            }}
+                            className="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-semibold text-[11px] transition-all"
+                          >
+                            12952 (Tejas Raj)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTrainQuery('01447');
+                              setSelectedTrain({ trainNumber: '01447', trainName: 'JBP NZM SPECIAL' });
+                              setSearchError('');
+                              setSearchErrorCode('');
+                            }}
+                            className="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-semibold text-[11px] transition-all"
+                          >
+                            01447 (JBP Special)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSearch}
+                            className="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-semibold text-[11px] ml-auto flex items-center gap-1 transition-all"
+                          >
+                            <RotateCcw size={11} />
+                            <span>{t('Retry')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (searchError) {
+                    return (
+                      <div className="mb-3 p-2.5 bg-red-50 text-red-700 text-xs rounded-xl flex items-center justify-between border border-red-200/80 animate-fadeIn">
+                        <div className="flex items-center space-x-2">
+                          <AlertCircle size={15} className="shrink-0" />
+                          <span>{searchError}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setSearchError(''); setSearchErrorCode(''); }}
+                          className="text-red-500 hover:text-red-800 text-xs font-bold ml-2"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })()}
+
+                {/* Form Inputs based on Selected Mode */}
+                <form onSubmit={handleSearch} className="space-y-3">
+                  
+                  {/* A. PNR SEARCH MODE */}
+                  {searchMode === 'pnr' && (
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                      <div className="flex-1 w-full relative bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                          <Ticket size={18} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                              {t('10-DIGIT RAILWAY PNR')}
+                            </span>
+                            <span className={`text-[10px] font-mono font-bold ${pnr.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                              {pnr.length}/10
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            maxLength={10}
+                            value={pnr}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                              setPnr(val);
+                            }}
+                            placeholder={t('Enter 10-digit PNR (e.g. 2415842109)')}
+                            className="w-full text-sm font-bold text-slate-900 bg-transparent focus:outline-none tracking-wider placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
+                          />
+                        </div>
+                        {pnr.length === 10 && (
+                          <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                            <Check size={12} strokeWidth={3} />
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={searchLoading || pnr.length !== 10}
+                        className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                      >
+                        {searchLoading ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span>{t('Verifying PNR...')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Search size={16} />
+                            <span>{t('Verify PNR & Find Meals')}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* B. TRAIN SEARCH MODE */}
+                  {searchMode === 'train' && (
+                    <div className="space-y-2">
+                      <div className="flex flex-col sm:flex-row items-center gap-2">
+                        {/* Train Input with Autocomplete */}
+                        <div className="flex-1 w-full relative">
+                          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                              <Train size={18} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                                {t('TRAIN NUMBER OR NAME')}
+                              </span>
+                              <input
+                                type="text"
+                                value={trainQuery}
+                                onChange={(e) => handleTrainInputChange(e.target.value)}
+                                onFocus={() => trainSuggestions.length > 0 && setShowTrainSuggestions(true)}
+                                placeholder={t('Search train (e.g. 12952, Tejas Rajdhani)')}
+                                className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Autocomplete Suggestions Dropdown */}
+                          {showTrainSuggestions && trainSuggestions.length > 0 && (
+                            <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 max-h-56 overflow-y-auto">
+                              {trainSuggestions.map((tItem) => {
+                                const num = tItem.trainNumber || tItem.train_no;
+                                const name = tItem.trainName || tItem.train_name;
+                                const from = tItem.sourceStation || tItem.from_stn_code || '';
+                                const to = tItem.destinationStation || tItem.to_stn_code || '';
+                                return (
+                                  <button
+                                    key={num}
+                                    type="button"
+                                    onClick={() => handleSelectTrainSuggestion(tItem)}
+                                    className="w-full text-left px-3.5 py-2 hover:bg-sky-50 text-xs text-slate-800 flex items-center justify-between transition"
+                                  >
+                                    <div>
+                                      <span className="font-bold text-[#1d4ed8]">{num}</span>
+                                      <span className="ml-2 font-semibold">{name}</span>
+                                      {from && to && (
+                                        <span className="block text-[10px] text-slate-400 font-mono mt-0.5">
+                                          {from} &rarr; {to}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                                      Select
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Journey Date Input */}
+                        <div className="w-full sm:w-44 bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-2.5">
+                          <Calendar size={17} className="text-[#1d4ed8] shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                              {t('JOURNEY DATE')}
+                            </span>
+                            <input
+                              type="date"
+                              value={journeyDate}
+                              onChange={(e) => setJourneyDate(e.target.value)}
+                              className="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={searchLoading || !trainQuery.trim()}
+                          className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                        >
+                          {searchLoading ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              <span>{t('Fetching Schedule...')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Search size={16} />
+                              <span>{t('Find Meals')}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Route Station Selectors if route is loaded */}
+                      {trainRoute.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 animate-fadeIn">
+                          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase">{t('Boarding')}:</span>
+                            <select
+                              value={boardingStation}
+                              onChange={(e) => setBoardingStation(e.target.value)}
+                              className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none max-w-[200px]"
+                            >
+                              {trainRoute.map((stn, idx) => {
+                                const code = stn.stnCode || stn.stationCode;
+                                const name = stn.stnName || stn.stationName || code;
+                                return <option key={code + idx} value={code}>{code} - {name}</option>;
+                              })}
+                            </select>
+                          </div>
+
+                          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase">{t('Destination')}:</span>
+                            <select
+                              value={destinationStation}
+                              onChange={(e) => setDestinationStation(e.target.value)}
+                              className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none max-w-[200px]"
+                            >
+                              {trainRoute.map((stn, idx) => {
+                                const code = stn.stnCode || stn.stationCode;
+                                const name = stn.stnName || stn.stationName || code;
+                                return <option key={code + idx} value={code}>{code} - {name}</option>;
+                              })}
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* C. STATION SEARCH MODE */}
+                  {searchMode === 'station' && (
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                      <div className="flex-1 w-full relative">
+                        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                            <MapPin size={18} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                              {t('DELIVERY STATION / JUNCTION')}
+                            </span>
+                            <input
+                              type="text"
+                              value={stationQuery}
+                              onChange={(e) => handleStationInputChange(e.target.value)}
+                              onFocus={() => setShowStationDropdown(true)}
+                              placeholder={t('Search station (e.g. Bhopal, NDLS, Kota)')}
+                              className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                            />
+                          </div>
+                          <ChevronDown size={14} className="text-slate-400 shrink-0" />
+                        </div>
+
+                        {/* Station Dropdown Menu */}
+                        {showStationDropdown && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 max-h-56 overflow-y-auto">
+                            {(stationSuggestions.length > 0 ? stationSuggestions : POPULAR_EXPLORE_STATIONS).map((stn) => {
+                              const sCode = stn.stationCode || stn.code;
+                              const sName = stn.stationName || stn.name || sCode;
+                              return (
+                                <button
+                                  key={sCode}
+                                  type="button"
+                                  onClick={() => handleSelectStationSuggestion(stn)}
+                                  className="w-full text-left px-3.5 py-2 hover:bg-sky-50 text-xs text-slate-800 flex items-center justify-between transition"
+                                >
+                                  <div>
+                                    <span className="font-bold text-[#1d4ed8]">{sCode}</span>
+                                    <span className="ml-2 font-semibold">{sName}</span>
+                                  </div>
+                                  {selectedStation?.code === sCode && <Check size={14} className="text-[#1d4ed8]" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={searchLoading}
+                        className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
+                      >
+                        <Search size={16} />
+                        <span>{t('Explore Station Kitchens')}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Optional Dietary Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                      {t('Dietary Preference')}:
+                    </span>
+                    {[
+                      { id: 'PURE_SATVIK', label: '100% Pure Satvik (Zero Root Veg)' },
+                      { id: 'NO_ONION_GARLIC', label: 'No Onion & Garlic' },
+                      { id: 'ALL_SATVIK', label: 'All Ahimsa Certified' }
+                    ].map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDietaryFilter(d.id)}
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition duration-150 flex items-center gap-1 ${
+                          dietaryFilter === d.id
+                            ? 'bg-[#1d4ed8] text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {dietaryFilter === d.id && <Check size={11} strokeWidth={3} />}
+                        <span>{t(d.label)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </form>
               </div>
 
@@ -390,7 +932,7 @@ export default function HomePage() {
             <div className="lg:col-span-5 relative flex justify-center py-4">
               {/* Background Watermark Illustrations */}
               {/* Heritage Indian Railways Express Locomotive / Station Watermark */}
-              <div className="absolute -left-14 sm:-left-20 top-[30%] text-sky-400/35 pointer-events-none select-none">
+              <div className="hidden lg:block absolute -left-14 sm:-left-20 top-[30%] text-sky-400/35 pointer-events-none select-none">
                 <svg width="110" height="95" viewBox="0 0 100 90" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="15" y="26" width="70" height="46" rx="6" strokeDasharray="3 2" />
                   <rect x="23" y="32" width="22" height="15" rx="2" />
@@ -411,7 +953,7 @@ export default function HomePage() {
               </div>
 
               {/* Railway Track & Journey Route Waveform watermark */}
-              <div className="absolute -left-20 top-[54%] text-sky-400/30 select-none pointer-events-none">
+              <div className="hidden lg:block absolute -left-20 top-[54%] text-sky-400/30 select-none pointer-events-none">
                 <svg width="120" height="50" viewBox="0 0 120 50" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M0 22 C30 22, 45 10, 60 25 C75 40, 90 22, 120 22" />
                   <path d="M0 28 C30 28, 45 16, 60 31 C75 46, 90 28, 120 28" strokeDasharray="4 4" />
@@ -422,12 +964,12 @@ export default function HomePage() {
               </div>
 
               {/* Large Indian Rupee watermark */}
-              <div className="absolute -right-8 top-[46%] text-sky-400/25 text-9xl font-sans font-bold select-none pointer-events-none">
+              <div className="hidden lg:block absolute -right-8 top-[46%] text-sky-400/25 text-9xl font-sans font-bold select-none pointer-events-none">
                 ₹
               </div>
 
               {/* Pure Satvik Thali Cloche & Tamper-Proof Seal / Meal E-Receipt watermark */}
-              <div className="absolute -right-14 top-[32%] text-sky-400/35 pointer-events-none select-none">
+              <div className="hidden lg:block absolute -right-14 top-[32%] text-sky-400/35 pointer-events-none select-none">
                 <svg width="85" height="85" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M15 48 C15 30, 65 30, 65 48 Z" strokeDasharray="3 2" />
                   <line x1="10" y1="50" x2="70" y2="50" strokeWidth="2" />
@@ -441,7 +983,7 @@ export default function HomePage() {
               </div>
 
               {/* Train Route Timetable & On-Time Station Delivery Watermark */}
-              <div className="absolute -right-12 bottom-[14%] text-sky-400/30 pointer-events-none select-none">
+              <div className="hidden lg:block absolute -right-12 bottom-[14%] text-sky-400/30 pointer-events-none select-none">
                 <svg width="75" height="75" viewBox="0 0 70 70" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="12" y="16" width="46" height="44" rx="4" />
                   <line x1="12" y1="26" x2="58" y2="26" strokeWidth="1.5" />
@@ -920,50 +1462,341 @@ export default function HomePage() {
 
           </div>
 
-          {/* Route Schedule Timeline (When Searched) */}
-          {journeyData && (
-            <div className="mt-8 bg-white rounded-3xl p-6 border border-slate-200 shadow-card space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div>
-                  <span className="text-[10px] font-mono font-bold text-brand-700 px-2.5 py-0.5 bg-brand-100 rounded-full uppercase">
-                    Journey Verified
-                  </span>
-                  <h3 className="font-extrabold text-base text-slate-900 mt-1">
-                    {journeyData.trainNumber} - {journeyData.trainName}
+          {/* PHASE 3 & 4: AUTOMATIC ELIGIBLE DELIVERY STATIONS DISCOVERY */}
+          {confirmedJourney && (
+            <div id="eligible-delivery-stations" className="mt-8 bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/90 shadow-md space-y-5 animate-fadeIn">
+              
+              {/* Confirmed Journey Summary Banner */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-sky-50/70 border border-sky-100 rounded-2xl p-4">
+                <div className="space-y-1 text-left">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono font-bold text-sky-800 px-2.5 py-0.5 bg-sky-100 rounded-full uppercase">
+                      {t('Confirmed Railway Journey')}
+                    </span>
+                    {confirmedJourney.chartStatus && (
+                      <span className="text-[10px] font-mono font-bold text-emerald-800 px-2 py-0.5 bg-emerald-100 rounded-full uppercase">
+                        {confirmedJourney.chartStatus.replace(/_/g, ' ')}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="font-black text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                    <Train size={18} className="text-[#1d4ed8]" />
+                    <span>{confirmedJourney.trainNumber} - {confirmedJourney.trainName}</span>
                   </h3>
+
                   <p className="text-xs text-slate-600 font-medium">
-                     Route: {journeyData.boardingStation} → {journeyData.destinationStation} • Coach: {journeyData.coach || 'B2'}, Berth: {journeyData.seat || '24'}
+                    {t('Route')}: <span className="font-bold text-slate-800">{confirmedJourney.boardingStation}</span> &rarr; <span className="font-bold text-slate-800">{confirmedJourney.destinationStation}</span> • {t('Journey Date')}: <span className="font-semibold text-slate-800">{confirmedJourney.journeyDate}</span> • {t('Coach')}: <span className="font-bold text-blue-700">{confirmedJourney.coach}</span>, {t('Seat')}: <span className="font-bold text-blue-700">{confirmedJourney.seat}</span> ({confirmedJourney.passengerName})
                   </p>
                 </div>
-                <div className="text-xs text-emerald-700 font-bold mt-2 sm:mt-0">
-                  Select an upcoming station to see kitchen menus:
+
+                <div className="flex items-center gap-2 self-start md:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJourneyCandidate(confirmedJourney);
+                      setEditableCoach(confirmedJourney.coach || 'B2');
+                      setEditableSeat(confirmedJourney.seat || '34');
+                      setEditablePassengerName(confirmedJourney.passengerName || 'Passenger');
+                      setShowConfirmModal(true);
+                    }}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition"
+                  >
+                    {t('Edit Journey / Seat')}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResetJourney}
+                    className="px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition flex items-center gap-1"
+                  >
+                    <RotateCcw size={13} />
+                    <span>{t('Change')}</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Stations Timeline */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                {journeyData.schedule?.map((stn, index) => (
-                  <button
-                    key={stn.stationCode}
-                    onClick={() => handleSelectStation(stn.stationCode)}
-                    className="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-brand-500 hover:shadow-card text-left transition duration-150 group"
-                  >
-                    <div className="flex justify-between items-center text-[10px] text-slate-400">
-                      <span>Stop #{index + 1}</span>
-                      <span className="font-mono font-bold text-brand-600">{stn.scheduledArrival}</span>
-                    </div>
-                    <p className="font-mono font-bold text-sm text-slate-900 mt-1 group-hover:text-brand-600 transition">
-                      {stn.stationCode}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate">{stn.stationName}</p>
-                    <span className="mt-2.5 block text-[10px] font-bold text-white bg-emerald-600 group-hover:bg-emerald-700 px-2 py-1 rounded-lg text-center transition">
-                      Order Food →
-                    </span>
-                  </button>
-                ))}
+              {/* Station Discovery Heading */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between text-left">
+                <div>
+                  <h4 className="font-black text-base sm:text-lg text-slate-900">
+                    {t('Eligible Railway Delivery Stations on Your Route')}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {t('Only stations with certified Jain kitchens and verified delivery feasibility are shown below:')}
+                  </p>
+                </div>
+
+                {isDiscoveringStations && (
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#1d4ed8] mt-2 sm:mt-0">
+                    <div className="w-3.5 h-3.5 border-2 border-[#1d4ed8] border-t-transparent rounded-full animate-spin" />
+                    <span>{t('Checking Live Train & Kitchen Feasibility...')}</span>
+                  </div>
+                )}
               </div>
+
+              {/* Stations Grid */}
+              {eligibleStations.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {eligibleStations.map((stn) => {
+                    const feas = stn.feasibility || {};
+                    const isFeasible = feas.isFeasible !== false;
+
+                    let badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    if (feas.status === 'LIMITED') badgeColor = 'bg-amber-50 text-amber-700 border-amber-200';
+                    else if (feas.status === 'INFEASIBLE_TIME') badgeColor = 'bg-red-50 text-red-700 border-red-200';
+                    else if (feas.status === 'KITCHEN_CLOSED') badgeColor = 'bg-slate-100 text-slate-600 border-slate-200';
+
+                    return (
+                      <div
+                        key={stn.stationCode}
+                        className={`rounded-2xl border p-4 text-left transition duration-200 flex flex-col justify-between ${
+                          isFeasible 
+                            ? 'bg-white border-slate-200 hover:border-blue-400 hover:shadow-md' 
+                            : 'bg-slate-50/70 border-slate-200/80 opacity-90'
+                        }`}
+                      >
+                        <div className="space-y-2.5">
+                          {/* Station Header */}
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="font-mono font-black text-base text-slate-900">
+                                {stn.stationCode}
+                              </span>
+                              <h5 className="text-xs font-bold text-slate-700 truncate max-w-[180px]">
+                                {stn.stationName}
+                              </h5>
+                            </div>
+
+                            <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-lg border ${badgeColor}`}>
+                              {t(feas.label || 'Available for Ordering')}
+                            </span>
+                          </div>
+
+                          {/* Timings & Halt */}
+                          <div className="bg-slate-50 rounded-xl p-2.5 text-[11px] grid grid-cols-2 gap-2 text-slate-600 font-medium border border-slate-100">
+                            <div>
+                              <span className="text-slate-400 block text-[9.5px] uppercase">{t('Expected Arrival')}</span>
+                              <span className="font-bold text-slate-800">{stn.expectedArrival || stn.scheduledArrival}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block text-[9.5px] uppercase">{t('Halt Duration')}</span>
+                              <span className="font-bold text-slate-800">{stn.haltDurationMinutes || 2} {t('minutes')}</span>
+                            </div>
+                          </div>
+
+                          {/* Kitchen Coverage */}
+                          <div className="flex items-center justify-between text-xs text-slate-600">
+                            <span className="flex items-center gap-1 font-semibold">
+                              <ChefHat size={14} className="text-[#1d4ed8]" />
+                              <span>{stn.availableVendorsCount} {t('Jain Kitchen(s)')}</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-emerald-700">
+                              {stn.availableDishesCount || 10}+ {t('pure dishes')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Action Button */}
+                        <div className="mt-4 pt-3 border-t border-slate-100">
+                          {isFeasible ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectDeliveryStation(stn)}
+                              className="w-full py-2.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold rounded-xl shadow-xs hover:-translate-y-0.5 transition flex items-center justify-center gap-1.5"
+                            >
+                              <span>{t('Order Food at')} {stn.stationCode}</span>
+                              <ArrowRight size={13} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full py-2 bg-slate-200 text-slate-500 text-xs font-semibold rounded-xl cursor-not-allowed text-center"
+                            >
+                              {t(feas.label || 'Ordering Infeasible')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-2">
+                  <Compass size={28} className="mx-auto text-slate-400" />
+                  <p className="text-xs font-bold text-slate-700">
+                    {t('No eligible delivery stations found along this route section.')}
+                  </p>
+                  <p className="text-[11px] text-slate-500 max-w-md mx-auto">
+                    {t('We currently serve major junctions including Bhopal (BPL), Itarsi (ET), Kota (KOTA), New Delhi (NDLS), and Ahmedabad (ADI). Try selecting an overlapping station.')}
+                  </p>
+                </div>
+              )}
             </div>
           )}
+
+      {/* PHASE 2: JOURNEY CONFIRMATION MODAL */}
+      {showConfirmModal && journeyCandidate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 text-left relative max-h-[90vh] overflow-y-auto">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1d4ed8] flex items-center justify-center">
+                  <Train size={18} />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-slate-900">
+                    {t('Confirm Your Railway Journey')}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {t('Verify your train and seat before finding eligible kitchens')}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            {/* Train & Journey Card */}
+            <div className="bg-sky-50/70 border border-sky-100 rounded-2xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] font-mono font-bold text-blue-700 uppercase block">
+                    {journeyCandidate.trainNumber}
+                  </span>
+                  <h4 className="font-extrabold text-sm text-slate-900">
+                    {journeyCandidate.trainName}
+                  </h4>
+                </div>
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">
+                  {journeyCandidate.chartStatus ? journeyCandidate.chartStatus.replace(/_/g, ' ') : 'VERIFIED'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-sky-100/80">
+                <div>
+                  <span className="text-[9.5px] text-slate-400 font-semibold uppercase">{t('Route')}:</span>
+                  <p className="font-bold text-slate-800">{journeyCandidate.boardingStation} &rarr; {journeyCandidate.destinationStation}</p>
+                </div>
+                <div>
+                  <span className="text-[9.5px] text-slate-400 font-semibold uppercase">{t('Journey Date')}:</span>
+                  <p className="font-bold text-slate-800">{journeyCandidate.journeyDate}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Passenger Selection (if multiple) */}
+            {journeyCandidate.passengers && journeyCandidate.passengers.length > 1 && (
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-700 block">
+                  {t('Select Passenger for Seat Delivery')}:
+                </label>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                  {journeyCandidate.passengers.map((p, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => {
+                        setSelectedPassengerIndex(idx);
+                        setEditableCoach(p.coach || journeyCandidate.coach || 'B2');
+                        setEditableSeat(p.berth || journeyCandidate.seat || '34');
+                        setEditablePassengerName(p.name || `Passenger ${idx + 1}`);
+                      }}
+                      className={`p-2.5 rounded-xl border text-xs cursor-pointer flex items-center justify-between transition ${
+                        selectedPassengerIndex === idx
+                          ? 'bg-blue-50/70 border-blue-400 font-bold text-blue-900'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <User size={14} className={selectedPassengerIndex === idx ? 'text-blue-600' : 'text-slate-400'} />
+                        <span>{p.name || `Passenger ${idx + 1}`}</span>
+                        {p.currentStatus && (
+                          <span className="text-[10px] text-slate-500 font-mono">({p.currentStatus})</span>
+                        )}
+                      </div>
+                      <span className="font-mono text-xs">
+                        Coach: {p.coach || 'B2'} • Berth: {p.berth || '34'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Editable Coach & Berth Inputs */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                  {t('Train Coach')} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={editableCoach}
+                  onChange={(e) => setEditableCoach(e.target.value.toUpperCase())}
+                  placeholder="e.g. B2, S4, A1"
+                  className="w-full text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-blue-500 tracking-wider"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                  {t('Berth / Seat No')} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={editableSeat}
+                  onChange={(e) => setEditableSeat(e.target.value)}
+                  placeholder="e.g. 34, 18, 52"
+                  className="w-full text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-blue-500 tracking-wider"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                {t('Passenger Name')}
+              </label>
+              <input
+                type="text"
+                value={editablePassengerName}
+                onChange={(e) => setEditablePassengerName(e.target.value)}
+                placeholder="e.g. Rahul Jain"
+                className="w-full text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {/* Modal Actions */}
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+              >
+                {t('Cancel')}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmJourney}
+                className="px-6 py-2.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold rounded-xl shadow-xs hover:-translate-y-0.5 transition flex items-center gap-1.5"
+              >
+                <span>{t('Confirm Journey & View Eligible Kitchens')}</span>
+                <ArrowRight size={13} />
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
         </div>
       </section>
 

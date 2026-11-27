@@ -50,14 +50,14 @@ async function start() {
     logger.info(`=======================================================`);
   });
 
-  // Background monitor: Poll active train statuses every 2 minutes
+  // Background monitor: Poll active train statuses every 10 minutes (guarded by quota circuit breaker)
   setInterval(async () => {
     try {
       await trainDelayMonitor.checkActiveOrderTrains();
     } catch (e) {
       logger.error(`Background train delay monitor error: ${e.message}`);
     }
-  }, 2 * 60 * 1000);
+  }, 10 * 60 * 1000);
 }
 
 start();

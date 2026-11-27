@@ -302,8 +302,12 @@ export default function ActiveDeliveryFlow() {
 
             <div className="text-right">
               <span className="text-[10px] text-gray-400 block font-medium">Train Arrival</span>
-              <span className="text-xs font-bold text-railBlue">{order.expectedArrival}</span>
-              <p className="text-[10px] font-bold text-emerald-700">On Time</p>
+              <span className="text-xs font-bold text-railBlue">{order.expectedArrival || 'On Schedule'}</span>
+              <p className={`text-[10px] font-bold ${
+                (order.currentDelayMinutes || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'
+              }`}>
+                {(order.currentDelayMinutes || 0) > 0 ? `${order.currentDelayMinutes}m Delayed` : 'On Time'}
+              </p>
             </div>
           </div>
 

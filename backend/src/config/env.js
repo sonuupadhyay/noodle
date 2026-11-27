@@ -14,6 +14,11 @@ export const ENV = {
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'pavitra_jwt_refresh_secure_2026_key_778',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
 
+  RAILKIT_API_KEY: process.env.RAILKIT_API_KEY || 'railkit_db402641c01c7c32b52b6cdbb5706c586ec92b6c98b5711c',
+  RAILKIT_CACHE_TTL_TRAIN_SEC: parseInt(process.env.RAILKIT_CACHE_TTL_TRAIN_SEC || '86400', 10),
+  RAILKIT_CACHE_TTL_STATION_SEC: parseInt(process.env.RAILKIT_CACHE_TTL_STATION_SEC || '604800', 10),
+  RAILKIT_CACHE_TTL_LIVE_SEC: parseInt(process.env.RAILKIT_CACHE_TTL_LIVE_SEC || '180', 10),
+
   ROUNDPAY_BASE_URL: process.env.ROUNDPAY_BASE_URL || 'https://api.roundpay.net',
   ROUNDPAY_API_KEY: process.env.ROUNDPAY_API_KEY || '',
   ROUNDPAY_API_SECRET: process.env.ROUNDPAY_API_SECRET || '',

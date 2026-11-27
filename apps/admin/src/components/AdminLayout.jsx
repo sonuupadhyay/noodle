@@ -24,7 +24,13 @@ import {
   Menu,
   X,
   ChevronRight,
-  ShieldAlert
+  ShieldAlert,
+  Compass,
+  Radio,
+  Activity,
+  Clock,
+  Calendar,
+  Ban
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -54,11 +60,16 @@ export default function AdminLayout({ children }) {
       ]
     },
     {
-      title: 'RAILWAY NETWORK',
+      title: 'RAILWAY INTELLIGENCE',
       items: [
-        { name: 'Trains Master', path: '/admin/trains', icon: Train },
-        { name: 'Stations Master', path: '/admin/stations', icon: Building2 },
-        { name: 'Roundpay Railway API', path: '/admin/railway-api', icon: Cpu }
+        { name: 'Live Train Tracking', path: '/admin/railway/tracking', icon: Compass },
+        { name: 'PNR Enquiry', path: '/admin/railway/pnr', icon: ShieldCheck },
+        { name: 'Train Search', path: '/admin/railway/trains', icon: Train },
+        { name: 'Station Information', path: '/admin/railway/stations', icon: Building2 },
+        { name: 'Station Timetable', path: '/admin/railway/timetable', icon: Clock },
+        { name: 'Train History', path: '/admin/railway/history', icon: Calendar },
+        { name: 'Cancelled Trains', path: '/admin/railway/cancelled', icon: Ban },
+        { name: 'Railway API Monitoring', path: '/admin/railway/monitoring', icon: Activity }
       ]
     },
     {

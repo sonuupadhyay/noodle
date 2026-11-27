@@ -71,6 +71,19 @@ const OrderSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  pnrNumber: {
+    type: String,
+    index: true,
+    default: ''
+  },
+  boardingStation: {
+    type: String,
+    default: ''
+  },
+  destinationStation: {
+    type: String,
+    default: ''
+  },
   deliveryStationCode: {
     type: String,
     required: true,
@@ -109,6 +122,10 @@ const OrderSchema = new mongoose.Schema({
   },
   scheduledArrival: {
     type: String
+  },
+  expectedPlatformArrival: {
+    type: String,
+    default: ''
   },
   currentDelayMinutes: {
     type: Number,

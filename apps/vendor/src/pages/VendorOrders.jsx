@@ -356,14 +356,21 @@ export default function VendorOrders() {
                         <span className="font-bold text-gray-900">Coach {ord.coach} • Seat {ord.seat}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Passenger</span>
-                        <span className="font-medium text-gray-800">{ord.passengerName || 'Passenger'}</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Train Running Status</span>
+                        <span className={`font-bold inline-flex items-center space-x-1 ${
+                          (ord.currentDelayMinutes || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            (ord.currentDelayMinutes || 0) > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+                          }`} />
+                          <span>{ord.currentDelayMinutes ? `${ord.currentDelayMinutes}m Late` : 'On Time'}</span>
+                        </span>
                       </div>
                       <div>
                         <span className="text-[10px] text-gray-400 uppercase font-semibold block">Train Arrival ETA</span>
                         <span className="font-bold text-gray-800 flex items-center space-x-1">
                           <Clock size={11} className="text-maroon" />
-                          <span>{ord.timeline?.estimatedDeliveryTime ? new Date(ord.timeline.estimatedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'On Schedule'}</span>
+                          <span>{ord.expectedArrival || (ord.timeline?.estimatedDeliveryTime ? new Date(ord.timeline.estimatedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'On Schedule')}</span>
                         </span>
                       </div>
                     </div>
@@ -609,6 +616,7 @@ export default function VendorOrders() {
               <p><strong>Delivery Station:</strong> {selectedOrder.deliveryStationCode}</p>
               <p><strong>Coach & Berth:</strong> Coach {selectedOrder.coach}, Seat {selectedOrder.seat}</p>
               <p><strong>Passenger Name:</strong> {selectedOrder.passengerName || 'Passenger'}</p>
+              <p><strong>Live Train Status:</strong> <span className={selectedOrder.currentDelayMinutes > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}>{selectedOrder.currentDelayMinutes ? `${selectedOrder.currentDelayMinutes}m Delayed` : 'On Time'}</span> • Expected at Platform: <strong>{selectedOrder.expectedArrival || 'On Schedule'}</strong></p>
             </div>
 
             <div>

@@ -1,166 +1,786 @@
 import { railwayService } from '../integrations/railway/railway.provider.js';
+import { journeyDiscoveryService } from '../services/journeyDiscoveryService.js';
 import { Train } from '../models/Train.js';
 import { Station } from '../models/Station.js';
-import { TrainRoute } from '../models/TrainRoute.js';
+import { TrainInformationCache } from '../models/TrainInformationCache.js';
+import { StationInformationCache } from '../models/StationInformationCache.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 
+/**
+ * Centralized Railway Error Handler
+ * Accurately distinguishes 400, 401, 403, 404, 429, 502, 504 status codes
+ */
+export function getErrorStatusAndCode(result, defaultStatus = 404, defaultCode = 'NOT_FOUND') {
+  const errMsg = result?.error || result?.message || '';
+  if (
+    result?.isQuotaExhausted ||
+    result?.code === 'QUOTA_EXHAUSTED' ||
+    errMsg.includes('limit exceeded') ||
+    errMsg.includes('billing cycle') ||
+    errMsg.includes('Quota')
+  ) {
+    return {
+      status: 429,
+      code: 'QUOTA_EXHAUSTED',
+      message: errMsg || 'RailKit API quota exceeded for current billing cycle (50/50 requests).'
+    };
+  }
+  if (errMsg.includes('Invalid API key') || errMsg.includes('Unauthorized') || errMsg.includes('auth')) {
+    return { status: 401, code: 'AUTH_FAILED', message: 'Railway API authentication failed.' };
+  }
+  if (errMsg.includes('rate limit')) {
+    return { status: 429, code: 'RATE_LIMITED', message: errMsg || 'Too many requests, please slow down.' };
+  }
+  if (errMsg.includes('Invalid') && (errMsg.includes('format') || errMsg.includes('parameter') || errMsg.includes('number'))) {
+    return { status: 400, code: 'INVALID_INPUT', message: errMsg };
+  }
+  if (errMsg.includes('timeout') || errMsg.includes('ETIMEDOUT') || errMsg.includes('ECONNREFUSED')) {
+    return { status: 504, code: 'NETWORK_TIMEOUT', message: 'Railway upstream network timeout.' };
+  }
+  if (errMsg.includes('Internal') || errMsg.includes('server')) {
+    return { status: 502, code: 'PROVIDER_ERROR', message: errMsg || 'Indian Railways server error.' };
+  }
+  return { status: defaultStatus, code: defaultCode, message: errMsg || 'Railway information not found.' };
+}
+
+export function sendRailwayError(res, result, defaultStatus = 404, defaultCode = 'NOT_FOUND') {
+  const { status, code, message } = getErrorStatusAndCode(result, defaultStatus, defaultCode);
+  return res.status(status).json({
+    success: false,
+    message,
+    error: message,
+    code,
+    quota: result?.quota || (code === 'QUOTA_EXHAUSTED' ? { limit: 50, usage: 50, error: message } : null),
+    isQuotaExhausted: code === 'QUOTA_EXHAUSTED',
+    isCached: Boolean(result?.isCached),
+    data: null,
+    timestamp: new Date().toISOString()
+  });
+}
+
+/**
+ * 0. Health check endpoint (verifies connectivity without exposing secrets)
+ */
+export async function getRailwayHealth(req, res, next) {
+  try {
+    const health = await railwayService.checkHealth();
+    return sendSuccess(res, health, 'Railway provider health check complete.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 1. Verify / Check PNR Status
+ */
 export async function verifyPNR(req, res, next) {
   try {
     const { pnr } = req.body;
-    if (!pnr || pnr.length !== 10) {
+    const cleanPNR = String(pnr || '').trim();
+
+    if (!cleanPNR || cleanPNR.length !== 10 || !/^\d{10}$/.test(cleanPNR)) {
       return sendError(res, 'Please provide a valid 10-digit Indian Railways PNR number.', 400);
     }
 
-    const result = await railwayService.verifyPNR(pnr);
-    return sendSuccess(res, result.data, result.isMock ? 'PNR details retrieved (Roundpay Demo Adapter).' : 'PNR details verified from Indian Railways.');
+    const userId = req.user?.id || req.user?._id || null;
+    const result = await railwayService.checkPNRStatus(cleanPNR, userId);
+
+    if (!result.success) {
+      return sendRailwayError(res, result, 404, 'PNR_NOT_FOUND');
+    }
+
+    return sendSuccess(res, result.data, 'Live PNR details retrieved successfully from Indian Railways.');
   } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
     next(err);
   }
 }
 
+/**
+ * 2. Search Trains by Number or Name
+ * Strategy: Local MongoDB First (Zero live API calls for existing trains) -> Fallback to live RailKit
+ */
 export async function searchTrains(req, res, next) {
   try {
     const { q = '' } = req.query;
-    // Check in database first
-    const dbTrains = await Train.find({
-      $or: [
-        { trainNumber: { $regex: q, $options: 'i' } },
-        { trainName: { $regex: q, $options: 'i' } }
-      ]
-    }).limit(20);
+    const trimmed = String(q || '').trim();
 
-    if (dbTrains.length > 0) {
-      return sendSuccess(res, dbTrains);
+    if (!trimmed) {
+      const dbTrains = await Train.find({}).limit(20).lean();
+      return sendSuccess(res, { count: dbTrains.length, trains: dbTrains });
     }
 
-    // Fallback to railway service
-    const result = await railwayService.searchTrain(q);
-    return sendSuccess(res, result.data);
-  } catch (err) {
-    next(err);
-  }
-}
+    // 1. FIRST check local MongoDB: Train model AND TrainInformationCache
+    const [masterMatches, cacheMatches] = await Promise.all([
+      Train.find({
+        $or: [
+          { trainNumber: { $regex: '^' + trimmed, $options: 'i' } },
+          { trainName: { $regex: trimmed, $options: 'i' } }
+        ]
+      }).limit(15).lean(),
+      TrainInformationCache.find({
+        $or: [
+          { trainNumber: { $regex: '^' + trimmed, $options: 'i' } },
+          { trainName: { $regex: trimmed, $options: 'i' } }
+        ]
+      }).limit(15).lean()
+    ]);
 
-export async function getTrainSchedule(req, res, next) {
-  try {
-    const { trainNumber } = req.params;
-    // Check DB routes first
-    const routes = await TrainRoute.find({ trainNumber }).sort({ sequence: 1 });
-    const train = await Train.findOne({ trainNumber });
+    const trainMap = new Map();
+    for (const t of masterMatches) {
+      trainMap.set(t.trainNumber, {
+        trainNumber: t.trainNumber,
+        trainName: t.trainName,
+        sourceStation: t.sourceStationCode || '',
+        destinationStation: t.destinationStationCode || ''
+      });
+    }
+    for (const t of cacheMatches) {
+      if (!trainMap.has(t.trainNumber)) {
+        trainMap.set(t.trainNumber, {
+          trainNumber: t.trainNumber,
+          trainName: t.trainName,
+          sourceStation: t.sourceStation || '',
+          destinationStation: t.destinationStation || ''
+        });
+      }
+    }
 
-    if (routes.length > 0) {
+    const localTrains = Array.from(trainMap.values());
+    if (localTrains.length > 0) {
       return sendSuccess(res, {
-        trainNumber,
-        trainName: train?.trainName || `Train ${trainNumber}`,
-        source: train?.sourceStation || routes[0].stationCode,
-        destination: train?.destinationStation || routes[routes.length - 1].stationCode,
-        route: routes
+        query: trimmed,
+        count: localTrains.length,
+        trains: localTrains,
+        isCached: true
       });
     }
 
-    // Call railway adapter
-    const result = await railwayService.getTrainSchedule(trainNumber);
-    return sendSuccess(res, result.data);
+    // 2. Only if NO local matches and length >= 3, query live RailKit (which is in-memory cached & deduplicated)
+    if (trimmed.length < 3) {
+      return sendSuccess(res, { query: trimmed, count: 0, trains: [] });
+    }
+
+    const userId = req.user?.id || req.user?._id || null;
+    const result = await railwayService.searchTrain(trimmed, userId);
+    return sendSuccess(res, result.data || { count: 0, trains: [] });
   } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
     next(err);
   }
 }
 
-const POPULAR_STATIONS = [
-  { stationCode: 'NDLS', stationName: 'New Delhi', city: 'New Delhi', state: 'Delhi', platforms: 16 },
-  { stationCode: 'BPL', stationName: 'Bhopal Junction', city: 'Bhopal', state: 'Madhya Pradesh', platforms: 6 },
-  { stationCode: 'RKMP', stationName: 'Rani Kamalapati (Habibganj)', city: 'Bhopal', state: 'Madhya Pradesh', platforms: 5 },
-  { stationCode: 'KOTA', stationName: 'Kota Junction', city: 'Kota', state: 'Rajasthan', platforms: 6 },
-  { stationCode: 'RTM', stationName: 'Ratlam Junction', city: 'Ratlam', state: 'Madhya Pradesh', platforms: 7 },
-  { stationCode: 'BRC', stationName: 'Vadodara Junction', city: 'Vadodara', state: 'Gujarat', platforms: 7 },
-  { stationCode: 'ST', stationName: 'Surat', city: 'Surat', state: 'Gujarat', platforms: 4 },
-  { stationCode: 'MMCT', stationName: 'Mumbai Central', city: 'Mumbai', state: 'Maharashtra', platforms: 5 },
-  { stationCode: 'BVI', stationName: 'Borivali', city: 'Mumbai', state: 'Maharashtra', platforms: 10 },
-  { stationCode: 'ADI', stationName: 'Ahmedabad Junction', city: 'Ahmedabad', state: 'Gujarat', platforms: 12 },
-  { stationCode: 'ET', stationName: 'Itarsi Junction', city: 'Itarsi', state: 'Madhya Pradesh', platforms: 8 },
-  { stationCode: 'NGP', stationName: 'Nagpur Junction', city: 'Nagpur', state: 'Maharashtra', platforms: 8 },
-  { stationCode: 'CNB', stationName: 'Kanpur Central', city: 'Kanpur', state: 'Uttar Pradesh', platforms: 10 },
-  { stationCode: 'PRYJ', stationName: 'Prayagraj Junction', city: 'Prayagraj', state: 'Uttar Pradesh', platforms: 10 },
-  { stationCode: 'DDU', stationName: 'Pt. Deen Dayal Upadhyaya Junction', city: 'Mughalsarai', state: 'Uttar Pradesh', platforms: 8 },
-  { stationCode: 'PNBE', stationName: 'Patna Junction', city: 'Patna', state: 'Bihar', platforms: 10 },
-  { stationCode: 'HWH', stationName: 'Howrah Junction', city: 'Kolkata', state: 'West Bengal', platforms: 23 },
-  { stationCode: 'AGC', stationName: 'Agra Cantt', city: 'Agra', state: 'Uttar Pradesh', platforms: 6 },
-  { stationCode: 'GWL', stationName: 'Gwalior Junction', city: 'Gwalior', state: 'Madhya Pradesh', platforms: 5 },
-  { stationCode: 'VGLJ', stationName: 'Virangana Lakshmibai Jhansi', city: 'Jhansi', state: 'Uttar Pradesh', platforms: 8 },
-  { stationCode: 'JP', stationName: 'Jaipur Junction', city: 'Jaipur', state: 'Rajasthan', platforms: 8 },
-  { stationCode: 'AII', stationName: 'Ajmer Junction', city: 'Ajmer', state: 'Rajasthan', platforms: 5 },
-  { stationCode: 'BSB', stationName: 'Varanasi Junction', city: 'Varanasi', state: 'Uttar Pradesh', platforms: 9 },
-  { stationCode: 'LKO', stationName: 'Lucknow Charbagh', city: 'Lucknow', state: 'Uttar Pradesh', platforms: 9 },
-  { stationCode: 'GKP', stationName: 'Gorakhpur Junction', city: 'Gorakhpur', state: 'Uttar Pradesh', platforms: 10 },
-  { stationCode: 'PUNE', stationName: 'Pune Junction', city: 'Pune', state: 'Maharashtra', platforms: 6 },
-  { stationCode: 'BSL', stationName: 'Bhusaval Junction', city: 'Bhusaval', state: 'Maharashtra', platforms: 8 },
-  { stationCode: 'UJN', stationName: 'Ujjain Junction', city: 'Ujjain', state: 'Madhya Pradesh', platforms: 8 },
-  { stationCode: 'INDB', stationName: 'Indore Junction', city: 'Indore', state: 'Madhya Pradesh', platforms: 6 },
-  { stationCode: 'HYB', stationName: 'Hyderabad Deccan', city: 'Hyderabad', state: 'Telangana', platforms: 6 },
-  { stationCode: 'SC', stationName: 'Secunderabad Junction', city: 'Secunderabad', state: 'Telangana', platforms: 10 },
-  { stationCode: 'MAS', stationName: 'Chennai Central', city: 'Chennai', state: 'Tamil Nadu', platforms: 12 },
-  { stationCode: 'SBC', stationName: 'KSR Bengaluru', city: 'Bengaluru', state: 'Karnataka', platforms: 10 }
-];
-
-export async function getStations(req, res, next) {
+/**
+ * 3. Search Trains Between Two Stations
+ */
+export async function searchTrainsBetween(req, res, next) {
   try {
-    let count = await Station.countDocuments();
-    if (count === 0) {
-      try {
-        await Station.insertMany(POPULAR_STATIONS);
-      } catch (seedErr) {
-        // ignore duplicate
-      }
+    const { from, to, date } = req.query;
+    if (!from || !to) {
+      return sendError(res, 'Both from and to station codes are required.', 400);
     }
-    const stations = await Station.find({ isActive: true }).sort({ stationCode: 1 });
-    return sendSuccess(res, stations);
+
+    const userId = req.user?.id || req.user?._id || null;
+    const result = await railwayService.searchTrainBetweenStations(from, to, date, userId);
+    return sendSuccess(res, result.data, `Live trains between ${from} and ${to} retrieved.`);
   } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
     next(err);
   }
 }
 
-export async function searchStations(req, res, next) {
+/**
+ * 4. Get Train Information & Route Schedule
+ */
+export async function getTrainSchedule(req, res, next) {
   try {
-    const { q = '' } = req.query;
-    let count = await Station.countDocuments();
-    if (count === 0) {
-      try {
-        await Station.insertMany(POPULAR_STATIONS);
-      } catch (seedErr) {
-        // ignore duplicate
-      }
+    const { trainNumber } = req.params;
+    const cleanNo = String(trainNumber || '').trim();
+
+    if (!cleanNo) {
+      return sendError(res, 'Train number is required.', 400);
     }
 
-    const trimmed = (q || '').trim();
-    let query = { isActive: true };
-    if (trimmed) {
-      query.$or = [
-        { stationCode: { $regex: trimmed, $options: 'i' } },
-        { stationName: { $regex: trimmed, $options: 'i' } },
-        { city: { $regex: trimmed, $options: 'i' } }
-      ];
+    const result = await railwayService.getTrainInfo(cleanNo);
+
+    if (!result.success) {
+      return sendRailwayError(res, result, 404, 'TRAIN_NOT_FOUND');
     }
 
-    const stations = await Station.find(query).limit(30).sort({ stationCode: 1 });
-    if (stations.length > 0) {
-      return sendSuccess(res, stations);
-    }
-
-    const result = await railwayService.searchStation(trimmed);
-    return sendSuccess(res, result.data || []);
+    const resMsg = result.isCached 
+      ? (result.notice || 'Train details retrieved (cached).') 
+      : 'Live train schedule retrieved from Indian Railways.';
+    return sendSuccess(res, result.data, resMsg);
   } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
     next(err);
   }
 }
 
+/**
+ * 5. Get Live Train Running Status (V1 and V2)
+ */
 export async function getLiveTrainStatus(req, res, next) {
   try {
     const { trainNumber } = req.params;
-    const { stationCode } = req.query;
-    const result = await railwayService.getLiveTrainStatus(trainNumber, stationCode);
-    return sendSuccess(res, result.data);
+    const { date, version = 'V1' } = req.query;
+    const cleanNo = String(trainNumber || '').trim();
+
+    if (!cleanNo) {
+      return sendError(res, 'Train number is required.', 400);
+    }
+
+    let result;
+    if (String(version).toUpperCase() === 'V2') {
+      result = await railwayService.trackTrainV2(cleanNo, date);
+    } else {
+      result = await railwayService.trackTrain(cleanNo, date);
+    }
+
+    if (!result.success) {
+      return sendRailwayError(res, result, 404, 'LIVE_STATUS_UNAVAILABLE');
+    }
+
+    return sendSuccess(res, result.data, `Live running status (${version.toUpperCase()}) retrieved.`);
   } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
     next(err);
   }
 }
 
+/**
+ * 6. Get Live Train Tracking V2 Explicitly
+ */
+export async function getLiveTrainTrackingV2(req, res, next) {
+  try {
+    const { trainNumber } = req.params;
+    const { date } = req.query;
+    const result = await railwayService.trackTrainV2(trainNumber, date);
+    if (!result.success) {
+      return sendError(res, result.error || 'Live tracking V2 unavailable.', 404, result);
+    }
+    return sendSuccess(res, result.data, 'Live running status (V2) retrieved.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 7. Get Train History
+ */
+export async function getTrainHistory(req, res, next) {
+  try {
+    const { trainNumber } = req.params;
+    const { date } = req.query;
+    const result = await railwayService.getTrainHistory(trainNumber, date);
+    if (!result.success) {
+      return sendError(res, result.error || 'Train history not available for this journey date.', 404);
+    }
+    return sendSuccess(res, result.data, 'Historical train journey performance retrieved.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 8. Get Train Delays
+ */
+export async function getTrainDelays(req, res, next) {
+  try {
+    const { trainNumber } = req.params;
+    const result = await railwayService.getTrainDelays(trainNumber);
+    if (!result.success) {
+      return sendError(res, result.error || 'Train delay statistics not available.', 404);
+    }
+    return sendSuccess(res, result.data, 'Train delay statistics retrieved.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 9. Get Live Train Map
+ */
+export async function getLiveTrainMap(req, res, next) {
+  try {
+    const { trainNumber } = req.params;
+    const { date } = req.query;
+    const result = await railwayService.getLiveTrainMap(trainNumber, date);
+    return sendSuccess(res, result);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 10. Search Stations
+ * Strategy: Local MongoDB First (Zero live API calls for existing stations) -> Fallback to live RailKit
+ */
+export async function searchStations(req, res, next) {
+  try {
+    const { q = '' } = req.query;
+    const trimmed = String(q || '').trim();
+
+    if (!trimmed) {
+      const dbStations = await Station.find({ isActive: true }).limit(20).lean();
+      return sendSuccess(res, { count: dbStations.length, stations: dbStations });
+    }
+
+    // 1. FIRST check local MongoDB: Station model AND StationInformationCache
+    const [dbStations, cachedStations] = await Promise.all([
+      Station.find({
+        $or: [
+          { stationCode: { $regex: '^' + trimmed, $options: 'i' } },
+          { stationName: { $regex: trimmed, $options: 'i' } },
+          { city: { $regex: trimmed, $options: 'i' } }
+        ]
+      }).limit(20).lean(),
+      StationInformationCache.find({
+        $or: [
+          { stationCode: { $regex: '^' + trimmed, $options: 'i' } },
+          { stationName: { $regex: trimmed, $options: 'i' } }
+        ]
+      }).limit(20).lean()
+    ]);
+
+    const sMap = new Map();
+    for (const s of dbStations) {
+      sMap.set(s.stationCode, {
+        code: s.stationCode,
+        stationCode: s.stationCode,
+        name: s.stationName,
+        stationName: s.stationName,
+        city: s.city,
+        state: s.state
+      });
+    }
+    for (const s of cachedStations) {
+      if (!sMap.has(s.stationCode)) {
+        sMap.set(s.stationCode, {
+          code: s.stationCode,
+          stationCode: s.stationCode,
+          name: s.stationName,
+          stationName: s.stationName,
+          city: s.city,
+          state: s.state
+        });
+      }
+    }
+
+    const localList = Array.from(sMap.values());
+    if (localList.length > 0) {
+      return sendSuccess(res, {
+        query: trimmed,
+        count: localList.length,
+        stations: localList,
+        isCached: true
+      });
+    }
+
+    // 2. Only if no local match and query >= 2 chars, query RailKit (cached & deduplicated)
+    if (trimmed.length < 2) {
+      return sendSuccess(res, { query: trimmed, count: 0, stations: [] });
+    }
+
+    const userId = req.user?.id || req.user?._id || null;
+    const result = await railwayService.searchStation(trimmed, userId);
+    return sendSuccess(res, result.data || { count: 0, stations: [] });
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 11. Get Station by Code & Amenities
+ */
+export async function getStationDetails(req, res, next) {
+  try {
+    const { code } = req.params;
+    const result = await railwayService.getStationByCode(code);
+    if (!result.success) {
+      return sendError(res, result.error || 'Station not found.', 404);
+    }
+    return sendSuccess(res, result.data, 'Station details retrieved.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 12. Get Station Amenities
+ */
+export async function getStationAmenities(req, res, next) {
+  try {
+    const { code } = req.params;
+    const result = await railwayService.getStationAmenities(code);
+    return sendSuccess(res, result.data || result);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 13. Get Live Trains Arriving/Departing at Station
+ */
+export async function getLiveAtStation(req, res, next) {
+  try {
+    const { code } = req.params;
+    const { hours = 2 } = req.query;
+    const result = await railwayService.getLiveAtStation(code, hours);
+    if (!result.success) {
+      return sendError(res, result.error || 'Live station board unavailable.', 404);
+    }
+    return sendSuccess(res, result.data, `Live station arrivals for ${code} in next ${hours} hours.`);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 14. Get Station Daily Timetable
+ */
+export async function getStationTimetable(req, res, next) {
+  try {
+    const { code } = req.params;
+    const result = await railwayService.getStationTimetable(code);
+    if (!result.success) {
+      return sendError(res, result.error || 'Station timetable unavailable.', 404);
+    }
+    return sendSuccess(res, result.data, `Full station timetable for ${code}.`);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 15. Get Station Routes Between Two Stations
+ */
+export async function getStationRoutes(req, res, next) {
+  try {
+    const { from, to } = req.params;
+    const result = await railwayService.getStationRoutes(from, to);
+    return sendSuccess(res, result.data || result);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 16. Get Cancelled / Diverted / Rescheduled Trains
+ */
+export async function getCancelledTrains(req, res, next) {
+  try {
+    const { date } = req.query;
+    const result = await railwayService.getCancelledTrains(date);
+    return sendSuccess(res, result, 'Cancelled, diverted and rescheduled trains list.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 17. Seat Availability
+ */
+export async function getSeatAvailability(req, res, next) {
+  try {
+    const { trainNumber, from, to, date, travelClass = '3A', quota = 'GN' } = req.query;
+    if (!trainNumber || !from || !to) {
+      return sendError(res, 'trainNumber, from, and to are required parameters.', 400);
+    }
+    const result = await railwayService.getAvailability(trainNumber, from, to, date, travelClass, quota);
+    return sendSuccess(res, result.data || result, 'Seat availability details.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 18. Fare Lookup
+ */
+export async function getFareLookup(req, res, next) {
+  try {
+    const { trainNumber, from, to, date, travelClass = '3A', quota = 'GN' } = req.query;
+    if (!trainNumber || !from || !to) {
+      return sendError(res, 'trainNumber, from, and to are required parameters.', 400);
+    }
+    const result = await railwayService.fareLookup(trainNumber, from, to, date, travelClass, quota);
+    return sendSuccess(res, result.data || result, 'Fare details.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 19. Popular Stations List
+ */
+export async function getStations(req, res, next) {
+  try {
+    const stations = await Station.find({ isActive: true }).sort({ stationCode: 1 });
+    return sendSuccess(res, stations);
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 20. Super Admin Railway API Monitoring
+ */
+export async function getRailwayMonitoring(req, res, next) {
+  try {
+    const { days = 7 } = req.query;
+    const stats = await railwayService.getAdminMonitoringStats(parseInt(days, 10));
+    return sendSuccess(res, stats, 'Railway API performance and monitoring statistics.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}
+
+/**
+ * 21. Journey Delivery Discovery & Feasibility Engine
+ * Takes confirmed railway journey parameters (or PNR) and automatically matches
+ * eligible delivery stations against active kitchens, operating hours, and delivery feasibility.
+ */
+export async function planJourneyDelivery(req, res, next) {
+  try {
+    const {
+      trainNumber,
+      journeyDate,
+      boardingStation,
+      destinationStation,
+      pnr
+    } = req.body;
+
+    let targetTrain = trainNumber;
+    let targetDate = journeyDate;
+    let targetBoarding = boardingStation;
+    let targetDest = destinationStation;
+    let pnrInfo = null;
+
+    // If PNR is provided, resolve live PNR details first
+    if (pnr && String(pnr).trim().length === 10) {
+      const cleanPnr = String(pnr).trim();
+      const userId = req.user?.id || req.user?._id || null;
+      const pnrRes = await railwayService.checkPNRStatus(cleanPnr, userId);
+
+      if (pnrRes.success && pnrRes.data) {
+        pnrInfo = pnrRes.data;
+        targetTrain = targetTrain || pnrInfo.trainNumber;
+        targetDate = targetDate || pnrInfo.journeyDate;
+        targetBoarding = targetBoarding || pnrInfo.boardingStation;
+        targetDest = targetDest || pnrInfo.destinationStation;
+      }
+    }
+
+    if (!targetTrain) {
+      return sendError(res, 'Please provide a valid train number or 10-digit PNR.', 400);
+    }
+
+    const discoveryResult = await journeyDiscoveryService.discoverEligibleStations({
+      trainNumber: targetTrain,
+      journeyDate: targetDate,
+      boardingStation: targetBoarding,
+      destinationStation: targetDest,
+      pnr
+    });
+
+    return sendSuccess(res, {
+      ...discoveryResult,
+      pnrDetails: pnrInfo
+    }, 'Eligible railway delivery stations and delivery feasibility retrieved successfully.');
+  } catch (err) {
+    if (
+      err.isQuotaExhausted ||
+      err.code === 'QUOTA_EXHAUSTED' ||
+      err.message?.includes('limit exceeded') ||
+      err.message?.includes('billing cycle') ||
+      err.message?.includes('Quota')
+    ) {
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+    }
+    next(err);
+  }
+}

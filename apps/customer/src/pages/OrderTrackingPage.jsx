@@ -258,6 +258,56 @@ export default function OrderTrackingPage() {
         </div>
       </div>
 
+      {/* Real-Time Indian Railways Live Train Running Status */}
+      <div className="bg-gradient-to-r from-sky-50 via-white to-blue-50 p-6 rounded-3xl border border-sky-200 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shadow-xs">
+              <Train size={16} />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wider block font-mono">
+                LIVE TRAIN GPS & RUNNING STATUS
+              </span>
+              <h4 className="font-bold text-xs sm:text-sm text-slate-900">
+                Train {order.trainNumber} - {order.trainName}
+              </h4>
+            </div>
+          </div>
+
+          <Link
+            to={`/railway?tab=tracking&trainNumber=${order.trainNumber}`}
+            className="text-xs font-bold text-[#0284C7] hover:underline flex items-center space-x-1"
+          >
+            <span>Live Timetable</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
+          <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-2xs">
+            <span className="text-slate-400 block font-semibold text-[10px]">Delivery Station</span>
+            <span className="font-bold text-slate-800 text-sm font-mono">{order.deliveryStationCode}</span>
+          </div>
+
+          <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-2xs">
+            <span className="text-slate-400 block font-semibold text-[10px]">Reported Delay</span>
+            <span className={`font-bold text-sm font-mono ${
+              (order.currentDelayMinutes || 0) > 15 ? 'text-amber-600' : 'text-emerald-600'
+            }`}>
+              {order.currentDelayMinutes ? `${order.currentDelayMinutes} mins delay` : 'On Time'}
+            </span>
+          </div>
+
+          <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-2xs col-span-2 sm:col-span-1">
+            <span className="text-slate-400 block font-semibold text-[10px]">Expected Platform Arrival</span>
+            <span className="font-bold text-slate-800 text-sm font-mono">
+              {order.expectedArrival || 'Scheduled Halt'}
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Kitchen & Delivery Partner Info */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {order.vendor && (
