@@ -8,7 +8,7 @@ import { useCart } from '../context/CartContext';
 export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { language, setLanguage, isTranslating } = useLanguage();
+  const { language, setLanguage, isTranslating, t } = useLanguage();
   const { itemCount, openDrawer } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [partnerDropdownOpen, setPartnerDropdownOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function Header() {
               </span>
             </div>
             <span className="text-[9.5px] font-medium tracking-normal text-slate-400 mt-1">
-              Purely to Pure • Jain Rail Bhojan
+              {t('Purely to Pure • Jain Rail Bhojan')}
             </span>
           </div>
         </Link>
@@ -59,7 +59,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Home
+            {t('Home')}
           </Link>
 
           <Link
@@ -70,7 +70,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            How It Works
+            {t('How It Works')}
           </Link>
 
           <Link
@@ -81,7 +81,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Jain Food Promise
+            {t('Jain Food Promise')}
           </Link>
 
           <Link
@@ -92,7 +92,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Explore Menu
+            {t('Explore Menu')}
           </Link>
 
           <Link
@@ -103,7 +103,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            About Us
+            {t('About Us')}
           </Link>
 
           {/* For Partner Dropdown (Matching Qureo's "For Partner v") */}
@@ -114,7 +114,7 @@ export default function Header() {
               onMouseEnter={() => setPartnerDropdownOpen(true)}
               className="flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
             >
-              <span>For Partner</span>
+              <span>{t('For Partner')}</span>
               <ChevronDown size={14} className={`transition-transform duration-200 ${partnerDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -128,21 +128,21 @@ export default function Header() {
                   onClick={() => setPartnerDropdownOpen(false)}
                   className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
-                  Verified Kitchen Partners
+                  {t('Verified Kitchen Partners')}
                 </Link>
                 <Link
                   to="/become-vendor"
                   onClick={() => setPartnerDropdownOpen(false)}
                   className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
-                  Become a Food Partner
+                  {t('Become a Food Partner')}
                 </Link>
                 <Link
                   to="/become-delivery-partner"
                   onClick={() => setPartnerDropdownOpen(false)}
                   className="block px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#1d4ed8] font-semibold"
                 >
-                  Become a Delivery Partner
+                  {t('Become a Delivery Partner')}
                 </Link>
               </div>
             )}
@@ -156,7 +156,7 @@ export default function Header() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            Contact
+            {t('Contact')}
           </Link>
         </nav>
 
@@ -214,13 +214,13 @@ export default function Header() {
                 className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
                 <User size={13} />
-                <span>Dashboard</span>
+                <span>{t('Dashboard')}</span>
               </Link>
               <button
                 onClick={handleLogout}
                 className="text-xs font-semibold text-slate-500 hover:text-red-600 transition px-2 py-1"
               >
-                Logout
+                {t('Logout')}
               </button>
             </div>
           ) : (
@@ -242,13 +242,13 @@ export default function Header() {
                 to="/register"
                 className="text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
               >
-                Register
+                {t('Register')}
               </Link>
               <Link
                 to="/login"
                 className="px-6 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
-                Login
+                {t('Login')}
               </Link>
             </div>
           )}
@@ -306,42 +306,42 @@ export default function Header() {
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl bg-[#edf5fd] text-slate-900 font-bold"
           >
-            Home
+            {t('Home')}
           </Link>
           <Link
             to="/how-it-works"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
-            How It Works
+            {t('How It Works')}
           </Link>
           <Link
             to="/explore"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
-            Explore Food
+            {t('Explore Food')}
           </Link>
           <Link
             to="/jain-promise"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
-            Jain Food Promise
+            {t('Jain Food Promise')}
           </Link>
           <Link
             to="/partners"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
-            Food Partners
+            {t('Food Partners')}
           </Link>
           <Link
             to="/contact"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"
           >
-            Contact
+            {t('Contact')}
           </Link>
 
           {token ? (
@@ -350,7 +350,7 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="block px-4 py-2.5 rounded-xl bg-[#1e45b2] text-white font-bold text-center mt-3"
             >
-              My Dashboard
+              {t('My Dashboard')}
             </Link>
           ) : (
             <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
@@ -360,14 +360,14 @@ export default function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 border border-slate-200 text-slate-800 rounded-xl font-bold text-xs hover:bg-slate-50 transition"
                 >
-                  Register
+                  {t('Register')}
                 </Link>
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 bg-[#1e45b2] text-white rounded-xl font-bold text-xs hover:bg-[#16358c] transition"
                 >
-                  Login
+                  {t('Login')}
                 </Link>
               </div>
             </div>

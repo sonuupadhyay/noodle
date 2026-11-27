@@ -31,7 +31,7 @@ import { useLanguage } from '../context/LanguageContext';
 export default function AdminLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { language, setLanguage, isTranslating } = useLanguage();
+  const { language, setLanguage, isTranslating, t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const adminUser = JSON.parse(localStorage.getItem('pjm_admin_user') || '{}');
@@ -144,7 +144,7 @@ export default function AdminLayout({ children }) {
           {navSections.map((sec) => (
             <div key={sec.title} className="space-y-1">
               <p className="text-[10px] font-bold text-amber-300/90 uppercase tracking-wider px-3 mb-1">
-                {sec.title}
+                {t(sec.title)}
               </p>
               {sec.items.map((item) => {
                 const Icon = item.icon;
@@ -161,7 +161,7 @@ export default function AdminLayout({ children }) {
                     }`}
                   >
                     <Icon size={16} className={`shrink-0 ${isActive ? 'text-sky-950' : 'text-amber-300'}`} />
-                    <span className="truncate">{item.name}</span>
+                    <span className="truncate">{t(item.name)}</span>
                   </Link>
                 );
               })}
@@ -187,7 +187,7 @@ export default function AdminLayout({ children }) {
           >
             <span className="text-sky-200 font-medium flex items-center gap-1">
               <Globe size={12} className={isTranslating ? 'animate-spin' : ''} />
-              <span>Language:</span>
+              <span>{t('Language:')}</span>
             </span>
             <div className="inline-flex items-center bg-[#075985] rounded-full p-0.5 border border-sky-400/30">
               <button
@@ -220,7 +220,7 @@ export default function AdminLayout({ children }) {
             className="w-full flex items-center justify-center space-x-2 py-1.5 text-xs font-medium text-red-200 hover:text-white hover:bg-red-900/40 rounded-lg transition"
           >
             <LogOut size={13} />
-            <span>Sign Out ERP</span>
+            <span>{t('Sign Out ERP')}</span>
           </button>
         </div>
       </aside>
@@ -239,9 +239,9 @@ export default function AdminLayout({ children }) {
 
             {/* Breadcrumb */}
             <div className="hidden sm:flex items-center space-x-2 text-xs font-medium text-gray-500">
-              <span>Admin ERP</span>
+              <span>{t('Admin ERP')}</span>
               <ChevronRight size={14} className="text-gray-400" />
-              <span className="font-bold text-[#0284C7]">{activeTitle}</span>
+              <span className="font-bold text-[#0284C7]">{t(activeTitle)}</span>
             </div>
           </div>
 

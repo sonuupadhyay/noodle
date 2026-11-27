@@ -32,6 +32,7 @@
   "author": "Pavitra Jain Meals Platform Team",
   "license": "UNLICENSED",
   "dependencies": {
+    "railkit": "^6.0.5",
     "xlsx": "^0.18.5"
   }
 }

@@ -36,7 +36,7 @@ import { useLanguage } from '../context/LanguageContext';
 export default function VendorLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { language, setLanguage, isTranslating } = useLanguage();
+  const { language, setLanguage, isTranslating, t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isKitchenOpen, setIsKitchenOpen] = useState(true);
   const [togglingKitchen, setTogglingKitchen] = useState(false);
@@ -159,8 +159,8 @@ export default function VendorLayout({ children }) {
               className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40"
             />
             <div>
-              <h1 className="font-bold text-xs tracking-wider text-white">JAIN RAIL BHOJAN</h1>
-              <p className="text-[10px] text-amber-300 uppercase font-semibold">KITCHEN PANEL</p>
+              <h1 className="font-bold text-xs tracking-wider text-white">{t('Jain Rail Bhojan')}</h1>
+              <p className="text-[10px] text-amber-300 uppercase font-semibold">{t('Kitchen Panel')}</p>
             </div>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/80">
@@ -173,7 +173,7 @@ export default function VendorLayout({ children }) {
           {navSections.map((section) => (
             <div key={section.title} className="space-y-1">
               <p className="text-[10px] font-bold text-amber-300/90 uppercase tracking-wider px-3 mb-1">
-                {section.title}
+                {t(section.title)}
               </p>
               {section.items.map((item) => {
                 const Icon = item.icon;
@@ -203,7 +203,7 @@ export default function VendorLayout({ children }) {
                     }`}
                   >
                     <Icon size={16} className="shrink-0" />
-                    <span className="truncate">{item.name}</span>
+                    <span className="truncate">{t(item.name)}</span>
                   </Link>
                 );
               })}
@@ -221,7 +221,7 @@ export default function VendorLayout({ children }) {
               <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Verified Jain Kitchen'}</p>
               <p className="text-[10px] text-sky-200 flex items-center space-x-1">
                 <ShieldCheck size={11} />
-                <span>100% Ahimsa Satvik</span>
+                <span>{t('100% Ahimsa Satvik')}</span>
               </p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function VendorLayout({ children }) {
           >
             <span className="text-sky-200 font-medium flex items-center gap-1">
               <Globe size={12} className={isTranslating ? 'animate-spin' : ''} />
-              <span>Language:</span>
+              <span>{t('Language:')}</span>
             </span>
             <div className="inline-flex items-center bg-[#075985] rounded-full p-0.5 border border-sky-400/30">
               <button
@@ -265,7 +265,7 @@ export default function VendorLayout({ children }) {
             className="w-full py-1.5 px-3 text-xs font-semibold text-red-200 hover:text-white hover:bg-red-900/40 rounded-lg flex items-center justify-center space-x-2 transition"
           >
             <LogOut size={14} />
-            <span>24. Sign Out</span>
+            <span>{t('24. Sign Out')}</span>
           </button>
         </div>
       </aside>
@@ -280,7 +280,7 @@ export default function VendorLayout({ children }) {
             </button>
             <span className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-semibold text-gray-700 bg-cream px-3 py-1 rounded-full border border-saffron/40">
               <span>🌿</span>
-              <span>Shuddh Jain Bhojan • No Onion • No Garlic • Zero Root Veg</span>
+              <span>{t('Shuddh Jain Bhojan • No Onion • No Garlic • Zero Root Veg')}</span>
             </span>
           </div>
 
@@ -328,7 +328,7 @@ export default function VendorLayout({ children }) {
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${isKitchenOpen ? 'bg-green-600 animate-pulse' : 'bg-red-600'}`} />
-              <span>{isKitchenOpen ? 'KITCHEN OPEN' : 'KITCHEN CLOSED'}</span>
+              <span>{t(isKitchenOpen ? 'KITCHEN OPEN' : 'KITCHEN CLOSED')}</span>
             </button>
 
             {/* Notifications shortcut */}

@@ -25,7 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, refreshing }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { language, setLanguage, isTranslating } = useLanguage();
+  const { language, setLanguage, isTranslating, t } = useLanguage();
   const [partner, setPartner] = useState(partnerInfo || null);
   const [toggling, setToggling] = useState(false);
 
@@ -169,7 +169,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   }`}
                 >
                   <Icon size={15} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                 </Link>
               );
             })}
@@ -236,7 +236,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   ></span>
                 </span>
               )}
-              <span className="tracking-wide">{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+              <span className="tracking-wide">{t(isOnline ? 'ONLINE' : 'OFFLINE')}</span>
             </button>
 
             {/* Notification Bell */}
@@ -288,7 +288,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   {partner?.fullName?.split(' ')[0] || 'Partner'}
                 </div>
                 <span className="text-[9px] text-gray-400 font-medium truncate max-w-[95px] block mt-0.5">
-                  {restName || (isOnline ? 'Duty Active' : 'Off Duty')}
+                  {restName || (isOnline ? t('Duty Active') : t('Off Duty'))}
                 </span>
               </div>
             </Link>
@@ -297,7 +297,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             <button
               onClick={handleLogout}
               className="hidden md:flex p-2 text-gray-400 hover:text-red-700 hover:bg-red-50 rounded-full transition"
-              title="Logout from Fleet"
+              title={t('Logout from Fleet')}
             >
               <LogOut size={18} />
             </button>
