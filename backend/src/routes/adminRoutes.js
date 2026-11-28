@@ -15,6 +15,10 @@ import {
   getStationsMaster,
   createStationMaster,
   getAllOrders,
+  getOrderCountsAdmin,
+  updateOrderStatusAdmin,
+  reassignVendorAdmin,
+  escalateOrderAdmin,
   getVendorOrdersAdmin,
   getOrderDetailAdmin,
   reassignDeliveryPartner,
@@ -100,9 +104,13 @@ router.post('/stations', createStationMaster);
 
 // Orders & Deliveries
 router.get('/orders', getAllOrders);
+router.get('/orders/summary/counts', getOrderCountsAdmin);
 router.get('/orders/:orderId', getOrderDetailAdmin);
-router.get('/vendors/:vendorId/orders', getVendorOrdersAdmin);
+router.put('/orders/:orderId/status', updateOrderStatusAdmin);
+router.put('/orders/:orderId/reassign-vendor', reassignVendorAdmin);
 router.put('/orders/:orderId/reassign-delivery', reassignDeliveryPartner);
+router.put('/orders/:orderId/escalate', escalateOrderAdmin);
+router.get('/vendors/:vendorId/orders', getVendorOrdersAdmin);
 router.get('/deliveries/live', getLiveDeliveriesMap);
 
 // Financials & Settlements

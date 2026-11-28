@@ -61,7 +61,24 @@ export function subscribeToRealtimeUpdates(callback) {
     'delivery_partner_offline',
     'delivery_partner_status_changed',
     'VENDOR_SETTLEMENT_COMPLETED',
-    'settlement_updated'
+    'settlement_updated',
+    'ORDER_CREATED',
+    'ORDER_CONFIRMED',
+    'ORDER_ACCEPTED',
+    'ORDER_REJECTED',
+    'VENDOR_ASSIGNED',
+    'VENDOR_REASSIGNED',
+    'PREPARATION_STARTED',
+    'ORDER_PACKED',
+    'DELIVERY_PARTNER_ASSIGNED',
+    'ORDER_PICKED_UP',
+    'ORDER_IN_TRANSIT',
+    'ORDER_DELIVERED',
+    'ORDER_CANCELLED',
+    'REFUND_INITIATED',
+    'REFUND_COMPLETED',
+    'ORDER_ESCALATED',
+    'ORDER_RESOLVED'
   ];
 
   events.forEach((evt) => s.on(evt, handleUpdate));

@@ -152,8 +152,10 @@ const OrderSchema = new mongoose.Schema({
       'PAYMENT_CONFIRMED',
       'VENDOR_ACCEPTED',
       'PREPARING',
+      'COOKING',
       'PACKED',
       'READY_FOR_PICKUP',
+      'ASSIGNED_TO_DELIVERY_PARTNER',
       'PICKED_UP',
       'IN_TRANSIT',
       'ARRIVED_AT_STATION',
@@ -162,7 +164,9 @@ const OrderSchema = new mongoose.Schema({
       'CANCELLED',
       'DELIVERY_FAILED',
       'REFUND_INITIATED',
-      'REFUNDED'
+      'REFUND_PENDING',
+      'REFUNDED',
+      'ESCALATED'
     ],
     default: 'ORDER_PLACED',
     index: true

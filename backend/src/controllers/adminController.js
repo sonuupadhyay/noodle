@@ -622,23 +622,87 @@ export async function createStationMaster(req, res, next) {
 // ==========================================
 export async function getAllOrders(req, res, next) {
   try {
-    const { status, vendorId, stationCode, search } = req.query;
+    const {
+      status,
+      vendorId,
+      deliveryPartnerId,
+      stationCode,
+      stationName,
+      paymentStatus,
+      paymentMethod,
+      search,
+      startDate,
+      endDate,
+      journeyDate,
+      sort = '-createdAt',
+      page,
+      limit,
+      includeCounts
+    } = req.query;
+
     const query = {};
 
-    if (status && status !== 'ALL') query.orderStatus = status;
+    // Map 20 order status categories requested
+    if (status && status !== 'ALL') {
+      const s = status.toUpperCase();
+      if (s === 'NEW' || s === 'NEW_ORDERS') {
+        query.orderStatus = { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED'] };
+      } else if (s === 'CONFIRMED' || s === 'CONFIRMED_ORDERS') {
+        query.orderStatus = 'PAYMENT_CONFIRMED';
+      } else if (s === 'COOKING') {
+        query.orderStatus = { $in: ['COOKING', 'PREPARING'] };
+      } else if (s === 'ASSIGNED_TO_DELIVERY_PARTNER' || s === 'ASSIGNED') {
+        query.$or = [
+          { orderStatus: 'ASSIGNED_TO_DELIVERY_PARTNER' },
+          { deliveryPartner: { $ne: null }, orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP'] } }
+        ];
+      } else if (s === 'NEAR_STATION') {
+        query.orderStatus = 'ARRIVED_AT_STATION';
+      } else if (s === 'REFUND_PENDING') {
+        query.orderStatus = { $in: ['REFUND_INITIATED', 'REFUND_PENDING'] };
+      } else if (s === 'FAILED') {
+        query.orderStatus = { $in: ['DELIVERY_FAILED', 'PAYMENT_FAILED'] };
+      } else {
+        query.orderStatus = s;
+      }
+    }
+
     if (vendorId) query.vendor = vendorId;
+    if (deliveryPartnerId) query.deliveryPartner = deliveryPartnerId;
+    if (paymentStatus && paymentStatus !== 'ALL') query.paymentStatus = paymentStatus.toUpperCase();
+    if (paymentMethod) query['payment.gateway'] = paymentMethod;
+
     if (stationCode) query.deliveryStationCode = stationCode.toUpperCase();
-    if (search) {
+    if (stationName) query.deliveryStationName = { $regex: stationName, $options: 'i' };
+
+    if (journeyDate) {
+      const jd = new Date(journeyDate);
+      const jdNext = new Date(jd);
+      jdNext.setDate(jdNext.getDate() + 1);
+      query.journeyDate = { $gte: jd, $lt: jdNext };
+    }
+
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) query.createdAt.$gte = new Date(startDate);
+      if (endDate) query.createdAt.$lte = new Date(endDate + 'T23:59:59.999Z');
+    }
+
+    if (search && search.trim()) {
+      const q = search.trim();
       query.$or = [
-        { orderNumber: { $regex: search, $options: 'i' } },
-        { trainNumber: { $regex: search, $options: 'i' } },
-        { trainName: { $regex: search, $options: 'i' } },
-        { passengerName: { $regex: search, $options: 'i' } },
-        { passengerPhone: { $regex: search, $options: 'i' } }
+        { orderNumber: { $regex: q, $options: 'i' } },
+        { pnrNumber: { $regex: q, $options: 'i' } },
+        { trainNumber: { $regex: q, $options: 'i' } },
+        { trainName: { $regex: q, $options: 'i' } },
+        { passengerName: { $regex: q, $options: 'i' } },
+        { passengerPhone: { $regex: q, $options: 'i' } },
+        { deliveryStationCode: { $regex: q, $options: 'i' } },
+        { deliveryStationName: { $regex: q, $options: 'i' } }
       ];
     }
 
-    const orders = await Order.find(query)
+    let orderQuery = Order.find(query)
       .populate('customer', 'name phone email profilePhoto')
       .populate({
         path: 'vendor',
@@ -650,9 +714,82 @@ export async function getAllOrders(req, res, next) {
         select: 'fullName vehicle rating profilePhotoUrl dutyStatus isOnline documents user',
         populate: { path: 'user', select: 'phone profilePhoto' }
       })
-      .sort({ createdAt: -1 });
+      .sort(sort);
 
+    if (page && limit) {
+      const p = parseInt(page, 10) || 1;
+      const l = parseInt(limit, 10) || 20;
+      orderQuery = orderQuery.skip((p - 1) * l).limit(l);
+    }
+
+    const orders = await orderQuery.exec();
+
+    // Calculate dynamic status counts across all orders in DB
+    const allDbOrders = await Order.find({}, 'orderStatus deliveryPartner createdAt');
+    const counts = {
+      all: allDbOrders.length,
+      new: allDbOrders.filter(o => ['ORDER_PLACED', 'PAYMENT_CONFIRMED'].includes(o.orderStatus)).length,
+      order_placed: allDbOrders.filter(o => o.orderStatus === 'ORDER_PLACED').length,
+      confirmed: allDbOrders.filter(o => o.orderStatus === 'PAYMENT_CONFIRMED').length,
+      vendor_accepted: allDbOrders.filter(o => o.orderStatus === 'VENDOR_ACCEPTED').length,
+      vendor_rejected: allDbOrders.filter(o => o.orderStatus === 'VENDOR_REJECTED').length,
+      preparing: allDbOrders.filter(o => o.orderStatus === 'PREPARING').length,
+      cooking: allDbOrders.filter(o => ['COOKING', 'PREPARING'].includes(o.orderStatus)).length,
+      packed: allDbOrders.filter(o => o.orderStatus === 'PACKED').length,
+      ready_for_pickup: allDbOrders.filter(o => o.orderStatus === 'READY_FOR_PICKUP').length,
+      assigned_to_delivery_partner: allDbOrders.filter(o => o.deliveryPartner || o.orderStatus === 'ASSIGNED_TO_DELIVERY_PARTNER').length,
+      picked_up: allDbOrders.filter(o => o.orderStatus === 'PICKED_UP').length,
+      in_transit: allDbOrders.filter(o => o.orderStatus === 'IN_TRANSIT').length,
+      near_station: allDbOrders.filter(o => o.orderStatus === 'ARRIVED_AT_STATION').length,
+      delivered: allDbOrders.filter(o => o.orderStatus === 'DELIVERED').length,
+      cancelled: allDbOrders.filter(o => o.orderStatus === 'CANCELLED').length,
+      refund_pending: allDbOrders.filter(o => ['REFUND_INITIATED', 'REFUND_PENDING'].includes(o.orderStatus)).length,
+      refunded: allDbOrders.filter(o => o.orderStatus === 'REFUNDED').length,
+      failed: allDbOrders.filter(o => ['DELIVERY_FAILED', 'PAYMENT_FAILED'].includes(o.orderStatus)).length,
+      escalated: allDbOrders.filter(o => o.orderStatus === 'ESCALATED').length
+    };
+
+    if (includeCounts === 'true') {
+      return sendSuccess(res, {
+        orders,
+        statusCounts: counts,
+        total: orders.length
+      });
+    }
+
+    res.set('X-Status-Counts', JSON.stringify(counts));
     return sendSuccess(res, orders);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getOrderCountsAdmin(req, res, next) {
+  try {
+    const allDbOrders = await Order.find({}, 'orderStatus deliveryPartner createdAt');
+    const counts = {
+      all: allDbOrders.length,
+      new: allDbOrders.filter(o => ['ORDER_PLACED', 'PAYMENT_CONFIRMED'].includes(o.orderStatus)).length,
+      order_placed: allDbOrders.filter(o => o.orderStatus === 'ORDER_PLACED').length,
+      confirmed: allDbOrders.filter(o => o.orderStatus === 'PAYMENT_CONFIRMED').length,
+      vendor_accepted: allDbOrders.filter(o => o.orderStatus === 'VENDOR_ACCEPTED').length,
+      vendor_rejected: allDbOrders.filter(o => o.orderStatus === 'VENDOR_REJECTED').length,
+      preparing: allDbOrders.filter(o => o.orderStatus === 'PREPARING').length,
+      cooking: allDbOrders.filter(o => ['COOKING', 'PREPARING'].includes(o.orderStatus)).length,
+      packed: allDbOrders.filter(o => o.orderStatus === 'PACKED').length,
+      ready_for_pickup: allDbOrders.filter(o => o.orderStatus === 'READY_FOR_PICKUP').length,
+      assigned_to_delivery_partner: allDbOrders.filter(o => o.deliveryPartner || o.orderStatus === 'ASSIGNED_TO_DELIVERY_PARTNER').length,
+      picked_up: allDbOrders.filter(o => o.orderStatus === 'PICKED_UP').length,
+      in_transit: allDbOrders.filter(o => o.orderStatus === 'IN_TRANSIT').length,
+      near_station: allDbOrders.filter(o => o.orderStatus === 'ARRIVED_AT_STATION').length,
+      delivered: allDbOrders.filter(o => o.orderStatus === 'DELIVERED').length,
+      cancelled: allDbOrders.filter(o => o.orderStatus === 'CANCELLED').length,
+      refund_pending: allDbOrders.filter(o => ['REFUND_INITIATED', 'REFUND_PENDING'].includes(o.orderStatus)).length,
+      refunded: allDbOrders.filter(o => o.orderStatus === 'REFUNDED').length,
+      failed: allDbOrders.filter(o => ['DELIVERY_FAILED', 'PAYMENT_FAILED'].includes(o.orderStatus)).length,
+      escalated: allDbOrders.filter(o => o.orderStatus === 'ESCALATED').length
+    };
+    return sendSuccess(res, counts);
   } catch (err) {
     next(err);
   }
@@ -755,13 +892,23 @@ export async function getOrderDetailAdmin(req, res, next) {
 export async function reassignDeliveryPartner(req, res, next) {
   try {
     const { orderId } = req.params;
-    const { newPartnerId, reason = 'Admin reassignment' } = req.body;
+    const { newPartnerId, reason = 'Admin manual reassignment' } = req.body;
 
     const order = await Order.findById(orderId);
     if (!order) return sendError(res, 'Order not found', 404);
 
+    if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.orderStatus)) {
+      return sendError(res, `Cannot reassign partner for an order that is already ${order.orderStatus}`, 400);
+    }
+
     const prevPartner = order.deliveryPartner;
     order.deliveryPartner = newPartnerId;
+    order.statusHistory.push({
+      status: order.orderStatus,
+      timestamp: new Date(),
+      changedBy: `${req.user?.name || 'Super Admin'} (${req.user?.role || 'SUPER_ADMIN'})`,
+      note: `Delivery partner reassigned: ${reason}`
+    });
     await order.save();
 
     await auditService.logAction({
@@ -775,7 +922,156 @@ export async function reassignDeliveryPartner(req, res, next) {
       newValue: { partner: newPartnerId, reason }
     });
 
+    broadcastEvent('DELIVERY_PARTNER_ASSIGNED', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      partnerId: newPartnerId,
+      timestamp: new Date()
+    });
+    broadcastEvent('order_updated', { orderId: order._id, orderNumber: order.orderNumber });
+
     return sendSuccess(res, order, 'Delivery partner reassigned.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function reassignVendorAdmin(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { newVendorId, reason = 'Admin operational reassignment' } = req.body;
+
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    if (['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(order.orderStatus)) {
+      return sendError(res, `Cannot reassign vendor when order is already ${order.orderStatus}. Food is already prepared or dispatched.`, 400);
+    }
+
+    const newVendor = await Vendor.findById(newVendorId);
+    if (!newVendor) return sendError(res, 'Target vendor kitchen not found', 404);
+
+    if (newVendor.status !== 'APPROVED') {
+      return sendError(res, 'Target vendor is not approved yet', 400);
+    }
+
+    if (newVendor.deliveryStations && newVendor.deliveryStations.length > 0) {
+      const servesStation = newVendor.deliveryStations.some(
+        s => s.toUpperCase() === order.deliveryStationCode.toUpperCase()
+      );
+      if (!servesStation) {
+        return sendError(res, `Vendor does not service station ${order.deliveryStationCode}`, 400);
+      }
+    }
+
+    const prevVendor = order.vendor;
+    order.vendor = newVendorId;
+    order.statusHistory.push({
+      status: order.orderStatus,
+      timestamp: new Date(),
+      changedBy: `${req.user?.name || 'Super Admin'} (${req.user?.role || 'SUPER_ADMIN'})`,
+      note: `Vendor reassigned to ${newVendor.kitchenName}: ${reason}`
+    });
+    await order.save();
+
+    await auditService.logAction({
+      adminId: req.user?._id,
+      adminName: req.user?.name || 'Super Admin',
+      role: req.user?.role || 'SUPER_ADMIN',
+      action: 'REASSIGN_VENDOR',
+      entity: 'Order',
+      entityId: order._id,
+      previousValue: { vendor: prevVendor },
+      newValue: { vendor: newVendorId, kitchenName: newVendor.kitchenName, reason }
+    });
+
+    broadcastEvent('VENDOR_REASSIGNED', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      newVendorId,
+      kitchenName: newVendor.kitchenName,
+      timestamp: new Date()
+    });
+    broadcastEvent('order_updated', { orderId: order._id, orderNumber: order.orderNumber });
+
+    return sendSuccess(res, order, `Vendor successfully reassigned to ${newVendor.kitchenName}`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateOrderStatusAdmin(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { status, reason = 'Super Admin manual status update' } = req.body;
+
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    const prevStatus = order.orderStatus;
+    order.orderStatus = status;
+    order.statusHistory.push({
+      status,
+      timestamp: new Date(),
+      changedBy: `${req.user?.name || 'Super Admin'} (${req.user?.role || 'SUPER_ADMIN'})`,
+      note: reason
+    });
+    await order.save();
+
+    await auditService.logAction({
+      adminId: req.user?._id,
+      adminName: req.user?.name || 'Super Admin',
+      role: req.user?.role || 'SUPER_ADMIN',
+      action: 'UPDATE_ORDER_STATUS',
+      entity: 'Order',
+      entityId: order._id,
+      previousValue: { status: prevStatus },
+      newValue: { status, reason }
+    });
+
+    const socketEvent = status === 'PAYMENT_CONFIRMED' ? 'ORDER_CONFIRMED' : 'ORDER_STATUS_UPDATED';
+    broadcastEvent(socketEvent, { orderId: order._id, orderNumber: order.orderNumber, status, timestamp: new Date() });
+    broadcastEvent('order_updated', { orderId: order._id, orderNumber: order.orderNumber, status });
+
+    return sendSuccess(res, order, `Order status updated to ${status}`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function escalateOrderAdmin(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { reason = 'High priority grievance escalation' } = req.body;
+
+    const order = await Order.findById(orderId);
+    if (!order) return sendError(res, 'Order not found', 404);
+
+    const prevStatus = order.orderStatus;
+    order.orderStatus = 'ESCALATED';
+    order.statusHistory.push({
+      status: 'ESCALATED',
+      timestamp: new Date(),
+      changedBy: `${req.user?.name || 'Super Admin'} (${req.user?.role || 'SUPER_ADMIN'})`,
+      note: `Escalated: ${reason}`
+    });
+    await order.save();
+
+    await auditService.logAction({
+      adminId: req.user?._id,
+      adminName: req.user?.name || 'Super Admin',
+      role: req.user?.role || 'SUPER_ADMIN',
+      action: 'ESCALATE_ORDER',
+      entity: 'Order',
+      entityId: order._id,
+      previousValue: { status: prevStatus },
+      newValue: { status: 'ESCALATED', reason }
+    });
+
+    broadcastEvent('ORDER_ESCALATED', { orderId: order._id, orderNumber: order.orderNumber, reason, timestamp: new Date() });
+    broadcastEvent('order_updated', { orderId: order._id });
+
+    return sendSuccess(res, order, 'Order escalated for priority operations.');
   } catch (err) {
     next(err);
   }
