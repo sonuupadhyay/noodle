@@ -1,57 +1,131 @@
 import mongoose from 'mongoose';
 
 const VendorSettlementSchema = new mongoose.Schema({
+  settlementId: {
+    type: String,
+    required: true,
+    unique: true,
+    index: true
+  },
   vendor: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Vendor',
     required: true,
     index: true
   },
+  orderIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Order'
+  }],
   settlementBatchId: {
     type: String,
-    required: true,
     index: true
   },
   periodStart: {
     type: Date,
-    required: true
+    default: Date.now
   },
   periodEnd: {
     type: Date,
-    required: true
+    default: Date.now
   },
   orderCount: {
     type: Number,
-    required: true
+    default: 0
   },
   grossSalesPaise: {
     type: Number,
-    required: true
+    default: 0
   },
   commissionDeductedPaise: {
     type: Number,
-    required: true
+    default: 0
+  },
+  refundAdjustmentsPaise: {
+    type: Number,
+    default: 0
+  },
+  otherAdjustmentsPaise: {
+    type: Number,
+    default: 0
+  },
+  netEarningsPaise: {
+    type: Number,
+    default: 0
   },
   netPayablePaise: {
     type: Number,
     required: true
   },
+  paidAmountPaise: {
+    type: Number,
+    default: 0
+  },
+  pendingAmountPaise: {
+    type: Number,
+    default: 0
+  },
+  paymentMethod: {
+    type: String,
+    enum: ['NEFT', 'RTGS', 'IMPS', 'UPI', 'BANK_TRANSFER', 'OTHER'],
+    default: 'IMPS'
+  },
+  transactionReference: {
+    type: String,
+    trim: true
+  },
+  utrNumber: {
+    type: String,
+    trim: true
+  },
+  bankLastFour: {
+    type: String,
+    trim: true
+  },
+  paymentProofUrl: {
+    type: String
+  },
+  paymentProofPublicId: {
+    type: String
+  },
+  paymentProofFilename: {
+    type: String
+  },
+  paymentRemarks: {
+    type: String,
+    default: ''
+  },
+  paymentDate: {
+    type: Date,
+    default: Date.now
+  },
   status: {
     type: String,
-    enum: ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PROCESSED', 'REJECTED'],
-    default: 'PENDING_APPROVAL',
+    enum: ['PENDING', 'PROCESSING', 'PAID', 'PARTIALLY_PAID', 'FAILED', 'ON_HOLD', 'REVERSED', 'APPROVED', 'PROCESSED'],
+    default: 'PAID',
     index: true
   },
-  utrNumber: String,
-  bankReference: String,
-  approvedBy: {
+  processedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   },
-  settledAt: Date
+  settlementReceiptNumber: {
+    type: String,
+    index: true
+  },
+  auditLog: [{
+    action: String,
+    adminName: String,
+    adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    timestamp: { type: Date, default: Date.now },
+    note: String,
+    previousStatus: String,
+    newStatus: String
+  }]
 }, {
   timestamps: true
 });
 
-export const VendorSettlement = mongoose.model('VendorSettlement', VendorSettlementSchema);
+VendorSettlementSchema.index({ vendor: 1, createdAt: -1 });
 
+export const VendorSettlement = mongoose.model('VendorSettlement', VendorSettlementSchema);

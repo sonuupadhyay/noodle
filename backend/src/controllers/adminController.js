@@ -25,8 +25,10 @@ import { Banner } from '../models/Banner.js';
 import { Coupon } from '../models/Coupon.js';
 import { Journey } from '../models/Journey.js';
 import { Review } from '../models/Review.js';
+import { Notification } from '../models/Notification.js';
 import { auditService } from '../services/auditService.js';
 import { orderEngine } from '../services/orderEngine.js';
+import { vendorSettlementService } from '../services/vendorSettlementService.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
 import { calculateDateRange } from '../services/adminAnalyticsService.js';
@@ -882,6 +884,37 @@ export async function approveVendorSettlement(req, res, next) {
   }
 }
 
+export async function getVendorSettlementsDashboard(req, res, next) {
+  try {
+    const data = await vendorSettlementService.getDashboard(req.query);
+    return sendSuccess(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getVendorSettlementDetail(req, res, next) {
+  try {
+    const { vendorId } = req.params;
+    const data = await vendorSettlementService.getVendorDetails(vendorId);
+    return sendSuccess(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function processVendorSettlementPayment(req, res, next) {
+  try {
+    const result = await vendorSettlementService.processPayment({
+      ...req.body,
+      adminUser: req.user
+    });
+    return sendSuccess(res, result, 'Vendor settlement payment successfully processed & recorded in ledger.', 201);
+  } catch (err) {
+    return sendError(res, err.message, 400);
+  }
+}
+
 // ==========================================
 // 8. SYSTEM SETTINGS & AUDIT LOGS
 // ==========================================
@@ -1315,28 +1348,412 @@ export async function adminCancelAndRefundOrder(req, res, next) {
 // ==========================================
 // 13. COMMISSION CONFIGURATION
 // ==========================================
+// ==========================================
+// 13. DYNAMIC COMMISSION CONFIGURATION & VENDOR OVERRIDES
+// ==========================================
+export async function getCommissionConfig(req, res, next) {
+  try {
+    let settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    if (!settings) {
+      settings = new SystemSetting({
+        key: 'GLOBAL_SETTINGS',
+        financial: {
+          defaultCommissionPercent: 20,
+          vendorSharePercent: 80,
+          platformFeePaise: 1000,
+          deliveryFeePaise: 5000,
+          defaultDeliveryFeePaise: 5000,
+          status: 'ACTIVE',
+          calculationBasis: 'ELIGIBLE_FOOD_SUBTOTAL',
+          changeReason: 'Initial system default',
+          history: []
+        }
+      });
+      await settings.save();
+    }
+
+    const currentRate = typeof settings.financial?.defaultCommissionPercent === 'number'
+      ? settings.financial.defaultCommissionPercent
+      : 20;
+    const currentVendorShare = typeof settings.financial?.vendorSharePercent === 'number'
+      ? settings.financial.vendorSharePercent
+      : (100 - currentRate);
+
+    // Ensure history exists and aligns with the active configuration
+    if (!settings.financial.history || settings.financial.history.length === 0) {
+      settings.financial.history = [{
+        platformCommissionPercent: currentRate,
+        vendorSharePercent: currentVendorShare,
+        previousCommissionPercent: 20,
+        previousVendorSharePercent: 80,
+        platformFeePaise: settings.financial?.platformFeePaise ?? 1000,
+        deliveryFeePaise: settings.financial?.defaultDeliveryFeePaise ?? 5000,
+        effectiveDate: settings.financial?.effectiveDate || new Date(),
+        calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
+        status: settings.financial?.status || 'ACTIVE',
+        changeReason: settings.financial?.changeReason || 'Initial system default',
+        scope: 'GLOBAL',
+        adminName: 'Super Admin',
+        createdAt: settings.financial?.effectiveDate || new Date()
+      }];
+      await settings.save();
+    } else {
+      // Data integrity verification:
+      // Ensure the latest active record in history reflects the current active rate,
+      // and all older records are marked SUPERSEDED.
+      let needsSave = false;
+      const topEntry = settings.financial.history[0];
+
+      if (topEntry.platformCommissionPercent !== currentRate || topEntry.status !== 'ACTIVE') {
+        // Mark all existing entries as SUPERSEDED
+        settings.financial.history.forEach(h => {
+          if (h.status === 'ACTIVE') {
+            h.status = 'SUPERSEDED';
+            needsSave = true;
+          }
+        });
+
+        // Insert new active audit entry for the active rate
+        settings.financial.history.unshift({
+          platformCommissionPercent: currentRate,
+          vendorSharePercent: currentVendorShare,
+          previousCommissionPercent: topEntry.platformCommissionPercent ?? 20,
+          previousVendorSharePercent: topEntry.vendorSharePercent ?? 80,
+          platformFeePaise: settings.financial?.platformFeePaise ?? 1000,
+          deliveryFeePaise: settings.financial?.defaultDeliveryFeePaise ?? 5000,
+          effectiveDate: settings.financial?.effectiveDate || new Date(),
+          calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
+          status: settings.financial?.status || 'ACTIVE',
+          changeReason: settings.financial?.changeReason || `Active platform commission rate: ${currentRate}%`,
+          scope: 'GLOBAL',
+          adminName: 'Super Admin',
+          createdAt: settings.financial?.effectiveDate || new Date()
+        });
+        needsSave = true;
+      } else {
+        // Ensure no other duplicate entries are marked ACTIVE
+        for (let i = 1; i < settings.financial.history.length; i++) {
+          if (settings.financial.history[i].status === 'ACTIVE') {
+            settings.financial.history[i].status = 'SUPERSEDED';
+            needsSave = true;
+          }
+        }
+      }
+
+      if (needsSave) {
+        await settings.save();
+      }
+    }
+
+    // Fetch vendors with active custom commission overrides
+    const vendorsWithCustom = await Vendor.find({
+      $or: [
+        { 'customCommission.enabled': true },
+        { commissionRatePercent: { $exists: true, $ne: 20 } }
+      ]
+    }).select('kitchenName ownerName customCommission commissionRatePercent status address');
+
+    // Fetch all approved vendors for dropdown selection
+    const allApprovedVendors = await Vendor.find({ status: 'APPROVED' })
+      .select('kitchenName ownerName status address commissionRatePercent customCommission')
+      .sort({ kitchenName: 1 });
+
+    const vendorOverrides = vendorsWithCustom.map(v => ({
+      vendorId: v._id,
+      kitchenName: v.kitchenName,
+      ownerName: v.ownerName,
+      city: v.address?.city || 'Delhi',
+      ratePercent: v.customCommission?.enabled ? v.customCommission.ratePercent : (v.commissionRatePercent || 20),
+      vendorSharePercent: 100 - (v.customCommission?.enabled ? v.customCommission.ratePercent : (v.commissionRatePercent || 20)),
+      effectiveFrom: v.customCommission?.effectiveFrom,
+      effectiveUntil: v.customCommission?.effectiveUntil,
+      reason: v.customCommission?.reason || 'Negotiated kitchen contract',
+      enabled: v.customCommission?.enabled !== false
+    }));
+
+    return sendSuccess(res, {
+      global: {
+        platformCommissionPercent: currentRate,
+        vendorSharePercent: currentVendorShare,
+        platformFeeRupees: (settings.financial?.platformFeePaise ?? 1000) / 100,
+        deliveryFeeRupees: (settings.financial?.defaultDeliveryFeePaise ?? settings.financial?.deliveryFeePaise ?? 5000) / 100,
+        effectiveDate: settings.financial?.effectiveDate || settings.updatedAt,
+        calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
+        status: settings.financial?.status || 'ACTIVE',
+        changeReason: settings.financial?.changeReason || 'System revenue split',
+        history: settings.financial?.history || []
+      },
+      vendorOverrides,
+      allVendors: allApprovedVendors.map(v => ({
+        _id: v._id,
+        kitchenName: v.kitchenName,
+        ownerName: v.ownerName,
+        city: v.address?.city || ''
+      }))
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateCommissionConfig(req, res, next) {
   try {
-    const { platformCommissionPercent = 20, platformFeeRupees = 10, deliveryFeeRupees = 50 } = req.body;
+    const {
+      platformCommissionPercent,
+      platformFeeRupees,
+      deliveryFeeRupees,
+      effectiveDate,
+      calculationBasis = 'ELIGIBLE_FOOD_SUBTOTAL',
+      status = 'ACTIVE',
+      changeReason
+    } = req.body;
+
+    if (platformCommissionPercent === undefined || platformCommissionPercent === null || platformCommissionPercent === '') {
+      return sendError(res, 'Commission rate is required.', 400);
+    }
+
+    const commPct = Number(platformCommissionPercent);
+    if (isNaN(commPct) || commPct < 0 || commPct > 100) {
+      return sendError(res, 'Commission rate must be a valid percentage between 0% and 100%.', 400);
+    }
+
     let settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
     if (!settings) settings = new SystemSetting({ key: 'GLOBAL_SETTINGS' });
 
-    settings.financial.platformCommissionPercent = Number(platformCommissionPercent);
-    settings.financial.platformFeePaise = Math.round(Number(platformFeeRupees) * 100);
-    settings.financial.defaultDeliveryFeePaise = Math.round(Number(deliveryFeeRupees) * 100);
+    const previousComm = typeof settings.financial?.defaultCommissionPercent === 'number'
+      ? settings.financial.defaultCommissionPercent
+      : 20;
+    const previousVendorShare = typeof settings.financial?.vendorSharePercent === 'number'
+      ? settings.financial.vendorSharePercent
+      : (100 - previousComm);
+
+    const vendorSharePct = 100 - commPct;
+    const effectiveDateObj = effectiveDate ? new Date(effectiveDate) : new Date();
+    const finalChangeReason = (changeReason && changeReason.trim())
+      ? changeReason.trim()
+      : `Super Admin commission adjustment to ${commPct}% (Vendor share: ${vendorSharePct}%)`;
+
+    const effectivePlatformFeePaise = platformFeeRupees !== undefined && platformFeeRupees !== null && platformFeeRupees !== ''
+      ? Math.round(Number(platformFeeRupees) * 100)
+      : (settings.financial?.platformFeePaise ?? 1000);
+
+    const effectiveDeliveryFeePaise = deliveryFeeRupees !== undefined && deliveryFeeRupees !== null && deliveryFeeRupees !== ''
+      ? Math.round(Number(deliveryFeeRupees) * 100)
+      : (settings.financial?.defaultDeliveryFeePaise ?? settings.financial?.deliveryFeePaise ?? 5000);
+
+    // 1. Supersede all existing active records in history
+    if (!settings.financial.history) settings.financial.history = [];
+    settings.financial.history.forEach(h => {
+      if (h.status === 'ACTIVE') {
+        h.status = 'SUPERSEDED';
+      }
+    });
+
+    // 2. Insert new ACTIVE audit history record containing the new configuration
+    const newAuditRecord = {
+      platformCommissionPercent: commPct,
+      vendorSharePercent: vendorSharePct,
+      previousCommissionPercent: previousComm,
+      previousVendorSharePercent: previousVendorShare,
+      platformFeePaise: effectivePlatformFeePaise,
+      deliveryFeePaise: effectiveDeliveryFeePaise,
+      effectiveDate: effectiveDateObj,
+      calculationBasis,
+      status: status || 'ACTIVE',
+      changeReason: finalChangeReason,
+      scope: 'GLOBAL',
+      adminId: req.user._id,
+      adminName: req.user.name || 'Super Admin',
+      createdAt: new Date()
+    };
+
+    settings.financial.history.unshift(newAuditRecord);
+
+    // Keep max 50 historical entries
+    if (settings.financial.history.length > 50) {
+      settings.financial.history = settings.financial.history.slice(0, 50);
+    }
+
+    // 3. Apply new configuration to settings.financial
+    settings.financial.defaultCommissionPercent = commPct;
+    settings.financial.vendorSharePercent = vendorSharePct;
+    settings.financial.platformFeePaise = effectivePlatformFeePaise;
+    settings.financial.defaultDeliveryFeePaise = effectiveDeliveryFeePaise;
+    settings.financial.deliveryFeePaise = effectiveDeliveryFeePaise;
+    settings.financial.effectiveDate = effectiveDateObj;
+    settings.financial.calculationBasis = calculationBasis;
+    settings.financial.status = status || 'ACTIVE';
+    settings.financial.changeReason = finalChangeReason;
+    settings.financial.updatedBy = req.user._id;
+
     await settings.save();
+
+    // 4. Audit log
+    await auditService.logAction({
+      adminId: req.user._id,
+      adminName: req.user.name || 'Super Admin',
+      role: req.user.role,
+      action: 'UPDATE_COMMISSION_CONFIG',
+      entity: 'SystemSetting',
+      entityId: settings._id,
+      previousValue: {
+        platformCommissionPercent: previousComm,
+        vendorSharePercent: previousVendorShare
+      },
+      newValue: {
+        platformCommissionPercent: commPct,
+        vendorSharePercent: vendorSharePct,
+        platformFeeRupees,
+        deliveryFeeRupees,
+        effectiveDate: effectiveDateObj,
+        changeReason: finalChangeReason
+      }
+    });
+
+    // 5. Real-time Multi-Device Socket Broadcast
+    broadcastEvent('commission_updated', {
+      type: 'GLOBAL_UPDATE',
+      platformCommissionPercent: commPct,
+      vendorSharePercent: vendorSharePct,
+      platformFeeRupees,
+      deliveryFeeRupees,
+      effectiveDate: effectiveDateObj,
+      calculationBasis,
+      status: status || 'ACTIVE',
+      changeReason: finalChangeReason,
+      updatedBy: req.user.name || 'Super Admin',
+      timestamp: new Date()
+    });
+    broadcastEvent('dashboard_stats_updated', { trigger: 'commission_updated', timestamp: new Date() });
+
+    // 6. In-App Notification to all approved vendors
+    try {
+      const activeVendors = await Vendor.find({ status: 'APPROVED' }).select('user kitchenName');
+      const notifications = activeVendors.map(v => ({
+        recipient: v.user,
+        type: 'WARNING',
+        title: 'Platform Commission Rule Update',
+        message: `Global platform commission has been updated to ${commPct}% (Vendor share: ${vendorSharePct}%). Effective from ${effectiveDateObj.toLocaleDateString()}. Reason: ${finalChangeReason}`
+      }));
+      if (notifications.length > 0) {
+        await Notification.insertMany(notifications);
+      }
+    } catch (notifErr) {
+      console.warn('Vendor notification dispatch warning:', notifErr.message);
+    }
+
+    return sendSuccess(res, {
+      global: {
+        platformCommissionPercent: commPct,
+        vendorSharePercent: vendorSharePct,
+        platformFeeRupees,
+        deliveryFeeRupees,
+        effectiveDate: settings.financial.effectiveDate,
+        calculationBasis,
+        status: settings.financial.status,
+        changeReason: finalChangeReason,
+        history: settings.financial.history
+      }
+    }, 'Commission parameters updated & real-time broadcast dispatched.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function setVendorCommissionOverride(req, res, next) {
+  try {
+    const { vendorId, ratePercent, effectiveFrom, effectiveUntil, reason } = req.body;
+    if (!vendorId) return sendError(res, 'Target vendor is required.', 400);
+
+    const pct = Number(ratePercent);
+    if (isNaN(pct) || pct < 0 || pct > 100) {
+      return sendError(res, 'Vendor commission rate must be between 0% and 100%.', 400);
+    }
+
+    const vendor = await Vendor.findById(vendorId);
+    if (!vendor) return sendError(res, 'Vendor not found.', 404);
+
+    const prevRate = vendor.customCommission?.ratePercent ?? vendor.commissionRatePercent ?? 20;
+
+    vendor.customCommission = {
+      enabled: true,
+      ratePercent: pct,
+      effectiveFrom: effectiveFrom ? new Date(effectiveFrom) : new Date(),
+      effectiveUntil: effectiveUntil ? new Date(effectiveUntil) : null,
+      reason: reason || 'Vendor-specific negotiated contract',
+      updatedBy: req.user._id,
+      updatedAt: new Date()
+    };
+    vendor.commissionRatePercent = pct;
+
+    await vendor.save();
 
     await auditService.logAction({
       adminId: req.user._id,
       adminName: req.user.name,
       role: req.user.role,
-      action: 'UPDATE_COMMISSION_CONFIG',
-      entity: 'SystemSetting',
-      entityId: settings._id,
-      newValue: settings.financial
+      action: 'SET_VENDOR_COMMISSION_OVERRIDE',
+      entity: 'Vendor',
+      entityId: vendor._id,
+      newValue: vendor.customCommission
     });
 
-    return sendSuccess(res, settings.financial, 'Commission & financial parameters updated.');
+    // Real-time broadcast for vendor
+    broadcastEvent('commission_updated', {
+      type: 'VENDOR_OVERRIDE',
+      vendorId: vendor._id.toString(),
+      kitchenName: vendor.kitchenName,
+      ratePercent: pct,
+      vendorSharePercent: 100 - pct,
+      effectiveFrom: vendor.customCommission.effectiveFrom,
+      effectiveUntil: vendor.customCommission.effectiveUntil,
+      reason: vendor.customCommission.reason,
+      timestamp: new Date()
+    });
+
+    // Direct vendor in-app notification
+    try {
+      await Notification.create({
+        recipient: vendor.user,
+        type: 'WARNING',
+        title: 'Custom Kitchen Commission Configured',
+        message: `Your kitchen commission rate has been customized to ${pct}% (Your net share: ${100 - pct}%). Previous rate: ${prevRate}%. Reason: ${reason || 'Negotiated contract'}`
+      });
+    } catch (nErr) {
+      console.warn('Vendor override notif warning:', nErr.message);
+    }
+
+    return sendSuccess(res, vendor.customCommission, `Custom commission rate of ${pct}% configured for ${vendor.kitchenName}.`);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function removeVendorCommissionOverride(req, res, next) {
+  try {
+    const { vendorId } = req.params;
+    const vendor = await Vendor.findById(vendorId);
+    if (!vendor) return sendError(res, 'Vendor not found.', 404);
+
+    const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    const globalRate = settings?.financial?.defaultCommissionPercent ?? 20;
+
+    vendor.customCommission = {
+      enabled: false,
+      ratePercent: globalRate,
+      reason: 'Override removed; restored to platform global baseline'
+    };
+    vendor.commissionRatePercent = globalRate;
+    await vendor.save();
+
+    broadcastEvent('commission_updated', {
+      type: 'VENDOR_OVERRIDE_REMOVED',
+      vendorId: vendor._id.toString(),
+      ratePercent: globalRate,
+      timestamp: new Date()
+    });
+
+    return sendSuccess(res, null, `Custom commission override removed for ${vendor.kitchenName}. Restored to global ${globalRate}%.`);
   } catch (err) {
     next(err);
   }

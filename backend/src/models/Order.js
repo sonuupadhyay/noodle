@@ -231,6 +231,16 @@ const OrderSchema = new mongoose.Schema({
   deliveryEarningsCredited: {
     type: Boolean,
     default: false
+  },
+  vendorSettlementStatus: {
+    type: String,
+    enum: ['PENDING', 'SETTLED', 'PARTIALLY_SETTLED', 'FAILED'],
+    default: 'PENDING',
+    index: true
+  },
+  vendorSettlementId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'VendorSettlement'
   }
 }, {
   timestamps: true

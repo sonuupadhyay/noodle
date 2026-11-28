@@ -21,6 +21,9 @@ import {
   getLiveDeliveriesMap,
   getFinancialSummary,
   approveVendorSettlement,
+  getVendorSettlementsDashboard,
+  getVendorSettlementDetail,
+  processVendorSettlementPayment,
   getSystemSettings,
   updateSystemSettings,
   getAuditLogs,
@@ -38,7 +41,10 @@ import {
   deleteCoupon,
   updateFoodItemStatus,
   adminCancelAndRefundOrder,
+  getCommissionConfig,
   updateCommissionConfig,
+  setVendorCommissionOverride,
+  removeVendorCommissionOverride,
   getAdminTeam,
   updateAdminUserRole
 } from '../controllers/adminController.js';
@@ -101,6 +107,9 @@ router.get('/deliveries/live', getLiveDeliveriesMap);
 
 // Financials & Settlements
 router.get('/financials', getFinancialSummary);
+router.get('/settlements/dashboard', getVendorSettlementsDashboard);
+router.get('/settlements/vendor/:vendorId', getVendorSettlementDetail);
+router.post('/settlements/vendor-payment', processVendorSettlementPayment);
 router.put('/settlements/vendor/:settlementId/approve', approveVendorSettlement);
 
 // System Settings
@@ -142,8 +151,11 @@ router.put('/food/:id/status', updateFoodItemStatus);
 // Order Cancel & Refund
 router.post('/orders/:id/cancel-refund', adminCancelAndRefundOrder);
 
-// Commission Configuration
+// Dynamic Commission Configuration & Overrides
+router.get('/commissions', getCommissionConfig);
 router.put('/commissions', updateCommissionConfig);
+router.post('/commissions/vendor-override', setVendorCommissionOverride);
+router.delete('/commissions/vendor-override/:vendorId', removeVendorCommissionOverride);
 
 // Team & Enterprise Roles (8 Role Types)
 router.get('/team', getAdminTeam);

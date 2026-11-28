@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { subscribeToVendorUpdates } from '../services/socket';
 import {
   DollarSign,
   FileSpreadsheet,
@@ -14,15 +15,19 @@ import {
   ShieldCheck,
   TrendingUp,
   X,
-  CreditCard
+  CreditCard,
+  Eye,
+  FileCheck
 } from 'lucide-react';
 
 export default function VendorSettlements() {
   const [settlements, setSettlements] = useState([]);
   const [vendorProfile, setVendorProfile] = useState(null);
+  const [earningsSummary, setEarningsSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewingReceipt, setViewingReceipt] = useState(null);
 
   // Early payout request modal
   const [showEarlyPayoutModal, setShowEarlyPayoutModal] = useState(false);
@@ -38,16 +43,20 @@ export default function VendorSettlements() {
   const fetchSettlementsData = async () => {
     setLoading(true);
     try {
-      const [settlementsRes, profileRes] = await Promise.all([
+      const [settlementsRes, profileRes, earningsRes] = await Promise.all([
         api.get('/vendor/settlements'),
-        api.get('/vendor/profile')
+        api.get('/vendor/profile'),
+        api.get('/vendor/earnings')
       ]);
 
       if (settlementsRes.success) {
-        setSettlements(settlementsRes.data || []);
+        setSettlements(Array.isArray(settlementsRes.data) ? settlementsRes.data : (settlementsRes.data?.settlements || []));
       }
       if (profileRes.success && profileRes.data) {
         setVendorProfile(profileRes.data);
+      }
+      if (earningsRes.success && earningsRes.data) {
+        setEarningsSummary(earningsRes.data);
       }
     } catch (err) {
       console.error(err);
@@ -58,27 +67,45 @@ export default function VendorSettlements() {
 
   useEffect(() => {
     fetchSettlementsData();
+
+    const unsubscribe = subscribeToVendorUpdates(() => {
+      fetchSettlementsData();
+    });
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
-  // Summary Metrics calculations
-  const totalGross = settlements.reduce((sum, s) => sum + (s.grossSalesPaise || 0), 0) / 100;
-  const totalCommission = settlements.reduce((sum, s) => sum + (s.commissionDeductedPaise || 0), 0) / 100;
-  const totalSettled = settlements
-    .filter(s => s.status === 'PROCESSED' || s.status === 'SETTLED')
-    .reduce((sum, s) => sum + (s.netPayablePaise || 0), 0) / 100;
-  const pendingSettlement = settlements
-    .filter(s => s.status !== 'PROCESSED' && s.status !== 'SETTLED')
-    .reduce((sum, s) => sum + (s.netPayablePaise || 0), 0) / 100;
+  // Authoritative metrics from real orders & settlements
+  const totalGross = earningsSummary
+    ? (earningsSummary.totalSalesPaise || 0) / 100
+    : settlements.reduce((sum, s) => sum + (s.grossSalesPaise || 0), 0) / 100;
+
+  const totalCommission = earningsSummary
+    ? (earningsSummary.platformCommissionPaise || 0) / 100
+    : settlements.reduce((sum, s) => sum + (s.commissionDeductedPaise || 0), 0) / 100;
+
+  const totalSettled = earningsSummary
+    ? (earningsSummary.paidSettlementsPaise || 0) / 100
+    : settlements
+        .filter(s => ['PROCESSED', 'SETTLED', 'PAID', 'APPROVED'].includes(s.status))
+        .reduce((sum, s) => sum + (s.netPayablePaise || s.paidAmountPaise || 0), 0) / 100;
+
+  const pendingSettlement = earningsSummary
+    ? (earningsSummary.pendingSettlementsPaise || 0) / 100
+    : Math.max(0, (totalGross - totalCommission) - totalSettled);
 
   // Filtered settlements list
   const filteredSettlements = settlements.filter(s => {
+    const isPaid = ['PROCESSED', 'SETTLED', 'PAID', 'APPROVED'].includes(s.status);
     if (statusFilter !== 'ALL') {
-      if (statusFilter === 'PROCESSED' && !(s.status === 'PROCESSED' || s.status === 'SETTLED')) return false;
-      if (statusFilter === 'PENDING' && (s.status === 'PROCESSED' || s.status === 'SETTLED')) return false;
+      if (statusFilter === 'PROCESSED' && !isPaid) return false;
+      if (statusFilter === 'PENDING' && isPaid) return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchBatch = s.settlementBatchId?.toLowerCase().includes(q);
+      const matchBatch = (s.settlementBatchId || s.settlementId)?.toLowerCase().includes(q);
       const matchUTR = s.utrNumber?.toLowerCase().includes(q);
       if (!matchBatch && !matchUTR) return false;
     }
@@ -307,43 +334,60 @@ export default function VendorSettlements() {
                   </td>
                 </tr>
               ) : (
-                filteredSettlements.map((s) => (
-                  <tr key={s._id} className="hover:bg-gray-50">
-                    <td className="py-3 px-4 font-mono font-bold text-gray-900">{s.settlementBatchId}</td>
-                    <td className="py-3 px-4 text-gray-600">
-                      {new Date(s.periodStart).toLocaleDateString()} - {new Date(s.periodEnd).toLocaleDateString()}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-gray-700">{s.orderCount} orders</td>
-                    <td className="py-3 px-4 font-bold text-gray-900">₹{(s.grossSalesPaise / 100).toFixed(2)}</td>
-                    <td className="py-3 px-4 text-red-700 font-semibold">-₹{(s.commissionDeductedPaise / 100).toFixed(2)}</td>
-                    <td className="py-3 px-4 text-green-700 font-bold text-sm">₹{(s.netPayablePaise / 100).toFixed(2)}</td>
-                    <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        s.status === 'PROCESSED' || s.status === 'SETTLED'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {s.status}
-                      </span>
-                      {s.utrNumber ? (
-                        <p className="text-[10px] text-gray-600 font-mono mt-0.5 font-bold">UTR: {s.utrNumber}</p>
-                      ) : (
-                        <p className="text-[10px] text-gray-400 mt-0.5">Awaiting batch run</p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => {
-                          setDisputeBatch(s);
-                          setShowDisputeModal(true);
-                        }}
-                        className="text-gray-500 hover:text-red-700 font-medium underline text-[11px]"
-                      >
-                        Dispute
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                filteredSettlements.map((s) => {
+                  const isPaid = ['PROCESSED', 'SETTLED', 'PAID', 'APPROVED'].includes(s.status);
+                  return (
+                    <tr key={s._id} className="hover:bg-gray-50">
+                      <td className="py-3 px-4 font-mono font-bold text-gray-900">
+                        {s.settlementBatchId || s.settlementId}
+                        {s.settlementReceiptNumber && (
+                          <span className="block text-[10px] text-gray-400 font-mono">Ref: {s.settlementReceiptNumber}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-gray-600">
+                        {s.periodStart ? new Date(s.periodStart).toLocaleDateString() : 'N/A'} - {s.periodEnd ? new Date(s.periodEnd).toLocaleDateString() : 'Present'}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-gray-700">{s.orderCount || 0} orders</td>
+                      <td className="py-3 px-4 font-bold text-gray-900">₹{((s.grossSalesPaise || 0) / 100).toFixed(2)}</td>
+                      <td className="py-3 px-4 text-red-700 font-semibold">-₹{((s.commissionDeductedPaise || 0) / 100).toFixed(2)}</td>
+                      <td className="py-3 px-4 text-green-700 font-bold text-sm">₹{(((s.paidAmountPaise || s.netPayablePaise) || 0) / 100).toFixed(2)}</td>
+                      <td className="py-3 px-4">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          isPaid
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {s.status}
+                        </span>
+                        {s.utrNumber ? (
+                          <p className="text-[10px] text-gray-600 font-mono mt-0.5 font-bold">UTR: {s.utrNumber}</p>
+                        ) : (
+                          <p className="text-[10px] text-gray-400 mt-0.5">Awaiting batch run</p>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right space-x-2">
+                        {s.paymentProofUrl && (
+                          <button
+                            onClick={() => setViewingReceipt(s)}
+                            className="inline-flex items-center space-x-1 px-2 py-1 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded-lg font-bold text-[10px] transition"
+                          >
+                            <FileCheck size={11} />
+                            <span>Proof</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            setDisputeBatch(s);
+                            setShowDisputeModal(true);
+                          }}
+                          className="text-gray-500 hover:text-red-700 font-medium underline text-[11px]"
+                        >
+                          Dispute
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -444,6 +488,89 @@ export default function VendorSettlements() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Payment Receipt / Proof Modal */}
+      {viewingReceipt && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center space-x-2">
+                <FileCheck size={20} className="text-green-600" />
+                <div>
+                  <h3 className="font-bold text-base text-gray-900">Official Settlement Proof & Receipt</h3>
+                  <p className="text-[11px] text-gray-500">Verified bank transfer voucher from Super Admin ERP</p>
+                </div>
+              </div>
+              <button onClick={() => setViewingReceipt(null)} className="text-gray-400 hover:text-gray-600">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-3 bg-cream/40 rounded-2xl border border-gray-200 text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Settlement ID:</span>
+                <span className="font-mono font-bold text-gray-900">{viewingReceipt.settlementId || viewingReceipt.settlementBatchId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Receipt Voucher Ref:</span>
+                <span className="font-mono font-bold text-maroon">{viewingReceipt.settlementReceiptNumber || 'REC-VERIFIED'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Amount Paid:</span>
+                <span className="font-bold text-green-700 text-sm">₹{(((viewingReceipt.paidAmountPaise || viewingReceipt.netPayablePaise) || 0) / 100).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Bank UTR / Ref Number:</span>
+                <span className="font-mono font-bold text-gray-900">{viewingReceipt.utrNumber || 'N/A'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Payment Date:</span>
+                <span className="font-medium text-gray-700">{viewingReceipt.paymentDate ? new Date(viewingReceipt.paymentDate).toLocaleString() : 'N/A'}</span>
+              </div>
+              {viewingReceipt.paymentRemarks && (
+                <div className="pt-1 border-t text-[11px] text-gray-600">
+                  <span className="font-semibold text-gray-500">Remarks:</span> {viewingReceipt.paymentRemarks}
+                </div>
+              )}
+            </div>
+
+            {viewingReceipt.paymentProofUrl && (
+              <div className="border border-gray-200 rounded-2xl p-2 bg-gray-50 text-center">
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Uploaded Bank Payment Receipt Voucher</p>
+                {viewingReceipt.paymentProofUrl.endsWith('.pdf') ? (
+                  <iframe src={viewingReceipt.paymentProofUrl} title="Proof Document" className="w-full h-64 rounded-xl border" />
+                ) : (
+                  <img
+                    src={viewingReceipt.paymentProofUrl}
+                    alt="Payment Transfer Proof"
+                    className="max-h-72 mx-auto rounded-xl shadow-xs object-contain border border-gray-200"
+                  />
+                )}
+                <div className="mt-2 flex justify-center">
+                  <a
+                    href={viewingReceipt.paymentProofUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center space-x-1 text-xs text-railBlue hover:underline font-bold"
+                  >
+                    <span>Open Full Image / Document</span>
+                    <ChevronRight size={13} />
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2 border-t">
+              <button
+                type="button"
+                onClick={() => setViewingReceipt(null)}
+                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs"
+              >
+                Close Receipt
+              </button>
+            </div>
           </div>
         </div>
       )}

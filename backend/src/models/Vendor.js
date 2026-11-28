@@ -140,6 +140,15 @@ const VendorSchema = new mongoose.Schema({
     type: Number,
     default: 20
   },
+  customCommission: {
+    enabled: { type: Boolean, default: false },
+    ratePercent: { type: Number, default: 20 },
+    effectiveFrom: { type: Date },
+    effectiveUntil: { type: Date },
+    reason: { type: String, default: '' },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    updatedAt: { type: Date }
+  },
   rating: {
     average: { type: Number, default: 4.8 },
     count: { type: Number, default: 0 }

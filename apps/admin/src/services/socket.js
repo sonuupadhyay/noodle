@@ -54,11 +54,14 @@ export function subscribeToRealtimeUpdates(callback) {
     'dashboard_stats_updated',
     'vendor_status_updated',
     'vendor_registered',
+    'commission_updated',
     'delivery_partner_updated',
     'delivery_partner_registered',
     'delivery_partner_online',
     'delivery_partner_offline',
-    'delivery_partner_status_changed'
+    'delivery_partner_status_changed',
+    'VENDOR_SETTLEMENT_COMPLETED',
+    'settlement_updated'
   ];
 
   events.forEach((evt) => s.on(evt, handleUpdate));

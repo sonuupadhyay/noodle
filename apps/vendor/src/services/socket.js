@@ -44,12 +44,30 @@ export function subscribeToVendorUpdates(callback) {
   s.on('order_created', handleUpdate);
   s.on('order_updated', handleUpdate);
   s.on('new_order_assigned', handleUpdate);
+  s.on('commission_updated', handleUpdate);
+  s.on('VENDOR_SETTLEMENT_COMPLETED', handleUpdate);
+  s.on('VENDOR_SETTLEMENT_CREATED', handleUpdate);
+  s.on('VENDOR_PAYMENT_COMPLETED', handleUpdate);
+  s.on('VENDOR_PAYMENT_PROCESSING', handleUpdate);
+  s.on('VENDOR_PAYMENT_FAILED', handleUpdate);
+  s.on('VENDOR_PAYMENT_REVERSED', handleUpdate);
+  s.on('VENDOR_SETTLEMENT_UPDATED', handleUpdate);
+  s.on('settlement_updated', handleUpdate);
 
   return () => {
     s.off('vendor_status_updated', handleUpdate);
     s.off('order_created', handleUpdate);
     s.off('order_updated', handleUpdate);
     s.off('new_order_assigned', handleUpdate);
+    s.off('commission_updated', handleUpdate);
+    s.off('VENDOR_SETTLEMENT_COMPLETED', handleUpdate);
+    s.off('VENDOR_SETTLEMENT_CREATED', handleUpdate);
+    s.off('VENDOR_PAYMENT_COMPLETED', handleUpdate);
+    s.off('VENDOR_PAYMENT_PROCESSING', handleUpdate);
+    s.off('VENDOR_PAYMENT_FAILED', handleUpdate);
+    s.off('VENDOR_PAYMENT_REVERSED', handleUpdate);
+    s.off('VENDOR_SETTLEMENT_UPDATED', handleUpdate);
+    s.off('settlement_updated', handleUpdate);
   };
 }
 

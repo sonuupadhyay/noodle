@@ -17,6 +17,8 @@ import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent, notifyOrderChange } from '../utils/socket.js';
 import { uploadBase64ToCloudinary } from '../services/uploadService.js';
 import { calculateDateRange } from '../services/adminAnalyticsService.js';
+import { commissionEngine } from '../services/commissionEngine.js';
+import { SystemSetting } from '../models/SystemSetting.js';
 
 async function resolveImageUri(uri, folder) {
   if (!uri || typeof uri !== 'string') return uri;
@@ -375,8 +377,9 @@ export async function getVendorDashboard(req, res, next) {
     todayOrders.forEach(o => {
       if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
         const foodSub = o.pricing?.foodSubtotalPaise || 0;
-        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
-        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        const commPct = typeof o.pricing?.platformCommissionPercent === 'number' ? o.pricing.platformCommissionPercent : 20;
+        const comm = o.pricing?.platformCommissionPaise ?? Math.round((foodSub * commPct) / 100);
+        const earn = o.pricing?.vendorPayablePaise ?? (foodSub - comm);
         todaySalesPaise += foodSub;
         todayCommissionPaise += comm;
         todayEarningsPaise += earn;
@@ -390,8 +393,9 @@ export async function getVendorDashboard(req, res, next) {
     rangeOrders.forEach(o => {
       if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
         const foodSub = o.pricing?.foodSubtotalPaise || 0;
-        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
-        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        const commPct = typeof o.pricing?.platformCommissionPercent === 'number' ? o.pricing.platformCommissionPercent : 20;
+        const comm = o.pricing?.platformCommissionPaise ?? Math.round((foodSub * commPct) / 100);
+        const earn = o.pricing?.vendorPayablePaise ?? (foodSub - comm);
         rangeSalesPaise += foodSub;
         rangeCommissionPaise += comm;
         rangeEarningsPaise += earn;
@@ -405,8 +409,9 @@ export async function getVendorDashboard(req, res, next) {
     allOrders.forEach(o => {
       if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
         const foodSub = o.pricing?.foodSubtotalPaise || 0;
-        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
-        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        const commPct = typeof o.pricing?.platformCommissionPercent === 'number' ? o.pricing.platformCommissionPercent : 20;
+        const comm = o.pricing?.platformCommissionPaise ?? Math.round((foodSub * commPct) / 100);
+        const earn = o.pricing?.vendorPayablePaise ?? (foodSub - comm);
         totalSalesPaise += foodSub;
         totalCommissionPaise += comm;
         totalEarningsPaise += earn;
@@ -925,20 +930,117 @@ export async function getVendorSettlements(req, res, next) {
   }
 }
 
-// Vendor Earnings
+// Vendor Earnings with dynamic commission transparency & deduction breakdown
 export async function getVendorEarnings(req, res, next) {
   try {
     const vendor = await Vendor.findOne({ user: req.user._id });
     if (!vendor) return sendError(res, 'Vendor account not found.', 404);
 
-    const orders = await Order.find({ vendor: vendor._id, orderStatus: 'DELIVERED' });
-    const totalSalesPaise = orders.reduce((sum, o) => sum + (o.pricing?.foodSubtotalPaise || 0), 0);
-    const platformCommissionPaise = orders.reduce((sum, o) => sum + (o.pricing?.platformCommissionPaise || 0), 0);
-    const vendorEarningsPaise = orders.reduce((sum, o) => sum + (o.pricing?.vendorPayablePaise || 0), 0);
+    const allOrders = await Order.find({ vendor: vendor._id }).sort({ createdAt: -1 });
+    const completedOrders = allOrders.filter(o => o.orderStatus === 'DELIVERED');
+    const cancelledOrders = allOrders.filter(o => o.orderStatus === 'CANCELLED');
 
-    const settlements = await VendorSettlement.find({ vendor: vendor._id });
-    const paidSettlementsPaise = settlements.filter(s => s.status === 'PAID').reduce((sum, s) => sum + s.netPayablePaise, 0);
-    const pendingSettlementsPaise = settlements.filter(s => s.status !== 'PAID').reduce((sum, s) => sum + s.netPayablePaise, 0);
+    const totalSalesPaise = completedOrders.reduce((sum, o) => sum + (o.pricing?.foodSubtotalPaise || 0), 0);
+    const platformCommissionPaise = completedOrders.reduce((sum, o) => sum + (o.pricing?.platformCommissionPaise || 0), 0);
+    const vendorEarningsPaise = completedOrders.reduce((sum, o) => sum + (o.pricing?.vendorPayablePaise || 0), 0);
+
+    const settlements = await VendorSettlement.find({ vendor: vendor._id })
+      .populate('processedBy', 'name email role')
+      .sort({ createdAt: -1 });
+
+    const paidSettlementsPaise = settlements
+      .filter(s => ['PAID', 'PROCESSED', 'APPROVED'].includes(s.status))
+      .reduce((sum, s) => sum + (s.paidAmountPaise || s.netPayablePaise || 0), 0);
+
+    const processingPaymentsPaise = settlements
+      .filter(s => s.status === 'PROCESSING')
+      .reduce((sum, s) => sum + (s.netPayablePaise || 0), 0);
+
+    const failedPaymentsPaise = settlements
+      .filter(s => s.status === 'FAILED')
+      .reduce((sum, s) => sum + (s.netPayablePaise || 0), 0);
+
+    const pendingSettlementsPaise = Math.max(0, vendorEarningsPaise - paidSettlementsPaise);
+
+    // Calculate upcoming Monday 11:00 AM payout window
+    const now = new Date();
+    const nextMonday = new Date(now);
+    nextMonday.setDate(now.getDate() + (((1 + 7 - now.getDay()) % 7) || 7));
+    nextMonday.setHours(11, 0, 0, 0);
+
+    // Resolve currently active commission parameters for this vendor
+    const activeRateInfo = await commissionEngine.resolveCommissionRate({ vendorId: vendor._id });
+    const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+
+    // Detailed per-order deductions preserving historical snapshot of each order
+    const orderDeductions = completedOrders.map(o => {
+      const foodPaise = o.pricing?.foodSubtotalPaise || 0;
+      const commPct = o.pricing?.platformCommissionPercent ?? 20;
+      const commPaise = o.pricing?.platformCommissionPaise ?? Math.round((foodPaise * commPct) / 100);
+      const netPaise = o.pricing?.vendorPayablePaise ?? (foodPaise - commPaise);
+
+      // Settle check against settlements
+      let isSettled = o.settlementStatus === 'SETTLED' || o.settlementStatus === 'PARTIALLY_SETTLED';
+      if (!isSettled && paidSettlementsPaise >= vendorEarningsPaise && vendorEarningsPaise > 0) {
+        isSettled = true;
+      }
+      if (!isSettled) {
+        isSettled = settlements.some(s =>
+          ['PAID', 'PROCESSED', 'APPROVED'].includes(s.status) &&
+          (s.orderIds || []).some(id => id.toString() === o._id.toString())
+        );
+      }
+
+      return {
+        _id: o._id,
+        orderNumber: o.orderNumber,
+        createdAt: o.createdAt,
+        trainNumber: o.trainNumber,
+        trainName: o.trainName,
+        deliveryStationCode: o.deliveryStationCode,
+        deliveryStationName: o.deliveryStationName,
+        foodSubtotalPaise: foodPaise,
+        commissionPercent: commPct,
+        commissionAmountPaise: commPaise,
+        vendorSharePercent: 100 - commPct,
+        vendorPayablePaise: netPaise,
+        orderStatus: o.orderStatus,
+        paymentStatus: o.paymentStatus || 'PAID',
+        settlementStatus: isSettled ? 'SETTLED' : (o.settlementStatus || 'PENDING'),
+        expectedSettlementDate: nextMonday.toISOString(),
+        items: (o.items || []).map(i => ({
+          name: i.name,
+          quantity: i.quantity,
+          priceRupees: ((i.pricePaise || 0) / 100).toFixed(2),
+          totalRupees: (((i.pricePaise || 0) * (i.quantity || 1)) / 100).toFixed(2)
+        })),
+        itemsSummary: (o.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ')
+      };
+    });
+
+    const summary = {
+      grossFoodSalesPaise: totalSalesPaise,
+      grossFoodSalesRupees: (totalSalesPaise / 100).toFixed(2),
+      platformCommissionPaise,
+      platformCommissionRupees: (platformCommissionPaise / 100).toFixed(2),
+      netKitchenEarningsPaise: vendorEarningsPaise,
+      netKitchenEarningsRupees: (vendorEarningsPaise / 100).toFixed(2),
+      totalAmountSettledPaise: paidSettlementsPaise,
+      totalAmountSettledRupees: (paidSettlementsPaise / 100).toFixed(2),
+      pendingSettlementPaise: pendingSettlementsPaise,
+      pendingSettlementRupees: (pendingSettlementsPaise / 100).toFixed(2),
+      processingPaymentsPaise,
+      processingPaymentsRupees: (processingPaymentsPaise / 100).toFixed(2),
+      failedPaymentsPaise,
+      failedPaymentsRupees: (failedPaymentsPaise / 100).toFixed(2),
+      totalOrders: allOrders.length,
+      completedOrders: completedOrders.length,
+      cancelledOrders: cancelledOrders.length,
+      refundAdjustmentsPaise: 0,
+      refundAdjustmentsRupees: '0.00',
+      otherAdjustmentsPaise: 0,
+      otherAdjustmentsRupees: '0.00'
+    };
 
     return sendSuccess(res, {
       totalSalesPaise,
@@ -946,8 +1048,19 @@ export async function getVendorEarnings(req, res, next) {
       vendorEarningsPaise,
       paidSettlementsPaise,
       pendingSettlementsPaise,
-      orderCount: orders.length,
-      settlements
+      orderCount: completedOrders.length,
+      settlements,
+      summary,
+      nextPayoutWindow: nextMonday.toISOString(),
+      currentCommissionPercent: activeRateInfo.ratePercent,
+      currentVendorSharePercent: activeRateInfo.vendorSharePercent,
+      isCustomCommission: activeRateInfo.isCustom,
+      commissionSource: activeRateInfo.source,
+      commissionReason: activeRateInfo.reason || '',
+      calculationBasis: activeRateInfo.calculationBasis,
+      platformFeeRupees: (settings?.financial?.platformFeePaise || 1000) / 100,
+      deliveryFeeRupees: (settings?.financial?.defaultDeliveryFeePaise || 5000) / 100,
+      orderDeductions
     });
   } catch (err) {
     next(err);

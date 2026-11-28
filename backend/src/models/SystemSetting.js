@@ -22,7 +22,28 @@ const SystemSettingSchema = new mongoose.Schema({
     platformFeePaise: { type: Number, default: 1000 }, // ₹10
     deliveryFeePaise: { type: Number, default: 5000 }, // ₹50
     deliveryPartnerSharePaise: { type: Number, default: 3500 }, // ₹35
-    gstPercent: { type: Number, default: 5 }
+    gstPercent: { type: Number, default: 5 },
+    effectiveDate: { type: Date, default: Date.now },
+    calculationBasis: { type: String, default: 'ELIGIBLE_FOOD_SUBTOTAL' },
+    status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
+    changeReason: { type: String, default: 'Initial system default' },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    history: [{
+      platformCommissionPercent: Number,
+      vendorSharePercent: Number,
+      previousCommissionPercent: Number,
+      previousVendorSharePercent: Number,
+      platformFeePaise: Number,
+      deliveryFeePaise: Number,
+      effectiveDate: Date,
+      calculationBasis: String,
+      status: { type: String, enum: ['ACTIVE', 'SUPERSEDED', 'INACTIVE'], default: 'ACTIVE' },
+      changeReason: String,
+      scope: { type: String, default: 'GLOBAL' },
+      adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      adminName: String,
+      createdAt: { type: Date, default: Date.now }
+    }]
   },
   bookingRules: {
     minAdvanceBookingMinutes: { type: Number, default: 60 },

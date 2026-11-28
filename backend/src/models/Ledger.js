@@ -10,7 +10,9 @@ const LedgerSchema = new mongoose.Schema({
       'PLATFORM_FEE',
       'TAX_GST',
       'VENDOR_PAYABLE',
+      'VENDOR_PAYOUT',
       'DELIVERY_PAYABLE',
+      'DELIVERY_PAYOUT',
       'REFUND',
       'GATEWAY_CHARGE'
     ],

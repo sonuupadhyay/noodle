@@ -5,29 +5,109 @@ import { Vendor } from '../models/Vendor.js';
 
 export class CommissionEngine {
   /**
-   * Calculate complete order pricing breakdown
+   * Resolve applicable commission rate based on hierarchy:
+   * 1. Active vendor-specific override
+   * 2. Vendor specific baseline rate (if set)
+   * 3. Active Global Platform Setting
+   * 4. System default (20%)
    */
-  async calculateOrderPricing({ foodSubtotalPaise, vendorId, customDiscountPaise = 0, configuredDeliveryFeePaise = null }) {
+  async resolveCommissionRate({ vendorId, orderDate = new Date() }) {
+    const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    const globalRate = typeof settings?.financial?.defaultCommissionPercent === 'number'
+      ? settings.financial.defaultCommissionPercent
+      : 20;
+
+    const calculationBasis = settings?.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL';
+
+    if (!vendorId) {
+      return {
+        ratePercent: globalRate,
+        vendorSharePercent: Math.max(0, 100 - globalRate),
+        isCustom: false,
+        source: 'GLOBAL_SETTING',
+        calculationBasis
+      };
+    }
+
+    try {
+      const vendor = await Vendor.findById(vendorId);
+      if (vendor) {
+        // 1. Check custom commission override
+        if (vendor.customCommission && vendor.customCommission.enabled) {
+          const from = vendor.customCommission.effectiveFrom ? new Date(vendor.customCommission.effectiveFrom) : null;
+          const until = vendor.customCommission.effectiveUntil ? new Date(vendor.customCommission.effectiveUntil) : null;
+          const target = new Date(orderDate);
+
+          const isValidFrom = !from || target >= from;
+          const isValidUntil = !until || target <= until;
+
+          if (isValidFrom && isValidUntil && typeof vendor.customCommission.ratePercent === 'number') {
+            const rate = Math.max(0, Math.min(100, vendor.customCommission.ratePercent));
+            return {
+              ratePercent: rate,
+              vendorSharePercent: Math.max(0, 100 - rate),
+              isCustom: true,
+              source: 'VENDOR_OVERRIDE',
+              reason: vendor.customCommission.reason || 'Vendor-specific negotiated commission',
+              calculationBasis
+            };
+          }
+        }
+
+        // 2. Check vendor baseline rate
+        if (typeof vendor.commissionRatePercent === 'number' && vendor.commissionRatePercent !== 20 && !vendor.customCommission?.enabled) {
+          const rate = Math.max(0, Math.min(100, vendor.commissionRatePercent));
+          return {
+            ratePercent: rate,
+            vendorSharePercent: Math.max(0, 100 - rate),
+            isCustom: true,
+            source: 'VENDOR_BASELINE',
+            reason: 'Assigned vendor baseline rate',
+            calculationBasis
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('Error resolving vendor commission rate, falling back to global:', err.message);
+    }
+
+    return {
+      ratePercent: globalRate,
+      vendorSharePercent: Math.max(0, 100 - globalRate),
+      isCustom: false,
+      source: 'GLOBAL_SETTING',
+      calculationBasis
+    };
+  }
+
+  /**
+   * Calculate complete decimal-safe order pricing breakdown
+   * Commission is calculated strictly on eligible food subtotal, NOT on delivery fees or taxes.
+   */
+  async calculateOrderPricing({
+    foodSubtotalPaise,
+    vendorId,
+    customDiscountPaise = 0,
+    configuredDeliveryFeePaise = null,
+    orderDate = new Date()
+  }) {
     const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }) || {
       financial: {
         defaultCommissionPercent: 20,
         platformFeePaise: 1000,
         deliveryFeePaise: 5000,
         deliveryPartnerSharePaise: 3500,
-        gstPercent: 5
+        gstPercent: 5,
+        calculationBasis: 'ELIGIBLE_FOOD_SUBTOTAL'
       }
     };
 
-    let commissionPercent = settings.financial.defaultCommissionPercent;
+    const rateInfo = await this.resolveCommissionRate({ vendorId, orderDate });
+    const commissionPercent = rateInfo.ratePercent;
 
-    if (vendorId) {
-      const vendor = await Vendor.findById(vendorId);
-      if (vendor && typeof vendor.commissionRatePercent === 'number') {
-        commissionPercent = vendor.commissionRatePercent;
-      }
-    }
-
+    // Platform Commission = Eligible Food Subtotal * Commission Percentage / 100
     const platformCommissionPaise = Math.round((foodSubtotalPaise * commissionPercent) / 100);
+    // Vendor Payable = Eligible Food Subtotal - Platform Commission
     const vendorPayablePaise = foodSubtotalPaise - platformCommissionPaise;
 
     // Dynamic Delivery Fee: sum of configured delivery charges for dishes ordered
@@ -56,7 +136,9 @@ export class CommissionEngine {
       platformFeePaise,
       taxPaise,
       discountPaise,
-      totalPayablePaise
+      totalPayablePaise,
+      commissionSource: rateInfo.source,
+      calculationBasis: rateInfo.calculationBasis
     };
   }
 
@@ -73,12 +155,13 @@ export class CommissionEngine {
       foodAmountPaise: pricing.foodSubtotalPaise,
       commissionRatePercent: pricing.platformCommissionPercent,
       commissionAmountPaise: pricing.platformCommissionPaise,
-      vendorSharePaise: pricing.vendorPayablePaise
+      vendorSharePaise: pricing.vendorPayablePaise,
+      calculationBasis: pricing.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL'
     });
 
     // 2. Create double-entry bookkeeping records
     const ledgerEntries = [
-      // Customer payment received
+      // Customer payment received for food
       {
         entryType: 'FOOD_REVENUE',
         direction: 'CREDIT',
@@ -86,10 +169,10 @@ export class CommissionEngine {
         referenceType: 'ORDER',
         referenceId: orderNumber,
         partyType: 'CUSTOMER',
-        partyId: order.customer.toString(),
+        partyId: order.customer ? order.customer.toString() : 'UNKNOWN',
         description: `Customer payment for food items: ${orderNumber}`
       },
-      // Platform Commission
+      // Platform Commission Revenue
       {
         entryType: 'COMMISSION_REVENUE',
         direction: 'CREDIT',
@@ -98,9 +181,9 @@ export class CommissionEngine {
         referenceId: orderNumber,
         partyType: 'PLATFORM',
         partyId: 'PLATFORM_MAIN',
-        description: `Platform commission (${pricing.platformCommissionPercent}%): ${orderNumber}`
+        description: `Platform commission (${pricing.platformCommissionPercent}% on food value): ${orderNumber}`
       },
-      // Vendor Payable Liability
+      // Vendor Payable Liability (80% or custom share)
       {
         entryType: 'VENDOR_PAYABLE',
         direction: 'CREDIT',
@@ -108,8 +191,8 @@ export class CommissionEngine {
         referenceType: 'ORDER',
         referenceId: orderNumber,
         partyType: 'VENDOR',
-        partyId: vendor.toString(),
-        description: `Payable to vendor after commission: ${orderNumber}`
+        partyId: (vendor._id || vendor).toString(),
+        description: `Payable to vendor after ${pricing.platformCommissionPercent}% commission: ${orderNumber}`
       },
       // Delivery Charge
       {
@@ -119,7 +202,7 @@ export class CommissionEngine {
         referenceType: 'ORDER',
         referenceId: orderNumber,
         partyType: 'CUSTOMER',
-        partyId: order.customer.toString(),
+        partyId: order.customer ? order.customer.toString() : 'UNKNOWN',
         description: `Delivery charge collected: ${orderNumber}`
       },
       // Delivery Partner Payable Liability
@@ -133,7 +216,7 @@ export class CommissionEngine {
         partyId: order.deliveryPartner ? order.deliveryPartner.toString() : 'UNASSIGNED',
         description: `Payable to delivery partner: ${orderNumber}`
       },
-      // Platform Convenience Fee
+      // Platform Technology Fee
       {
         entryType: 'PLATFORM_FEE',
         direction: 'CREDIT',
@@ -159,7 +242,81 @@ export class CommissionEngine {
 
     await Ledger.insertMany(ledgerEntries);
   }
+
+  /**
+   * Record refund ledger adjustments when order is cancelled or refunded
+   */
+  async recordRefundLedgers(order, refund) {
+    const { orderNumber, pricing, vendor } = order;
+    const refundPaise = refund.amountPaise || pricing.totalPayablePaise;
+    const isFullRefund = refundPaise >= pricing.totalPayablePaise;
+
+    // Proportional ratio for partial refunds
+    const ratio = isFullRefund ? 1 : (refundPaise / pricing.totalPayablePaise);
+    const commReversalPaise = Math.round((pricing.platformCommissionPaise || 0) * ratio);
+    const vendorReversalPaise = Math.round((pricing.vendorPayablePaise || 0) * ratio);
+
+    const ledgerEntries = [
+      {
+        entryType: 'REFUND',
+        direction: 'DEBIT',
+        amountPaise: refundPaise,
+        referenceType: 'REFUND',
+        referenceId: orderNumber,
+        partyType: 'CUSTOMER',
+        partyId: order.customer ? order.customer.toString() : 'UNKNOWN',
+        description: `Refund issued to customer for order ${orderNumber}`
+      },
+      {
+        entryType: 'COMMISSION_REVENUE',
+        direction: 'DEBIT',
+        amountPaise: commReversalPaise,
+        referenceType: 'REFUND',
+        referenceId: orderNumber,
+        partyType: 'PLATFORM',
+        partyId: 'PLATFORM_MAIN',
+        description: `Reversal of platform commission (${commReversalPaise} paise) on refund: ${orderNumber}`
+      },
+      {
+        entryType: 'VENDOR_PAYABLE',
+        direction: 'DEBIT',
+        amountPaise: vendorReversalPaise,
+        referenceType: 'REFUND',
+        referenceId: orderNumber,
+        partyType: 'VENDOR',
+        partyId: (vendor._id || vendor).toString(),
+        description: `Reversal of vendor payable liability on refund: ${orderNumber}`
+      }
+    ];
+
+    await Ledger.insertMany(ledgerEntries);
+  }
+
+  /**
+   * Simulate commission calculation for preview
+   */
+  simulateCalculation({ foodSubtotalRupees, commissionPercent, platformFeeRupees = 10, deliveryFeeRupees = 50 }) {
+    const foodPaise = Math.round(Number(foodSubtotalRupees || 0) * 100);
+    const commPct = Math.max(0, Math.min(100, Number(commissionPercent || 20)));
+    const commPaise = Math.round((foodPaise * commPct) / 100);
+    const vendorPaise = foodPaise - commPaise;
+    const techPaise = Math.round(Number(platformFeeRupees || 0) * 100);
+    const delPaise = Math.round(Number(deliveryFeeRupees || 0) * 100);
+    const gstPaise = Math.round(((commPaise + techPaise) * 5) / 100);
+    const totalCustomerPaise = foodPaise + techPaise + delPaise + gstPaise;
+
+    return {
+      foodSubtotalRupees: (foodPaise / 100).toFixed(2),
+      commissionPercent: commPct,
+      vendorSharePercent: 100 - commPct,
+      platformCommissionRupees: (commPaise / 100).toFixed(2),
+      vendorEarningsRupees: (vendorPaise / 100).toFixed(2),
+      platformFeeRupees: (techPaise / 100).toFixed(2),
+      deliveryFeeRupees: (delPaise / 100).toFixed(2),
+      gstRupees: (gstPaise / 100).toFixed(2),
+      totalCustomerRupees: (totalCustomerPaise / 100).toFixed(2)
+    };
+  }
 }
 
 export const commissionEngine = new CommissionEngine();
-
