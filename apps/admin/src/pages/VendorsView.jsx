@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { subscribeToRealtimeUpdates, getSocket } from '../services/socket';
 import {
@@ -45,12 +46,26 @@ import {
 } from 'lucide-react';
 
 export default function VendorsView() {
+  const location = useLocation();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
+
+  // Synchronize tab from URL query
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'requests' || tab === 'verification') {
+      setStatusFilter('PENDING');
+    } else if (tab === 'performance' || tab === 'settlements') {
+      setStatusFilter('APPROVED');
+    } else if (!tab && !statusFilter) {
+      setStatusFilter('');
+    }
+  }, [location.search]);
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [inspectDocModal, setInspectDocModal] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);

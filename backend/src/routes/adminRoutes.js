@@ -2,7 +2,9 @@ import express from 'express';
 import {
   getDashboardStats,
   getCustomers,
+  getCustomerDetail,
   toggleBlockCustomer,
+  updateCustomerProfilePhoto,
   getVendors,
   getVendorDocuments,
   updateVendorStatus,
@@ -71,7 +73,9 @@ router.get('/dashboard', getDashboardStats);
 
 // Customers
 router.get('/customers', getCustomers);
+router.get('/customers/:id', getCustomerDetail);
 router.put('/customers/:id/toggle-block', toggleBlockCustomer);
+router.put('/customers/:id/profile-photo', updateCustomerProfilePhoto);
 
 // Vendors
 router.get('/vendors', getVendors);

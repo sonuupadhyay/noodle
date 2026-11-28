@@ -43,6 +43,7 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
     if (path.includes('/timetable')) return 'timetable';
     if (path.includes('/history')) return 'history';
     if (path.includes('/cancelled')) return 'cancelled';
+    if (path.includes('/vendor-mapping')) return 'vendor-mapping';
     if (path.includes('/monitoring') || path.includes('/railway-api')) return 'monitoring';
     return defaultSection;
   };
@@ -98,6 +99,38 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
   const [healthStatus, setHealthStatus] = useState(null);
   const [monitoringLoading, setMonitoringLoading] = useState(false);
   const [filterDays, setFilterDays] = useState(7);
+
+  // 9. Station-Wise Vendor Mapping State
+  const [stationVendorMappings, setStationVendorMappings] = useState([]);
+  const [mappingLoading, setMappingLoading] = useState(false);
+
+  const fetchVendorMappings = async () => {
+    setMappingLoading(true);
+    try {
+      const [stnRes, vRes] = await Promise.all([
+        api.get('/admin/stations').catch(() => ({ success: false, data: [] })),
+        api.get('/admin/vendors').catch(() => ({ success: false, data: [] }))
+      ]);
+      const stations = stnRes.data || [];
+      const vendors = vRes.data || [];
+
+      const mappings = stations.map(stn => {
+        const mappedVendors = vendors.filter(v => 
+          v.stationCode === stn.code || 
+          v.deliveryStations?.some(ds => ds.stationCode === stn.code)
+        );
+        return {
+          ...stn,
+          vendors: mappedVendors
+        };
+      });
+      setStationVendorMappings(mappings);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setMappingLoading(false);
+    }
+  };
 
   // Sync section with route
   useEffect(() => {
@@ -260,6 +293,7 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
     if (activeSection === 'history') fetchTrainHistory();
     if (activeSection === 'cancelled') fetchCancelledTrains();
     if (activeSection === 'monitoring') fetchMonitoring();
+    if (activeSection === 'vendor-mapping') fetchVendorMappings();
   }, [activeSection, filterDays]);
 
   const subSections = [
@@ -267,6 +301,7 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
     { id: 'pnr', label: t('2. PNR Enquiry'), icon: ShieldCheck, path: '/admin/railway/pnr' },
     { id: 'trains', label: t('3. Train Search'), icon: Train, path: '/admin/railway/trains' },
     { id: 'stations', label: t('4. Station Information'), icon: Building2, path: '/admin/railway/stations' },
+    { id: 'vendor-mapping', label: t('26. Station Vendor Mapping'), icon: Layers, path: '/admin/railway/vendor-mapping' },
     { id: 'timetable', label: t('5. Station Timetable'), icon: Clock, path: '/admin/railway/timetable' },
     { id: 'history', label: t('6. Train History'), icon: Calendar, path: '/admin/railway/history' },
     { id: 'cancelled', label: t('7. Cancelled Trains'), icon: Ban, path: '/admin/railway/cancelled' },
@@ -942,6 +977,100 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
                         </td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SUBSECTION 26: STATION-WISE VENDOR MAPPING */}
+      {activeSection === 'vendor-mapping' && (
+        <div className="space-y-4">
+          <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-bold text-sm text-gray-900 flex items-center space-x-2">
+                <Layers size={16} className="text-[#0284C7]" />
+                <span>26. Station-wise Jain Kitchen Network & Vendor Mapping</span>
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Audit which verified pure Jain kitchens and delivery runner pools are active at each railway junction
+              </p>
+            </div>
+            <button
+              onClick={fetchVendorMappings}
+              disabled={mappingLoading}
+              className="px-3.5 py-1.5 bg-[#0284C7] hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5 transition"
+            >
+              <RefreshCw size={13} className={mappingLoading ? 'animate-spin' : ''} />
+              <span>Refresh Network</span>
+            </button>
+          </div>
+
+          {mappingLoading ? (
+            <div className="bg-white p-12 text-center text-xs text-gray-400 rounded-2xl border border-gray-200">
+              Loading station-vendor mapping network...
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-cream/40 border-b text-gray-700 font-semibold uppercase tracking-wider">
+                    <tr>
+                      <th className="py-3 px-4">Station Code</th>
+                      <th className="py-3 px-4">Station Name</th>
+                      <th className="py-3 px-4">Zone / Division</th>
+                      <th className="py-3 px-4">Mapped Pure Jain Kitchens</th>
+                      <th className="py-3 px-4 text-center">Safety Buffer</th>
+                      <th className="py-3 px-4 text-center">Delivery Feasibility</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {stationVendorMappings.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="py-8 text-center text-gray-400">
+                          No station mappings found. Stations and verified vendors will automatically map based on station codes.
+                        </td>
+                      </tr>
+                    ) : (
+                      stationVendorMappings.map((stn, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="py-3 px-4 font-mono font-bold text-gray-900 text-sm">
+                            {stn.code}
+                          </td>
+                          <td className="py-3 px-4 font-bold text-gray-800">
+                            {stn.name}
+                          </td>
+                          <td className="py-3 px-4 text-gray-600 font-medium">
+                            {stn.division || stn.state || 'WCR / NR'}
+                          </td>
+                          <td className="py-3 px-4">
+                            {stn.vendors && stn.vendors.length > 0 ? (
+                              <div className="space-y-1">
+                                {stn.vendors.map((v) => (
+                                  <div key={v._id || v.id} className="flex items-center space-x-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                    <span className="font-bold text-gray-800">{v.kitchenName}</span>
+                                    <span className="text-[10px] text-gray-400 font-mono">({v.fssaiNumber || 'FSSAI Verified'})</span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-gray-400 italic">No direct kitchen (Platform runner routed)</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center font-mono font-semibold text-gray-700">
+                            25 Mins
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              ACTIVE (FEASIBLE)
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

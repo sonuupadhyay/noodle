@@ -61,6 +61,14 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/booking-rules"
+          element={
+            <ProtectedRoute>
+              <SettingsView defaultTab="booking-rules" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/customers"
           element={
             <ProtectedRoute>

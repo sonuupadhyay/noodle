@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { subscribeToRealtimeUpdates } from '../services/socket';
 import {
@@ -28,12 +29,32 @@ import {
 } from 'lucide-react';
 
 export default function DeliveryPartnersView() {
+  const location = useLocation();
   const [partners, setPartners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [workModeFilter, setWorkModeFilter] = useState('');
   const [search, setSearch] = useState('');
+
+  // Synchronize tab from URL query
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'registration' || tab === 'verification') {
+      setStatusFilter('PENDING');
+      setWorkModeFilter('');
+    } else if (tab === 'availability') {
+      setWorkModeFilter('ONLINE');
+      setStatusFilter('APPROVED');
+    } else if (tab === 'assignments' || tab === 'settlements') {
+      setStatusFilter('APPROVED');
+      setWorkModeFilter('');
+    } else if (!tab && !statusFilter) {
+      setStatusFilter('');
+      setWorkModeFilter('');
+    }
+  }, [location.search]);
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState(null);

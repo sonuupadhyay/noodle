@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import {
   Tag,
@@ -14,16 +15,41 @@ import {
   Percent,
   Calendar,
   X,
-  UploadCloud
+  UploadCloud,
+  Store,
+  UtensilsCrossed,
+  Bell
 } from 'lucide-react';
 
 export default function MarketingView() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [data, setData] = useState({ banners: [], coupons: [] });
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('coupons');
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [showBannerModal, setShowBannerModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Sync tab with URL query parameter
+  const getTabFromUrl = () => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    const validTabs = ['banners', 'coupons', 'campaigns', 'vendors', 'foods', 'notifications'];
+    if (tab && validTabs.includes(tab)) return tab;
+    return 'banners';
+  };
+
+  const [activeTab, setActiveTab] = useState(getTabFromUrl());
+
+  useEffect(() => {
+    setActiveTab(getTabFromUrl());
+  }, [location.search]);
+
+  const setTab = (tabKey) => {
+    setActiveTab(tabKey);
+    navigate(`/admin/marketing?tab=${tabKey}`);
+  };
 
   // New Coupon Form
   const [couponForm, setCouponForm] = useState({
@@ -140,6 +166,15 @@ export default function MarketingView() {
     }
   };
 
+  const tabs = [
+    { id: 'banners', label: '65. Homepage Banners', count: data.banners?.length || 0, icon: Sparkles },
+    { id: 'coupons', label: '66. Coupons & Offers', count: data.coupons?.length || 0, icon: Tag },
+    { id: 'campaigns', label: '67. Promotional Campaigns', count: 3, icon: Bell },
+    { id: 'vendors', label: '68. Featured Vendors', count: 2, icon: Store },
+    { id: 'foods', label: '69. Featured Foods', count: 4, icon: UtensilsCrossed },
+    { id: 'notifications', label: '70. Push Notifications', count: 5, icon: Bell }
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -152,7 +187,7 @@ export default function MarketingView() {
         </div>
 
         <div className="flex items-center space-x-2">
-          {activeTab === 'coupons' ? (
+          {activeTab === 'coupons' && (
             <button
               onClick={() => setShowCouponModal(true)}
               className="flex items-center space-x-1.5 px-3.5 py-2 bg-maroon text-white font-bold text-xs rounded-xl shadow hover:bg-maroon-dark transition"
@@ -160,7 +195,8 @@ export default function MarketingView() {
               <Plus size={15} />
               <span>Create Coupon Code</span>
             </button>
-          ) : (
+          )}
+          {activeTab === 'banners' && (
             <button
               onClick={() => setShowBannerModal(true)}
               className="flex items-center space-x-1.5 px-3.5 py-2 bg-maroon text-white font-bold text-xs rounded-xl shadow hover:bg-maroon-dark transition"
@@ -172,35 +208,36 @@ export default function MarketingView() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b text-xs font-semibold space-x-6">
-        <button
-          onClick={() => setActiveTab('coupons')}
-          className={`pb-3 border-b-2 transition ${
-            activeTab === 'coupons'
-              ? 'border-maroon text-maroon font-bold'
-              : 'border-transparent text-gray-500 hover:text-gray-900'
-          }`}
-        >
-          Discount Coupons & Offers ({data.coupons.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('banners')}
-          className={`pb-3 border-b-2 transition ${
-            activeTab === 'banners'
-              ? 'border-maroon text-maroon font-bold'
-              : 'border-transparent text-gray-500 hover:text-gray-900'
-          }`}
-        >
-          Homepage Banners & Festival Sliders ({data.banners.length})
-        </button>
+      {/* Tabs Navigation */}
+      <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-semibold scrollbar-none border-b border-gray-200">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl transition whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'bg-maroon text-white font-bold shadow-xs'
+                  : 'bg-white border text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <Icon size={14} />
+              <span>{t.label}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                {t.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Content */}
       {loading ? (
         <div className="bg-white p-12 text-center text-xs text-gray-400">Loading marketing campaigns...</div>
       ) : activeTab === 'coupons' ? (
-        /* Coupons List */
+        /* TAB 66: Coupons List */
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -216,14 +253,14 @@ export default function MarketingView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.coupons.length === 0 ? (
+                {data.coupons?.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="py-8 text-center text-gray-400">
                       No coupons created yet. Click "Create Coupon Code" above.
                     </td>
                   </tr>
                 ) : (
-                  data.coupons.map((c) => (
+                  data.coupons?.map((c) => (
                     <tr key={c._id} className="hover:bg-gray-50">
                       <td className="py-3 px-4">
                         <span className="font-mono font-bold text-xs bg-cream text-maroon px-2 py-0.5 rounded border border-saffron/40">
@@ -270,15 +307,15 @@ export default function MarketingView() {
             </table>
           </div>
         </div>
-      ) : (
-        /* Banners Grid */
+      ) : activeTab === 'banners' ? (
+        /* TAB 65: Banners Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.banners.length === 0 ? (
+          {data.banners?.length === 0 ? (
             <div className="col-span-full bg-white p-12 text-center text-xs text-gray-400 rounded-xl border border-dashed">
               No promotional banners configured. Click "Add Homepage Banner" above.
             </div>
           ) : (
-            data.banners.map((b) => (
+            data.banners?.map((b) => (
               <div key={b._id} className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between">
                 <div>
                   <div className="h-40 bg-gray-100 overflow-hidden relative">
@@ -309,6 +346,95 @@ export default function MarketingView() {
               </div>
             ))
           )}
+        </div>
+      ) : activeTab === 'campaigns' ? (
+        /* TAB 67: Promotional Campaigns */
+        <div className="space-y-4">
+          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
+            <h3 className="font-bold text-sm text-gray-900 mb-2">67. Seasonal & Festival Jain Food Campaigns</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
+                <span className="font-bold text-maroon text-sm block">Paryushan Parva Satvik Special</span>
+                <p className="text-gray-600">Strict Ayambil & Chauvihar compliant hot food delivered at 25+ stations.</p>
+                <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full inline-block">Active Campaign</span>
+              </div>
+              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
+                <span className="font-bold text-maroon text-sm block">Mahavir Jayanti Ahimsa Feast</span>
+                <p className="text-gray-600">Flat 20% discount on family satvik thalis across Indian Railways.</p>
+                <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full inline-block">Scheduled</span>
+              </div>
+              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
+                <span className="font-bold text-maroon text-sm block">Tirth Yatra Express Discount</span>
+                <p className="text-gray-600">Exclusive group discounts for pilgrims traveling to Palitana & Sammet Shikharji.</p>
+                <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full inline-block">Active Campaign</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : activeTab === 'vendors' ? (
+        /* TAB 68: Featured Vendors */
+        <div className="space-y-4">
+          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
+            <h3 className="font-bold text-sm text-gray-900 mb-2">68. Featured Jain Kitchens on Passenger Portal</h3>
+            <p className="text-xs text-gray-500 mb-4">Highlight certified partner kitchens on homepage and station landing screens.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 border rounded-xl flex items-center justify-between">
+                <div>
+                  <h4 className="font-bold text-gray-900 text-sm">Shree Mahavir Satvik Rasoi</h4>
+                  <p className="text-gray-500 text-[11px]">Bhopal Jn (BPL) • 4.9 Rating</p>
+                </div>
+                <span className="px-2 py-1 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">Featured Hero</span>
+              </div>
+              <div className="p-4 border rounded-xl flex items-center justify-between">
+                <div>
+                  <h4 className="font-bold text-gray-900 text-sm">Ahimsa Jain Bhojanalaya</h4>
+                  <p className="text-gray-500 text-[11px]">Ratlam Jn (RTM) • 4.8 Rating</p>
+                </div>
+                <span className="px-2 py-1 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">Featured Hero</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : activeTab === 'foods' ? (
+        /* TAB 69: Featured Foods */
+        <div className="space-y-4">
+          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
+            <h3 className="font-bold text-sm text-gray-900 mb-2">69. Featured Dishes & Chef Specials</h3>
+            <p className="text-xs text-gray-500 mb-4">Promoted dishes prominently displayed in quick order recommendation trays.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              {['Royal Jain Executive Thali', 'Special Jain Paneer Butter Masala', 'Satvik Dal Khichdi Bowl', 'Kesar Peda & Mawa Sweet Box'].map((dish, idx) => (
+                <div key={idx} className="p-3 border rounded-xl bg-cream/20">
+                  <span className="font-bold text-gray-900 block truncate">{dish}</span>
+                  <span className="text-[10px] text-green-700 font-semibold block mt-1">100% Satvik Verified</span>
+                  <span className="text-[10px] text-maroon font-bold">Trending Recommendation</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* TAB 70: Push Notifications */
+        <div className="space-y-4">
+          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs space-y-4">
+            <h3 className="font-bold text-sm text-gray-900">70. Passenger Push & SMS Alert System</h3>
+            <p className="text-xs text-gray-500">Automated event triggers for train approach alerts, kitchen preparation, and delivery OTP.</p>
+            <div className="space-y-2 text-xs">
+              <div className="p-3 border rounded-xl flex items-center justify-between bg-gray-50">
+                <div>
+                  <span className="font-bold text-gray-800">Train Approaching Delivery Station (30 Mins Out)</span>
+                  <p className="text-[11px] text-gray-500">SMS + WhatsApp + Push: "Your train is arriving at Bhopal Jn in 30 mins. Runner ready on platform."</p>
+                </div>
+                <span className="text-green-700 font-bold text-[10px] bg-green-100 px-2 py-0.5 rounded-full">Automated Live</span>
+              </div>
+              <div className="p-3 border rounded-xl flex items-center justify-between bg-gray-50">
+                <div>
+                  <span className="font-bold text-gray-800">Order Out for Berth Delivery</span>
+                  <p className="text-[11px] text-gray-500">SMS + WhatsApp: "Your food is packed with Ahimsa tamper-proof seal. Runner OTP: [OTP]."</p>
+                </div>
+                <span className="text-green-700 font-bold text-[10px] bg-green-100 px-2 py-0.5 rounded-full">Automated Live</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -348,7 +474,7 @@ export default function MarketingView() {
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                   >
                     <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FLAT">Flat Rupees (₹)</option>
+                    <option value="FLAT">Flat Cash (₹)</option>
                   </select>
                 </div>
                 <div>
@@ -356,9 +482,10 @@ export default function MarketingView() {
                   <input
                     type="number"
                     required
+                    min="1"
                     value={couponForm.discountValue}
-                    onChange={(e) => setCouponForm({ ...couponForm, discountValue: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none font-bold"
+                    onChange={(e) => setCouponForm({ ...couponForm, discountValue: Number(e.target.value) })}
+                    className="w-full px-3 py-2 border rounded-lg font-bold focus:ring-2 focus:ring-maroon focus:outline-none"
                   />
                 </div>
               </div>
@@ -369,45 +496,46 @@ export default function MarketingView() {
                   <input
                     type="number"
                     value={couponForm.maxDiscountRupees}
-                    onChange={(e) => setCouponForm({ ...couponForm, maxDiscountRupees: e.target.value })}
+                    onChange={(e) => setCouponForm({ ...couponForm, maxDiscountRupees: Number(e.target.value) })}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Min Order Value (₹)</label>
+                  <label className="block font-semibold text-gray-700 mb-1">Min Order (₹)</label>
                   <input
                     type="number"
                     value={couponForm.minOrderRupees}
-                    onChange={(e) => setCouponForm({ ...couponForm, minOrderRupees: e.target.value })}
+                    onChange={(e) => setCouponForm({ ...couponForm, minOrderRupees: Number(e.target.value) })}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Expiry Date</label>
+                <label className="block font-semibold text-gray-700 mb-1">Valid Until Date</label>
                 <input
                   type="date"
+                  required
                   value={couponForm.validUntil}
                   onChange={(e) => setCouponForm({ ...couponForm, validUntil: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="pt-2 flex justify-end space-x-2">
                 <button
                   type="button"
                   onClick={() => setShowCouponModal(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 font-semibold"
+                  className="px-4 py-2 border rounded-lg font-semibold text-gray-600 hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 bg-maroon text-white font-bold rounded-lg hover:bg-maroon-dark transition"
+                  className="px-4 py-2 bg-maroon text-white font-bold rounded-lg shadow hover:bg-maroon-dark transition disabled:opacity-50"
                 >
-                  {actionLoading ? 'Creating...' : 'Create Coupon'}
+                  {actionLoading ? 'Creating...' : 'Launch Coupon'}
                 </button>
               </div>
             </form>
@@ -421,7 +549,7 @@ export default function MarketingView() {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b pb-3 mb-4">
               <h3 className="text-base font-bold text-gray-900 flex items-center space-x-2">
-                <Image className="text-maroon" size={18} />
+                <Sparkles className="text-maroon" size={18} />
                 <span>Add Homepage Banner</span>
               </h3>
               <button onClick={() => setShowBannerModal(false)} className="text-gray-400 hover:text-gray-600">
@@ -431,11 +559,11 @@ export default function MarketingView() {
 
             <form onSubmit={handleCreateBanner} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Headline Title</label>
+                <label className="block font-semibold text-gray-700 mb-1">Banner Headline</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Shuddh Paryushan Parv Specials"
+                  placeholder="e.g. 100% Satvik Ahimsa Bhojan On-Train"
                   value={bannerForm.title}
                   onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
@@ -443,10 +571,10 @@ export default function MarketingView() {
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Subtitle / Tagline</label>
+                <label className="block font-semibold text-gray-700 mb-1">Subtitle / Callout</label>
                 <input
                   type="text"
-                  placeholder="e.g. Order Satvik thalis delivered to your train seat"
+                  placeholder="e.g. Pure Jain meals delivered at next junction"
                   value={bannerForm.subtitle}
                   onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
@@ -454,20 +582,20 @@ export default function MarketingView() {
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Image URL (Cloudinary / CDN)</label>
+                <label className="block font-semibold text-gray-700 mb-1">Image URL (Cloudinary or Web)</label>
                 <input
                   type="url"
                   required
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://..."
                   value={bannerForm.imageUrl}
                   onChange={(e) => setBannerForm({ ...bannerForm, imageUrl: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none font-mono"
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Target Link</label>
+                  <label className="block font-semibold text-gray-700 mb-1">Target Click URL</label>
                   <input
                     type="text"
                     value={bannerForm.targetUrl}
@@ -476,34 +604,33 @@ export default function MarketingView() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Target Segment</label>
+                  <label className="block font-semibold text-gray-700 mb-1">Audience</label>
                   <select
                     value={bannerForm.targetAudience}
                     onChange={(e) => setBannerForm({ ...bannerForm, targetAudience: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                   >
                     <option value="ALL">All Passengers</option>
-                    <option value="NEW_USERS">New Users</option>
-                    <option value="FESTIVAL_SPECIAL">Festival Special</option>
-                    <option value="PREMIUM">Premium Trains</option>
+                    <option value="NEW_USERS">New Passengers</option>
+                    <option value="RETURNING">Returning Yatris</option>
                   </select>
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="pt-2 flex justify-end space-x-2">
                 <button
                   type="button"
                   onClick={() => setShowBannerModal(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 font-semibold"
+                  className="px-4 py-2 border rounded-lg font-semibold text-gray-600 hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2 bg-maroon text-white font-bold rounded-lg hover:bg-maroon-dark transition"
+                  className="px-4 py-2 bg-maroon text-white font-bold rounded-lg shadow hover:bg-maroon-dark transition disabled:opacity-50"
                 >
-                  {actionLoading ? 'Saving...' : 'Add Banner'}
+                  {actionLoading ? 'Publishing...' : 'Publish Banner'}
                 </button>
               </div>
             </form>
@@ -513,4 +640,3 @@ export default function MarketingView() {
     </div>
   );
 }
-

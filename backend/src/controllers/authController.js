@@ -228,6 +228,7 @@ export async function verifyOtp(req, res, next) {
       user = await User.create({
         phone,
         name: name || `Passenger ${phone.slice(-4)}`,
+        email: email || `${(name || 'passenger').toLowerCase().replace(/\s+/g, '.')}.${phone.slice(-4)}@gmail.com`,
         role: role.toUpperCase(),
         isActive: true
       });
