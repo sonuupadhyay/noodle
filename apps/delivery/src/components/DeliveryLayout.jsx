@@ -114,7 +114,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
   const restName = partner?.selectedRestaurantIds?.[0]?.kitchenName || partner?.registeredVendors?.[0]?.kitchenName || partner?.vendor?.kitchenName || null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full relative">
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full max-w-full overflow-x-hidden relative">
       {/* Top Header - Responsive for Big & Small Screens */}
       <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-2.5 shadow-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">

@@ -49,9 +49,9 @@ export default function App() {
           <CartDrawer />
           <KitchenConflictModal />
           <CartToast />
-          <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC]">
+          <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] w-full max-w-full overflow-x-hidden">
             <Header />
-            <main className="flex-1">
+            <main className="flex-1 w-full max-w-full overflow-x-hidden">
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/explore" element={<ExploreFoodPage />} />

@@ -425,9 +425,9 @@ export default function HomePage() {
   return (
     <div className="bg-white overflow-x-hidden w-full max-w-full">
       {/* 1. HERO SECTION - Exact 1:1 Copy of QUREO Light Airy Aesthetic with Dark Fading Gradient Edges */}
-      <section className="relative pt-8 pb-16 overflow-hidden qureo-light-hero border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <section className="relative pt-6 sm:pt-8 pb-12 sm:pb-16 overflow-hidden qureo-light-hero border-b border-slate-100 w-full max-w-full">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             
             {/* Left Copy (7 cols) */}
             <div className="lg:col-span-7 space-y-6 text-left">
@@ -459,44 +459,44 @@ export default function HomePage() {
               <div className="qureo-search-box rounded-3xl p-3 sm:p-4 max-w-2xl relative bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-md">
                 
                 {/* Mode Selector Tabs */}
-                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 rounded-2xl mb-3 text-xs font-bold text-slate-600">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 rounded-2xl mb-3 text-[11px] sm:text-xs font-bold text-slate-600">
                   <button
                     type="button"
                     onClick={() => { setSearchMode('pnr'); setSearchError(''); setSearchErrorCode(''); }}
-                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2 px-1 sm:px-2.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center leading-tight min-h-[44px] ${
                       searchMode === 'pnr'
                         ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
                         : 'hover:text-slate-900 text-slate-600'
                     }`}
                   >
                     <Ticket size={14} className="shrink-0" />
-                    <span className="truncate">{t('Search by PNR')}</span>
+                    <span className="whitespace-normal leading-tight text-center break-words">{t('Search by PNR')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => { setSearchMode('train'); setSearchError(''); setSearchErrorCode(''); }}
-                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2 px-1 sm:px-2.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center leading-tight min-h-[44px] ${
                       searchMode === 'train'
                         ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
                         : 'hover:text-slate-900 text-slate-600'
                     }`}
                   >
                     <Train size={14} className="shrink-0" />
-                    <span className="truncate">{t('Search by Train')}</span>
+                    <span className="whitespace-normal leading-tight text-center break-words">{t('Search by Train')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => { setSearchMode('station'); setSearchError(''); setSearchErrorCode(''); }}
-                    className={`py-2 px-1.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2 px-1 sm:px-2.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center leading-tight min-h-[44px] ${
                       searchMode === 'station'
                         ? 'bg-white text-[#1d4ed8] shadow-xs font-bold'
                         : 'hover:text-slate-900 text-slate-600'
                     }`}
                   >
                     <MapPin size={14} className="shrink-0" />
-                    <span className="truncate">{t('Search by Station')}</span>
+                    <span className="whitespace-normal leading-tight text-center break-words">{t('Search by Station')}</span>
                   </button>
                 </div>
 
@@ -618,16 +618,16 @@ export default function HomePage() {
                   {/* A. PNR SEARCH MODE */}
                   {searchMode === 'pnr' && (
                     <div className="flex flex-col sm:flex-row items-center gap-2">
-                      <div className="flex-1 w-full relative bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                          <Ticket size={18} />
+                      <div className="flex-1 w-full relative bg-slate-50 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5 flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                          <Ticket size={17} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                            <span className="text-[9.5px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block truncate">
                               {t('10-DIGIT RAILWAY PNR')}
                             </span>
-                            <span className={`text-[10px] font-mono font-bold ${pnr.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                            <span className={`text-[10px] font-mono font-bold shrink-0 ml-1.5 ${pnr.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
                               {pnr.length}/10
                             </span>
                           </div>
@@ -639,8 +639,8 @@ export default function HomePage() {
                               const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                               setPnr(val);
                             }}
-                            placeholder={t('Enter 10-digit PNR (e.g. 2415842109)')}
-                            className="w-full text-sm font-bold text-slate-900 bg-transparent focus:outline-none tracking-wider placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
+                            placeholder={t('Enter 10-digit PNR (e.g. 24158421)')}
+                            className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none tracking-normal placeholder:text-slate-400 placeholder:font-normal placeholder:text-[11.5px] xs:placeholder:text-xs sm:placeholder:text-sm"
                           />
                         </div>
                         {pnr.length === 10 && (
@@ -653,17 +653,17 @@ export default function HomePage() {
                       <button
                         type="submit"
                         disabled={searchLoading || pnr.length !== 10}
-                        className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                        className="w-full sm:w-auto px-5 sm:px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 min-h-[46px] whitespace-normal text-center leading-snug"
                       >
                         {searchLoading ? (
                           <>
-                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                            <span>{t('Verifying PNR...')}</span>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                            <span className="whitespace-normal leading-snug">{t('Verifying PNR...')}</span>
                           </>
                         ) : (
                           <>
-                            <Search size={16} />
-                            <span>{t('Verify PNR & Find Meals')}</span>
+                            <Search size={16} className="shrink-0" />
+                            <span className="whitespace-normal leading-snug">{t('Verify PNR & Find Meals')}</span>
                           </>
                         )}
                       </button>
@@ -675,13 +675,13 @@ export default function HomePage() {
                     <div className="space-y-2">
                       <div className="flex flex-col sm:flex-row items-center gap-2">
                         {/* Train Input with Autocomplete */}
-                        <div className="flex-1 w-full relative">
-                          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                              <Train size={18} />
+                        <div className="flex-1 w-full relative min-w-0">
+                          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5 flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                              <Train size={17} />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                              <span className="text-[9.5px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block truncate">
                                 {t('TRAIN NUMBER OR NAME')}
                               </span>
                               <input
@@ -690,7 +690,7 @@ export default function HomePage() {
                                 onChange={(e) => handleTrainInputChange(e.target.value)}
                                 onFocus={() => trainSuggestions.length > 0 && setShowTrainSuggestions(true)}
                                 placeholder={t('Search train (e.g. 12952, Tejas Rajdhani)')}
-                                className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400 placeholder:text-[11.5px] xs:placeholder:text-xs sm:placeholder:text-sm"
                               />
                             </div>
                           </div>
@@ -730,10 +730,10 @@ export default function HomePage() {
                         </div>
 
                         {/* Journey Date Input */}
-                        <div className="w-full sm:w-44 bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-2.5">
+                        <div className="w-full sm:w-44 bg-slate-50 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5 flex items-center gap-2 sm:gap-2.5 min-w-0">
                           <Calendar size={17} className="text-[#1d4ed8] shrink-0" />
                           <div className="flex-1 min-w-0">
-                            <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                            <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-slate-400 block truncate">
                               {t('JOURNEY DATE')}
                             </span>
                             <input
@@ -748,17 +748,17 @@ export default function HomePage() {
                         <button
                           type="submit"
                           disabled={searchLoading || !trainQuery.trim()}
-                          className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                          className="w-full sm:w-auto px-5 sm:px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 min-h-[46px] whitespace-normal text-center leading-snug"
                         >
                           {searchLoading ? (
                             <>
-                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                              <span>{t('Fetching Schedule...')}</span>
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                              <span className="whitespace-normal leading-snug">{t('Fetching Schedule...')}</span>
                             </>
                           ) : (
                             <>
-                              <Search size={16} />
-                              <span>{t('Find Meals')}</span>
+                              <Search size={16} className="shrink-0" />
+                              <span className="whitespace-normal leading-snug">{t('Find Meals')}</span>
                             </>
                           )}
                         </button>
@@ -804,13 +804,13 @@ export default function HomePage() {
                   {/* C. STATION SEARCH MODE */}
                   {searchMode === 'station' && (
                     <div className="flex flex-col sm:flex-row items-center gap-2">
-                      <div className="flex-1 w-full relative">
-                        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
-                            <MapPin size={18} />
+                      <div className="flex-1 w-full relative min-w-0">
+                        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5 flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#1d4ed8] shrink-0">
+                            <MapPin size={17} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                            <span className="text-[9.5px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block truncate">
                               {t('DELIVERY STATION / JUNCTION')}
                             </span>
                             <input
@@ -819,7 +819,7 @@ export default function HomePage() {
                               onChange={(e) => handleStationInputChange(e.target.value)}
                               onFocus={() => setShowStationDropdown(true)}
                               placeholder={t('Search station (e.g. Bhopal, NDLS, Kota)')}
-                              className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                              className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400 placeholder:text-[11.5px] xs:placeholder:text-xs sm:placeholder:text-sm"
                             />
                           </div>
                           <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -853,17 +853,17 @@ export default function HomePage() {
                       <button
                         type="submit"
                         disabled={searchLoading}
-                        className="w-full sm:w-auto px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
+                        className="w-full sm:w-auto px-5 sm:px-6 py-3.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 min-h-[46px] whitespace-normal text-center leading-snug"
                       >
-                        <Search size={16} />
-                        <span>{t('Explore Station Kitchens')}</span>
+                        <Search size={16} className="shrink-0" />
+                        <span className="whitespace-normal leading-snug">{t('Explore Station Kitchens')}</span>
                       </button>
                     </div>
                   )}
 
                   {/* Optional Dietary Filter Pills */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">
                       {t('Dietary Preference')}:
                     </span>
                     {[
@@ -875,14 +875,14 @@ export default function HomePage() {
                         key={d.id}
                         type="button"
                         onClick={() => setDietaryFilter(d.id)}
-                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition duration-150 flex items-center gap-1 ${
+                        className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition duration-150 flex items-center gap-1.5 leading-snug whitespace-normal text-left ${
                           dietaryFilter === d.id
                             ? 'bg-[#1d4ed8] text-white shadow-2xs'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        {dietaryFilter === d.id && <Check size={11} strokeWidth={3} />}
-                        <span>{t(d.label)}</span>
+                        {dietaryFilter === d.id && <Check size={11} strokeWidth={3} className="shrink-0" />}
+                        <span className="whitespace-normal leading-snug">{t(d.label)}</span>
                       </button>
                     ))}
                   </div>
@@ -890,10 +890,10 @@ export default function HomePage() {
               </div>
 
               {/* Action Buttons Row */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-col xs:flex-row flex-wrap items-stretch xs:items-center gap-2.5 sm:gap-3 pt-2 w-full">
                 <Link
                   to="/explore"
-                  className="px-6 py-3.5 rounded-2xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
+                  className="w-full xs:w-auto justify-center px-6 py-3.5 rounded-2xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
                   <span>{t('Explore Pure Jain Meals')}</span>
                   <ArrowRight size={15} />
@@ -901,7 +901,7 @@ export default function HomePage() {
 
                 <a
                   href="#how-it-works"
-                  className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200/90 shadow-2xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
+                  className="w-full xs:w-auto justify-center px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200/90 shadow-2xs hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-2"
                 >
                   <Play size={13} className="fill-[#1d4ed8] text-[#1d4ed8]" />
                   <span>See how it works</span>
@@ -929,7 +929,7 @@ export default function HomePage() {
             </div>
 
             {/* Right Column (5 cols) - Smartphone Mockup Matching Qureo with Pure Jain Food & Railway Symbols */}
-            <div className="lg:col-span-5 relative flex justify-center py-4">
+            <div className="lg:col-span-5 relative flex justify-center py-4 w-full max-w-full overflow-hidden sm:overflow-visible">
               {/* Background Watermark Illustrations */}
               {/* Heritage Indian Railways Express Locomotive / Station Watermark */}
               <div className="hidden lg:block absolute -left-14 sm:-left-20 top-[30%] text-sky-400/35 pointer-events-none select-none">
@@ -998,39 +998,39 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setPhoneSlide(phoneSlide === 0 ? 1 : 0)}
-                className="absolute -left-5 sm:-left-9 lg:-left-12 top-1/2 -translate-y-1/2 w-11 h-11 bg-slate-700/60 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-md z-30 transition-all duration-150 hover:scale-105 active:scale-95"
+                className="absolute left-1 sm:-left-9 lg:-left-12 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 bg-slate-700/60 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-md z-30 transition-all duration-150 hover:scale-105 active:scale-95"
                 title="Previous slide"
                 aria-label="Previous slide"
               >
-                <ChevronLeft size={20} strokeWidth={2.5} />
+                <ChevronLeft size={18} strokeWidth={2.5} />
               </button>
 
               {/* Right Dark Frosted Carousel Navigation Arrow */}
               <button
                 type="button"
                 onClick={() => setPhoneSlide(phoneSlide === 0 ? 1 : 0)}
-                className="absolute -right-5 sm:-right-9 lg:-right-12 top-1/2 -translate-y-1/2 w-11 h-11 bg-slate-700/60 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-md z-30 transition-all duration-150 hover:scale-105 active:scale-95"
+                className="absolute right-1 sm:-right-9 lg:-right-12 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 bg-slate-700/60 hover:bg-slate-800 text-white rounded-full flex items-center justify-center shadow-lg backdrop-blur-md z-30 transition-all duration-150 hover:scale-105 active:scale-95"
                 title="Next slide"
                 aria-label="Next slide"
               >
-                <ChevronRight size={20} strokeWidth={2.5} />
+                <ChevronRight size={18} strokeWidth={2.5} />
               </button>
 
               {/* Floating Angled Ribbons (100% Purity Certified & Berth Delivery Receipt) */}
-              <div className="absolute -right-4 sm:-right-8 lg:-right-10 top-[72px] z-30">
+              <div className="hidden sm:block absolute -right-4 sm:-right-8 lg:-right-10 top-[72px] z-30">
                 <div className="qureo-ribbon-badge">
                   <span>100% Purity Certified</span>
                 </div>
               </div>
 
-              <div className="absolute -right-5 sm:-right-9 lg:-right-12 top-[152px] z-30">
+              <div className="hidden sm:block absolute -right-5 sm:-right-9 lg:-right-12 top-[152px] z-30">
                 <div className="qureo-ribbon-badge">
                   <span>Berth Delivery Receipt</span>
                 </div>
               </div>
 
               {/* The Realistic Smartphone Mockup */}
-              <div className="w-full max-w-[325px] bg-slate-950 rounded-[48px] p-2.5 phone-mockup-frame relative z-10 shadow-[0_30px_70px_-15px_rgba(15,23,42,0.35)]">
+              <div className="w-full max-w-[270px] xs:max-w-[295px] sm:max-w-[325px] bg-slate-950 rounded-[40px] sm:rounded-[48px] p-2 sm:p-2.5 phone-mockup-frame relative z-10 shadow-[0_30px_70px_-15px_rgba(15,23,42,0.35)]">
                 {/* Screen Container */}
                 <div className="bg-slate-50 rounded-[40px] overflow-hidden p-3.5 space-y-2.5 text-[11px] text-slate-700 border border-slate-200/50 min-h-[520px] flex flex-col justify-between">
                   {/* Top Notch Area */}

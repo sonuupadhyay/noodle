@@ -23,27 +23,27 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-all w-full max-w-full overflow-x-hidden">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Brand Logo - Pavitra Jain Meals with Qureo's Modern Box Styling */}
-        <Link to="/" className="flex items-center space-x-3 group shrink-0">
-          <div className="h-11 w-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200 overflow-hidden">
+        <Link to="/" className="flex items-center space-x-2 sm:space-x-3 group shrink-0 min-w-0">
+          <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200 overflow-hidden">
             <img 
               src="/logo.jpg" 
               alt="Pavitra Jain Meals Official Logo" 
-              className="h-full w-full object-contain rounded-xl" 
+              className="h-full w-full object-contain rounded-lg sm:rounded-xl" 
             />
           </div>
-          <div className="flex flex-col justify-center">
-            <div className="flex items-center gap-1.5 leading-none">
-              <span className="font-display font-black text-xl text-slate-900 tracking-tight">
+          <div className="flex flex-col justify-center min-w-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 leading-none">
+              <span className="font-display font-black text-base sm:text-xl text-slate-900 tracking-tight">
                 Pavitra
               </span>
-              <span className="font-display font-black text-xl text-[#1d4ed8] tracking-tight">
+              <span className="font-display font-black text-base sm:text-xl text-[#1d4ed8] tracking-tight">
                 Jain Meals
               </span>
             </div>
-            <span className="text-[9.5px] font-medium tracking-normal text-slate-400 mt-1">
+            <span className="hidden sm:block text-[9.5px] font-medium tracking-normal text-slate-400 mt-0.5 sm:mt-1 truncate">
               {t('Purely to Pure • Jain Rail Bhojan')}
             </span>
           </div>
@@ -173,19 +173,19 @@ export default function Header() {
         </nav>
 
         {/* Right Desktop Actions - Language Switcher, Cart, Register & Blue Login Button */}
-        <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+        <div className="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
           {/* Real-Time Language Switcher (EN / हिंदी) */}
           <div
             data-no-translate="true"
-            className="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
+            className="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs text-[10px] sm:text-[11px] font-bold"
             role="group"
             aria-label="Language Switcher"
           >
-            <Globe size={13} className={`ml-2 mr-1 text-[#1d4ed8] ${isTranslating ? 'animate-spin' : ''}`} />
+            <Globe size={12} className={`ml-1.5 sm:ml-2 mr-1 text-[#1d4ed8] ${isTranslating ? 'animate-spin' : ''}`} />
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
                 language === 'en'
                   ? 'bg-[#1d4ed8] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -196,7 +196,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setLanguage('hi')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
+              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
                 language === 'hi'
                   ? 'bg-[#1d4ed8] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -207,11 +207,11 @@ export default function Header() {
           </div>
 
           {token ? (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1 sm:space-x-2">
               <button
                 type="button"
                 onClick={openDrawer}
-                className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
+                className="relative p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-700 transition shrink-0"
                 title="Open Train Cart"
               >
                 <ShoppingBag size={18} />
@@ -223,24 +223,24 @@ export default function Header() {
               </button>
               <Link
                 to="/dashboard"
-                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="hidden md:inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
                 <User size={13} />
                 <span>{t('Dashboard')}</span>
               </Link>
               <button
                 onClick={handleLogout}
-                className="text-xs font-semibold text-slate-500 hover:text-red-600 transition px-2 py-1"
+                className="hidden md:inline-flex text-xs font-semibold text-slate-500 hover:text-red-600 transition px-2 py-1"
               >
                 {t('Logout')}
               </button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-4">
               <button
                 type="button"
                 onClick={openDrawer}
-                className="relative p-2 rounded-full hover:bg-slate-100 text-slate-700 transition"
+                className="relative p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-700 transition shrink-0"
                 title="Open Train Cart"
               >
                 <ShoppingBag size={18} />
@@ -252,13 +252,13 @@ export default function Header() {
               </button>
               <Link
                 to="/register"
-                className="text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
+                className="hidden md:inline-flex text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
               >
                 {t('Register')}
               </Link>
               <Link
                 to="/login"
-                className="px-6 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="hidden md:inline-flex px-6 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
               >
                 {t('Login')}
               </Link>
@@ -268,7 +268,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-xl text-slate-700 hover:text-[#1e45b2] hover:bg-slate-100 transition"
+            className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-700 hover:text-[#1e45b2] hover:bg-slate-100 transition shrink-0"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -364,13 +364,25 @@ export default function Header() {
           </Link>
 
           {token ? (
-            <Link
-              to="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-4 py-2.5 rounded-xl bg-[#1e45b2] text-white font-bold text-center mt-3"
-            >
-              {t('My Dashboard')}
-            </Link>
+            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
+              <Link
+                to="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-4 py-2.5 rounded-xl bg-[#1d4ed8] text-white font-bold text-center"
+              >
+                {t('My Dashboard')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleLogout();
+                }}
+                className="w-full text-center py-2.5 border border-red-200 text-red-600 rounded-xl font-bold text-xs hover:bg-red-50 transition"
+              >
+                {t('Logout')}
+              </button>
+            </div>
           ) : (
             <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
               <div className="grid grid-cols-2 gap-2">

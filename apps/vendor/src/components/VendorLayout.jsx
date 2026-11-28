@@ -136,7 +136,7 @@ export default function VendorLayout({ children }) {
   const currentFullUrl = location.pathname + location.search;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans">
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans w-full max-w-full overflow-x-hidden">
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"

@@ -767,7 +767,7 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
           )}
 
           {cancelledData && Array.isArray(cancelledData.trains) && (
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs max-h-96 overflow-y-auto">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-xs max-h-96 overflow-auto">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-white border-b text-gray-400 uppercase text-[10px]">
                   <tr>
