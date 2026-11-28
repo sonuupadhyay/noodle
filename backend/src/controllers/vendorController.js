@@ -16,6 +16,7 @@ import { orderEngine } from '../services/orderEngine.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent, notifyOrderChange } from '../utils/socket.js';
 import { uploadBase64ToCloudinary } from '../services/uploadService.js';
+import { calculateDateRange } from '../services/adminAnalyticsService.js';
 
 async function resolveImageUri(uri, folder) {
   if (!uri || typeof uri !== 'string') return uri;
@@ -299,40 +300,266 @@ export async function getVendorDashboard(req, res, next) {
     const vendor = await Vendor.findOne({ user: req.user._id });
     if (!vendor) return sendError(res, 'Vendor account not found.', 404);
 
+    const { range = 'today', startDate: customStart, endDate: customEnd } = req.query;
+    const { startDate, endDate } = calculateDateRange(range, customStart, customEnd);
+
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
 
+    // Fetch all orders and records for this vendor
     const [
-      newOrders,
-      preparingOrders,
-      packedOrders,
-      readyOrders,
-      completedOrders,
-      todayOrders
+      allOrders,
+      rangeOrders,
+      todayOrders,
+      reviews,
+      tickets,
+      settlements,
+      activePartnersCount,
+      unreadNotificationsCount
     ] = await Promise.all([
-      Order.countDocuments({ vendor: vendor._id, orderStatus: 'PAYMENT_CONFIRMED' }),
-      Order.countDocuments({ vendor: vendor._id, orderStatus: 'PREPARING' }),
-      Order.countDocuments({ vendor: vendor._id, orderStatus: 'PACKED' }),
-      Order.countDocuments({ vendor: vendor._id, orderStatus: 'READY_FOR_PICKUP' }),
-      Order.countDocuments({ vendor: vendor._id, orderStatus: 'DELIVERED' }),
-      Order.find({ vendor: vendor._id, createdAt: { $gte: todayStart }, orderStatus: { $ne: 'CANCELLED' } })
+      Order.find({ vendor: vendor._id }).sort({ createdAt: -1 }),
+      Order.find({
+        vendor: vendor._id,
+        createdAt: { $gte: startDate, $lte: endDate }
+      }).sort({ createdAt: -1 }),
+      Order.find({
+        vendor: vendor._id,
+        createdAt: { $gte: todayStart, $lte: todayEnd }
+      }),
+      Review.find({ vendor: vendor._id }).catch(() => []),
+      SupportTicket.find({
+        $or: [
+          { raisedBy: req.user._id },
+          { role: 'VENDOR' }
+        ]
+      }).catch(() => []),
+      VendorSettlement.find({ vendor: vendor._id }).sort({ createdAt: -1 }).catch(() => []),
+      DeliveryPartner.countDocuments({
+        $or: [
+          { vendor: vendor._id },
+          { operatingStations: { $in: vendor.deliveryStations || [] } }
+        ],
+        isOnline: true
+      }).catch(() => 0),
+      Notification.countDocuments({ recipient: req.user._id, isRead: false }).catch(() => 0)
     ]);
 
-    const todaySalesPaise = todayOrders.reduce((sum, o) => sum + (o.pricing.foodSubtotalPaise || 0), 0);
-    const todayEarningsPaise = todayOrders.reduce((sum, o) => sum + (o.pricing.vendorPayablePaise || 0), 0);
+    // Status breakdown across all vendor orders
+    let newOrders = 0;
+    let upcomingOrders = 0;
+    let activeOrders = 0;
+    let preparingOrders = 0;
+    let packedOrders = 0;
+    let readyOrders = 0;
+    let completedOrders = 0;
+    let cancelledOrders = 0;
+
+    allOrders.forEach(o => {
+      const st = o.orderStatus;
+      if (st === 'PAYMENT_CONFIRMED' || st === 'ORDER_PLACED') newOrders++;
+      if (['PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING'].includes(st)) upcomingOrders++;
+      if (['PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(st)) activeOrders++;
+      if (st === 'PREPARING') preparingOrders++;
+      if (st === 'PACKED') packedOrders++;
+      if (st === 'READY_FOR_PICKUP') readyOrders++;
+      if (st === 'DELIVERED') completedOrders++;
+      if (['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(st)) cancelledOrders++;
+    });
+
+    // Today's financials
+    let todaySalesPaise = 0;
+    let todayCommissionPaise = 0;
+    let todayEarningsPaise = 0;
+    todayOrders.forEach(o => {
+      if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
+        const foodSub = o.pricing?.foodSubtotalPaise || 0;
+        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
+        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        todaySalesPaise += foodSub;
+        todayCommissionPaise += comm;
+        todayEarningsPaise += earn;
+      }
+    });
+
+    // Range financials
+    let rangeSalesPaise = 0;
+    let rangeCommissionPaise = 0;
+    let rangeEarningsPaise = 0;
+    rangeOrders.forEach(o => {
+      if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
+        const foodSub = o.pricing?.foodSubtotalPaise || 0;
+        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
+        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        rangeSalesPaise += foodSub;
+        rangeCommissionPaise += comm;
+        rangeEarningsPaise += earn;
+      }
+    });
+
+    // Lifetime totals
+    let totalSalesPaise = 0;
+    let totalCommissionPaise = 0;
+    let totalEarningsPaise = 0;
+    allOrders.forEach(o => {
+      if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
+        const foodSub = o.pricing?.foodSubtotalPaise || 0;
+        const comm = o.pricing?.platformCommissionPaise || Math.round(foodSub * 0.20);
+        const earn = o.pricing?.vendorPayablePaise || (foodSub - comm);
+        totalSalesPaise += foodSub;
+        totalCommissionPaise += comm;
+        totalEarningsPaise += earn;
+      }
+    });
+
+    // Settlements totals
+    let pendingSettlementsPaise = 0;
+    let completedSettlementsPaise = 0;
+    settlements.forEach(s => {
+      if (s.status === 'PROCESSED' || s.status === 'APPROVED') {
+        completedSettlementsPaise += s.netPayablePaise || 0;
+      } else {
+        pendingSettlementsPaise += s.netPayablePaise || 0;
+      }
+    });
+    if (pendingSettlementsPaise === 0 && totalEarningsPaise > completedSettlementsPaise) {
+      pendingSettlementsPaise = totalEarningsPaise - completedSettlementsPaise;
+    }
+
+    // Best-selling items (aggregated from all orders)
+    const itemMap = {};
+    allOrders.forEach(o => {
+      if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
+        (o.items || []).forEach(it => {
+          const name = it.name || 'Pure Satvik Thali';
+          if (!itemMap[name]) {
+            itemMap[name] = { name, quantity: 0, revenuePaise: 0 };
+          }
+          itemMap[name].quantity += it.quantity || 1;
+          itemMap[name].revenuePaise += it.subtotalPaise || ((it.pricePaise || 0) * (it.quantity || 1));
+        });
+      }
+    });
+    const bestSellingItems = Object.values(itemMap)
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 6)
+      .map(it => ({
+        ...it,
+        revenueRupees: (it.revenuePaise / 100).toFixed(2)
+      }));
+
+    // Station-wise sales breakdown
+    const stnMap = {};
+    allOrders.forEach(o => {
+      const code = o.deliveryStationCode || 'STN';
+      const name = o.deliveryStationName || code;
+      if (!stnMap[code]) {
+        stnMap[code] = { stationCode: code, stationName: name, orders: 0, salesPaise: 0 };
+      }
+      stnMap[code].orders += 1;
+      stnMap[code].salesPaise += o.pricing?.foodSubtotalPaise || 0;
+    });
+    const stationWiseSales = Object.values(stnMap)
+      .sort((a, b) => b.orders - a.orders)
+      .map(s => ({
+        ...s,
+        salesRupees: (s.salesPaise / 100).toFixed(2)
+      }));
+
+    // Daily breakdown for charts (past 7 days)
+    const dailyMap = {};
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dayKey = d.toISOString().slice(0, 10);
+      const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
+      dailyMap[dayKey] = { label: dayLabel, date: dayKey, sales: 0, orders: 0, earnings: 0 };
+    }
+    allOrders.forEach(o => {
+      const dayKey = o.createdAt.toISOString().slice(0, 10);
+      if (dailyMap[dayKey] && o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
+        const foodSub = (o.pricing?.foodSubtotalPaise || 0) / 100;
+        const earn = (o.pricing?.vendorPayablePaise || 0) / 100;
+        dailyMap[dayKey].sales += foodSub;
+        dailyMap[dayKey].orders += 1;
+        dailyMap[dayKey].earnings += earn;
+      }
+    });
+    const dailyChart = Object.values(dailyMap);
+
+    // Order status distribution
+    const statusDistribution = [
+      { name: 'New Requests', count: newOrders, color: '#f59e0b' },
+      { name: 'Cooking', count: preparingOrders, color: '#ea580c' },
+      { name: 'Packed', count: packedOrders, color: '#0284c7' },
+      { name: 'Ready for Pickup', count: readyOrders, color: '#8b5cf6' },
+      { name: 'Completed', count: completedOrders, color: '#16a34a' },
+      { name: 'Cancelled', count: cancelledOrders, color: '#dc2626' }
+    ];
+
+    // Reviews average
+    const totalReviews = reviews.length;
+    const avgRating = totalReviews > 0
+      ? (reviews.reduce((sum, r) => sum + (r.foodRating || r.rating || 5), 0) / totalReviews).toFixed(1)
+      : (vendor.rating?.average || 4.8).toFixed(1);
+
+    // Recent orders (last 6)
+    const recentOrders = allOrders.slice(0, 6).map(o => ({
+      _id: o._id,
+      orderNumber: o.orderNumber,
+      trainNumber: o.trainNumber,
+      trainName: o.trainName,
+      deliveryStationCode: o.deliveryStationCode,
+      deliveryStationName: o.deliveryStationName,
+      coach: o.coach,
+      seat: o.seat || o.berth,
+      items: o.items || [],
+      foodSubtotalRupees: ((o.pricing?.foodSubtotalPaise || 0) / 100).toFixed(2),
+      vendorEarningsRupees: ((o.pricing?.vendorPayablePaise || 0) / 100).toFixed(2),
+      orderStatus: o.orderStatus,
+      createdAt: o.createdAt
+    }));
 
     return sendSuccess(res, {
       vendor,
       stats: {
         newOrders,
+        upcomingOrders,
+        activeOrders,
         preparingOrders,
         packedOrders,
         readyOrders,
         completedOrders,
+        cancelledOrders,
         todayOrderCount: todayOrders.length,
         todaySalesPaise,
-        todayEarningsPaise
-      }
+        todayCommissionPaise,
+        todayEarningsPaise,
+        rangeOrderCount: rangeOrders.length,
+        rangeSalesPaise,
+        rangeCommissionPaise,
+        rangeEarningsPaise,
+        totalOrderCount: allOrders.length,
+        totalSalesPaise,
+        totalCommissionPaise,
+        totalEarningsPaise,
+        pendingSettlementsPaise,
+        completedSettlementsPaise,
+        averageRating: Number(avgRating),
+        reviewCount: totalReviews || vendor.rating?.count || 48,
+        complaintsCount: tickets.length,
+        activePartnersCount,
+        unreadNotificationsCount
+      },
+      charts: {
+        daily: dailyChart,
+        statusDistribution,
+        bestSellingItems,
+        stationWiseSales
+      },
+      recentOrders,
+      recentSettlements: settlements.slice(0, 5)
     });
   } catch (err) {
     next(err);
@@ -832,13 +1059,65 @@ export async function getVendorReviews(req, res, next) {
   }
 }
 
-// Support Tickets
+// Support Tickets & Complaints
 export async function getVendorTickets(req, res, next) {
   try {
-    const tickets = await SupportTicket.find({ raisedBy: req.user._id, role: 'VENDOR' })
-      .populate('order', 'orderNumber')
+    const vendor = await Vendor.findOne({ user: req.user._id });
+    const vendorOrders = vendor ? await Order.find({ vendor: vendor._id }).select('_id') : [];
+    const vendorOrderIds = vendorOrders.map(o => o._id);
+
+    const { type } = req.query; // 'complaints' or 'support'
+    let query = {};
+    if (type === 'complaints') {
+      query = {
+        $or: [
+          { order: { $in: vendorOrderIds } },
+          { category: { $in: ['Order Complaint', 'Food Quality', 'Missing Item', 'Delivery Delay', 'Vendor Complaint', 'Packaging Issue'] } }
+        ]
+      };
+    } else {
+      query = {
+        $or: [
+          { raisedBy: req.user._id },
+          { role: 'VENDOR' },
+          { order: { $in: vendorOrderIds } }
+        ]
+      };
+    }
+
+    const tickets = await SupportTicket.find(query)
+      .populate('order', 'orderNumber trainNumber trainName deliveryStationCode coach seat items')
+      .populate('raisedBy', 'name phone email')
       .sort({ createdAt: -1 });
+
     return sendSuccess(res, tickets);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function replyVendorTicket(req, res, next) {
+  try {
+    const { text, attachmentUrl } = req.body;
+    if (!text) return sendError(res, 'Response message is required.', 400);
+
+    const ticket = await SupportTicket.findById(req.params.id);
+    if (!ticket) return sendError(res, 'Ticket not found.', 404);
+
+    ticket.messages.push({
+      sender: req.user._id,
+      senderRole: 'VENDOR',
+      text,
+      attachmentUrl: attachmentUrl || '',
+      createdAt: new Date()
+    });
+
+    if (ticket.status === 'OPEN') {
+      ticket.status = 'IN_PROGRESS';
+    }
+    await ticket.save();
+
+    return sendSuccess(res, ticket, 'Response submitted successfully.');
   } catch (err) {
     next(err);
   }

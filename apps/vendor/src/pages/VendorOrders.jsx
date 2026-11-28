@@ -32,7 +32,9 @@ import {
   ShieldCheck,
   AlertTriangle,
   Store,
-  Globe
+  Globe,
+  Download,
+  FileSpreadsheet
 } from 'lucide-react';
 
 export default function VendorOrders() {
@@ -42,6 +44,8 @@ export default function VendorOrders() {
   const [loading, setLoading] = useState(true);
   const [statusTab, setStatusTab] = useState(urlTab);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState('ALL');
 
   useEffect(() => {
     const currentTab = searchParams.get('tab') || 'all';
@@ -51,6 +55,90 @@ export default function VendorOrders() {
   const handleTabChange = (newTab) => {
     setStatusTab(newTab);
     setSearchParams(newTab === 'all' ? {} : { tab: newTab });
+  };
+
+  const filteredOrders = orders.filter((ord) => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchNumber = ord.orderNumber?.toLowerCase().includes(q);
+      const matchCustomer = ord.customerName?.toLowerCase().includes(q);
+      const matchTrain = `${ord.trainNumber || ''} ${ord.trainName || ''}`.toLowerCase().includes(q);
+      const matchStation = `${ord.stationCode || ''} ${ord.stationName || ''}`.toLowerCase().includes(q);
+      const matchItems = ord.items?.some(it => (it.name || '').toLowerCase().includes(q));
+      if (!matchNumber && !matchCustomer && !matchTrain && !matchStation && !matchItems) {
+        return false;
+      }
+    }
+
+    if (dateFilter !== 'ALL') {
+      const orderDate = new Date(ord.createdAt || ord.journeyDate);
+      const now = new Date();
+      if (dateFilter === 'TODAY') {
+        if (orderDate.toDateString() !== now.toDateString()) return false;
+      } else if (dateFilter === 'YESTERDAY') {
+        const yest = new Date(now);
+        yest.setDate(yest.getDate() - 1);
+        if (orderDate.toDateString() !== yest.toDateString()) return false;
+      } else if (dateFilter === 'WEEK') {
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        if (orderDate < weekAgo) return false;
+      } else if (dateFilter === 'MONTH') {
+        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        if (orderDate < monthAgo) return false;
+      }
+    }
+
+    return true;
+  });
+
+  const handleExportCSV = () => {
+    if (!filteredOrders || filteredOrders.length === 0) {
+      alert('No matching order records to export.');
+      return;
+    }
+    const headers = [
+      'Order Number',
+      'Date & Time',
+      'Status',
+      'Train Number',
+      'Train Name',
+      'Station',
+      'Coach & Seat',
+      'Customer Name',
+      'Customer Phone',
+      'Items',
+      'Gross Food (Rs)',
+      'Platform Commission 20% (Rs)',
+      'Vendor Share 80% (Rs)',
+      'Delivery Charge (Rs)',
+      'Runner'
+    ];
+    const rows = filteredOrders.map(ord => [
+      ord.orderNumber || '',
+      ord.createdAt ? new Date(ord.createdAt).toLocaleString() : '',
+      ord.orderStatus || '',
+      ord.trainNumber || '',
+      `"${(ord.trainName || '').replace(/"/g, '""')}"`,
+      `${ord.stationCode || ''} - ${ord.stationName || ''}`,
+      `${ord.coach || ''}/${ord.seat || ''}`,
+      `"${(ord.customerName || '').replace(/"/g, '""')}"`,
+      ord.customerPhone || '',
+      `"${(ord.items || []).map(i => `${i.name} x${i.quantity}`).join('; ').replace(/"/g, '""')}"`,
+      ((ord.pricing?.foodSubtotalPaise || 0) / 100).toFixed(2),
+      ((ord.pricing?.platformCommissionPaise || 0) / 100).toFixed(2),
+      ((ord.pricing?.vendorPayablePaise || 0) / 100).toFixed(2),
+      Number(ord.deliveryChargeTotal ?? ((ord.pricing?.deliveryFeePaise || 0) / 100)).toFixed(2),
+      ord.deliveryPartner?.fullName || ord.assignedDeliveryPartner?.fullName || 'Not Assigned'
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `jain_rail_orders_${statusTab}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectOrderId, setRejectOrderId] = useState(null);
@@ -263,21 +351,66 @@ export default function VendorOrders() {
         </div>
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="flex border-b border-gray-200 space-x-2 sm:space-x-6 text-xs font-semibold overflow-x-auto pb-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => handleTabChange(tab.id)}
-            className={`pb-3 border-b-2 whitespace-nowrap transition ${
-              statusTab === tab.id
-                ? 'border-maroon text-maroon font-bold'
-                : 'border-transparent text-gray-500 hover:text-gray-900'
-            }`}
+      {/* Status Filter Tabs & Action Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-2">
+        <div className="flex space-x-2 sm:space-x-6 text-xs font-semibold overflow-x-auto pb-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => handleTabChange(tab.id)}
+              className={`pb-2 border-b-2 whitespace-nowrap transition ${
+                statusTab === tab.id
+                  ? 'border-maroon text-maroon font-bold'
+                  : 'border-transparent text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={handleExportCSV}
+          className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 border border-green-300 rounded-lg text-xs font-bold transition shadow-xs self-start sm:self-auto shrink-0"
+          title="Export orders as CSV spreadsheet"
+        >
+          <Download size={13} />
+          <span>Export CSV</span>
+        </button>
+      </div>
+
+      {/* Search & Date Filter Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-gray-200 shadow-xs">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by order #, passenger, train #, station, food item..."
+            className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-maroon transition"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-3 top-2 text-gray-400 hover:text-gray-600">
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center space-x-2 text-xs">
+          <span className="text-gray-500 font-medium">Date:</span>
+          <select
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none focus:border-maroon"
           >
-            {tab.label}
-          </button>
-        ))}
+            <option value="ALL">All Dates</option>
+            <option value="TODAY">Today Only</option>
+            <option value="YESTERDAY">Yesterday</option>
+            <option value="WEEK">Last 7 Days</option>
+            <option value="MONTH">Last 30 Days</option>
+          </select>
+        </div>
       </div>
 
       {/* Orders List */}
@@ -285,15 +418,15 @@ export default function VendorOrders() {
         <div className="flex items-center justify-center py-20">
           <div className="w-8 h-8 border-4 border-maroon border-t-transparent rounded-full animate-spin"></div>
         </div>
-      ) : orders.length === 0 ? (
+      ) : filteredOrders.length === 0 ? (
         <div className="bg-white p-12 text-center rounded-3xl border border-gray-200">
           <ShoppingBag size={40} className="mx-auto text-gray-300 mb-2" />
-          <p className="text-sm font-semibold text-gray-700">No orders found in this queue.</p>
+          <p className="text-sm font-semibold text-gray-700">No orders found matching your filters.</p>
           <p className="text-xs text-gray-400 mt-1">Incoming passenger food requests will appear here dynamically in real time.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {orders.map((ord) => {
+          {filteredOrders.map((ord) => {
             const isNew = ord.orderStatus === 'PAYMENT_CONFIRMED';
             const isAccepted = ord.orderStatus === 'VENDOR_ACCEPTED';
             const isCooking = ord.orderStatus === 'PREPARING';

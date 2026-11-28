@@ -30,6 +30,7 @@ import {
   getVendorReviews,
   getVendorTickets,
   createVendorTicket,
+  replyVendorTicket,
   getVendorNotifications,
   getVendorDocuments,
   uploadVendorDocument,
@@ -90,6 +91,7 @@ router.get('/reviews', getVendorReviews);
 
 router.get('/support/tickets', getVendorTickets);
 router.post('/support/tickets', createVendorTicket);
+router.post('/support/tickets/:id/reply', replyVendorTicket);
 
 router.get('/notifications', getVendorNotifications);
 
