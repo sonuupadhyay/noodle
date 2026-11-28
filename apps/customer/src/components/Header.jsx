@@ -23,11 +23,11 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-all w-full max-w-full overflow-x-hidden">
-      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-all w-full">
+      <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-5 xl:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 min-w-0">
         {/* Brand Logo - Pavitra Jain Meals with Qureo's Modern Box Styling */}
-        <Link to="/" className="flex items-center space-x-2 sm:space-x-3 group shrink-0 min-w-0">
-          <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200 overflow-hidden">
+        <Link to="/" className="flex items-center space-x-2 sm:space-x-2.5 xl:space-x-3 group shrink-0 min-w-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#1d4ed8] transition duration-200 overflow-hidden">
             <img 
               src="/logo.jpg" 
               alt="Pavitra Jain Meals Official Logo" 
@@ -36,24 +36,24 @@ export default function Header() {
           </div>
           <div className="flex flex-col justify-center min-w-0">
             <div className="flex items-center gap-1 sm:gap-1.5 leading-none">
-              <span className="font-display font-black text-base sm:text-xl text-slate-900 tracking-tight">
+              <span className="font-display font-black text-base sm:text-lg xl:text-xl text-slate-900 tracking-tight">
                 Pavitra
               </span>
-              <span className="font-display font-black text-base sm:text-xl text-[#1d4ed8] tracking-tight">
+              <span className="font-display font-black text-base sm:text-lg xl:text-xl text-[#1d4ed8] tracking-tight">
                 Jain Meals
               </span>
             </div>
-            <span className="hidden sm:block text-[9.5px] font-medium tracking-normal text-slate-400 mt-0.5 sm:mt-1 truncate">
+            <span className="hidden xl:block text-[9.5px] font-medium tracking-normal text-slate-400 mt-0.5 sm:mt-1 truncate">
               {t('Purely to Pure • Jain Rail Bhojan')}
             </span>
           </div>
         </Link>
 
         {/* Center Desktop Navigation - Exact Qureo Pill Styling */}
-        <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 text-[12.5px] xl:text-[14px] font-medium text-slate-600 shrink-0 whitespace-nowrap">
+        <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1 2xl:space-x-1.5 text-[11.5px] xl:text-[13px] 2xl:text-[14px] font-medium text-slate-600 shrink min-w-0 whitespace-nowrap">
           <Link
             to="/"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -64,7 +64,7 @@ export default function Header() {
 
           <Link
             to="/how-it-works"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/how-it-works'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -75,18 +75,21 @@ export default function Header() {
 
           <Link
             to="/jain-promise"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/jain-promise'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            <span className="whitespace-nowrap">{t('Jain Food Promise')}</span>
+            <span className="whitespace-nowrap">
+              <span className="inline lg:hidden xl:inline">{t('Jain Food Promise')}</span>
+              <span className="hidden lg:inline xl:hidden">{t('Jain Promise')}</span>
+            </span>
           </Link>
 
           <Link
             to="/explore"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/explore'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -97,7 +100,7 @@ export default function Header() {
 
           <Link
             to="/railway"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 flex items-center space-x-1.5 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 flex items-center space-x-1.5 ${
               location.pathname === '/railway' || location.pathname === '/track' || location.pathname === '/pnr'
                 ? 'bg-[#edf5fd] text-[#1d4ed8] font-bold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -109,7 +112,7 @@ export default function Header() {
 
           <Link
             to="/about"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/about'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -124,7 +127,7 @@ export default function Header() {
               type="button"
               onClick={() => setPartnerDropdownOpen(!partnerDropdownOpen)}
               onMouseEnter={() => setPartnerDropdownOpen(true)}
-              className="flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
+              className="flex items-center gap-1 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition duration-150"
             >
               <span className="whitespace-nowrap">{t('For Partner')}</span>
               <ChevronDown size={14} className={`shrink-0 transition-transform duration-200 ${partnerDropdownOpen ? 'rotate-180' : ''}`} />
@@ -162,7 +165,7 @@ export default function Header() {
 
           <Link
             to="/contact"
-            className={`px-2.5 xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
+            className={`px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition duration-150 ${
               location.pathname === '/contact'
                 ? 'bg-[#edf5fd] text-slate-900 font-semibold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -173,11 +176,11 @@ export default function Header() {
         </nav>
 
         {/* Right Desktop Actions - Language Switcher, Cart, Register & Blue Login Button */}
-        <div className="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
+        <div className="flex items-center space-x-1 sm:space-x-2 xl:space-x-3 shrink-0 min-w-fit">
           {/* Real-Time Language Switcher (EN / हिंदी) */}
           <div
             data-no-translate="true"
-            className="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs text-[10px] sm:text-[11px] font-bold"
+            className="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs text-[10px] sm:text-[11px] font-bold shrink-0"
             role="group"
             aria-label="Language Switcher"
           >
@@ -185,7 +188,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
+              className={`px-1.5 sm:px-2 xl:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
                 language === 'en'
                   ? 'bg-[#1d4ed8] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -196,7 +199,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setLanguage('hi')}
-              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
+              className={`px-1.5 sm:px-2 xl:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-150 ${
                 language === 'hi'
                   ? 'bg-[#1d4ed8] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -207,7 +210,7 @@ export default function Header() {
           </div>
 
           {token ? (
-            <div className="flex items-center space-x-1 sm:space-x-2">
+            <div className="flex items-center space-x-1 sm:space-x-1.5 xl:space-x-2 shrink-0">
               <button
                 type="button"
                 onClick={openDrawer}
@@ -223,20 +226,20 @@ export default function Header() {
               </button>
               <Link
                 to="/dashboard"
-                className="hidden md:inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="inline-flex items-center space-x-1 sm:space-x-1.5 px-3 sm:px-3.5 xl:px-4 py-1.5 sm:py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[11px] sm:text-xs font-bold shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150 shrink-0 whitespace-nowrap"
               >
-                <User size={13} />
-                <span>{t('Dashboard')}</span>
+                <User size={13} className="shrink-0" />
+                <span className="whitespace-nowrap">{t('Dashboard')}</span>
               </Link>
               <button
                 onClick={handleLogout}
-                className="hidden md:inline-flex text-xs font-semibold text-slate-500 hover:text-red-600 transition px-2 py-1"
+                className="inline-flex text-[11px] sm:text-xs font-semibold text-slate-500 hover:text-red-600 transition px-1.5 sm:px-2 py-1 shrink-0 whitespace-nowrap"
               >
                 {t('Logout')}
               </button>
             </div>
           ) : (
-            <div className="flex items-center space-x-2 sm:space-x-4">
+            <div className="flex items-center space-x-1.5 sm:space-x-2 xl:space-x-4 shrink-0">
               <button
                 type="button"
                 onClick={openDrawer}
@@ -252,13 +255,13 @@ export default function Header() {
               </button>
               <Link
                 to="/register"
-                className="hidden md:inline-flex text-[14px] font-medium text-slate-700 hover:text-slate-950 transition"
+                className="hidden sm:inline-flex text-xs xl:text-[14px] font-medium text-slate-700 hover:text-slate-950 transition whitespace-nowrap shrink-0 px-1 xl:px-2"
               >
                 {t('Register')}
               </Link>
               <Link
                 to="/login"
-                className="hidden md:inline-flex px-6 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150"
+                className="inline-flex px-3.5 sm:px-4 xl:px-6 py-1.5 sm:py-2 xl:py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs xl:text-[14px] font-medium shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-150 whitespace-nowrap shrink-0"
               >
                 {t('Login')}
               </Link>

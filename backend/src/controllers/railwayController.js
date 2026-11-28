@@ -53,6 +53,7 @@ export function sendRailwayError(res, result, defaultStatus = 404, defaultCode =
     quota: result?.quota || (code === 'QUOTA_EXHAUSTED' ? { limit: 50, usage: 50, error: message } : null),
     isQuotaExhausted: code === 'QUOTA_EXHAUSTED',
     isCached: Boolean(result?.isCached),
+    availableTrains: result?.availableTrains || [],
     data: null,
     timestamp: new Date().toISOString()
   });
@@ -173,13 +174,32 @@ export async function searchTrains(req, res, next) {
       });
     }
 
-    // 2. Only if NO local matches and length >= 3, query live RailKit (which is in-memory cached & deduplicated)
+    // 2. Only if NO local matches and length >= 3, query live RailKit (if not throttled)
     if (trimmed.length < 3) {
       return sendSuccess(res, { query: trimmed, count: 0, trains: [] });
     }
 
+    if (railwayService.provider?.isQuotaThrottled && railwayService.provider.isQuotaThrottled()) {
+      return sendSuccess(res, {
+        query: trimmed,
+        count: 0,
+        trains: [],
+        isQuotaExhausted: true,
+        notice: 'Live train search throttled due to monthly API quota limit. Please select from verified trains.'
+      });
+    }
+
     const userId = req.user?.id || req.user?._id || null;
     const result = await railwayService.searchTrain(trimmed, userId);
+    if (!result.success && (result.code === 'QUOTA_EXHAUSTED' || result.isQuotaExhausted)) {
+      return sendSuccess(res, {
+        query: trimmed,
+        count: 0,
+        trains: [],
+        isQuotaExhausted: true,
+        notice: 'Live train search throttled due to monthly API quota limit.'
+      });
+    }
     return sendSuccess(res, result.data || { count: 0, trains: [] });
   } catch (err) {
     if (
@@ -189,7 +209,13 @@ export async function searchTrains(req, res, next) {
       err.message?.includes('billing cycle') ||
       err.message?.includes('Quota')
     ) {
-      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+      return sendSuccess(res, {
+        query: req.query?.q || '',
+        count: 0,
+        trains: [],
+        isQuotaExhausted: true,
+        notice: 'Live train search throttled due to monthly API quota limit.'
+      });
     }
     next(err);
   }
@@ -237,13 +263,24 @@ export async function getTrainSchedule(req, res, next) {
     const result = await railwayService.getTrainInfo(cleanNo);
 
     if (!result.success) {
-      return sendRailwayError(res, result, 404, 'TRAIN_NOT_FOUND');
+      const availableTrains = await Train.find({ isActive: true })
+        .select('trainNumber trainName sourceStation destinationStation')
+        .limit(6)
+        .lean()
+        .catch(() => []);
+      return sendRailwayError(res, { ...result, availableTrains }, 404, 'TRAIN_NOT_FOUND');
     }
 
     const resMsg = result.isCached 
       ? (result.notice || 'Train details retrieved (cached).') 
       : 'Live train schedule retrieved from Indian Railways.';
-    return sendSuccess(res, result.data, resMsg);
+    return sendSuccess(res, {
+      ...result.data,
+      isCached: result.isCached,
+      isQuotaExhausted: result.isQuotaExhausted,
+      cachedAt: result.cachedAt,
+      notice: result.notice
+    }, resMsg);
   } catch (err) {
     if (
       err.isQuotaExhausted ||
@@ -252,7 +289,12 @@ export async function getTrainSchedule(req, res, next) {
       err.message?.includes('billing cycle') ||
       err.message?.includes('Quota')
     ) {
-      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
+      const availableTrains = await Train.find({ isActive: true })
+        .select('trainNumber trainName sourceStation destinationStation')
+        .limit(6)
+        .lean()
+        .catch(() => []);
+      return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED', availableTrains });
     }
     next(err);
   }
@@ -782,5 +824,19 @@ export async function planJourneyDelivery(req, res, next) {
       return sendRailwayError(res, { error: err.message, code: 'QUOTA_EXHAUSTED' });
     }
     next(err);
+  }
+}
+
+/**
+ * 22. Reset Railway Quota / Probe State (Admin Action)
+ */
+export async function resetRailwayQuota(req, res) {
+  try {
+    const { limit = 50, usage = 0 } = req.body || {};
+    const { railwayRequestManager } = await import('../integrations/railway/railwayRequestManager.js');
+    railwayRequestManager.resetQuota(limit, usage);
+    return sendSuccess(res, railwayRequestManager.quotaState, 'Railway API circuit breaker and quota reset successfully.');
+  } catch (err) {
+    return sendError(res, err.message, 500);
   }
 }

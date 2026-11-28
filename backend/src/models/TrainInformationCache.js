@@ -41,7 +41,7 @@ const TrainInformationCacheSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     required: true,
-    index: { expires: 0 } // MongoDB TTL index to auto-expire
+    index: true // Preserved indefinitely as evergreen archive fallback
   }
 }, {
   timestamps: true

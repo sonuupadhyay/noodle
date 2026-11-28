@@ -43,7 +43,7 @@ const StationInformationCacheSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     required: true,
-    index: { expires: 0 }
+    index: true // Preserved indefinitely as evergreen station archive fallback
   }
 }, {
   timestamps: true

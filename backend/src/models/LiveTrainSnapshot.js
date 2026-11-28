@@ -50,7 +50,7 @@ const LiveTrainSnapshotSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     required: true,
-    index: { expires: 0 }
+    index: { expires: 60 * 60 * 24 * 7 } // Retain live snapshots for 7 days for audit & fallback
   }
 }, {
   timestamps: true

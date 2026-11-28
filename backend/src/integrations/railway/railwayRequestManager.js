@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { logger } from '../../utils/logger.js';
 import { RailwayApiLog } from '../../models/RailwayApiLog.js';
+import { broadcastEvent } from '../../utils/socket.js';
 
 /**
  * Centralized Railway Request Manager
@@ -8,22 +9,33 @@ import { RailwayApiLog } from '../../models/RailwayApiLog.js';
  * 1. In-flight request deduplication (promise sharing across concurrent callers)
  * 2. In-memory fast TTL caching layer (prevents hitting database/upstream unnecessarily)
  * 3. Circuit breaker & cooldown for HTTP 429 quota limits
- * 4. Comprehensive audit logging with cache hit/miss and apiCallCount metrics
+ * 4. Upstream rate limiter & request queue spacing (min 1200ms between live calls)
+ * 5. Comprehensive audit logging with cache hit/miss and apiCallCount metrics
+ * 6. Real-time Socket.IO quota status broadcasts
  */
 export class RailwayRequestManager {
   constructor() {
     this.memoryCache = new Map();
     this.inFlightRequests = new Map();
+    this.lastUpstreamCallAt = 0;
+    this.minCallIntervalMs = 1200; // Rate limit spacing between live upstream API calls
+    this.queueChain = Promise.resolve();
+
     this.metrics = {
       totalRequests: 0,
       cacheHits: 0,
       upstreamCalls: 0,
-      dedupedCalls: 0
+      dedupedCalls: 0,
+      rateLimitedCalls: 0,
+      failedCalls: 0,
+      lastSuccessTimestamp: null,
+      last429Timestamp: null
     };
+
     this.quotaState = {
       isExhausted: false,
       lastExhaustedAt: null,
-      cooldownMs: 60000, // 60s cooldown
+      cooldownMs: 3600000, // 1 hour cooldown when 429 occurs
       limit: 50,
       usage: 50,
       error: null
@@ -82,7 +94,7 @@ export class RailwayRequestManager {
     if (elapsed < this.quotaState.cooldownMs) {
       return true;
     }
-    // Cooldown elapsed, attempt recovery on next request
+    // Cooldown elapsed, allow one half-open probe request to test if upstream quota restored
     return false;
   }
 
@@ -95,7 +107,19 @@ export class RailwayRequestManager {
     this.quotaState.limit = limit;
     this.quotaState.usage = usage;
     this.quotaState.error = errorMsg;
-    logger.warn(`[RailwayRequestManager] Quota limit recorded: ${errorMsg} (${usage}/${limit})`);
+    this.metrics.rateLimitedCalls++;
+    this.metrics.last429Timestamp = new Date().toISOString();
+
+    logger.warn(`[RailwayRequestManager] Circuit Breaker TRIPPED: ${errorMsg} (${usage}/${limit})`);
+
+    // Broadcast real-time quota exhaustion across all connected frontends
+    broadcastEvent('railway:quota_status', {
+      isExhausted: true,
+      limit,
+      usage,
+      error: errorMsg,
+      timestamp: new Date().toISOString()
+    });
   }
 
   /**
@@ -104,14 +128,59 @@ export class RailwayRequestManager {
   recordSuccess() {
     this.quotaState.isExhausted = false;
     this.quotaState.error = null;
+    this.metrics.lastSuccessTimestamp = new Date().toISOString();
+  }
+
+  /**
+   * Manually reset quota state (Admin action or provider billing cycle renewal)
+   */
+  resetQuota(limit = 50, usage = 0) {
+    this.quotaState.isExhausted = false;
+    this.quotaState.lastExhaustedAt = null;
+    this.quotaState.limit = limit;
+    this.quotaState.usage = usage;
+    this.quotaState.error = null;
+
+    logger.info(`[RailwayRequestManager] Quota manually reset to ${usage}/${limit}`);
+    broadcastEvent('railway:quota_status', {
+      isExhausted: false,
+      limit,
+      usage,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  /**
+   * Rate-limited upstream request scheduler (token spacing)
+   */
+  async scheduleUpstreamCall(fn) {
+    return new Promise((resolve, reject) => {
+      this.queueChain = this.queueChain.then(async () => {
+        const now = Date.now();
+        const timeSinceLast = now - this.lastUpstreamCallAt;
+        if (timeSinceLast < this.minCallIntervalMs) {
+          const waitMs = this.minCallIntervalMs - timeSinceLast;
+          await new Promise(r => setTimeout(r, waitMs));
+        }
+        this.lastUpstreamCallAt = Date.now();
+        try {
+          const res = await fn();
+          resolve(res);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
   }
 
   /**
    * Execute a railway request with:
    * - In-memory cache check
    * - In-flight promise sharing (concurrent deduplication)
-   * - 429 quota circuit breaker
-   * - Unified logging
+   * - 429 quota circuit breaker & intelligent cached archive fallback
+   * - Upstream rate limiting queue
+   * - Controlled retries for transient errors
+   * - Unified audit logging
    */
   async execute({
     cacheKey,
@@ -129,7 +198,7 @@ export class RailwayRequestManager {
     const correlationId = crypto.randomUUID();
     const startTime = Date.now();
 
-    // 1. In-Memory Cache Check
+    // 1. In-Memory Cache Check (Instant, 0 latency, 0 upstream cost)
     if (allowCache && cacheKey) {
       const inMem = this.getMemory(cacheKey);
       if (inMem !== null) {
@@ -167,11 +236,52 @@ export class RailwayRequestManager {
     if (this.isQuotaThrottled()) {
       if (typeof fallbackFn === 'function') {
         const fallbackRes = await fallbackFn();
-        if (fallbackRes) return fallbackRes;
+        if (fallbackRes && fallbackRes.success) {
+          this.metrics.cacheHits++;
+          const latency = Date.now() - startTime;
+          await this.logCall({
+            serviceName,
+            correlationId,
+            endpoint,
+            httpStatus: 200,
+            responseTimeMs: latency,
+            requestParamsMasked,
+            success: true,
+            cacheHit: true,
+            trainNumber,
+            requestOrigin,
+            apiCallCount: 0
+          });
+          return {
+            ...fallbackRes,
+            isCached: true,
+            isQuotaExhausted: true,
+            source: fallbackRes.source || 'CACHED_ARCHIVE',
+            notice: fallbackRes.notice || 'RailKit upstream API quota limit reached. Serving verified railway schedule from local archive.'
+          };
+        }
       }
+
+      const latency = Date.now() - startTime;
+      await this.logCall({
+        serviceName,
+        correlationId,
+        endpoint,
+        httpStatus: 429,
+        responseTimeMs: latency,
+        requestParamsMasked,
+        success: false,
+        errorCode: 'QUOTA_EXHAUSTED',
+        errorMessage: this.quotaState.error || 'Usage limit exceeded for current billing cycle (50/50 requests)',
+        cacheHit: false,
+        trainNumber,
+        requestOrigin,
+        apiCallCount: 0
+      });
+
       return {
         success: false,
-        error: this.quotaState.error || 'Usage limit exceeded for current billing cycle',
+        error: this.quotaState.error || 'Usage limit exceeded for current billing cycle (50/50 requests). Live data temporarily unavailable until quota renewal.',
         code: 'QUOTA_EXHAUSTED',
         isQuotaExhausted: true,
         quota: this.quotaState,
@@ -183,7 +293,24 @@ export class RailwayRequestManager {
     const requestPromise = (async () => {
       try {
         this.metrics.upstreamCalls++;
-        const result = await fetchFn();
+
+        // Execute via rate-limited queue
+        const result = await this.scheduleUpstreamCall(async () => {
+          let lastErr = null;
+          // Up to 2 attempts for transient 502/504 errors only
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              return await fetchFn();
+            } catch (err) {
+              lastErr = err;
+              const isQuota = err.message?.includes('limit exceeded') || err.message?.includes('billing cycle') || err.message?.includes('Quota') || err.status === 429;
+              if (isQuota) throw err; // Never retry on 429
+              if (attempt === 0) await new Promise(r => setTimeout(r, 600));
+            }
+          }
+          throw lastErr;
+        });
+
         const latency = Date.now() - startTime;
 
         // Check if result indicates quota exhausted
@@ -214,7 +341,15 @@ export class RailwayRequestManager {
 
             if (typeof fallbackFn === 'function') {
               const fallbackRes = await fallbackFn();
-              if (fallbackRes) return fallbackRes;
+              if (fallbackRes && fallbackRes.success) {
+                return {
+                  ...fallbackRes,
+                  isCached: true,
+                  isQuotaExhausted: true,
+                  source: fallbackRes.source || 'CACHED_ARCHIVE',
+                  notice: fallbackRes.notice || 'RailKit upstream API quota limit reached. Serving verified railway schedule from local archive.'
+                };
+              }
             }
 
             return {
@@ -255,9 +390,11 @@ export class RailwayRequestManager {
         return result;
       } catch (err) {
         const latency = Date.now() - startTime;
-        const isQuotaErr = err.message?.includes('limit exceeded') || err.message?.includes('billing cycle');
+        const isQuotaErr = err.message?.includes('limit exceeded') || err.message?.includes('billing cycle') || err.message?.includes('Quota') || err.status === 429;
         if (isQuotaErr) {
           this.recordQuotaExhausted(err.message);
+        } else {
+          this.metrics.failedCalls++;
         }
 
         await this.logCall({
@@ -278,10 +415,25 @@ export class RailwayRequestManager {
 
         if (typeof fallbackFn === 'function') {
           const fallbackRes = await fallbackFn();
-          if (fallbackRes) return fallbackRes;
+          if (fallbackRes && fallbackRes.success) {
+            return {
+              ...fallbackRes,
+              isCached: true,
+              isQuotaExhausted: isQuotaErr,
+              source: fallbackRes.source || 'CACHED_ARCHIVE',
+              notice: fallbackRes.notice || 'Serving verified railway information from local archive.'
+            };
+          }
         }
 
-        throw err;
+        return {
+          success: false,
+          error: err.message || 'Railway provider error.',
+          code: isQuotaErr ? 'QUOTA_EXHAUSTED' : (err.code || 'PROVIDER_ERROR'),
+          isQuotaExhausted: isQuotaErr,
+          quota: this.quotaState,
+          trainNumber
+        };
       } finally {
         if (cacheKey) {
           this.inFlightRequests.delete(cacheKey);
@@ -336,6 +488,27 @@ export class RailwayRequestManager {
     } catch (err) {
       logger.warn({ err }, 'Failed to save RailwayApiLog');
     }
+  }
+
+  /**
+   * Comprehensive metrics summary for admin observability
+   */
+  getMetrics() {
+    return {
+      ...this.metrics,
+      cacheHitRate: this.metrics.totalRequests > 0
+        ? parseFloat(((this.metrics.cacheHits / this.metrics.totalRequests) * 100).toFixed(1))
+        : 0,
+      quotaState: {
+        ...this.quotaState,
+        remaining: Math.max(0, (this.quotaState.limit || 50) - (this.quotaState.usage || 50)),
+        cooldownRemainingMs: this.quotaState.isExhausted && this.quotaState.lastExhaustedAt
+          ? Math.max(0, this.quotaState.cooldownMs - (Date.now() - this.quotaState.lastExhaustedAt))
+          : 0
+      },
+      inFlightCount: this.inFlightRequests.size,
+      memoryCacheSize: this.memoryCache.size
+    };
   }
 }
 

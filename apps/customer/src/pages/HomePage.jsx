@@ -123,6 +123,9 @@ export default function HomePage() {
 
   const trainSearchTimer = useRef(null);
   const stationSearchTimer = useRef(null);
+  const scheduleCacheRef = useRef({});
+  const trainSearchCacheRef = useRef({});
+  const stationSearchCacheRef = useRef({});
 
   useEffect(() => {
     // Fetch featured foods & categories
@@ -146,7 +149,7 @@ export default function HomePage() {
     }
   }, []);
 
-  // Train autocomplete handler - debounced with DB-first search
+  // Train autocomplete handler - debounced with DB-first search & in-memory cache
   const handleTrainInputChange = (val) => {
     setTrainQuery(val);
     setSelectedTrain(null);
@@ -156,24 +159,32 @@ export default function HomePage() {
 
     if (trainSearchTimer.current) clearTimeout(trainSearchTimer.current);
 
-    if (!val || val.trim().length < 3) {
+    if (!val || val.trim().length < 2) {
       setTrainSuggestions([]);
       setShowTrainSuggestions(false);
       return;
     }
 
+    const trimmed = val.trim();
+    if (trainSearchCacheRef.current[trimmed]) {
+      setTrainSuggestions(trainSearchCacheRef.current[trimmed]);
+      setShowTrainSuggestions(trainSearchCacheRef.current[trimmed].length > 0);
+      return;
+    }
+
     trainSearchTimer.current = setTimeout(async () => {
       try {
-        const res = await api.get(`/railway/trains/search?q=${encodeURIComponent(val.trim())}`);
+        const res = await api.get(`/railway/trains/search?q=${encodeURIComponent(trimmed)}`);
         if (res.success && res.data) {
           const list = res.data.trains || (Array.isArray(res.data) ? res.data : []);
+          trainSearchCacheRef.current[trimmed] = list;
           setTrainSuggestions(list);
           setShowTrainSuggestions(list.length > 0);
         }
       } catch (e) {
         setTrainSuggestions([]);
       }
-    }, 450);
+    }, 350);
   };
 
   // Select train suggestion without firing premature schedule requests
@@ -190,7 +201,7 @@ export default function HomePage() {
     setShowTrainSuggestions(false);
   };
 
-  // Station autocomplete handler - debounced with DB-first search
+  // Station autocomplete handler - debounced with DB-first search & in-memory cache
   const handleStationInputChange = (val) => {
     setStationQuery(val);
     setSelectedStation(null);
@@ -202,17 +213,24 @@ export default function HomePage() {
       return;
     }
 
+    const trimmed = val.trim();
+    if (stationSearchCacheRef.current[trimmed]) {
+      setStationSuggestions(stationSearchCacheRef.current[trimmed]);
+      return;
+    }
+
     stationSearchTimer.current = setTimeout(async () => {
       try {
-        const res = await api.get(`/railway/stations/search?q=${encodeURIComponent(val.trim())}`);
+        const res = await api.get(`/railway/stations/search?q=${encodeURIComponent(trimmed)}`);
         if (res.success && res.data) {
           const list = res.data.stations || (Array.isArray(res.data) ? res.data : []);
+          stationSearchCacheRef.current[trimmed] = list;
           setStationSuggestions(list);
         }
       } catch (e) {
         setStationSuggestions([]);
       }
-    }, 450);
+    }, 350);
   };
 
   const handleSelectStationSuggestion = (stn) => {
@@ -321,17 +339,22 @@ export default function HomePage() {
         }
 
         if (!tNum) {
-          throw new Error('Please enter a valid 2 to 5-digit Indian Railways train number (e.g. 01447, 20172, 12952).');
+          throw new Error('Please enter a valid 2 to 5-digit Indian Railways train number (e.g. 22181, 20172, 12952, 01447).');
         }
 
-        const scheduleRes = await api.get(`/railway/trains/${tNum}/schedule`);
-        if (!scheduleRes.success || !scheduleRes.data) {
-          throw new Error(scheduleRes.error || `Train ${tNum} schedule not found.`);
+        let scheduleData = scheduleCacheRef.current[tNum];
+        if (!scheduleData) {
+          const scheduleRes = await api.get(`/railway/trains/${tNum}/schedule`);
+          if (!scheduleRes.success || !scheduleRes.data) {
+            throw new Error(scheduleRes.error || `Train ${tNum} schedule not found.`);
+          }
+          scheduleData = scheduleRes.data;
+          scheduleCacheRef.current[tNum] = scheduleData;
         }
 
-        const tInfo = scheduleRes.data.trainInfo || {};
-        const route = scheduleRes.data.route || scheduleRes.data.schedule || [];
-        const tName = scheduleRes.data.trainName || tInfo.train_name || `Train ${tNum}`;
+        const tInfo = scheduleData.trainInfo || {};
+        const route = scheduleData.route || scheduleData.schedule || [];
+        const tName = scheduleData.trainName || tInfo.train_name || `Train ${tNum}`;
         const bStn = boardingStation || (route[0]?.stnCode || route[0]?.stationCode || '');
         const dStn = destinationStation || (route[route.length - 1]?.stnCode || route[route.length - 1]?.stationCode || '');
 
@@ -351,7 +374,9 @@ export default function HomePage() {
           coach: 'B2',
           seat: '34',
           passengerName: 'Primary Passenger',
-          source: 'RAILKIT_TRAIN'
+          source: 'RAILKIT_TRAIN',
+          isCached: Boolean(scheduleData.isCached || scheduleData.isQuotaExhausted),
+          cachedAt: scheduleData.cachedAt || null
         };
 
         setJourneyCandidate(candidate);
@@ -541,6 +566,18 @@ export default function HomePage() {
                           >
                             <MapPin size={12} />
                             <span>{t('Explore Meals by Station')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTrainQuery('22181');
+                              setSelectedTrain({ trainNumber: '22181', trainName: 'GONDWANA EXP' });
+                              setSearchError('');
+                              setSearchErrorCode('');
+                            }}
+                            className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-xl font-bold text-[11px] transition-all"
+                          >
+                            22181 (Gondwana SF)
                           </button>
                           <button
                             type="button"

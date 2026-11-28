@@ -99,6 +99,8 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
   const [healthStatus, setHealthStatus] = useState(null);
   const [monitoringLoading, setMonitoringLoading] = useState(false);
   const [filterDays, setFilterDays] = useState(7);
+  const [resettingQuota, setResettingQuota] = useState(false);
+  const [quotaActionMessage, setQuotaActionMessage] = useState('');
 
   // 9. Station-Wise Vendor Mapping State
   const [stationVendorMappings, setStationVendorMappings] = useState([]);
@@ -280,6 +282,23 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
       console.error(err);
     } finally {
       setMonitoringLoading(false);
+    }
+  };
+
+  const handleResetQuota = async () => {
+    setResettingQuota(true);
+    setQuotaActionMessage('');
+    try {
+      const res = await api.post('/railway/admin/reset-quota', { limit: 50, usage: 0 });
+      if (res.success) {
+        setQuotaActionMessage('Quota limit refreshed and Circuit Breaker restored to Normal.');
+        await fetchMonitoring();
+      }
+    } catch (err) {
+      setQuotaActionMessage(err.message || 'Failed to reset quota.');
+    } finally {
+      setResettingQuota(false);
+      setTimeout(() => setQuotaActionMessage(''), 5000);
     }
   };
 
@@ -898,6 +917,92 @@ export default function RailwayIntelligenceView({ defaultSection = 'monitoring' 
                 {monitoringData?.summary?.failedCalls || 0}
               </p>
               <span className="text-[10px] text-gray-500 mt-1 block">Zero rate limits triggered</span>
+            </div>
+          </div>
+
+          {/* RailKit Quota, Circuit Breaker & Fallback Architecture Status */}
+          <div className="bg-gradient-to-r from-amber-500/10 via-sky-500/10 to-emerald-500/10 p-5 rounded-2xl border border-amber-200/80 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center space-x-2.5">
+                <ShieldCheck size={20} className="text-amber-600" />
+                <div>
+                  <h4 className="font-bold text-sm text-gray-900">
+                    RailKit Billing Cycle Quota & High-Availability Fallback
+                  </h4>
+                  <p className="text-xs text-gray-600">
+                    Upstream Rate Limiting, Circuit Breaker, MongoDB Permanent Cache & In-Flight Request Deduplication
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                {quotaActionMessage && (
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                    {quotaActionMessage}
+                  </span>
+                )}
+                <button
+                  onClick={handleResetQuota}
+                  disabled={resettingQuota}
+                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs"
+                >
+                  <RefreshCw size={12} className={resettingQuota ? 'animate-spin' : ''} />
+                  <span>{resettingQuota ? 'Resetting...' : 'Reset Quota / Re-probe'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 bg-white/90 rounded-xl border border-gray-200">
+                <span className="text-[10px] font-bold uppercase text-gray-500 block">Quota Usage (Monthly)</span>
+                <div className="flex items-baseline space-x-1 mt-1">
+                  <span className="text-xl font-black text-amber-700">
+                    {monitoringData?.quota?.usage ?? 50}
+                  </span>
+                  <span className="text-gray-400 font-bold">/ {monitoringData?.quota?.limit ?? 50} reqs</span>
+                </div>
+                <div className="w-full bg-gray-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div
+                    className="bg-amber-500 h-1.5 rounded-full"
+                    style={{ width: `${Math.min(100, Math.round(((monitoringData?.quota?.usage ?? 50) / (monitoringData?.quota?.limit ?? 50)) * 100))}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="p-3 bg-white/90 rounded-xl border border-gray-200">
+                <span className="text-[10px] font-bold uppercase text-gray-500 block">Circuit Breaker</span>
+                <div className="mt-1 flex items-center space-x-1.5">
+                  <span className={`inline-block w-2.5 h-2.5 rounded-full ${monitoringData?.circuitBreaker?.isOpen ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                  <span className="font-bold text-sm text-gray-900">
+                    {monitoringData?.circuitBreaker?.isOpen ? 'Tripped (Fallback Active)' : 'Normal (Closed)'}
+                  </span>
+                </div>
+                <span className="text-[10px] text-gray-500 block mt-1">
+                  {monitoringData?.circuitBreaker?.isOpen
+                    ? 'Upstream calls paused to protect billing'
+                    : 'Direct gateway calls permitted'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-white/90 rounded-xl border border-gray-200">
+                <span className="text-[10px] font-bold uppercase text-gray-500 block">HTTP 429 Suppressed</span>
+                <p className="text-xl font-black text-rose-600 mt-1">
+                  {monitoringData?.summary?.http429Calls ?? 0}
+                </p>
+                <span className="text-[10px] text-gray-500 block mt-1">
+                  Protected & served via cache
+                </span>
+              </div>
+
+              <div className="p-3 bg-white/90 rounded-xl border border-gray-200">
+                <span className="text-[10px] font-bold uppercase text-gray-500 block">Permanent Cache Vault</span>
+                <p className="text-xl font-black text-emerald-600 mt-1">
+                  {monitoringData?.cacheStats?.cachedTrainsCount ?? 0} Trains
+                </p>
+                <span className="text-[10px] text-gray-500 block mt-1">
+                  {monitoringData?.cacheStats?.cachedStationsCount ?? 0} Stations permanently cached in MongoDB
+                </span>
+              </div>
             </div>
           </div>
 

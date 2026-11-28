@@ -21,6 +21,7 @@ import {
   getSeatAvailability,
   getFareLookup,
   getRailwayMonitoring,
+  resetRailwayQuota,
   planJourneyDelivery
 } from '../controllers/railwayController.js';
 
@@ -65,5 +66,6 @@ router.get('/fare', getFareLookup);
 
 // Admin Monitoring
 router.get('/admin/monitoring', getRailwayMonitoring);
+router.post('/admin/reset-quota', resetRailwayQuota);
 
 export default router;

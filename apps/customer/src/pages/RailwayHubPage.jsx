@@ -69,6 +69,11 @@ export default function RailwayHubPage() {
   const [cancelledData, setCancelledData] = useState(null);
   const [cancelledLoading, setCancelledLoading] = useState(false);
 
+  // In-memory request deduplication and client-side caches
+  const scheduleCacheRef = useRef({});
+  const stationCacheRef = useRef({});
+  const trainSearchCacheRef = useRef({});
+
   // Fetch Live Tracking
   const handleFetchTracking = async (isSilent = false) => {
     if (!trainNumber) return;
@@ -119,15 +124,23 @@ export default function RailwayHubPage() {
     }
   };
 
-  // Fetch Train Schedule
+  // Fetch Train Schedule (with client-side in-memory cache)
   const handleFetchSchedule = async () => {
     if (!scheduleTrainNo) return;
+    const cleanNo = scheduleTrainNo.trim();
+    if (scheduleCacheRef.current[cleanNo]) {
+      setScheduleData(scheduleCacheRef.current[cleanNo]);
+      setScheduleError('');
+      return;
+    }
+
     setScheduleLoading(true);
     setScheduleError('');
 
     try {
-      const res = await api.get(`/railway/trains/${scheduleTrainNo}/schedule`);
+      const res = await api.get(`/railway/trains/${cleanNo}/schedule`);
       if (res.success && res.data) {
+        scheduleCacheRef.current[cleanNo] = res.data;
         setScheduleData(res.data);
       } else {
         setScheduleError(res.error || 'Train schedule not found.');
@@ -175,18 +188,27 @@ export default function RailwayHubPage() {
     }
   };
 
-  // Debounced Train Autocomplete
+  // Debounced Train Autocomplete with client cache
   useEffect(() => {
     if (!trainSearchQuery || trainSearchQuery.length < 2) {
       setTrainSuggestions([]);
       return;
     }
 
+    const trimmed = trainSearchQuery.trim();
+    if (trainSearchCacheRef.current[trimmed]) {
+      setTrainSuggestions(trainSearchCacheRef.current[trimmed]);
+      setShowTrainSuggestions(true);
+      return;
+    }
+
     const timer = setTimeout(async () => {
       try {
-        const res = await api.get(`/railway/trains/search?q=${encodeURIComponent(trainSearchQuery)}`);
+        const res = await api.get(`/railway/trains/search?q=${encodeURIComponent(trimmed)}`);
         const list = res.data?.trains || (Array.isArray(res.data) ? res.data : []);
-        setTrainSuggestions(list.slice(0, 8));
+        const sliced = list.slice(0, 8);
+        trainSearchCacheRef.current[trimmed] = sliced;
+        setTrainSuggestions(sliced);
         setShowTrainSuggestions(true);
       } catch (err) {
         console.error('Autocomplete error:', err);
