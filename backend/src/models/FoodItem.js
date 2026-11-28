@@ -84,7 +84,7 @@ const FoodItemSchema = new mongoose.Schema({
   },
   imageUrl: {
     type: String,
-    default: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80'
+    default: ''
   },
   isAvailable: {
     type: Boolean,

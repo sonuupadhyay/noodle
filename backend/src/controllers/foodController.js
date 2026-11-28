@@ -184,7 +184,7 @@ export async function getFoodItems(req, res, next) {
 
       const stationMatchConditions = [
         { deliveryStations: { $in: [...codesList, ...regexList] } },
-        { vendor: { $in: vendorIds }, $or: [{ deliveryStations: { $exists: false } }, { deliveryStations: { $size: 0 } }] }
+        { vendor: { $in: vendorIds } }
       ];
 
       if (query.$or) {
