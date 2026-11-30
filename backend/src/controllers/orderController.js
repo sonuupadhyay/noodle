@@ -85,15 +85,19 @@ export async function createOrder(req, res, next) {
       const itemDeliveryPaise = food.deliveryChargePaise !== undefined
         ? food.deliveryChargePaise
         : (food.deliveryCharge ? Math.round(food.deliveryCharge * 100) : 0);
-      const totalItemDeliveryPaise = itemDeliveryPaise * item.quantity;
-      configuredDeliveryFeePaise += totalItemDeliveryPaise;
+      
+      // Fixed per-order delivery charge: calculated once per order, never multiplied by quantity
+      if (itemDeliveryPaise > configuredDeliveryFeePaise) {
+        configuredDeliveryFeePaise = itemDeliveryPaise;
+      }
 
       deliveryFeeBreakdown.push({
         foodItemId: food._id,
         name: food.name,
         quantity: item.quantity,
         perItemDeliveryChargePaise: itemDeliveryPaise,
-        totalDeliveryChargePaise: totalItemDeliveryPaise
+        totalDeliveryChargePaise: itemDeliveryPaise,
+        applicableDeliveryChargePaise: itemDeliveryPaise
       });
 
       orderItems.push({
@@ -107,6 +111,12 @@ export async function createOrder(req, res, next) {
         deliveryChargePaise: itemDeliveryPaise,
         specialInstructions: item.specialInstructions || ''
       });
+    }
+
+    // Fallback to configured global delivery fee if no dish-specific delivery fee was set
+    if (configuredDeliveryFeePaise === 0) {
+      const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+      configuredDeliveryFeePaise = settings?.financial?.defaultDeliveryFeePaise ?? settings?.financial?.deliveryFeePaise ?? 2000;
     }
 
     // 2. Validate and Apply Coupon if provided

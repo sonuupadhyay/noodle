@@ -228,7 +228,8 @@ const OrderSchema = new mongoose.Schema({
     name: String,
     quantity: Number,
     perItemDeliveryChargePaise: Number,
-    totalDeliveryChargePaise: Number
+    totalDeliveryChargePaise: Number,
+    applicableDeliveryChargePaise: Number
   }],
   deliveryPartnerId: {
     type: mongoose.Schema.Types.ObjectId,

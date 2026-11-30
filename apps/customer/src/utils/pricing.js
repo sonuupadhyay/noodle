@@ -67,7 +67,7 @@ export function getItemPricing(item) {
     totalMrpPaise: unitMrpPaise * qty,
     totalSellingPaise: unitSellingPaise * qty,
     itemDiscountPaise: Math.max(0, (unitMrpPaise - unitSellingPaise) * qty),
-    totalDeliveryPaise: unitDeliveryPaise * qty
+    totalDeliveryPaise: unitDeliveryPaise
   };
 }
 
@@ -78,7 +78,7 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
   let mrpPaise = 0;
   let sellingTotalPaise = 0;
   let itemDiscountPaise = 0;
-  let deliveryChargesPaise = 0;
+  let maxItemDeliveryPaise = 0;
 
   for (const item of itemList) {
     const p = getItemPricing(item);
@@ -86,7 +86,9 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
     mrpPaise += p.totalMrpPaise;
     sellingTotalPaise += p.totalSellingPaise;
     itemDiscountPaise += p.itemDiscountPaise;
-    deliveryChargesPaise += p.totalDeliveryPaise;
+    if (p.unitDeliveryPaise > maxItemDeliveryPaise) {
+      maxItemDeliveryPaise = p.unitDeliveryPaise;
+    }
   }
 
   // Coupon discount
@@ -108,9 +110,16 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
   // 3. Sub Total: MRP − Discount
   const subTotalPaise = Math.max(0, mrpPaise - totalDiscountPaise);
 
-  // 4. Delivery Charges: per-item or per-order dynamic rules
-  if (options.overrideDeliveryFeePaise !== undefined && options.overrideDeliveryFeePaise !== null) {
-    deliveryChargesPaise = Math.round(Number(options.overrideDeliveryFeePaise));
+  // 4. Delivery Charges: FIXED ONCE PER ORDER (Never multiplied by item count or quantities)
+  let deliveryChargesPaise = 0;
+  if (itemList.length > 0) {
+    if (options.overrideDeliveryFeePaise !== undefined && options.overrideDeliveryFeePaise !== null) {
+      deliveryChargesPaise = Math.max(0, Math.round(Number(options.overrideDeliveryFeePaise)));
+    } else if (maxItemDeliveryPaise > 0) {
+      deliveryChargesPaise = maxItemDeliveryPaise;
+    } else {
+      deliveryChargesPaise = 2000; // Configured standard delivery fee ₹20
+    }
   }
 
   // Any other customer charges (platform packaging/GST if configured)

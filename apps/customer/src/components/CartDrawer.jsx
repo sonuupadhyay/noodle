@@ -210,7 +210,7 @@ export default function CartDrawer() {
                           </div>
                           <div className="flex flex-wrap items-center gap-2 pt-0.5">
                             <span className="text-[11px] text-slate-600 font-medium">
-                              Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / dish
+                              Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / order
                             </span>
                             <button
                               type="button"

@@ -173,7 +173,7 @@ export default function CartPage() {
                           <span className="text-[10px] text-slate-400 font-sans">per plate</span>
                         </div>
                         <div className="text-[11px] text-slate-600 font-medium">
-                          Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / dish
+                          Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / order
                         </div>
                         {item.specialInstructions && (
                           <p className="text-[11px] text-slate-500 italic">
