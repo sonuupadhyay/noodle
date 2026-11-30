@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../services/api';
+import { calculateOrderPriceSummary } from '../utils/pricing';
 
 const CartContext = createContext(null);
 
@@ -511,27 +512,22 @@ export function CartProvider({ children }) {
     }));
   };
 
-  // Price Calculations
-  const itemCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
-  const subtotalPaise = cart.items.reduce((sum, i) => sum + (i.pricePaise || 0) * (i.quantity || 1), 0);
-  const mrpTotalPaise = cart.items.reduce((sum, i) => sum + (i.mrpPaise || i.pricePaise || 0) * (i.quantity || 1), 0);
-  const savingsPaise = Math.max(0, mrpTotalPaise - subtotalPaise);
+  // 5-Row Order Price Calculations via Centralized Pricing Engine
+  const priceSummary = useMemo(() => {
+    return calculateOrderPriceSummary(cart.items, cart.appliedCoupon);
+  }, [cart.items, cart.appliedCoupon]);
 
-  const couponDiscountPaise = cart.appliedCoupon?.discountPaise || 0;
-  // Delivery Charges = Sum of configured delivery charges for all ordered dish quantities
-  const deliveryFeePaise = cart.items.reduce((sum, i) => {
-    const chargePaise = i.deliveryChargePaise !== undefined
-      ? i.deliveryChargePaise
-      : (i.foodItem?.deliveryChargePaise !== undefined
-          ? i.foodItem.deliveryChargePaise
-          : ((i.foodItem?.deliveryCharge ?? i.deliveryCharge ?? 0) * 100));
-    return sum + (Math.round(chargePaise) * (i.quantity || 1));
-  }, 0);
-
-  const platformFeePaise = 0; // Platform packaging fee removed
-  const taxableBase = Math.max(0, subtotalPaise - couponDiscountPaise);
-  const taxPaise = 0; // GST fees removed
-  const grandTotalPaise = Math.max(0, taxableBase + deliveryFeePaise);
+  const itemCount = priceSummary.itemCount;
+  const mrpTotalPaise = priceSummary.mrpPaise;
+  const itemDiscountPaise = priceSummary.itemDiscountPaise;
+  const couponDiscountPaise = priceSummary.couponDiscountPaise;
+  const totalDiscountPaise = priceSummary.totalDiscountPaise;
+  const subtotalPaise = priceSummary.subTotalPaise;
+  const deliveryFeePaise = priceSummary.deliveryChargesPaise;
+  const savingsPaise = priceSummary.totalDiscountPaise;
+  const platformFeePaise = priceSummary.otherChargesPaise || 0;
+  const taxPaise = 0;
+  const grandTotalPaise = priceSummary.grandTotalPayablePaise;
 
   return (
     <CartContext.Provider
@@ -541,12 +537,15 @@ export function CartProvider({ children }) {
         openDrawer: () => setIsDrawerOpen(true),
         closeDrawer: () => setIsDrawerOpen(false),
         toggleDrawer: () => setIsDrawerOpen((prev) => !prev),
+        priceSummary,
         itemCount,
-        subtotalPaise,
         mrpTotalPaise,
-        savingsPaise,
+        itemDiscountPaise,
         couponDiscountPaise,
+        totalDiscountPaise,
+        subtotalPaise,
         deliveryFeePaise,
+        savingsPaise,
         platformFeePaise,
         taxPaise,
         grandTotalPaise,

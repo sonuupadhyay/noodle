@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import { subscribeToOrder } from '../services/socket';
+import { calculateOrderPriceSummary } from '../utils/pricing';
 import {
   Train,
   CheckCircle2,
@@ -339,7 +340,7 @@ export default function OrderTrackingPage() {
         )}
       </div>
 
-      {/* Food Items in Package */}
+      {/* Food Items & Order Price Summary in Package */}
       <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200/80 shadow-card text-xs space-y-4">
         <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3">Pure Jain Meals in Package</h3>
         <div className="divide-y divide-slate-100">
@@ -353,10 +354,38 @@ export default function OrderTrackingPage() {
             </div>
           ))}
         </div>
-        <div className="border-t border-slate-100 pt-3 flex justify-between font-bold text-sm text-slate-900">
-          <span className="font-sans">Total Paid:</span>
-          <span className="font-mono text-brand-600 text-base">₹{((order.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}</span>
-        </div>
+
+        {/* 5-Row Order Price Summary */}
+        {(() => {
+          const trackSummary = calculateOrderPriceSummary(order.items || [], order.coupon, {
+            overrideDeliveryFeePaise: order.pricing?.deliveryFeePaise,
+            otherChargesPaise: (order.pricing?.platformFeePaise || 0) + (order.pricing?.taxPaise || 0)
+          });
+          return (
+            <div className="border-t border-slate-100 pt-3 space-y-2.5 text-slate-600 font-medium">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">MRP</span>
+                <span className="font-mono font-bold text-slate-900">{trackSummary.formatted.mrp}</span>
+              </div>
+              <div className="flex justify-between items-center text-emerald-600 font-semibold">
+                <span>Discount</span>
+                <span className="font-mono font-bold">{trackSummary.totalDiscountPaise > 0 ? trackSummary.formatted.discount : '₹0.00'}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">Sub Total</span>
+                <span className="font-mono font-bold text-slate-900">{trackSummary.formatted.subTotal}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">Delivery Charges</span>
+                <span className="font-mono font-bold text-slate-900">{trackSummary.formatted.deliveryCharges}</span>
+              </div>
+              <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
+                <span className="font-sans">Grand Total Paid:</span>
+                <span className="font-mono text-base text-[#1d4ed8]">{trackSummary.formatted.grandTotal}</span>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

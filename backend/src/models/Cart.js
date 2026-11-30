@@ -60,6 +60,10 @@ const CartSchema = new mongoose.Schema({
       type: Number,
       required: true
     },
+    mrpPaise: {
+      type: Number,
+      default: 0
+    },
     deliveryCharge: {
       type: Number,
       default: 0

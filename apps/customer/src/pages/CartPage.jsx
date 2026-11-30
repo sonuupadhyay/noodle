@@ -17,6 +17,7 @@ import {
 import { useCart } from '../context/CartContext';
 import CartRecommendations from '../components/CartRecommendations';
 import FullScreenReviewModal from '../components/FullScreenReviewModal';
+import OrderPriceSummary from '../components/OrderPriceSummary';
 
 export default function CartPage() {
   const navigate = useNavigate();
@@ -311,60 +312,11 @@ export default function CartPage() {
             </div>
 
             {/* Bill Summary */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4 text-xs">
-              <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3">
-                Order Price Summary
-              </h3>
-
-              <div className="space-y-2.5 text-slate-600 font-medium">
-                <div className="flex justify-between">
-                  <span>Food Items Subtotal ({itemCount} {itemCount === 1 ? 'dish' : 'dishes'}):</span>
-                  <span className="font-mono font-bold text-slate-900">
-                    ₹{(subtotalPaise / 100).toFixed(2)}
-                  </span>
-                </div>
-
-                {savingsPaise > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold text-[11px]">
-                    <span>Total MRP Savings:</span>
-                    <span className="font-mono">- ₹{(savingsPaise / 100).toFixed(2)}</span>
-                  </div>
-                )}
-
-                {couponDiscountPaise > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold text-[11px]">
-                    <span>Coupon Discount ({cart.appliedCoupon?.code}):</span>
-                    <span className="font-mono">- ₹{(couponDiscountPaise / 100).toFixed(2)}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between">
-                  <span>Delivery Charges:</span>
-                  <span className="font-mono">₹{(deliveryFeePaise / 100).toFixed(2)}</span>
-                </div>
-
-                {platformFeePaise > 0 && (
-                  <div className="flex justify-between">
-                    <span>Platform & Packaging Fee:</span>
-                    <span className="font-mono">₹{(platformFeePaise / 100).toFixed(2)}</span>
-                  </div>
-                )}
-
-                {taxPaise > 0 && (
-                  <div className="flex justify-between">
-                    <span>Applicable Taxes (GST 5%):</span>
-                    <span className="font-mono">₹{(taxPaise / 100).toFixed(2)}</span>
-                  </div>
-                )}
-
-                <div className="border-t border-slate-100 pt-3 flex justify-between items-baseline font-bold">
-                  <span className="text-slate-900 text-sm">Grand Total Payable:</span>
-                  <span className="font-mono text-lg text-[#1d4ed8]">
-                    ₹{(grandTotalPaise / 100).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
+            <OrderPriceSummary
+              items={cart.items}
+              appliedCoupon={cart.appliedCoupon}
+              title="ORDER PRICE SUMMARY"
+            >
               <button
                 type="button"
                 onClick={() => navigate('/checkout')}
@@ -373,7 +325,7 @@ export default function CartPage() {
                 <span>Proceed to Seat Delivery Details</span>
                 <ArrowRight size={15} />
               </button>
-            </div>
+            </OrderPriceSummary>
           </div>
         </div>
       )}

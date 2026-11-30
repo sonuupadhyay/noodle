@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { getSocket } from '../services/socket';
+import { calculateOrderPriceSummary } from '../utils/pricing';
 import {
   ShoppingBag,
   Users,
@@ -26,6 +27,7 @@ import {
   Copy,
   Check,
   ChevronRight,
+  ChevronDown,
   Trash2,
   X,
   FileText
@@ -40,6 +42,7 @@ export default function CustomerDashboard() {
     return 'overview';
   });
   const [loading, setLoading] = useState(true);
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -831,6 +834,47 @@ export default function CustomerDashboard() {
                             <div className="text-xs text-gray-600 bg-cream/40 p-3 rounded-xl space-y-1">
                               <p><strong>Delivery Station:</strong> {ord.deliveryStationCode}</p>
                               <p><strong>Items:</strong> {ord.items?.map(i => `${i.quantity}x ${i.foodName || 'Jain Meal'}`).join(', ')}</p>
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedOrderId(expandedOrderId === ord._id ? null : ord._id)}
+                                  className="text-[11px] font-bold text-railBlue hover:underline flex items-center space-x-1"
+                                >
+                                  <span>{expandedOrderId === ord._id ? 'Hide Price Summary' : 'View Order Price Summary (5 Rows)'}</span>
+                                  <ChevronDown size={12} className={`transition-transform duration-200 ${expandedOrderId === ord._id ? 'rotate-180' : ''}`} />
+                                </button>
+                              </div>
+
+                              {expandedOrderId === ord._id && (() => {
+                                const dSummary = calculateOrderPriceSummary(ord.items || [], ord.coupon, {
+                                  overrideDeliveryFeePaise: ord.pricing?.deliveryFeePaise,
+                                  otherChargesPaise: (ord.pricing?.platformFeePaise || 0) + (ord.pricing?.taxPaise || 0)
+                                });
+                                return (
+                                  <div className="mt-2 p-2.5 bg-white rounded-lg border border-slate-200 text-xs space-y-1.5 text-slate-600 font-medium animate-in fade-in duration-150">
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-slate-700">MRP</span>
+                                      <span className="font-mono font-bold text-slate-900">{dSummary.formatted.mrp}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-emerald-600 font-semibold">
+                                      <span>Discount</span>
+                                      <span className="font-mono font-bold">{dSummary.totalDiscountPaise > 0 ? dSummary.formatted.discount : '₹0.00'}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-slate-700">Sub Total</span>
+                                      <span className="font-mono font-bold text-slate-900">{dSummary.formatted.subTotal}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-slate-700">Delivery Charges</span>
+                                      <span className="font-mono font-bold text-slate-900">{dSummary.formatted.deliveryCharges}</span>
+                                    </div>
+                                    <div className="border-t border-slate-100 pt-1.5 flex justify-between items-baseline font-bold text-xs text-slate-900">
+                                      <span>Grand Total Paid:</span>
+                                      <span className="font-mono text-sm text-[#1d4ed8]">{dSummary.formatted.grandTotal}</span>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
 
                             <div className="pt-2 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2">

@@ -60,6 +60,8 @@ export async function createOrder(req, res, next) {
     // 1. Calculate Food Subtotal & Configured Dynamic Delivery Charges
     let foodSubtotalPaise = 0;
     let configuredDeliveryFeePaise = 0;
+    let mrpTotalPaise = 0;
+    let itemDiscountTotalPaise = 0;
     const orderItems = [];
     const deliveryFeeBreakdown = [];
 
@@ -68,9 +70,17 @@ export async function createOrder(req, res, next) {
       if (!food) {
         return sendError(res, `Food item ${item.name || item.foodItemId} not found.`, 404);
       }
-      const price = food.discountPricePaise || food.pricePaise;
-      const subtotal = price * item.quantity;
+      const unitMrp = food.pricePaise || (food.price ? Math.round(food.price * 100) : 0);
+      const unitSelling = food.discountPricePaise || food.pricePaise || unitMrp;
+      const effectiveMrp = Math.max(unitMrp, unitSelling);
+
+      const subtotal = unitSelling * item.quantity;
+      const itemMrpTotal = effectiveMrp * item.quantity;
+      const itemDisc = Math.max(0, (effectiveMrp - unitSelling) * item.quantity);
+
       foodSubtotalPaise += subtotal;
+      mrpTotalPaise += itemMrpTotal;
+      itemDiscountTotalPaise += itemDisc;
 
       const itemDeliveryPaise = food.deliveryChargePaise !== undefined
         ? food.deliveryChargePaise
@@ -90,7 +100,8 @@ export async function createOrder(req, res, next) {
         foodItem: food._id,
         name: food.name,
         quantity: item.quantity,
-        pricePaise: price,
+        pricePaise: unitSelling,
+        mrpPaise: effectiveMrp,
         subtotalPaise: subtotal,
         deliveryCharge: itemDeliveryPaise / 100,
         deliveryChargePaise: itemDeliveryPaise,
@@ -121,12 +132,14 @@ export async function createOrder(req, res, next) {
       }
     }
 
-    // 3. Compute Pricing via Commission Engine with Configured Dynamic Delivery Fee
+    // 3. Compute Pricing via Commission Engine with Configured Dynamic Delivery Fee & 5-Row Snapshot
     const pricing = await commissionEngine.calculateOrderPricing({
       foodSubtotalPaise,
       vendorId,
       customDiscountPaise,
-      configuredDeliveryFeePaise
+      configuredDeliveryFeePaise,
+      mrpPaise: mrpTotalPaise,
+      itemDiscountPaise: itemDiscountTotalPaise
     });
 
     const orderNumber = generateOrderNumber();

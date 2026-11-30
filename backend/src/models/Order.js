@@ -19,6 +19,10 @@ const OrderItemSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  mrpPaise: {
+    type: Number,
+    default: 0
+  },
   subtotalPaise: {
     type: Number,
     required: true
@@ -133,6 +137,11 @@ const OrderSchema = new mongoose.Schema({
   },
   items: [OrderItemSchema],
   pricing: {
+    mrpPaise: { type: Number, default: 0 },
+    itemDiscountPaise: { type: Number, default: 0 },
+    couponDiscountPaise: { type: Number, default: 0 },
+    totalDiscountPaise: { type: Number, default: 0 },
+    subtotalPaise: { type: Number, default: 0 },
     foodSubtotalPaise: { type: Number, required: true },
     platformCommissionPercent: { type: Number, default: 20 },
     platformCommissionPaise: { type: Number, required: true },

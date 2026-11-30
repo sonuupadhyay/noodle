@@ -26,6 +26,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const {
     cart,
+    priceSummary,
     subtotalPaise,
     couponDiscountPaise,
     deliveryFeePaise,
@@ -522,7 +523,7 @@ export default function CheckoutPage() {
         <div className="space-y-5">
           <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4 text-xs h-fit">
             <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3">
-              Order Fare Breakdown
+              Order Price Summary
             </h3>
 
             {/* Items preview */}
@@ -539,42 +540,56 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            <div className="space-y-2.5 text-slate-600 font-medium font-mono pt-3 border-t border-slate-100">
-              <div className="flex justify-between">
-                <span className="font-sans">Food Items Subtotal:</span>
-                <span>₹{(subtotalPaise / 100).toFixed(2)}</span>
+            {/* 5-Row Price Breakdown */}
+            <div className="space-y-3 text-slate-600 font-medium text-xs pt-3 border-t border-slate-100">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">MRP</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {priceSummary.formatted.mrp}
+                </span>
               </div>
 
-              {couponDiscountPaise > 0 && (
-                <div className="flex justify-between text-emerald-700 font-semibold text-[11px]">
-                  <span className="font-sans">Coupon ({cart.appliedCoupon?.code}):</span>
-                  <span>- ₹{(couponDiscountPaise / 100).toFixed(2)}</span>
-                </div>
-              )}
-
-              <div className="flex justify-between">
-                <span className="font-sans">Delivery Charges:</span>
-                <span>₹{(deliveryFeePaise / 100).toFixed(2)}</span>
+              <div className="flex justify-between items-center text-emerald-600 font-semibold">
+                <span className="flex items-center space-x-1.5">
+                  <span>Discount</span>
+                  {priceSummary.couponCode && priceSummary.couponDiscountPaise > 0 && (
+                    <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 uppercase font-bold">
+                      {priceSummary.couponCode}
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono font-bold">
+                  {priceSummary.totalDiscountPaise > 0 ? priceSummary.formatted.discount : '₹0.00'}
+                </span>
               </div>
 
-              {platformFeePaise > 0 && (
-                <div className="flex justify-between">
-                  <span className="font-sans">Platform & Packaging Fee:</span>
-                  <span>₹{(platformFeePaise / 100).toFixed(2)}</span>
-                </div>
-              )}
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">Sub Total</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {priceSummary.formatted.subTotal}
+                </span>
+              </div>
 
-              {taxPaise > 0 && (
-                <div className="flex justify-between">
-                  <span className="font-sans">Applicable Taxes (GST 5%):</span>
-                  <span>₹{(taxPaise / 100).toFixed(2)}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700">Delivery Charges</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {priceSummary.formatted.deliveryCharges}
+                </span>
+              </div>
+
+              {priceSummary.otherChargesPaise > 0 && (
+                <div className="flex justify-between items-center text-slate-500 text-[11px]">
+                  <span>Packaging & Taxes</span>
+                  <span className="font-mono">
+                    ₹{(priceSummary.otherChargesPaise / 100).toFixed(2)}
+                  </span>
                 </div>
               )}
 
               <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
                 <span className="font-sans">Grand Total Payable:</span>
-                <span className="text-[#1d4ed8] text-base">
-                  ₹{(grandTotalPaise / 100).toFixed(2)}
+                <span className="font-mono text-base text-[#1d4ed8]">
+                  {priceSummary.formatted.grandTotal}
                 </span>
               </div>
             </div>

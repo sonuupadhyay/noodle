@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import confetti from 'canvas-confetti';
+import { calculateOrderPriceSummary } from '../utils/pricing';
 import {
   CheckCircle2,
   Train,
@@ -123,12 +124,10 @@ export default function OrderConfirmationPage() {
 
   const pricing = order?.pricing || {};
   const items = Array.isArray(order?.items) ? order.items : [];
-  const foodSubtotal = pricing.foodSubtotalPaise || items.reduce((s, i) => s + (i.pricePaise * i.quantity), 0);
-  const deliveryFee = pricing.deliveryFeePaise !== undefined ? pricing.deliveryFeePaise : 5000;
-  const platformFee = pricing.platformFeePaise !== undefined ? pricing.platformFeePaise : 0;
-  const tax = pricing.taxPaise !== undefined ? pricing.taxPaise : 0;
-  const discount = pricing.couponDiscountPaise || pricing.customDiscountPaise || order?.coupon?.discountPaise || 0;
-  const grandTotal = pricing.totalPayablePaise || (foodSubtotal - discount + deliveryFee + platformFee + tax);
+  const confirmationSummary = calculateOrderPriceSummary(items, order?.coupon, {
+    overrideDeliveryFeePaise: pricing.deliveryFeePaise,
+    otherChargesPaise: (pricing.platformFeePaise || 0) + (pricing.taxPaise || 0)
+  });
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8 animate-in fade-in duration-300">
@@ -290,48 +289,54 @@ export default function OrderConfirmationPage() {
       {/* Bill & Payment Breakdown */}
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-[0_10px_35px_-10px_rgba(15,23,42,0.06)] space-y-3.5 text-xs">
         <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3 flex items-center justify-between">
-          <span>Final Payment Breakdown</span>
+          <span>Order Price Summary</span>
           <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
             Payment Verified ✓
           </span>
         </h3>
 
-        <div className="space-y-2 text-slate-600 font-medium">
-          <div className="flex justify-between">
-            <span>Food Items Subtotal:</span>
-            <span className="font-mono font-bold text-slate-900">₹{(foodSubtotal / 100).toFixed(2)}</span>
+        {/* 5-Row Price Breakdown */}
+        <div className="space-y-3 text-slate-600 font-medium">
+          <div className="flex justify-between items-center">
+            <span className="text-slate-700">MRP</span>
+            <span className="font-mono font-bold text-slate-900">{confirmationSummary.formatted.mrp}</span>
           </div>
 
-          {discount > 0 && (
-            <div className="flex justify-between text-emerald-700 font-semibold">
-              <span>Coupon / Promotional Discount ({order.coupon?.code || 'Promo'}):</span>
-              <span className="font-mono">- ₹{(discount / 100).toFixed(2)}</span>
-            </div>
-          )}
-
-          <div className="flex justify-between">
-            <span>Railway Station Seat Delivery:</span>
-            <span className="font-mono">₹{(deliveryFee / 100).toFixed(2)}</span>
+          <div className="flex justify-between items-center text-emerald-600 font-semibold">
+            <span className="flex items-center space-x-1.5">
+              <span>Discount</span>
+              {confirmationSummary.couponCode && confirmationSummary.couponDiscountPaise > 0 && (
+                <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 uppercase font-bold">
+                  {confirmationSummary.couponCode}
+                </span>
+              )}
+            </span>
+            <span className="font-mono font-bold">
+              {confirmationSummary.totalDiscountPaise > 0 ? confirmationSummary.formatted.discount : '₹0.00'}
+            </span>
           </div>
 
-          {platformFee > 0 && (
-            <div className="flex justify-between">
-              <span>Platform & Packaging Fee:</span>
-              <span className="font-mono">₹{(platformFee / 100).toFixed(2)}</span>
-            </div>
-          )}
+          <div className="flex justify-between items-center">
+            <span className="text-slate-700">Sub Total</span>
+            <span className="font-mono font-bold text-slate-900">{confirmationSummary.formatted.subTotal}</span>
+          </div>
 
-          {tax > 0 && (
-            <div className="flex justify-between">
-              <span>GST (5%):</span>
-              <span className="font-mono">₹{(tax / 100).toFixed(2)}</span>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-700">Delivery Charges</span>
+            <span className="font-mono font-bold text-slate-900">{confirmationSummary.formatted.deliveryCharges}</span>
+          </div>
+
+          {confirmationSummary.otherChargesPaise > 0 && (
+            <div className="flex justify-between items-center text-slate-500 text-[11px]">
+              <span>Packaging & Taxes</span>
+              <span className="font-mono">₹{(confirmationSummary.otherChargesPaise / 100).toFixed(2)}</span>
             </div>
           )}
 
           <div className="border-t border-slate-100 pt-3 flex justify-between items-baseline font-bold text-sm">
             <span className="text-slate-900">Grand Total Paid:</span>
             <span className="font-mono text-xl text-[#1d4ed8]">
-              ₹{(grandTotal / 100).toFixed(2)}
+              {confirmationSummary.formatted.grandTotal}
             </span>
           </div>
         </div>

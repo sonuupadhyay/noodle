@@ -89,7 +89,9 @@ export class CommissionEngine {
     vendorId,
     customDiscountPaise = 0,
     configuredDeliveryFeePaise = null,
-    orderDate = new Date()
+    orderDate = new Date(),
+    mrpPaise = null,
+    itemDiscountPaise = null
   }) {
     const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }) || {
       financial: {
@@ -123,10 +125,29 @@ export class CommissionEngine {
     const taxableServicesPaise = platformCommissionPaise + platformFeePaise;
     const taxPaise = Math.round((taxableServicesPaise * (settings.financial?.gstPercent ?? 0)) / 100);
 
-    const discountPaise = Math.min(customDiscountPaise, foodSubtotalPaise);
-    const totalPayablePaise = foodSubtotalPaise + deliveryFeePaise + platformFeePaise + taxPaise - discountPaise;
+    // 5-Row Order Pricing Calculations:
+    // 1. MRP: Original item prices sum
+    const totalMrpPaise = (mrpPaise !== null && mrpPaise !== undefined) ? Math.max(0, Math.round(Number(mrpPaise))) : foodSubtotalPaise;
+    // 2. Item discount: difference between MRP and selling price
+    const calculatedItemDiscountPaise = (itemDiscountPaise !== null && itemDiscountPaise !== undefined)
+      ? Math.max(0, Math.round(Number(itemDiscountPaise)))
+      : Math.max(0, totalMrpPaise - foodSubtotalPaise);
+    // Coupon discount
+    const couponDiscountPaise = Math.min(Math.max(0, customDiscountPaise), foodSubtotalPaise);
+    // Total Discount = Item Discount + Coupon Discount
+    const totalDiscountPaise = calculatedItemDiscountPaise + couponDiscountPaise;
+    // 3. Sub Total = MRP - Total Discount
+    const subtotalPaise = Math.max(0, totalMrpPaise - totalDiscountPaise);
+
+    // 5. Grand Total Payable = Sub Total + Delivery Charges + any other customer charges
+    const totalPayablePaise = subtotalPaise + deliveryFeePaise + platformFeePaise + taxPaise;
 
     return {
+      mrpPaise: totalMrpPaise,
+      itemDiscountPaise: calculatedItemDiscountPaise,
+      couponDiscountPaise,
+      totalDiscountPaise,
+      subtotalPaise,
       foodSubtotalPaise,
       platformCommissionPercent: commissionPercent,
       platformCommissionPaise,
@@ -135,7 +156,7 @@ export class CommissionEngine {
       deliveryPartnerPayablePaise,
       platformFeePaise,
       taxPaise,
-      discountPaise,
+      discountPaise: totalDiscountPaise,
       totalPayablePaise,
       commissionSource: rateInfo.source,
       calculationBasis: rateInfo.calculationBasis

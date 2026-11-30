@@ -243,10 +243,15 @@ export async function addToCart(req, res, next) {
       ? food.deliveryChargePaise
       : (food.deliveryCharge ? Math.round(food.deliveryCharge * 100) : 0);
 
+    const unitMrp = food.pricePaise || (food.price ? Math.round(food.price * 100) : 0);
+    const unitSelling = food.discountPricePaise || food.pricePaise || unitMrp;
+    const effectiveMrp = Math.max(unitMrp, unitSelling);
+
     const existingIndex = cart.items.findIndex(i => i.foodItem.toString() === foodItemId);
     if (existingIndex > -1) {
       cart.items[existingIndex].quantity += quantity;
-      cart.items[existingIndex].pricePaise = food.discountPricePaise || food.pricePaise;
+      cart.items[existingIndex].pricePaise = unitSelling;
+      cart.items[existingIndex].mrpPaise = effectiveMrp;
       cart.items[existingIndex].deliveryCharge = dChargePaise / 100;
       cart.items[existingIndex].deliveryChargePaise = dChargePaise;
       if (specialInstructions) cart.items[existingIndex].specialInstructions = specialInstructions;
@@ -254,7 +259,8 @@ export async function addToCart(req, res, next) {
       cart.items.push({
         foodItem: food._id,
         quantity,
-        pricePaise: food.discountPricePaise || food.pricePaise,
+        pricePaise: unitSelling,
+        mrpPaise: effectiveMrp,
         deliveryCharge: dChargePaise / 100,
         deliveryChargePaise: dChargePaise,
         specialInstructions: specialInstructions || ''
