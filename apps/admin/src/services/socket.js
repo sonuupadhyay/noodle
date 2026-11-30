@@ -78,7 +78,9 @@ export function subscribeToRealtimeUpdates(callback) {
     'REFUND_INITIATED',
     'REFUND_COMPLETED',
     'ORDER_ESCALATED',
-    'ORDER_RESOLVED'
+    'ORDER_RESOLVED',
+    'ticket_created',
+    'customer_complaint_created'
   ];
 
   events.forEach((evt) => s.on(evt, handleUpdate));

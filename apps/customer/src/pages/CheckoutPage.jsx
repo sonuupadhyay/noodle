@@ -557,15 +557,19 @@ export default function CheckoutPage() {
                 <span>₹{(deliveryFeePaise / 100).toFixed(2)}</span>
               </div>
 
-              <div className="flex justify-between">
-                <span className="font-sans">Platform & Packaging Fee:</span>
-                <span>₹{(platformFeePaise / 100).toFixed(2)}</span>
-              </div>
+              {platformFeePaise > 0 && (
+                <div className="flex justify-between">
+                  <span className="font-sans">Platform & Packaging Fee:</span>
+                  <span>₹{(platformFeePaise / 100).toFixed(2)}</span>
+                </div>
+              )}
 
-              <div className="flex justify-between">
-                <span className="font-sans">Applicable Taxes (GST 5%):</span>
-                <span>₹{(taxPaise / 100).toFixed(2)}</span>
-              </div>
+              {taxPaise > 0 && (
+                <div className="flex justify-between">
+                  <span className="font-sans">Applicable Taxes (GST 5%):</span>
+                  <span>₹{(taxPaise / 100).toFixed(2)}</span>
+                </div>
+              )}
 
               <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
                 <span className="font-sans">Grand Total Payable:</span>

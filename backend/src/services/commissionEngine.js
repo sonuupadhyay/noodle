@@ -94,10 +94,10 @@ export class CommissionEngine {
     const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }) || {
       financial: {
         defaultCommissionPercent: 20,
-        platformFeePaise: 1000,
+        platformFeePaise: 0,
         deliveryFeePaise: 5000,
         deliveryPartnerSharePaise: 3500,
-        gstPercent: 5,
+        gstPercent: 0,
         calculationBasis: 'ELIGIBLE_FOOD_SUBTOTAL'
       }
     };
@@ -117,11 +117,11 @@ export class CommissionEngine {
 
     // Delivery Partner receives the exact customer delivery charge
     const deliveryPartnerPayablePaise = deliveryFeePaise;
-    const platformFeePaise = settings.financial?.platformFeePaise ?? 1000;
+    const platformFeePaise = settings.financial?.platformFeePaise ?? 0;
 
     // GST calculated on commissionable services (Platform fee + commission)
     const taxableServicesPaise = platformCommissionPaise + platformFeePaise;
-    const taxPaise = Math.round((taxableServicesPaise * (settings.financial?.gstPercent ?? 5)) / 100);
+    const taxPaise = Math.round((taxableServicesPaise * (settings.financial?.gstPercent ?? 0)) / 100);
 
     const discountPaise = Math.min(customDiscountPaise, foodSubtotalPaise);
     const totalPayablePaise = foodSubtotalPaise + deliveryFeePaise + platformFeePaise + taxPaise - discountPaise;

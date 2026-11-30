@@ -1340,10 +1340,18 @@ export default function OrdersView() {
                           <span className="font-sans">Delivery Runner Fee:</span>
                           <span>₹{((selectedOrder.pricing?.deliveryFeePaise || 5000) / 100).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between pt-2">
-                          <span className="font-sans">Platform Handling Fee:</span>
-                          <span>₹{((selectedOrder.pricing?.platformFeePaise || 1000) / 100).toFixed(2)}</span>
-                        </div>
+                        {Boolean(selectedOrder.pricing?.platformFeePaise) && (
+                          <div className="flex justify-between pt-2">
+                            <span className="font-sans">Platform Handling Fee:</span>
+                            <span>₹{((selectedOrder.pricing?.platformFeePaise || 0) / 100).toFixed(2)}</span>
+                          </div>
+                        )}
+                        {Boolean(selectedOrder.pricing?.taxPaise) && (
+                          <div className="flex justify-between pt-2">
+                            <span className="font-sans">Applicable Taxes (GST):</span>
+                            <span>₹{((selectedOrder.pricing?.taxPaise || 0) / 100).toFixed(2)}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between pt-3 border-t font-bold text-base text-maroon font-sans">
                           <span>Total Paid by Passenger:</span>
                           <span className="font-mono text-lg font-black">₹{((selectedOrder.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}</span>

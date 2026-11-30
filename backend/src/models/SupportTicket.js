@@ -15,7 +15,8 @@ const SupportTicketSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['CUSTOMER', 'VENDOR', 'DELIVERY_PARTNER'],
+    enum: ['CUSTOMER', 'VENDOR', 'DELIVERY_PARTNER', 'ADMIN'],
+    default: 'CUSTOMER',
     required: true
   },
   order: {
@@ -24,19 +25,9 @@ const SupportTicketSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: [
-      'Order Complaint',
-      'Payment Complaint',
-      'Refund Request',
-      'Missing Item',
-      'Food Quality',
-      'Delivery Delay',
-      'Vendor Complaint',
-      'Delivery Partner Complaint',
-      'Account Issue',
-      'Technical Issue'
-    ],
-    required: true
+    required: true,
+    trim: true,
+    default: 'Order Complaint'
   },
   subject: {
     type: String,

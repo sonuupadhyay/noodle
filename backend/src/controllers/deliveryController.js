@@ -944,10 +944,12 @@ export async function getDeliveryNotifications(req, res, next) {
 
 export async function createDeliverySupportTicket(req, res, next) {
   try {
-    const { subject, category = 'DELIVERY_ISSUE', message, orderId, priority = 'HIGH' } = req.body;
+    const { subject, category = 'Delivery Delay', message, orderId, priority = 'HIGH' } = req.body;
     const ticket = await SupportTicket.create({
       ticketNumber: `DP-TKT-${Date.now().toString().slice(-6)}`,
+      raisedBy: req.user._id,
       user: req.user._id,
+      role: 'DELIVERY_PARTNER',
       order: orderId || undefined,
       category,
       subject,

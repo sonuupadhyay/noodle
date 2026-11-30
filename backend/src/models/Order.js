@@ -139,7 +139,7 @@ const OrderSchema = new mongoose.Schema({
     vendorPayablePaise: { type: Number, required: true },
     deliveryFeePaise: { type: Number, default: 5000 },
     deliveryPartnerPayablePaise: { type: Number, default: 3500 },
-    platformFeePaise: { type: Number, default: 1000 },
+    platformFeePaise: { type: Number, default: 0 },
     taxPaise: { type: Number, default: 0 },
     discountPaise: { type: Number, default: 0 },
     totalPayablePaise: { type: Number, required: true }

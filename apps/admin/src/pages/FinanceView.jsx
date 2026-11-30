@@ -70,7 +70,7 @@ export default function FinanceView() {
   const [utrNumber, setUtrNumber] = useState('');
   const [commissionForm, setCommissionForm] = useState({
     platformCommissionPercent: 20,
-    platformFeeRupees: 10,
+    platformFeeRupees: 0,
     deliveryFeeRupees: 50,
     effectiveDate: new Date().toISOString().slice(0, 10),
     calculationBasis: 'ELIGIBLE_FOOD_SUBTOTAL',
@@ -209,7 +209,7 @@ export default function FinanceView() {
         const activeRate = typeof g.platformCommissionPercent === 'number' ? g.platformCommissionPercent : 20;
         setCommissionForm({
           platformCommissionPercent: activeRate,
-          platformFeeRupees: typeof g.platformFeeRupees === 'number' ? g.platformFeeRupees : 10,
+          platformFeeRupees: typeof g.platformFeeRupees === 'number' ? g.platformFeeRupees : 0,
           deliveryFeeRupees: typeof g.deliveryFeeRupees === 'number' ? g.deliveryFeeRupees : 50,
           effectiveDate: g.effectiveDate ? new Date(g.effectiveDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
           calculationBasis: g.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
@@ -569,7 +569,7 @@ export default function FinanceView() {
     { id: 'overview', label: '39. Finance Dashboard', icon: DollarSign },
     { id: 'payments', label: '40. Payments & Transactions', icon: CreditCard },
     { id: 'commission', label: `41. Commission Rules (${activeCommRate}%)`, icon: Percent },
-    { id: 'platform-fees', label: `42. Platform Fees (₹${commissionForm.platformFeeRupees || 10})`, icon: Layers },
+    { id: 'platform-fees', label: `42. Platform Fees (₹${commissionForm.platformFeeRupees ?? 0})`, icon: Layers },
     { id: 'delivery-charges', label: `43. Delivery Charges (₹${commissionForm.deliveryFeeRupees || 50})`, icon: Bike },
     { id: 'vendor-payables', label: `44. Vendor Payables (${activeVendorRate}%)`, icon: ArrowUpRight },
     { id: 'delivery-payables', label: '45. Fleet Payables', icon: ArrowDownLeft },
@@ -835,9 +835,9 @@ export default function FinanceView() {
                 : 20;
               const comm = (food * rate) / 100;
               const vendor = food - comm;
-              const tech = Number(commissionForm.platformFeeRupees) || 10;
+              const tech = Number(commissionForm.platformFeeRupees) || 0;
               const delivery = Number(commissionForm.deliveryFeeRupees) || 50;
-              const gst = ((comm + tech) * 5) / 100;
+              const gst = 0;
               const total = food + tech + delivery + gst;
 
               return (

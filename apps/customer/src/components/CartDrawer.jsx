@@ -372,15 +372,19 @@ export default function CartDrawer() {
                     <span className="font-mono">₹{(deliveryFeePaise / 100).toFixed(2)}</span>
                   </div>
 
-                  <div className="flex justify-between">
-                    <span>Platform & Packaging Fee:</span>
-                    <span className="font-mono">₹{(platformFeePaise / 100).toFixed(2)}</span>
-                  </div>
+                  {platformFeePaise > 0 && (
+                    <div className="flex justify-between">
+                      <span>Platform & Packaging Fee:</span>
+                      <span className="font-mono">₹{(platformFeePaise / 100).toFixed(2)}</span>
+                    </div>
+                  )}
 
-                  <div className="flex justify-between">
-                    <span>Applicable Taxes (GST 5%):</span>
-                    <span className="font-mono">₹{(taxPaise / 100).toFixed(2)}</span>
-                  </div>
+                  {taxPaise > 0 && (
+                    <div className="flex justify-between">
+                      <span>Applicable Taxes (GST 5%):</span>
+                      <span className="font-mono">₹{(taxPaise / 100).toFixed(2)}</span>
+                    </div>
+                  )}
 
                   <div className="border-t border-slate-100 pt-3 flex justify-between items-baseline font-bold">
                     <span className="text-slate-900 text-sm">Grand Total Payable:</span>

@@ -19,10 +19,10 @@ const SystemSettingSchema = new mongoose.Schema({
   financial: {
     defaultCommissionPercent: { type: Number, default: 20 },
     vendorSharePercent: { type: Number, default: 80 },
-    platformFeePaise: { type: Number, default: 1000 }, // ₹10
+    platformFeePaise: { type: Number, default: 0 }, // ₹0
     deliveryFeePaise: { type: Number, default: 5000 }, // ₹50
     deliveryPartnerSharePaise: { type: Number, default: 3500 }, // ₹35
-    gstPercent: { type: Number, default: 5 },
+    gstPercent: { type: Number, default: 0 },
     effectiveDate: { type: Date, default: Date.now },
     calculationBasis: { type: String, default: 'ELIGIBLE_FOOD_SUBTOTAL' },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },

@@ -125,8 +125,8 @@ export default function OrderConfirmationPage() {
   const items = Array.isArray(order?.items) ? order.items : [];
   const foodSubtotal = pricing.foodSubtotalPaise || items.reduce((s, i) => s + (i.pricePaise * i.quantity), 0);
   const deliveryFee = pricing.deliveryFeePaise !== undefined ? pricing.deliveryFeePaise : 5000;
-  const platformFee = pricing.platformFeePaise !== undefined ? pricing.platformFeePaise : 1000;
-  const tax = pricing.taxPaise !== undefined ? pricing.taxPaise : Math.round(foodSubtotal * 0.05);
+  const platformFee = pricing.platformFeePaise !== undefined ? pricing.platformFeePaise : 0;
+  const tax = pricing.taxPaise !== undefined ? pricing.taxPaise : 0;
   const discount = pricing.couponDiscountPaise || pricing.customDiscountPaise || order?.coupon?.discountPaise || 0;
   const grandTotal = pricing.totalPayablePaise || (foodSubtotal - discount + deliveryFee + platformFee + tax);
 
@@ -314,15 +314,19 @@ export default function OrderConfirmationPage() {
             <span className="font-mono">₹{(deliveryFee / 100).toFixed(2)}</span>
           </div>
 
-          <div className="flex justify-between">
-            <span>Platform & Packaging Fee:</span>
-            <span className="font-mono">₹{(platformFee / 100).toFixed(2)}</span>
-          </div>
+          {platformFee > 0 && (
+            <div className="flex justify-between">
+              <span>Platform & Packaging Fee:</span>
+              <span className="font-mono">₹{(platformFee / 100).toFixed(2)}</span>
+            </div>
+          )}
 
-          <div className="flex justify-between">
-            <span>GST (5%):</span>
-            <span className="font-mono">₹{(tax / 100).toFixed(2)}</span>
-          </div>
+          {tax > 0 && (
+            <div className="flex justify-between">
+              <span>GST (5%):</span>
+              <span className="font-mono">₹{(tax / 100).toFixed(2)}</span>
+            </div>
+          )}
 
           <div className="border-t border-slate-100 pt-3 flex justify-between items-baseline font-bold text-sm">
             <span className="text-slate-900">Grand Total Paid:</span>

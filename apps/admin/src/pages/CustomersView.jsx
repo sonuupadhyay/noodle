@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { subscribeToRealtimeUpdates } from '../services/socket';
 import {
   Users,
   Search,
@@ -27,7 +28,8 @@ import {
   Package,
   RefreshCw,
   Camera,
-  Upload
+  Upload,
+  X
 } from 'lucide-react';
 
 export default function CustomersView() {
@@ -60,6 +62,11 @@ export default function CustomersView() {
   const [detailTab, setDetailTab] = useState('bookings');
   const [copiedField, setCopiedField] = useState(null);
   const [photoUploading, setPhotoUploading] = useState(false);
+
+  // Complaint Inspector & Resolution State
+  const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [resolutionText, setResolutionText] = useState('');
+  const [resolvingLoading, setResolvingLoading] = useState(false);
 
   const toggleRevealEmail = (id) => {
     setRevealedEmails(prev => ({
@@ -102,7 +109,34 @@ export default function CustomersView() {
 
   useEffect(() => {
     fetchCustomers();
+    const unsubscribe = subscribeToRealtimeUpdates(() => {
+      fetchCustomers();
+    });
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
+
+  const handleResolveComplaint = async () => {
+    if (!selectedComplaint || !resolutionText.trim()) return;
+    setResolvingLoading(true);
+    try {
+      const res = await api.put(`/admin/support/tickets/${selectedComplaint._id}/resolve`, {
+        resolutionText: resolutionText.trim(),
+        status: 'RESOLVED'
+      });
+      if (res.success) {
+        alert('Complaint marked as resolved successfully.');
+        setSelectedComplaint(null);
+        setResolutionText('');
+        fetchCustomers();
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to resolve ticket');
+    } finally {
+      setResolvingLoading(false);
+    }
+  };
 
   const fetchCustomerDetail = async (customerId) => {
     setSelectedCustomerId(customerId);
@@ -1014,14 +1048,23 @@ export default function CustomersView() {
       {/* ============================================================== */}
       {activeTab === 'complaints' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-sm text-gray-900">Passenger Grievance & Escalation Desk</h3>
               <p className="text-xs text-gray-500">Live order complaints, missing item claims, train delay re-routes, and refund disputes</p>
             </div>
-            <span className="text-xs font-mono font-bold bg-amber-50 text-amber-800 px-3 py-1 rounded-full border border-amber-200">
-              {supportTickets.length} Support Tickets
-            </span>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={fetchCustomers}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition"
+              >
+                <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+                <span>Refresh Live Feed</span>
+              </button>
+              <span className="text-xs font-mono font-bold bg-amber-50 text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200">
+                {supportTickets.length} Customer Complaints
+              </span>
+            </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -1029,8 +1072,9 @@ export default function CustomersView() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
-                    <th className="py-3 px-4">Ticket ID</th>
+                    <th className="py-3 px-4">Ticket ID & Date</th>
                     <th className="py-3 px-4">Passenger</th>
+                    <th className="py-3 px-4">Train & Journey</th>
                     <th className="py-3 px-4">Category & Subject</th>
                     <th className="py-3 px-4">Priority</th>
                     <th className="py-3 px-4">Status</th>
@@ -1040,7 +1084,7 @@ export default function CustomersView() {
                 <tbody className="divide-y divide-gray-100">
                   {supportTickets.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="py-12 text-center text-gray-500">
+                      <td colSpan="7" className="py-12 text-center text-gray-500">
                         <CheckCircle2 size={36} className="mx-auto text-emerald-400 mb-2" />
                         <p className="font-semibold text-gray-700 text-sm">No Pending Complaints</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
@@ -1049,47 +1093,228 @@ export default function CustomersView() {
                       </td>
                     </tr>
                   ) : (
-                    supportTickets.map((tItem) => (
-                      <tr key={tItem._id} className="hover:bg-gray-50">
-                        <td className="py-3 px-4 font-mono font-bold text-gray-900">
-                          #{tItem._id.slice(-6).toUpperCase()}
-                        </td>
-                        <td className="py-3 px-4">
-                          <p className="font-bold text-gray-900">{tItem.customer?.name || tItem.customerName || 'Passenger'}</p>
-                          <p className="text-[10px] text-gray-400 font-mono">{tItem.customer?.phone || ''}</p>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="font-bold text-gray-800 block">{tItem.subject || 'Order Support'}</span>
-                          <span className="text-[10px] text-gray-400">{tItem.category || 'ORDER_INQUIRY'}</span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            tItem.priority === 'HIGH' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
-                          }`}>
-                            {tItem.priority || 'NORMAL'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            tItem.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {tItem.status || 'OPEN'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => navigate('/admin/support')}
-                            className="px-3 py-1 bg-sky-50 text-[#0284C7] hover:bg-sky-100 rounded text-xs font-semibold"
-                          >
-                            View Ticket
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    supportTickets.map((tItem) => {
+                      const passengerName = tItem.raisedBy?.name || tItem.customer?.name || tItem.customerName || 'Passenger';
+                      const passengerPhone = tItem.raisedBy?.phone || tItem.customer?.phone || '';
+                      const passengerEmail = tItem.raisedBy?.email || '';
+                      const ticketCode = tItem.ticketNumber || `#${tItem._id?.slice(-6).toUpperCase()}`;
+
+                      return (
+                        <tr key={tItem._id} className="hover:bg-gray-50 transition">
+                          <td className="py-3 px-4">
+                            <span className="font-mono font-bold text-gray-900 block">{ticketCode}</span>
+                            <span className="text-[10px] text-gray-400">
+                              {tItem.createdAt ? new Date(tItem.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Recent'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <p className="font-bold text-gray-900">{passengerName}</p>
+                            <p className="text-[10px] text-gray-500 font-mono">{passengerPhone}</p>
+                            {passengerEmail && <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{passengerEmail}</p>}
+                          </td>
+                          <td className="py-3 px-4">
+                            {tItem.order ? (
+                              <div className="space-y-0.5">
+                                <span className="font-semibold text-gray-800 flex items-center gap-1">
+                                  <Train size={12} className="text-[#0284C7]" />
+                                  {tItem.order.trainNumber} {tItem.order.trainName ? `• ${tItem.order.trainName}` : ''}
+                                </span>
+                                <span className="text-[10px] text-gray-500 block">
+                                  Coach {tItem.order.coach || 'B2'} • Berth/Seat {tItem.order.seat || '34'}
+                                </span>
+                                <span className="text-[10px] font-mono text-gray-400 block">
+                                  Order #{tItem.order.orderNumber || tItem.order._id?.slice(-6)}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-gray-400 italic">General Passenger Inquiry</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 max-w-xs">
+                            <span className="font-bold text-gray-900 block truncate">{tItem.subject || 'Complaint Subject'}</span>
+                            <span className="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                              {tItem.category || 'General'}
+                            </span>
+                            {tItem.description && (
+                              <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">{tItem.description}</p>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              tItem.priority === 'URGENT' || tItem.priority === 'HIGH'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}>
+                              {tItem.priority || 'NORMAL'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              tItem.status === 'RESOLVED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {tItem.status || 'OPEN'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <div className="flex items-center justify-center space-x-1.5">
+                              <button
+                                onClick={() => {
+                                  setSelectedComplaint(tItem);
+                                  setResolutionText(tItem.resolution?.resolutionText || '');
+                                }}
+                                className="px-2.5 py-1 bg-sky-50 text-[#0284C7] hover:bg-sky-100 rounded text-xs font-semibold transition"
+                              >
+                                Review
+                              </button>
+                              <button
+                                onClick={() => navigate('/admin/support')}
+                                title="Open in Main Support Helpdesk"
+                                className="p-1 text-gray-400 hover:text-gray-600 rounded transition"
+                              >
+                                <ExternalLink size={13} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* COMPLAINT INSPECTOR & RESOLUTION MODAL */}
+      {/* ============================================================== */}
+      {selectedComplaint && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border space-y-4 text-xs animate-in fade-in duration-150">
+            <div className="flex justify-between items-start border-b pb-3">
+              <div>
+                <span className="font-mono text-[10px] font-bold text-gray-400">
+                  {selectedComplaint.ticketNumber || `#${selectedComplaint._id?.slice(-6)}`}
+                </span>
+                <h3 className="font-bold text-base text-gray-900 mt-0.5">
+                  {selectedComplaint.subject}
+                </h3>
+              </div>
+              <button
+                onClick={() => setSelectedComplaint(null)}
+                className="text-gray-400 hover:text-gray-600 p-1"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border text-[11px]">
+              <div>
+                <span className="text-gray-400 block font-medium">Passenger</span>
+                <span className="font-bold text-gray-800 block">
+                  {selectedComplaint.raisedBy?.name || selectedComplaint.customer?.name || 'Passenger'}
+                </span>
+                <span className="text-gray-500 font-mono block">
+                  {selectedComplaint.raisedBy?.phone || selectedComplaint.customer?.phone || 'No phone'}
+                </span>
+                {selectedComplaint.raisedBy?.email && (
+                  <span className="text-gray-400 block truncate">{selectedComplaint.raisedBy.email}</span>
+                )}
+              </div>
+              <div>
+                <span className="text-gray-400 block font-medium">Category & Priority</span>
+                <span className="font-bold text-gray-800 block">{selectedComplaint.category}</span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    selectedComplaint.priority === 'HIGH' || selectedComplaint.priority === 'URGENT'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}>
+                    {selectedComplaint.priority}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    selectedComplaint.status === 'RESOLVED'
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {selectedComplaint.status}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {selectedComplaint.order && (
+              <div className="bg-sky-50/60 p-3 rounded-xl border border-sky-100 text-[11px] space-y-1">
+                <span className="text-[#0284C7] font-bold block flex items-center gap-1">
+                  <Train size={12} />
+                  Journey & Order Details
+                </span>
+                <p className="text-gray-700">
+                  Train <strong>{selectedComplaint.order.trainNumber}</strong> - {selectedComplaint.order.trainName}
+                </p>
+                <p className="text-gray-600">
+                  Coach: <strong>{selectedComplaint.order.coach || 'B2'}</strong> • Berth/Seat: <strong>{selectedComplaint.order.seat || '34'}</strong>
+                </p>
+                <p className="text-gray-500 font-mono text-[10px]">
+                  Order Number: #{selectedComplaint.order.orderNumber}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <span className="text-gray-500 font-semibold block mb-1">Customer Grievance Statement</span>
+              <div className="bg-gray-50 border rounded-xl p-3 text-gray-700 leading-relaxed text-xs max-h-36 overflow-y-auto">
+                {selectedComplaint.description}
+              </div>
+            </div>
+
+            {selectedComplaint.status === 'RESOLVED' ? (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
+                <span className="font-bold text-emerald-800 flex items-center gap-1">
+                  <CheckCircle2 size={13} />
+                  Resolution Recorded
+                </span>
+                <p className="text-emerald-700">{selectedComplaint.resolution?.resolutionText || 'Resolved by Administrator.'}</p>
+                {selectedComplaint.resolution?.resolvedAt && (
+                  <span className="text-[10px] text-emerald-600 block">
+                    Resolved on {new Date(selectedComplaint.resolution.resolvedAt).toLocaleString()}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2 pt-2 border-t">
+                <label className="block text-gray-700 font-semibold text-xs">
+                  Admin Resolution Action & Response
+                </label>
+                <textarea
+                  rows={3}
+                  value={resolutionText}
+                  onChange={(e) => setResolutionText(e.target.value)}
+                  placeholder="Record corrective action taken (e.g. Refund approved, re-dispatched at next station, customer compensated)..."
+                  className="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#0284C7]"
+                />
+                <div className="flex justify-end space-x-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedComplaint(null)}
+                    className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resolvingLoading || !resolutionText.trim()}
+                    onClick={handleResolveComplaint}
+                    className="px-4 py-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl font-semibold disabled:opacity-50 transition shadow-xs"
+                  >
+                    {resolvingLoading ? 'Saving...' : 'Mark as Resolved'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

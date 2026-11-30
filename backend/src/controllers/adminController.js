@@ -1277,7 +1277,10 @@ export async function getRailwayApiLogs(req, res, next) {
 // Support Tickets
 export async function getSupportTickets(req, res, next) {
   try {
-    const tickets = await SupportTicket.find().populate('raisedBy', 'name phone email').sort({ createdAt: -1 });
+    const tickets = await SupportTicket.find()
+      .populate('raisedBy', 'name phone email role profilePhoto')
+      .populate('order', 'orderNumber trainNumber trainName deliveryStation coach seat')
+      .sort({ createdAt: -1 });
     return sendSuccess(res, tickets);
   } catch (err) {
     next(err);
@@ -1656,7 +1659,7 @@ export async function getCommissionConfig(req, res, next) {
         financial: {
           defaultCommissionPercent: 20,
           vendorSharePercent: 80,
-          platformFeePaise: 1000,
+          platformFeePaise: 0,
           deliveryFeePaise: 5000,
           defaultDeliveryFeePaise: 5000,
           status: 'ACTIVE',
@@ -1682,7 +1685,7 @@ export async function getCommissionConfig(req, res, next) {
         vendorSharePercent: currentVendorShare,
         previousCommissionPercent: 20,
         previousVendorSharePercent: 80,
-        platformFeePaise: settings.financial?.platformFeePaise ?? 1000,
+        platformFeePaise: settings.financial?.platformFeePaise ?? 0,
         deliveryFeePaise: settings.financial?.defaultDeliveryFeePaise ?? 5000,
         effectiveDate: settings.financial?.effectiveDate || new Date(),
         calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
@@ -1715,7 +1718,7 @@ export async function getCommissionConfig(req, res, next) {
           vendorSharePercent: currentVendorShare,
           previousCommissionPercent: topEntry.platformCommissionPercent ?? 20,
           previousVendorSharePercent: topEntry.vendorSharePercent ?? 80,
-          platformFeePaise: settings.financial?.platformFeePaise ?? 1000,
+          platformFeePaise: settings.financial?.platformFeePaise ?? 0,
           deliveryFeePaise: settings.financial?.defaultDeliveryFeePaise ?? 5000,
           effectiveDate: settings.financial?.effectiveDate || new Date(),
           calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
@@ -1771,7 +1774,7 @@ export async function getCommissionConfig(req, res, next) {
       global: {
         platformCommissionPercent: currentRate,
         vendorSharePercent: currentVendorShare,
-        platformFeeRupees: (settings.financial?.platformFeePaise ?? 1000) / 100,
+        platformFeeRupees: (settings.financial?.platformFeePaise ?? 0) / 100,
         deliveryFeeRupees: (settings.financial?.defaultDeliveryFeePaise ?? settings.financial?.deliveryFeePaise ?? 5000) / 100,
         effectiveDate: settings.financial?.effectiveDate || settings.updatedAt,
         calculationBasis: settings.financial?.calculationBasis || 'ELIGIBLE_FOOD_SUBTOTAL',
@@ -1831,7 +1834,7 @@ export async function updateCommissionConfig(req, res, next) {
 
     const effectivePlatformFeePaise = platformFeeRupees !== undefined && platformFeeRupees !== null && platformFeeRupees !== ''
       ? Math.round(Number(platformFeeRupees) * 100)
-      : (settings.financial?.platformFeePaise ?? 1000);
+      : (settings.financial?.platformFeePaise ?? 0);
 
     const effectiveDeliveryFeePaise = deliveryFeeRupees !== undefined && deliveryFeeRupees !== null && deliveryFeeRupees !== ''
       ? Math.round(Number(deliveryFeeRupees) * 100)

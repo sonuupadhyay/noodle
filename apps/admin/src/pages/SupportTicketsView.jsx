@@ -85,6 +85,42 @@ export default function SupportTicketsView() {
     }
   };
 
+  const isOrderComplaint = (t) => {
+    const cat = (t.category || '').toUpperCase();
+    const sub = (t.subject || '').toLowerCase();
+    return (
+      cat.includes('ORDER') ||
+      cat.includes('FOOD') ||
+      cat.includes('DELIVERY') ||
+      cat.includes('COACH') ||
+      cat.includes('MISS') ||
+      cat.includes('TAMPER') ||
+      cat.includes('DELAY') ||
+      cat.includes('QUALITY') ||
+      cat.includes('AHIMSA') ||
+      (!cat && !isPaymentComplaint(t) && !isRefundRequest(t))
+    );
+  };
+
+  const isPaymentComplaint = (t) => {
+    const cat = (t.category || '').toUpperCase();
+    const sub = (t.subject || '').toLowerCase();
+    return (
+      cat.includes('PAYMENT') ||
+      cat.includes('BILLING') ||
+      cat.includes('SETTLEMENT') ||
+      cat.includes('COMMISSION') ||
+      sub.includes('payment') ||
+      sub.includes('bank')
+    );
+  };
+
+  const isRefundRequest = (t) => {
+    const cat = (t.category || '').toUpperCase();
+    const sub = (t.subject || '').toLowerCase();
+    return cat.includes('REFUND') || sub.includes('refund') || cat.includes('CANCEL') || sub.includes('cancel');
+  };
+
   // Filter tickets by activeTab
   const filteredTickets = tickets.filter((t) => {
     const matchesSearch =
@@ -96,13 +132,13 @@ export default function SupportTicketsView() {
     if (!matchesSearch) return false;
 
     if (activeTab === 'order-complaints') {
-      return t.category === 'ORDER' || t.category === 'FOOD_QUALITY' || t.category === 'DELIVERY_DELAY' || !t.category;
+      return isOrderComplaint(t);
     }
     if (activeTab === 'payment-complaints') {
-      return t.category === 'PAYMENT' || t.category === 'BILLING';
+      return isPaymentComplaint(t);
     }
     if (activeTab === 'refund-requests') {
-      return t.category === 'REFUND' || t.subject?.toLowerCase().includes('refund');
+      return isRefundRequest(t);
     }
     if (activeTab === 'escalations') {
       return t.priority === 'URGENT' || t.priority === 'HIGH' || t.status === 'ESCALATED';
@@ -112,9 +148,9 @@ export default function SupportTicketsView() {
 
   const tabs = [
     { id: 'all', label: '60. Support Tickets (All)', count: tickets.length, icon: HeadphonesIcon },
-    { id: 'order-complaints', label: '61. Order Complaints', count: tickets.filter(t => t.category === 'ORDER' || t.category === 'FOOD_QUALITY' || t.category === 'DELIVERY_DELAY' || !t.category).length, icon: ShoppingBag },
-    { id: 'payment-complaints', label: '62. Payment Complaints', count: tickets.filter(t => t.category === 'PAYMENT' || t.category === 'BILLING').length, icon: CreditCard },
-    { id: 'refund-requests', label: '63. Refund Requests', count: tickets.filter(t => t.category === 'REFUND' || t.subject?.toLowerCase().includes('refund')).length, icon: RotateCcw },
+    { id: 'order-complaints', label: '61. Order Complaints', count: tickets.filter(isOrderComplaint).length, icon: ShoppingBag },
+    { id: 'payment-complaints', label: '62. Payment Complaints', count: tickets.filter(isPaymentComplaint).length, icon: CreditCard },
+    { id: 'refund-requests', label: '63. Refund Requests', count: tickets.filter(isRefundRequest).length, icon: RotateCcw },
     { id: 'escalations', label: '64. Escalations', count: tickets.filter(t => t.priority === 'URGENT' || t.priority === 'HIGH' || t.status === 'ESCALATED').length, icon: ShieldAlert }
   ];
 

@@ -525,10 +525,10 @@ export function CartProvider({ children }) {
     return sum + (Math.round(chargePaise) * (i.quantity || 1));
   }, 0);
 
-  const platformFeePaise = cart.items.length > 0 ? 1000 : 0; // ₹10.00
+  const platformFeePaise = 0; // Platform packaging fee removed
   const taxableBase = Math.max(0, subtotalPaise - couponDiscountPaise);
-  const taxPaise = cart.items.length > 0 ? Math.round(taxableBase * 0.05) : 0; // 5% GST
-  const grandTotalPaise = Math.max(0, taxableBase + deliveryFeePaise + platformFeePaise + taxPaise);
+  const taxPaise = 0; // GST fees removed
+  const grandTotalPaise = Math.max(0, taxableBase + deliveryFeePaise);
 
   return (
     <CartContext.Provider

@@ -11,6 +11,7 @@ import { User } from '../models/User.js';
 import { TrainRoute } from '../models/TrainRoute.js';
 import { Vendor } from '../models/Vendor.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
+import { broadcastEvent } from '../utils/socket.js';
 
 export async function getProfile(req, res, next) {
   try {
@@ -361,7 +362,14 @@ export async function createTicket(req, res, next) {
       priority: 'HIGH'
     });
 
-    return sendSuccess(res, ticket, 'Support ticket submitted successfully.', 201);
+    const populatedTicket = await SupportTicket.findById(ticket._id)
+      .populate('raisedBy', 'name phone email role profilePhoto')
+      .populate('order', 'orderNumber trainNumber trainName deliveryStation coach seat');
+
+    broadcastEvent('ticket_created', populatedTicket || ticket);
+    broadcastEvent('customer_complaint_created', populatedTicket || ticket);
+
+    return sendSuccess(res, populatedTicket || ticket, 'Support ticket submitted successfully.', 201);
   } catch (err) {
     next(err);
   }
