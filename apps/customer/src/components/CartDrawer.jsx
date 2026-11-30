@@ -13,12 +13,16 @@ import {
   ShieldCheck,
   CheckCircle2,
   Sparkles,
-  Train
+  Train,
+  Star
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import CartRecommendations from './CartRecommendations';
+import FullScreenReviewModal from './FullScreenReviewModal';
 
 export default function CartDrawer() {
   const navigate = useNavigate();
+  const [reviewModalItem, setReviewModalItem] = useState(null);
   const {
     cart,
     isDrawerOpen,
@@ -203,8 +207,19 @@ export default function CartDrawer() {
                             )}
                             <span className="text-[10px] text-slate-400 font-sans">per plate</span>
                           </div>
-                          <div className="text-[11px] text-slate-600 font-medium">
-                            Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / dish
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            <span className="text-[11px] text-slate-600 font-medium">
+                              Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / dish
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setReviewModalItem(item.foodItem || { _id: item.foodItemId, name: item.name })}
+                              className="inline-flex items-center space-x-1 text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200 transition"
+                              title="Rate this dish and view verified customer reviews"
+                            >
+                              <Star size={10} className="fill-amber-400 text-amber-500" />
+                              <span>Rate & Reviews</span>
+                            </button>
                           </div>
                           {item.specialInstructions && (
                             <p className="text-[11px] text-slate-500 italic">
@@ -268,6 +283,9 @@ export default function CartDrawer() {
                   </p>
                 </div>
               </div>
+
+              {/* Dynamic Food Recommendations Section */}
+              <CartRecommendations onOpenReviews={(food) => setReviewModalItem(food)} />
             </div>
 
             {/* Right Column (1/3 width) - Pricing & Checkout */}
@@ -427,6 +445,14 @@ export default function CartDrawer() {
           </div>
         )}
       </main>
+
+      {/* Full-Screen Product Reviews & Rating Modal (100vw, 100vh) */}
+      {reviewModalItem && (
+        <FullScreenReviewModal
+          foodItem={reviewModalItem}
+          onClose={() => setReviewModalItem(null)}
+        />
+      )}
     </div>
   );
 }

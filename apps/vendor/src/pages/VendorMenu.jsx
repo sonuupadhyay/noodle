@@ -18,7 +18,8 @@ import {
   MapPin,
   Train,
   Search,
-  Truck
+  Truck,
+  Star
 } from 'lucide-react';
 
 export default function VendorMenu({ defaultTab }) {
@@ -921,7 +922,14 @@ export default function VendorMenu({ defaultTab }) {
                   <div className="p-4 space-y-2">
                     <div className="flex justify-between items-start">
                       <h3 className="font-bold text-sm text-gray-900 leading-snug">{item.name}</h3>
-                      <span className="text-[10px] text-gray-400 uppercase font-semibold">{item.category?.name || 'Meal'}</span>
+                      <div className="flex flex-col items-end">
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold">{item.category?.name || 'Meal'}</span>
+                        <div className="flex items-center space-x-1 text-amber-500 font-bold text-[10px] mt-0.5">
+                          <Star size={10} className="fill-amber-400 text-amber-400" />
+                          <span>{(item.rating?.average || 4.8).toFixed(1)}</span>
+                          <span className="text-gray-400 font-medium">({item.rating?.count || 0})</span>
+                        </div>
+                      </div>
                     </div>
                     <p className="text-[11px] text-gray-500 line-clamp-2">{item.description}</p>
 

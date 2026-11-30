@@ -41,7 +41,7 @@ async function start() {
   await connectDB();
   await ensureSuperAdmin();
 
-  server.listen(ENV.PORT, '0.0.0.0', () => {
+  server.listen(ENV.PORT, () => {
     logger.info(`=======================================================`);
     logger.info(`🚀 PAVITRA JAIN MEALS BACKEND RUNNING ON PORT ${ENV.PORT}`);
     logger.info(`🌿 Tagline: "${ENV.TAGLINE}"`);

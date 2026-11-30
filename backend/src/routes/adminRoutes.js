@@ -1,5 +1,9 @@
 import express from 'express';
 import {
+  getAdminReviews,
+  moderateReview
+} from '../controllers/reviewController.js';
+import {
   getDashboardStats,
   getCustomers,
   getCustomerDetail,
@@ -86,6 +90,8 @@ router.get('/customers', getCustomers);
 router.get('/customers/:id', getCustomerDetail);
 router.put('/customers/:id/toggle-block', toggleBlockCustomer);
 router.put('/customers/:id/profile-photo', updateCustomerProfilePhoto);
+router.get('/reviews', getAdminReviews);
+router.put('/reviews/:id/moderate', moderateReview);
 
 // Vendors
 router.get('/vendors', getVendors);

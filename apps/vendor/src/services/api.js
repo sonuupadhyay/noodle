@@ -69,10 +69,11 @@ api.interceptors.response.use(
         }
       }
 
-      // 2. If local backend is completely stopped, fallback to cloud
+      // 2. If local backend is completely stopped, fallback to cloud only when not on localhost
       if (
-        originalRequest.baseURL?.includes('5000') ||
-        originalRequest.url?.includes('5000')
+        !isLocalhost &&
+        (originalRequest.baseURL?.includes('5000') ||
+        originalRequest.url?.includes('5000'))
       ) {
         originalRequest._retryFallback = true;
         const cloudBaseUrl = `${DEFAULT_PROD_BACKEND}/api`;

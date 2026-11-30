@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { FoodCategory } from '../models/FoodCategory.js';
 import { FoodItem } from '../models/FoodItem.js';
 import { Vendor } from '../models/Vendor.js';
@@ -279,6 +280,221 @@ export async function getFoodAvailableAtStation(req, res, next) {
       vendors: approvedVendors,
       items: foodItems
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getFoodRecommendations(req, res, next) {
+  try {
+    const { cartFoodIds, stationCode, vendorId, limit = 8 } = req.query;
+
+    // 1. Parse excluded cart IDs
+    let excludedIds = [];
+    if (cartFoodIds) {
+      excludedIds = String(cartFoodIds)
+        .split(',')
+        .map(id => id.trim())
+        .filter(id => mongoose.Types.ObjectId.isValid(id))
+        .map(id => new mongoose.Types.ObjectId(id));
+    }
+
+    // 2. Fetch cart items to extract categories and vendor IDs
+    let cartCategories = [];
+    let cartCategorySlugs = [];
+    let cartVendorIds = [];
+
+    if (excludedIds.length > 0) {
+      const cartItems = await FoodItem.find({ _id: { $in: excludedIds } }).populate('category');
+      cartItems.forEach(item => {
+        if (item.category) {
+          cartCategories.push(item.category._id ? item.category._id.toString() : item.category.toString());
+          if (item.category.slug) cartCategorySlugs.push(item.category.slug.toLowerCase());
+          if (item.category.name) cartCategorySlugs.push(item.category.name.toLowerCase());
+        }
+        if (item.vendor) {
+          cartVendorIds.push(item.vendor._id ? item.vendor._id.toString() : item.vendor.toString());
+        }
+      });
+    }
+
+    if (vendorId && mongoose.Types.ObjectId.isValid(vendorId) && !cartVendorIds.includes(vendorId)) {
+      cartVendorIds.push(vendorId);
+    }
+
+    // 3. Related categories cluster mapping
+    const categoryClusters = {
+      sweets: ['sweets', 'desserts', 'shrikhand', 'mithai', 'beverages-milk', 'beverages', 'dairy'],
+      desserts: ['sweets', 'desserts', 'shrikhand', 'mithai', 'beverages-milk', 'beverages', 'dairy'],
+      thalis: ['jain-thali', 'chandresh-jain-special-thali', 'manoj-kitchen', 'mini-meal', 'lunch', 'dinner'],
+      'jain-thali': ['jain-thali', 'mini-meal', 'lunch', 'dinner', 'chandresh-jain-special-thali', 'manoj-kitchen'],
+      'mini-meal': ['mini-meal', 'jain-thali', 'lunch', 'dinner'],
+      breakfast: ['breakfast', 'travel-snacks', 'beverages-milk', 'mini-meal'],
+      'travel-snacks': ['travel-snacks', 'breakfast', 'sweets', 'beverages-milk'],
+      'beverages-milk': ['beverages-milk', 'sweets', 'travel-snacks', 'breakfast']
+    };
+
+    const relatedSlugs = new Set();
+    cartCategorySlugs.forEach(slug => {
+      relatedSlugs.add(slug);
+      for (const [key, cluster] of Object.entries(categoryClusters)) {
+        if (slug.includes(key) || cluster.includes(slug)) {
+          cluster.forEach(s => relatedSlugs.add(s));
+        }
+      }
+    });
+
+    // 4. Approved & Active Vendors lookup
+    const approvedActiveVendors = await Vendor.find({
+      status: 'APPROVED',
+      isAvailable: { $ne: false }
+    }).select('_id deliveryStations');
+    const approvedVendorIds = approvedActiveVendors.map(v => v._id);
+
+    // 5. Station filtering
+    let stationMatchConditions = null;
+    if (stationCode) {
+      const cleanStation = String(stationCode).trim();
+      const upperStation = cleanStation.toUpperCase();
+
+      let matchedStations = [];
+      try {
+        matchedStations = await Station.find({
+          $or: [
+            { stationCode: upperStation },
+            { stationName: { $regex: cleanStation, $options: 'i' } },
+            { city: { $regex: cleanStation, $options: 'i' } }
+          ]
+        }).select('stationCode stationName city');
+      } catch (stnErr) {
+        console.warn('Station lookup warning:', stnErr.message);
+      }
+
+      const allCodes = new Set([cleanStation, upperStation]);
+      matchedStations.forEach(s => {
+        if (s.stationCode) allCodes.add(s.stationCode.toUpperCase());
+        if (s.stationName) allCodes.add(s.stationName.toUpperCase());
+        if (s.city) allCodes.add(s.city.toUpperCase());
+      });
+      const codesList = Array.from(allCodes).filter(Boolean);
+      const regexList = codesList.map(c => new RegExp(`^${c.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i'));
+
+      const eligibleVendorIds = approvedActiveVendors
+        .filter(v => (v.deliveryStations || []).some(stn => codesList.includes(stn.toUpperCase())))
+        .map(v => v._id);
+
+      stationMatchConditions = [
+        { deliveryStations: { $in: [...codesList, ...regexList] } },
+        { vendor: { $in: eligibleVendorIds } }
+      ];
+    }
+
+    // 6. Build base query
+    const baseQuery = {
+      isAvailable: true,
+      approvalStatus: 'APPROVED',
+      vendor: { $in: approvedVendorIds }
+    };
+    if (excludedIds.length > 0) {
+      baseQuery._id = { $nin: excludedIds };
+    }
+    if (stationMatchConditions) {
+      baseQuery.$or = stationMatchConditions;
+    }
+
+    let candidates = await FoodItem.find(baseQuery)
+      .populate('category', 'name slug')
+      .populate('vendor', 'kitchenName address rating deliveryStations isAvailable')
+      .lean();
+
+    // Fallback if station-specific yields 0 (e.g. general station browse)
+    if (candidates.length === 0 && stationMatchConditions) {
+      const fallbackQuery = {
+        isAvailable: true,
+        approvalStatus: 'APPROVED',
+        vendor: { $in: approvedVendorIds }
+      };
+      if (excludedIds.length > 0) {
+        fallbackQuery._id = { $nin: excludedIds };
+      }
+      candidates = await FoodItem.find(fallbackQuery)
+        .populate('category', 'name slug')
+        .populate('vendor', 'kitchenName address rating deliveryStations isAvailable')
+        .lean();
+    }
+
+    // Ultimate fallback: if candidates is still 0, include all available approved items
+    if (candidates.length === 0) {
+      const ultimateQuery = {
+        isAvailable: true,
+        approvalStatus: 'APPROVED'
+      };
+      if (excludedIds.length > 0) {
+        const remainingCount = await FoodItem.countDocuments({
+          isAvailable: true,
+          approvalStatus: 'APPROVED',
+          _id: { $nin: excludedIds }
+        });
+        if (remainingCount > 0) {
+          ultimateQuery._id = { $nin: excludedIds };
+        }
+      }
+      candidates = await FoodItem.find(ultimateQuery)
+        .populate('category', 'name slug')
+        .populate('vendor', 'kitchenName address rating deliveryStations isAvailable')
+        .lean();
+    }
+
+    // 7. Multi-Tier Ranking Algorithm:
+    // Priority 1: Same food category (+1000)
+    // Priority 2: Related food categories (+500)
+    // Priority 3: Same vendor's other foods (+250)
+    // Priority 4: Featured / Rating (+50)
+    const scored = candidates.map(item => {
+      let score = 0;
+      let matchReason = 'You May Also Like';
+
+      const itemCatId = item.category?._id ? item.category._id.toString() : (item.category ? item.category.toString() : '');
+      const itemCatSlug = (item.category?.slug || '').toLowerCase();
+      const itemCatName = (item.category?.name || '').toLowerCase();
+      const itemVendorId = item.vendor?._id ? item.vendor._id.toString() : (item.vendor ? item.vendor.toString() : '');
+
+      const isSameCategory = cartCategories.includes(itemCatId);
+      const isRelatedCategory = Array.from(relatedSlugs).some(s => itemCatSlug.includes(s) || itemCatName.includes(s));
+      const isSameVendor = cartVendorIds.includes(itemVendorId);
+
+      if (isSameCategory) {
+        score += 1000;
+        matchReason = `More in ${item.category?.name || 'this category'}`;
+      } else if (isRelatedCategory) {
+        score += 500;
+        matchReason = 'Pairs well with your meal';
+      }
+
+      if (isSameVendor) {
+        score += 250;
+        if (!isSameCategory && !isRelatedCategory) {
+          matchReason = `Also from ${item.vendor?.kitchenName || 'same kitchen'}`;
+        }
+      }
+
+      if (item.isFeatured) score += 50;
+      if (item.rating?.average) score += item.rating.average * 10;
+
+      return {
+        ...item,
+        recommendationScore: score,
+        matchReason
+      };
+    });
+
+    // Sort descending by score, then highest rating
+    scored.sort((a, b) => b.recommendationScore - a.recommendationScore || (b.rating?.average || 0) - (a.rating?.average || 0));
+
+    const maxLimit = parseInt(limit, 10) || 8;
+    const finalItems = scored.slice(0, maxLimit);
+
+    return sendSuccess(res, finalItems, 'Recommendations retrieved successfully.');
   } catch (err) {
     next(err);
   }

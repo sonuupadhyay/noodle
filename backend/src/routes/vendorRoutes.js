@@ -5,6 +5,7 @@ import {
   updateCategory,
   deleteCategory
 } from '../controllers/foodController.js';
+import { replyToReview } from '../controllers/reviewController.js';
 import {
   getVendorProfile,
   updateVendorProfile,
@@ -88,6 +89,7 @@ router.delete('/inventory/:id', deleteInventoryItem);
 router.put('/availability', updateVendorAvailability);
 
 router.get('/reviews', getVendorReviews);
+router.post('/reviews/:id/reply', replyToReview);
 
 router.get('/support/tickets', getVendorTickets);
 router.post('/support/tickets', createVendorTicket);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { subscribeToRealtimeUpdates } from '../services/socket';
+import { subscribeToRealtimeUpdates, getSocket } from '../services/socket';
 import {
   Users,
   Search,
@@ -29,7 +29,14 @@ import {
   RefreshCw,
   Camera,
   Upload,
-  X
+  X,
+  ThumbsUp,
+  Heart,
+  Flower2,
+  Flag,
+  Send,
+  Trash2,
+  Edit3
 } from 'lucide-react';
 
 export default function CustomersView() {
@@ -75,6 +82,181 @@ export default function CustomersView() {
     }));
   };
 
+  // Admin Reviews State
+  const [adminReviews, setAdminReviews] = useState([]);
+  const [adminReviewsStats, setAdminReviewsStats] = useState(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsFilterStatus, setReviewsFilterStatus] = useState('ALL');
+  const [reviewsFilterRating, setReviewsFilterRating] = useState('ALL');
+  const [reviewSearchTerm, setReviewSearchTerm] = useState('');
+  const [moderatingId, setModeratingId] = useState(null);
+  const [activeAdminReplyId, setActiveAdminReplyId] = useState(null);
+  const [adminReplyTextMap, setAdminReplyTextMap] = useState({});
+  const [adminReplyingId, setAdminReplyingId] = useState(null);
+  const [adminDeletingReplyId, setAdminDeletingReplyId] = useState(null);
+  const [adminReactingId, setAdminReactingId] = useState(null);
+
+  const fetchAdminReviews = async () => {
+    setReviewsLoading(true);
+    try {
+      const res = await api.get(
+        `/admin/reviews?status=${reviewsFilterStatus}&rating=${reviewsFilterRating}&search=${encodeURIComponent(reviewSearchTerm)}`
+      );
+      if (res && res.success && res.data) {
+        setAdminReviews(res.data.reviews || []);
+        if (res.data.stats) {
+          setAdminReviewsStats(res.data.stats);
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to load admin reviews:', err);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const handleModerateReview = async (reviewId, newStatus) => {
+    let reason = '';
+    if (newStatus === 'HIDDEN') {
+      const input = prompt('Enter moderation reason for hiding this review (e.g., Inappropriate language, policy violation):');
+      if (input === null) return;
+      reason = input.trim();
+    }
+
+    try {
+      setModeratingId(reviewId);
+      const res = await api.put(`/admin/reviews/${reviewId}/moderate`, {
+        status: newStatus,
+        moderationReason: reason
+      });
+      if (res && res.success) {
+        setAdminReviews(prev =>
+          prev.map(r =>
+            r._id === reviewId
+              ? { ...r, status: newStatus, moderationReason: reason }
+              : r
+          )
+        );
+        fetchAdminReviews();
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to moderate review');
+    } finally {
+      setModeratingId(null);
+    }
+  };
+
+  const handleAdminReply = async (reviewId) => {
+    const replyText = adminReplyTextMap[reviewId];
+    if (!replyText || !replyText.trim()) return;
+
+    try {
+      setAdminReplyingId(reviewId);
+      const res = await api.post(`/reviews/${reviewId}/admin-reply`, { reply: replyText.trim() });
+      if (res && res.success) {
+        setAdminReviews(prev =>
+          prev.map(r =>
+            r._id === reviewId
+              ? {
+                  ...r,
+                  adminReply: replyText.trim(),
+                  adminRepliedAt: new Date(),
+                  adminRepliedBy: { name: 'Pavitra Jain Meals Support' }
+                }
+              : r
+          )
+        );
+        setActiveAdminReplyId(null);
+        setAdminReplyTextMap(prev => ({ ...prev, [reviewId]: '' }));
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to submit official response');
+    } finally {
+      setAdminReplyingId(null);
+    }
+  };
+
+  const handleDeleteAdminReply = async (reviewId) => {
+    if (!window.confirm('Delete official admin response?')) return;
+    try {
+      setAdminDeletingReplyId(reviewId);
+      const res = await api.delete(`/reviews/${reviewId}/admin-reply`);
+      if (res && res.success) {
+        setAdminReviews(prev =>
+          prev.map(r =>
+            r._id === reviewId ? { ...r, adminReply: null, adminRepliedAt: null, adminRepliedBy: null } : r
+          )
+        );
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to delete official response');
+    } finally {
+      setAdminDeletingReplyId(null);
+    }
+  };
+
+  const handleAdminReaction = async (reviewId, type) => {
+    try {
+      setAdminReactingId(reviewId);
+      const res = await api.post(`/reviews/${reviewId}/react`, { type });
+      if (res && res.success && res.data) {
+        setAdminReviews(prev =>
+          prev.map(r =>
+            String(r._id) === String(reviewId)
+              ? {
+                  ...r,
+                  reactionSummary: res.data.reactionSummary,
+                  userReaction: res.data.activeType
+                }
+              : r
+          )
+        );
+      }
+    } catch (err) {
+      console.warn('Admin reaction error:', err);
+    } finally {
+      setAdminReactingId(null);
+    }
+  };
+
+  // Real-time synchronization for Admin Reviews
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    const handleReviewCreated = () => {
+      fetchAdminReviews();
+    };
+
+    const handleReviewUpdated = (data) => {
+      if (!data?._id) return;
+      setAdminReviews(prev =>
+        prev.map(r => (String(r._id) === String(data._id) ? { ...r, ...data } : r))
+      );
+    };
+
+    const handleReactionUpdated = (data) => {
+      if (!data?.reviewId) return;
+      setAdminReviews(prev =>
+        prev.map(r =>
+          String(r._id) === String(data.reviewId)
+            ? { ...r, reactionSummary: data.reactionSummary }
+            : r
+        )
+      );
+    };
+
+    socket.on('review_created', handleReviewCreated);
+    socket.on('review_updated', handleReviewUpdated);
+    socket.on('review_reaction_updated', handleReactionUpdated);
+
+    return () => {
+      socket.off('review_created', handleReviewCreated);
+      socket.off('review_updated', handleReviewUpdated);
+      socket.off('review_reaction_updated', handleReactionUpdated);
+    };
+  }, []);
+
   // Sync tab when URL query changes
   useEffect(() => {
     setActiveTab(getTabFromUrl());
@@ -109,13 +291,21 @@ export default function CustomersView() {
 
   useEffect(() => {
     fetchCustomers();
+    fetchAdminReviews();
     const unsubscribe = subscribeToRealtimeUpdates(() => {
       fetchCustomers();
+      fetchAdminReviews();
     });
     return () => {
       if (unsubscribe) unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'reviews') {
+      fetchAdminReviews();
+    }
+  }, [activeTab, reviewsFilterStatus, reviewsFilterRating, reviewSearchTerm]);
 
   const handleResolveComplaint = async () => {
     if (!selectedComplaint || !resolutionText.trim()) return;
@@ -297,7 +487,7 @@ export default function CustomersView() {
           }`}
         >
           <Star size={14} />
-          <span>7. Customer Reviews & Ratings</span>
+          <span>7. Customer Reviews & Ratings ({adminReviews.length})</span>
         </button>
 
         <button
@@ -978,68 +1168,573 @@ export default function CustomersView() {
       {/* TAB 3: 7. CUSTOMER REVIEWS & RATINGS */}
       {/* ============================================================== */}
       {activeTab === 'reviews' && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-            <div>
-              <h3 className="font-bold text-sm text-gray-900">Passenger Ahimsa & Purity Ratings</h3>
-              <p className="text-xs text-gray-500">Verified taste, strict no-onion-garlic compliance, and station berth delivery feedback</p>
+        <div className="space-y-5">
+          {/* Dashboard Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* 1. Platform Average Rating */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                  Platform Average Rating
+                </span>
+                <div className="flex items-baseline space-x-2 mt-1">
+                  <span className="text-3xl font-black text-gray-900">
+                    {adminReviewsStats?.averageRating ||
+                      (adminReviews.length > 0
+                        ? (adminReviews.reduce((sum, r) => sum + (r.foodRating || 5), 0) / adminReviews.length).toFixed(1)
+                        : '5.0')}
+                  </span>
+                  <span className="text-xs text-gray-400 font-semibold">/ 5.0</span>
+                </div>
+                <div className="flex items-center space-x-1 text-amber-400 mt-2">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={14}
+                      className={
+                        s <= Math.round(Number(adminReviewsStats?.averageRating || 5))
+                          ? 'fill-amber-400 text-amber-400'
+                          : 'text-gray-200'
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+              <p className="text-[11px] text-gray-500 font-semibold pt-3 border-t border-gray-100 mt-3">
+                Total {adminReviewsStats?.totalReviews || adminReviews.length} passenger reviews
+              </p>
             </div>
-            <div className="flex items-center space-x-1.5 text-amber-500 font-bold text-sm bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
-              <Star size={16} fill="currentColor" />
-              <span>4.9 / 5.0 Platform Average</span>
+
+            {/* 2. Star Distribution breakdown */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                Star Rating Breakdown
+              </span>
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count =
+                  adminReviewsStats?.starDistribution?.[star] ||
+                  adminReviews.filter((r) => (r.foodRating || 5) === star).length;
+                const total = adminReviewsStats?.totalReviews || adminReviews.length || 1;
+                const pct = Math.round((count / total) * 100);
+                return (
+                  <div key={star} className="flex items-center text-[11px] space-x-2">
+                    <span className="w-6 font-bold text-gray-600 text-right">{star}★</span>
+                    <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200/50">
+                      <div className="h-full bg-amber-400 rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="w-12 text-[10px] font-mono text-gray-400 text-right">{pct}% ({count})</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 3. Reported & Moderation Queue */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Moderation Queue
+                  </span>
+                  <span className="p-1.5 bg-rose-50 text-rose-600 rounded-lg">
+                    <Flag size={14} />
+                  </span>
+                </div>
+                <div className="text-3xl font-black text-rose-600 mt-2">
+                  {adminReviewsStats?.reportedCount ??
+                    adminReviews.filter((r) => r.isReported || r.status === 'REPORTED').length}
+                </div>
+                <p className="text-xs font-bold text-gray-800 mt-1">Reported Customer Reviews</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Flagged by kitchens for administrative review
+                </p>
+              </div>
+              <div className="pt-3 border-t border-gray-100 mt-2 text-[11px] flex justify-between">
+                <span className="text-gray-500 font-medium">Pending Moderation:</span>
+                <span className="font-bold text-rose-700">
+                  {adminReviewsStats?.pendingModeration ??
+                    adminReviews.filter((r) => r.status === 'REPORTED' || r.isReported).length}
+                </span>
+              </div>
+            </div>
+
+            {/* 4. Kitchen Engagement */}
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Kitchen Responses
+                  </span>
+                  <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                    <MessageSquare size={14} />
+                  </span>
+                </div>
+                <div className="text-3xl font-black text-[#0284C7] mt-2">
+                  {adminReviewsStats?.withVendorReplies ??
+                    adminReviews.filter((r) => r.vendorReply).length}
+                </div>
+                <p className="text-xs font-bold text-gray-800 mt-1">Official Kitchen Replies</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Direct vendor engagement with train passengers
+                </p>
+              </div>
+              <div className="pt-3 border-t border-gray-100 mt-2 text-[11px] flex justify-between">
+                <span className="text-gray-500 font-medium">Admin Support Replies:</span>
+                <span className="font-bold text-blue-700">
+                  {adminReviews.filter((r) => r.adminReply).length}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              {
-                name: 'Rahul Jain',
-                train: '12952 MMCT TEJAS RAJ',
-                station: 'NDLS',
-                rating: 5,
-                comment: 'Completely authentic pure Jain meal delivered warm right at Berth 34. Zero onion, zero garlic sworn Ahimsa food. Highly recommended!',
-                date: 'Yesterday'
-              },
-              {
-                name: 'Priya Shah',
-                train: '20172 VANDE BHARAT',
-                station: 'Bhopal Jn (BPL)',
-                rating: 5,
-                comment: 'Sealed tamper-proof packaging with verified kitchen certification slip. Timely delivery right as the train pulled into platform 1.',
-                date: '2 days ago'
-              },
-              {
-                name: 'Harsh Mehta',
-                train: '12951 MUMBAI RAJDHANI',
-                station: 'Kota Jn (KOTA)',
-                rating: 4.8,
-                comment: 'Splendid Satvik Thali without potatoes or carrots. Very fresh rotis and delicious dal. Great railway delivery coordination.',
-                date: '3 days ago'
-              }
-            ].map((rev, idx) => (
-              <div key={idx} className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-bold text-xs text-gray-900">{rev.name}</h4>
-                    <p className="text-[10px] text-gray-400">{rev.train} • {rev.station}</p>
-                  </div>
-                  <div className="flex items-center text-amber-400">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} size={13} fill="currentColor" />
-                    ))}
-                  </div>
-                </div>
-                <p className="text-xs text-gray-600 leading-relaxed italic">"{rev.comment}"</p>
-                <div className="flex items-center justify-between text-[10px] text-gray-400 pt-2 border-t border-gray-100">
-                  <span className="flex items-center gap-1 text-emerald-600 font-semibold">
-                    <ShieldCheck size={12} />
-                    Verified Passenger
-                  </span>
-                  <span>{rev.date}</span>
-                </div>
+          {/* Search, Status & Rating Filters Bar */}
+          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search reviews by passenger name, phone, dish, kitchen or text..."
+                value={reviewSearchTerm}
+                onChange={(e) => setReviewSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-[#0284C7] text-gray-800"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Status Filter */}
+              <div className="flex items-center space-x-1.5">
+                <span className="text-xs font-semibold text-gray-400">Status:</span>
+                {[
+                  { id: 'ALL', label: 'All' },
+                  { id: 'APPROVED', label: 'Approved' },
+                  { id: 'REPORTED', label: 'Reported' },
+                  { id: 'HIDDEN', label: 'Hidden' }
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setReviewsFilterStatus(st.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                      reviewsFilterStatus === st.id
+                        ? 'bg-[#0284C7] text-white shadow-xs'
+                        : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
               </div>
-            ))}
+
+              {/* Star Rating Filter */}
+              <div className="flex items-center space-x-1.5">
+                <span className="text-xs font-semibold text-gray-400">Rating:</span>
+                {['ALL', '5', '4', '3', '2', '1'].map((star) => (
+                  <button
+                    key={star}
+                    onClick={() => setReviewsFilterRating(star)}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold transition ${
+                      reviewsFilterRating === star
+                        ? 'bg-amber-500 text-white shadow-xs'
+                        : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                    }`}
+                  >
+                    {star === 'ALL' ? 'All' : `${star}★`}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={fetchAdminReviews}
+                className="p-1.5 border border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg text-gray-600 transition"
+                title="Refresh reviews"
+              >
+                <RefreshCw size={14} className={reviewsLoading ? 'animate-spin' : ''} />
+              </button>
+            </div>
           </div>
+
+          {/* Reviews Grid */}
+          {reviewsLoading ? (
+            <div className="bg-white p-12 rounded-xl border border-gray-200 text-center">
+              <RefreshCw size={24} className="animate-spin text-[#0284C7] mx-auto mb-2" />
+              <p className="text-xs font-semibold text-gray-500">Loading customer reviews and ratings...</p>
+            </div>
+          ) : adminReviews.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl border border-dashed border-gray-300 text-center space-y-2">
+              <MessageSquare size={36} className="text-gray-300 mx-auto" />
+              <h4 className="font-bold text-gray-800 text-sm">No Customer Reviews Found</h4>
+              <p className="text-xs text-gray-500">
+                Customer reviews and ratings submitted from the mobile or web portal will appear here with full moderation and response controls.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {adminReviews.map((rev) => (
+                <div
+                  key={rev._id}
+                  className={`bg-white p-5 rounded-2xl border shadow-xs space-y-3.5 transition flex flex-col justify-between ${
+                    rev.status === 'HIDDEN'
+                      ? 'border-red-200 bg-red-50/15'
+                      : rev.isReported || rev.status === 'REPORTED'
+                      ? 'border-rose-300 bg-rose-50/20'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    {/* Passenger & Rating Header */}
+                    <div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
+                      <div>
+                        <div className="flex items-center space-x-2 flex-wrap gap-1">
+                          <h4 className="font-bold text-xs text-gray-900">
+                            {rev.customer?.name || 'Train Passenger'}
+                          </h4>
+                          {rev.isVerified ? (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                              <ShieldCheck size={11} className="text-emerald-700" />
+                              <span>Verified Purchase</span>
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                              Customer Review
+                            </span>
+                          )}
+
+                          {rev.isReported && (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300">
+                              <Flag size={10} />
+                              <span>Reported</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[10px] text-gray-500 mt-1 flex items-center space-x-1.5 flex-wrap">
+                          <span>{rev.customer?.phone || ''}</span>
+                          {rev.order && (
+                            <>
+                              <span>•</span>
+                              <span className="font-mono font-bold text-gray-700">Train {rev.order.trainNumber}</span>
+                              <span>•</span>
+                              <span>Station {rev.order.deliveryStationCode}</span>
+                              {rev.order.coach && (
+                                <span>(Coach {rev.order.coach}, Berth {rev.order.seat})</span>
+                              )}
+                            </>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center space-x-1.5 text-amber-500 shrink-0">
+                        <div className="flex items-center space-x-0.5">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                              key={i}
+                              size={13}
+                              className={i < (rev.foodRating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-xs font-black text-gray-900">{rev.foodRating || 5}.0</span>
+                      </div>
+                    </div>
+
+                    {/* Dish & Vendor Tag */}
+                    <div className="flex items-center justify-between text-[11px] bg-gray-50 px-3 py-2 rounded-xl border border-gray-100">
+                      <div className="flex items-center space-x-2">
+                        {rev.foodItem?.imageUrl && (
+                          <img
+                            src={rev.foodItem.imageUrl}
+                            alt=""
+                            className="w-7 h-7 rounded-lg object-cover border border-gray-200 shrink-0"
+                          />
+                        )}
+                        <span className="font-bold text-gray-800 line-clamp-1">
+                          {rev.foodItem?.name || 'Jain Meal'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-600 font-semibold shrink-0 ml-2 bg-white px-2 py-0.5 rounded-lg border border-gray-200">
+                        Kitchen: <strong>{rev.vendor?.kitchenName || 'Certified Rasoi'}</strong>
+                      </span>
+                    </div>
+
+                    {/* Review Title & Content */}
+                    {rev.title && (
+                      <h5 className="font-bold text-xs text-gray-900 leading-snug">
+                        {rev.title}
+                      </h5>
+                    )}
+                    <p className="text-xs text-gray-700 leading-relaxed italic">
+                      "{rev.comment}"
+                    </p>
+
+                    {/* Uploaded Meal Photos */}
+                    {rev.images && rev.images.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {rev.images.map((img, idx) => (
+                          <img
+                            key={idx}
+                            src={img}
+                            alt="review photo"
+                            className="w-14 h-14 object-cover rounded-xl border border-gray-200 cursor-pointer hover:opacity-85 transition shadow-2xs"
+                            onClick={() => window.open(img, '_blank')}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Vendor's Report Investigation Alert (if reported) */}
+                    {(rev.isReported || rev.status === 'REPORTED') && (
+                      <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl space-y-1.5 text-xs text-rose-900 animate-in fade-in">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[11px] flex items-center space-x-1.5 text-rose-800">
+                            <Flag size={12} className="text-rose-600" />
+                            <span>Kitchen Report Investigation:</span>
+                          </span>
+                          {rev.reportedAt && (
+                            <span className="text-[10px] text-rose-500 font-mono">
+                              {new Date(rev.reportedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-rose-800 italic">
+                          "{rev.reportReason || 'Vendor flagged this review as inaccurate or policy-violating'}"
+                        </p>
+                        <div className="flex items-center space-x-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleModerateReview(rev._id, 'APPROVED')}
+                            className="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-bold transition"
+                          >
+                            ✓ Dismiss Report (Keep Approved)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleModerateReview(rev._id, 'HIDDEN')}
+                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10px] font-bold transition"
+                          >
+                            Hide Review as Violation
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Live Reactions Bar */}
+                    <div className="flex items-center space-x-2 pt-1">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Reactions:</span>
+                      <button
+                        type="button"
+                        onClick={() => handleAdminReaction(rev._id, 'HELPFUL')}
+                        disabled={adminReactingId === rev._id}
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                          rev.userReaction === 'HELPFUL'
+                            ? 'bg-blue-100 text-blue-800 border-blue-300'
+                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border-gray-200'
+                        }`}
+                      >
+                        <ThumbsUp size={11} className={rev.userReaction === 'HELPFUL' ? 'fill-blue-700' : ''} />
+                        <span>Helpful ({rev.reactionSummary?.HELPFUL || 0})</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAdminReaction(rev._id, 'APPRECIATE')}
+                        disabled={adminReactingId === rev._id}
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                          rev.userReaction === 'APPRECIATE'
+                            ? 'bg-rose-100 text-rose-800 border-rose-300'
+                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border-gray-200'
+                        }`}
+                      >
+                        <Heart size={11} className={rev.userReaction === 'APPRECIATE' ? 'fill-rose-700' : ''} />
+                        <span>Appreciate ({rev.reactionSummary?.APPRECIATE || 0})</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAdminReaction(rev._id, 'THANK_YOU')}
+                        disabled={adminReactingId === rev._id}
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                          rev.userReaction === 'THANK_YOU'
+                            ? 'bg-amber-100 text-amber-800 border-amber-300'
+                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border-gray-200'
+                        }`}
+                      >
+                        <Flower2 size={11} className={rev.userReaction === 'THANK_YOU' ? 'fill-amber-700' : ''} />
+                        <span>Thank You ({rev.reactionSummary?.THANK_YOU || 0})</span>
+                      </button>
+                    </div>
+
+                    {/* Kitchen Response if present */}
+                    {rev.vendorReply && (
+                      <div className="p-3 bg-amber-50/70 border-l-3 border-amber-500 rounded-r-xl text-xs space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-amber-900 text-[11px]">
+                            Kitchen Official Response:
+                          </span>
+                          {rev.vendorRepliedAt && (
+                            <span className="text-[10px] text-gray-400">
+                              {new Date(rev.vendorRepliedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-gray-700 italic">
+                          "{rev.vendorReply}"
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Official Admin Response Display */}
+                    {rev.adminReply && activeAdminReplyId !== rev._id && (
+                      <div className="p-3.5 bg-blue-50/80 border-l-3 border-[#0284C7] rounded-r-xl text-xs space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-blue-900 text-[11px] flex items-center space-x-1.5">
+                            <ShieldCheck size={13} className="text-[#0284C7]" />
+                            <span>Official Admin Response — Pavitra Jain Meals Support:</span>
+                          </span>
+                          <div className="flex items-center space-x-2">
+                            {rev.adminRepliedAt && (
+                              <span className="text-[10px] text-blue-500">
+                                {new Date(rev.adminRepliedAt).toLocaleDateString()}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveAdminReplyId(rev._id);
+                                setAdminReplyTextMap((prev) => ({ ...prev, [rev._id]: rev.adminReply }));
+                              }}
+                              className="text-xs font-bold text-blue-700 hover:text-blue-900 flex items-center space-x-0.5"
+                            >
+                              <Edit3 size={11} />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAdminReply(rev._id)}
+                              disabled={adminDeletingReplyId === rev._id}
+                              className="text-xs font-bold text-rose-600 hover:text-rose-800 flex items-center space-x-0.5 disabled:opacity-50"
+                            >
+                              <Trash2 size={11} />
+                              <span>{adminDeletingReplyId === rev._id ? 'Deleting...' : 'Delete'}</span>
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-blue-950 leading-relaxed font-medium">
+                          "{rev.adminReply}"
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Button to Add Admin Response if None */}
+                    {!rev.adminReply && activeAdminReplyId !== rev._id && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveAdminReplyId(rev._id);
+                            setAdminReplyTextMap((prev) => ({ ...prev, [rev._id]: '' }));
+                          }}
+                          className="text-xs font-bold text-[#0284C7] hover:text-[#0369A1] flex items-center space-x-1 transition"
+                        >
+                          <Send size={12} />
+                          <span>Post Official Admin Response</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Admin Reply Form */}
+                    {activeAdminReplyId === rev._id && (
+                      <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2 animate-fadeIn">
+                        <label className="block text-[11px] font-bold text-gray-700">
+                          {rev.adminReply ? 'Edit Official Admin Response:' : 'Write Official Admin Response (Pavitra Jain Meals Support):'}
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={adminReplyTextMap[rev._id] || ''}
+                          onChange={(e) => setAdminReplyTextMap((prev) => ({ ...prev, [rev._id]: e.target.value }))}
+                          placeholder="Reaffirm passenger care, apologize or acknowledge feedback on behalf of Pavitra Jain Meals..."
+                          className="w-full px-3 py-1.5 bg-white rounded-lg border border-gray-300 text-xs focus:ring-1 focus:ring-[#0284C7] focus:outline-hidden text-gray-800 resize-none"
+                        />
+                        <div className="flex items-center justify-end space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => setActiveAdminReplyId(null)}
+                            className="px-2.5 py-1 text-xs text-gray-500 hover:text-gray-700 font-semibold"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminReply(rev._id)}
+                            disabled={adminReplyingId === rev._id || !adminReplyTextMap[rev._id]?.trim()}
+                            className="px-3 py-1 bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-xs rounded-lg shadow-xs transition flex items-center space-x-1 disabled:opacity-50"
+                          >
+                            {adminReplyingId === rev._id ? (
+                              <span>Publishing...</span>
+                            ) : (
+                              <>
+                                <Send size={11} />
+                                <span>Publish Admin Response</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Hidden Reason notice */}
+                    {rev.status === 'HIDDEN' && rev.moderationReason && (
+                      <div className="p-2 bg-red-100/70 border border-red-200 rounded-lg text-[10px] text-red-800">
+                        <span className="font-bold">Moderation Reason:</span> {rev.moderationReason}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Footer & Moderation Action */}
+                  <div className="flex items-center justify-between text-[10px] text-gray-400 pt-3 border-t border-gray-100">
+                    <span className="font-mono">
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                      })}
+                    </span>
+
+                    <div className="flex items-center space-x-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
+                          rev.status === 'APPROVED'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : rev.status === 'REPORTED'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                            : 'bg-red-100 text-red-800 border border-red-200'
+                        }`}
+                      >
+                        {rev.status}
+                      </span>
+
+                      {rev.status === 'APPROVED' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleModerateReview(rev._id, 'HIDDEN')}
+                          disabled={moderatingId === rev._id}
+                          className="px-2.5 py-1 text-[10px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition disabled:opacity-50"
+                        >
+                          {moderatingId === rev._id ? 'Updating...' : 'Hide'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleModerateReview(rev._id, 'APPROVED')}
+                          disabled={moderatingId === rev._id}
+                          className="px-2.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-50"
+                        >
+                          {moderatingId === rev._id ? 'Updating...' : 'Restore'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

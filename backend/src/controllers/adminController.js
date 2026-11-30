@@ -31,7 +31,7 @@ import { orderEngine } from '../services/orderEngine.js';
 import { vendorSettlementService } from '../services/vendorSettlementService.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
-import { calculateDateRange } from '../services/adminAnalyticsService.js';
+import { calculateDateRange, getEnterpriseReportsMaster } from '../services/adminAnalyticsService.js';
 
 // ==========================================
 // 1. DASHBOARD & KPIS
@@ -1347,57 +1347,62 @@ export async function updateCmsPage(req, res, next) {
 // ==========================================
 export async function getAdminReports(req, res, next) {
   try {
-    const { range = '30days' } = req.query;
+    const {
+      range = '30days',
+      tab = 'overview',
+      startDate,
+      endDate,
+      city,
+      station,
+      vendorId,
+      deliveryPartnerId,
+      trainNumber,
+      category,
+      orderStatus,
+      paymentStatus
+    } = req.query;
+
+    const masterReports = await getEnterpriseReportsMaster({
+      range,
+      customStart: startDate,
+      customEnd: endDate,
+      tab,
+      city,
+      station,
+      vendorId,
+      deliveryPartnerId,
+      trainNumber,
+      category,
+      orderStatus,
+      paymentStatus
+    });
+
     let days = 30;
-    if (range === '7days') days = 7;
-    if (range === '90days') days = 90;
-    if (range === '1year') days = 365;
+    if (range === '7days' || range === 'last7days') days = 7;
+    if (range === '90days' || range === 'last90days') days = 90;
+    if (range === '1year' || range === 'thisYear') days = 365;
 
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    const filterStartDate = masterReports.dateRange?.startDate || new Date(Date.now() - days * 86400000);
 
-    const [orders, settlements, vendors, foodItems, users] = await Promise.all([
-      Order.find({ createdAt: { $gte: startDate } })
+    const [legacyOrders, settlements] = await Promise.all([
+      Order.find({ createdAt: { $gte: filterStartDate } })
         .populate('vendor', 'kitchenName')
         .populate('customer', 'name phone')
-        .sort({ createdAt: -1 }),
-      VendorSettlement.find({ createdAt: { $gte: startDate } })
+        .sort({ createdAt: -1 })
+        .lean(),
+      VendorSettlement.find({ createdAt: { $gte: filterStartDate } })
         .populate('vendor', 'kitchenName')
-        .sort({ createdAt: -1 }),
-      Vendor.find().select('kitchenName status cookingCapacity'),
-      FoodItem.find().populate('category', 'name'),
-      User.find({ createdAt: { $gte: startDate } }).select('role createdAt')
+        .sort({ createdAt: -1 })
+        .lean()
     ]);
-
-    // Financial aggregation
-    let totalGrossSalesPaise = 0;
-    let totalPlatformCommissionPaise = 0;
-    let totalVendorPayablePaise = 0;
-    let totalDeliveryPayablePaise = 0;
-    let totalRefundsPaise = 0;
-    let deliveredCount = 0;
-    let cancelledCount = 0;
 
     const stationAggregation = {};
     const dailySalesMap = {};
     const categoryCountMap = {};
 
-    for (const o of orders) {
+    for (const o of legacyOrders) {
       const subtotal = o.pricing?.foodSubtotalPaise || 0;
       const comm = o.pricing?.platformCommissionPaise || 0;
-      const vPay = o.pricing?.vendorPayablePaise || 0;
-      const dPay = o.pricing?.deliveryPartnerPayablePaise || 0;
-
-      if (o.paymentStatus === 'PAID') {
-        totalGrossSalesPaise += subtotal;
-        totalPlatformCommissionPaise += comm;
-        totalVendorPayablePaise += vPay;
-        totalDeliveryPayablePaise += dPay;
-      }
-
-      if (o.orderStatus === 'DELIVERED') deliveredCount++;
-      if (['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus)) cancelledCount++;
-      if (o.refund?.amountPaise) totalRefundsPaise += o.refund.amountPaise;
 
       // Station aggregation
       const stn = o.deliveryStationCode || 'UNKNOWN';
@@ -1431,18 +1436,10 @@ export async function getAdminReports(req, res, next) {
       .slice(0, 10);
 
     return sendSuccess(res, {
-      summary: {
-        totalOrders: orders.length,
-        deliveredCount,
-        cancelledCount,
-        cancellationRate: orders.length ? ((cancelledCount / orders.length) * 100).toFixed(1) : 0,
-        totalGrossSalesPaise,
-        totalPlatformCommissionPaise,
-        totalVendorPayablePaise,
-        totalDeliveryPayablePaise,
-        totalRefundsPaise,
-        newCustomersCount: users.filter(u => u.role === 'CUSTOMER').length
-      },
+      ...masterReports,
+      summary: masterReports.summary,
+      kpis: masterReports.kpis,
+      tabData: masterReports.tabData,
       dailyReports,
       stationReports,
       topDishes,

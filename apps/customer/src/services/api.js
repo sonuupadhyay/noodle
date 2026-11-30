@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const DEFAULT_PROD_BACKEND = 'https://jaintrainfood.onrender.com';
 const LOCAL_BACKEND = 'http://localhost:5000';
+const LOCAL_IPV4_BACKEND = 'http://127.0.0.1:5000';
 
 const isLocalhost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
@@ -42,18 +43,41 @@ api.interceptors.response.use(
   (response) => response.data,
   async (error) => {
     const originalRequest = error.config;
-    // Auto fallback to production backend if local backend on port 5000 is unreachable
+
+    // On localhost, retry with IPv4 127.0.0.1 if localhost resolution failed
     if (
       (!error.response || error.code === 'ERR_NETWORK') &&
       originalRequest &&
+      !originalRequest._retryIpv4 &&
+      isLocalhost &&
+      originalRequest.baseURL?.includes('localhost:5000')
+    ) {
+      originalRequest._retryIpv4 = true;
+      const ipv4BaseUrl = `${LOCAL_IPV4_BACKEND}/api`;
+      originalRequest.baseURL = ipv4BaseUrl;
+      try {
+        const fallbackRes = await axios(originalRequest);
+        activeBaseUrl = ipv4BaseUrl;
+        api.defaults.baseURL = activeBaseUrl;
+        return fallbackRes.data;
+      } catch (fallbackErr) {
+        return Promise.reject(fallbackErr.response?.data || fallbackErr);
+      }
+    }
+
+    // Only fallback to cloud backend if NOT running on localhost
+    if (
+      !isLocalhost &&
+      (!error.response || error.code === 'ERR_NETWORK') &&
+      originalRequest &&
       !originalRequest._retryFallback &&
-      (originalRequest.baseURL?.includes('localhost:5000') || originalRequest.url?.includes('localhost:5000'))
+      (originalRequest.baseURL?.includes(':5000') || originalRequest.url?.includes(':5000'))
     ) {
       originalRequest._retryFallback = true;
       activeBaseUrl = `${DEFAULT_PROD_BACKEND}/api`;
       api.defaults.baseURL = activeBaseUrl;
       originalRequest.baseURL = activeBaseUrl;
-      console.warn(`[PJM Customer] Local backend port 5000 unreachable. Auto-falling back to cloud: ${activeBaseUrl}`);
+      console.warn(`[PJM Customer] Backend port 5000 unreachable. Auto-falling back to cloud: ${activeBaseUrl}`);
       try {
         const fallbackRes = await axios(originalRequest);
         return fallbackRes.data;

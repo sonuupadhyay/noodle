@@ -18,6 +18,7 @@ import deliveryRoutes from './routes/deliveryRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import translateRoutes from './routes/translateRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -97,6 +98,7 @@ app.use('/api/delivery', deliveryRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/translate', translateRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // Unmatched API routes return 404 JSON instead of HTML
 app.all('/api/*', (req, res) => {

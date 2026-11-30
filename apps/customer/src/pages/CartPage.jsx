@@ -15,9 +15,12 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import CartRecommendations from '../components/CartRecommendations';
+import FullScreenReviewModal from '../components/FullScreenReviewModal';
 
 export default function CartPage() {
   const navigate = useNavigate();
+  const [reviewModalItem, setReviewModalItem] = useState(null);
   const {
     cart,
     itemCount,
@@ -233,6 +236,9 @@ export default function CartPage() {
                 </p>
               </div>
             </div>
+
+            {/* Dynamic Food Recommendations Section */}
+            <CartRecommendations onOpenReviews={(food) => setReviewModalItem(food)} />
           </div>
 
           {/* Pricing & Checkout Column */}
@@ -370,6 +376,14 @@ export default function CartPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Full-Screen Product Reviews & Rating Modal */}
+      {reviewModalItem && (
+        <FullScreenReviewModal
+          foodItem={reviewModalItem}
+          onClose={() => setReviewModalItem(null)}
+        />
       )}
     </div>
   );

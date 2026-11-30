@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
+import { getSocket } from '../services/socket';
+import FoodReviewsSection from '../components/FoodReviewsSection';
+import FullScreenReviewModal from '../components/FullScreenReviewModal';
 import {
   UtensilsCrossed,
   Search,
@@ -56,6 +59,7 @@ export default function ExploreFoodPage() {
   const [selectedTag, setSelectedTag] = useState('');
   const [stationCode, setStationCode] = useState(initialStation);
   const [selectedFoodDetail, setSelectedFoodDetail] = useState(null);
+  const [reviewModalFood, setReviewModalFood] = useState(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
   const [addingFoodId, setAddingFoodId] = useState(null);
 
@@ -170,6 +174,55 @@ export default function ExploreFoodPage() {
     }, 150);
     return () => clearTimeout(timer);
   }, [selectedCategory, selectedTag, stationCode, search]);
+
+  // Real-time synchronization for ratings across all food cards
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    const handleRatingUpdated = (data) => {
+      if (!data?.foodItemId) return;
+      const targetId = String(data.foodItemId);
+      const newAvg = data.rating?.average ?? data.stats?.averageRating;
+      const newCount = data.rating?.count ?? data.stats?.totalReviews;
+
+      setFoods((prev) =>
+        prev.map((f) => {
+          if (String(f._id) === targetId) {
+            return {
+              ...f,
+              rating: {
+                average: newAvg !== undefined ? newAvg : f.rating?.average,
+                count: newCount !== undefined ? newCount : f.rating?.count
+              }
+            };
+          }
+          return f;
+        })
+      );
+
+      setSelectedFoodDetail((prev) => {
+        if (prev && String(prev._id) === targetId) {
+          return {
+            ...prev,
+            rating: {
+              average: newAvg !== undefined ? newAvg : prev.rating?.average,
+              count: newCount !== undefined ? newCount : prev.rating?.count
+            }
+          };
+        }
+        return prev;
+      });
+    };
+
+    socket.on('food_rating_updated', handleRatingUpdated);
+    socket.on('food_updated', handleRatingUpdated);
+
+    return () => {
+      socket.off('food_rating_updated', handleRatingUpdated);
+      socket.off('food_updated', handleRatingUpdated);
+    };
+  }, []);
 
   const handleAddToCart = async (food, qty = 1) => {
     setAddingFoodId(food._id);
@@ -471,10 +524,19 @@ export default function ExploreFoodPage() {
                     <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{food.description}</p>
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-slate-600 font-medium">Kitchen: <span className="font-bold text-slate-800">{food.vendor?.kitchenName}</span></span>
-                      <div className="flex items-center space-x-1 text-amber-500 font-bold">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setReviewModalFood(food);
+                        }}
+                        className="flex items-center space-x-1.5 text-amber-500 font-bold hover:bg-amber-50 px-2 py-0.5 rounded-lg border border-transparent hover:border-amber-200 transition"
+                        title="Click to view ratings and passenger reviews"
+                      >
                         <Star size={12} className="fill-amber-400 text-amber-400" />
-                        <span>4.9</span>
-                      </div>
+                        <span>{(food.rating?.average || 4.8).toFixed(1)}</span>
+                        <span className="text-slate-400 font-medium text-[10px]">({food.rating?.count || 0} reviews)</span>
+                      </button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -550,9 +612,15 @@ export default function ExploreFoodPage() {
 
       {/* FOOD DETAILS MODAL - Qureo Floating Modal */}
       {selectedFoodDetail && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] animate-fadeIn">
-            <div className="relative h-56 bg-slate-100 shrink-0">
+        <div
+          onClick={() => setSelectedFoodDetail(null)}
+          className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] my-auto animate-in fade-in zoom-in-95 duration-200"
+          >
+            <div className="relative h-60 bg-slate-100 shrink-0">
               <img
                 src={selectedFoodDetail.imageUrl}
                 alt={selectedFoodDetail.name}
@@ -572,7 +640,26 @@ export default function ExploreFoodPage() {
             <div className="p-6 overflow-y-auto space-y-4 text-xs">
               <div>
                 <div className="flex justify-between items-start">
-                  <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">{selectedFoodDetail.name}</h2>
+                  <div>
+                    <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">{selectedFoodDetail.name}</h2>
+                    <div className="flex items-center space-x-2 mt-1">
+                      <button
+                        type="button"
+                        onClick={() => setReviewModalFood(selectedFoodDetail)}
+                        className="flex items-center space-x-1 text-amber-500 font-bold text-xs bg-amber-50 hover:bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200 transition"
+                        title="Open full-screen reviews"
+                      >
+                        <Star size={13} className="fill-amber-400 text-amber-400" />
+                        <span>{(selectedFoodDetail.rating?.average || 4.8).toFixed(1)}</span>
+                        <span className="text-[11px] text-slate-500 font-medium ml-1">
+                          ({selectedFoodDetail.rating?.count || 0} reviews)
+                        </span>
+                      </button>
+                      <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                        <ShieldCheck size={11} /> Verified Ahimsa
+                      </span>
+                    </div>
+                  </div>
                   <div className="text-right">
                     <span className="text-lg font-mono font-black text-slate-900 block">
                       ₹{((selectedFoodDetail.discountPricePaise || selectedFoodDetail.pricePaise) / 100).toFixed(2)}
@@ -693,9 +780,86 @@ export default function ExploreFoodPage() {
                   )}
                 </button>
               </div>
+
+              {/* Button to open Full-Screen Reviews */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewModalFood(selectedFoodDetail)}
+                  className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 border border-amber-300 text-amber-950 rounded-2xl font-bold text-xs flex items-center justify-center space-x-2 transition shadow-xs cursor-pointer"
+                >
+                  <Star size={14} className="fill-amber-400 text-amber-400" />
+                  <span>Open Full-Screen Passenger Reviews & Ratings (100vw)</span>
+                </button>
+              </div>
+
+              {/* Dynamic Product Ratings & Verified Customer Reviews */}
+              <FoodReviewsSection
+                foodItemId={selectedFoodDetail._id}
+                foodName={selectedFoodDetail.name}
+                vendorName={selectedFoodDetail.vendor?.kitchenName}
+                onRatingChanged={(newStats) => {
+                  setSelectedFoodDetail((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          rating: {
+                            average: newStats.averageRating,
+                            count: newStats.totalReviews
+                          }
+                        }
+                      : prev
+                  );
+                  setFoods((prev) =>
+                    prev.map((f) =>
+                      f._id === selectedFoodDetail._id
+                        ? {
+                            ...f,
+                            rating: {
+                              average: newStats.averageRating,
+                              count: newStats.totalReviews
+                            }
+                          }
+                        : f
+                    )
+                  );
+                }}
+              />
             </div>
           </div>
         </div>
+      )}
+
+      {/* FULL-SCREEN CUSTOMER REVIEW MODAL (100vw, 100vh) */}
+      {reviewModalFood && (
+        <FullScreenReviewModal
+          foodItem={reviewModalFood}
+          onClose={() => setReviewModalFood(null)}
+          onRatingChanged={(newStats) => {
+            setFoods((prev) =>
+              prev.map((f) =>
+                f._id === reviewModalFood._id
+                  ? {
+                      ...f,
+                      rating: {
+                        average: newStats.averageRating,
+                        count: newStats.totalReviews
+                      }
+                    }
+                  : f
+              )
+            );
+            if (selectedFoodDetail && selectedFoodDetail._id === reviewModalFood._id) {
+              setSelectedFoodDetail((prev) => ({
+                ...prev,
+                rating: {
+                  average: newStats.averageRating,
+                  count: newStats.totalReviews
+                }
+              }));
+            }
+          }}
+        />
       )}
     </div>
   );

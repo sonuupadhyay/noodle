@@ -39,6 +39,9 @@ export function CartProvider({ children }) {
   useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pjm_cart_updated', { detail: cart }));
+      }
     } catch (e) {
       console.error('Failed to save cart to localStorage', e);
     }
