@@ -9,6 +9,9 @@ import { Review } from '../models/Review.js';
 import { Refund } from '../models/Refund.js';
 import { Station } from '../models/Station.js';
 import { Train } from '../models/Train.js';
+import { SystemSetting } from '../models/SystemSetting.js';
+import { SupportTicket } from '../models/SupportTicket.js';
+import { FoodCategory } from '../models/FoodCategory.js';
 
 // Indian Standard Time (IST) offset in milliseconds (UTC +05:30)
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -56,6 +59,7 @@ export function calculateDateRange(range = 'last30days', customStart, customEnd)
       granularity = 'day';
       break;
     }
+    case 'lastWeek':
     case 'previousWeek': {
       const day = now.getDay();
       const diffToMonday = (day === 0 ? -6 : 1) - day - 7;
@@ -82,12 +86,23 @@ export function calculateDateRange(range = 'last30days', customStart, customEnd)
       granularity = 'day';
       break;
     }
+    case 'lastMonth':
     case 'previousMonth': {
       startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
       endDate = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
       prevStartDate = new Date(now.getFullYear(), now.getMonth() - 2, 1, 0, 0, 0, 0);
       prevEndDate = new Date(now.getFullYear(), now.getMonth() - 1, 0, 23, 59, 59, 999);
       granularity = 'day';
+      break;
+    }
+    case 'thisQuarter': {
+      const qMonth = Math.floor(now.getMonth() / 3) * 3;
+      startDate = new Date(now.getFullYear(), qMonth, 1, 0, 0, 0, 0);
+      endDate = new Date(now);
+      const spanMs = Math.max(86400000, endDate - startDate);
+      prevStartDate = new Date(now.getFullYear(), qMonth - 3, 1, 0, 0, 0, 0);
+      prevEndDate = new Date(prevStartDate.getTime() + spanMs);
+      granularity = 'month';
       break;
     }
     case 'last30days': {
@@ -2096,5 +2111,1481 @@ export async function getEnterpriseReportsMaster({
     },
     activeTab: tab,
     tabData
+  };
+}
+
+// ============================================================================
+// VENDOR PERFORMANCE & SALES ANALYTICS BI DASHBOARD (3D)
+// Authoritative financial calculations aligned with Finance & Accounting ERP
+// ============================================================================
+
+function toISTDateObj(d) {
+  return new Date(new Date(d).getTime() + IST_OFFSET_MS);
+}
+
+function toISTDateKey(d) {
+  return toISTDateObj(d).toISOString().slice(0, 10);
+}
+
+function toISTHour(d) {
+  return toISTDateObj(d).getUTCHours();
+}
+
+function resolveActiveCommissionForVendor(vendor, globalRate = 20, asOf = new Date()) {
+  if (!vendor) {
+    return { ratePercent: globalRate, source: 'GLOBAL_SETTING' };
+  }
+  if (vendor.customCommission && vendor.customCommission.enabled) {
+    const from = vendor.customCommission.effectiveFrom ? new Date(vendor.customCommission.effectiveFrom) : null;
+    const until = vendor.customCommission.effectiveUntil ? new Date(vendor.customCommission.effectiveUntil) : null;
+    const target = new Date(asOf);
+    if ((!from || target >= from) && (!until || target <= until) && typeof vendor.customCommission.ratePercent === 'number') {
+      return {
+        ratePercent: Math.max(0, Math.min(100, vendor.customCommission.ratePercent)),
+        source: 'VENDOR_OVERRIDE'
+      };
+    }
+  }
+  if (typeof vendor.commissionRatePercent === 'number' && vendor.commissionRatePercent !== 20 && !vendor.customCommission?.enabled) {
+    return {
+      ratePercent: Math.max(0, Math.min(100, vendor.commissionRatePercent)),
+      source: 'VENDOR_BASELINE'
+    };
+  }
+  return { ratePercent: globalRate, source: 'GLOBAL_SETTING' };
+}
+
+function extractOrderFinancials(order, vendor, globalRate = 20) {
+  const pr = order.pricing || {};
+  const eligibleFoodSubtotalPaise = pr.foodSubtotalPaise || 0;
+  const discountsPaise = pr.totalDiscountPaise !== undefined
+    ? pr.totalDiscountPaise
+    : (pr.discountPaise || 0);
+  const grossFoodSalesPaise = pr.mrpPaise && pr.mrpPaise > eligibleFoodSubtotalPaise
+    ? pr.mrpPaise
+    : (eligibleFoodSubtotalPaise + (pr.itemDiscountPaise || 0));
+
+  let commissionRate = pr.platformCommissionPercent;
+  let platformCommissionPaise = pr.platformCommissionPaise;
+  let vendorEarningsPaise = pr.vendorPayablePaise;
+
+  if (platformCommissionPaise === undefined || platformCommissionPaise === null) {
+    const resolved = resolveActiveCommissionForVendor(vendor, globalRate, order.createdAt);
+    commissionRate = resolved.ratePercent;
+    platformCommissionPaise = Math.round((eligibleFoodSubtotalPaise * commissionRate) / 100);
+    vendorEarningsPaise = Math.max(0, eligibleFoodSubtotalPaise - platformCommissionPaise);
+  } else if (vendorEarningsPaise === undefined || vendorEarningsPaise === null) {
+    vendorEarningsPaise = Math.max(0, eligibleFoodSubtotalPaise - platformCommissionPaise);
+  }
+
+  return {
+    grossFoodSalesPaise,
+    discountsPaise,
+    eligibleFoodSubtotalPaise,
+    commissionRate: commissionRate ?? globalRate,
+    platformCommissionPaise,
+    vendorEarningsPaise
+  };
+}
+
+function isOrderRevenueEligible(order) {
+  const cancelledStatuses = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED', 'REFUNDED'];
+  if (cancelledStatuses.includes(order.orderStatus)) return false;
+  return order.paymentStatus === 'PAID' || order.orderStatus === 'DELIVERED';
+}
+
+function calcGrowthPct(curr, prev) {
+  if (!prev || prev === 0) {
+    return curr > 0 ? 100 : 0;
+  }
+  return Number((((curr - prev) / prev) * 100).toFixed(1));
+}
+
+function formatChangeLabel(pct) {
+  return `${pct >= 0 ? '+' : ''}${pct}%`;
+}
+
+export async function getVendorPerformanceBIDashboard({
+  range = 'last30days',
+  customStart,
+  customEnd,
+  vendorId = 'ALL',
+  city = 'ALL',
+  station = 'ALL',
+  status = 'ALL',
+  performance = 'ALL',
+  search = '',
+  sortBy = 'grossFoodSalesPaise',
+  sortOrder = 'desc',
+  rankingCriteria = 'revenue',
+  page = 1,
+  limit = 20
+}) {
+  const { startDate, endDate, prevStartDate, prevEndDate } = calculateDateRange(range, customStart, customEnd);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+
+  // Build week boundaries (current Mon-Sun vs prev Mon-Sun)
+  const dayOfWeek = now.getDay();
+  const diffToMon = (dayOfWeek === 0 ? -6 : 1) - dayOfWeek;
+  const thisWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon, 0, 0, 0, 0);
+  const prevWeekStart = new Date(thisWeekStart.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const [
+    settings,
+    allVendors,
+    allOrders,
+    allSettlements,
+    allRefunds,
+    allReviews,
+    foodItems
+  ] = await Promise.all([
+    SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }).lean(),
+    Vendor.find().select('_id kitchenName ownerName address deliveryStations status commissionRatePercent customCommission cookingCapacity rating createdAt phone email').lean(),
+    Order.find().select('orderNumber vendor customer items pricing orderStatus paymentStatus deliveryStationCode createdAt refund').lean(),
+    VendorSettlement.find().lean(),
+    Refund.find().lean(),
+    Review.find({ isHidden: { $ne: true } }).select('vendor foodItem foodRating createdAt').lean(),
+    FoodItem.find().populate('category', 'name').select('_id name vendor category pricePaise discountPricePaise rating').lean()
+  ]);
+
+  const globalCommissionPercent = typeof settings?.financial?.defaultCommissionPercent === 'number'
+    ? settings.financial.defaultCommissionPercent
+    : 20;
+
+  const vendorMap = {};
+  allVendors.forEach((v) => {
+    vendorMap[v._id.toString()] = v;
+  });
+
+  const foodCategoryMap = {};
+  foodItems.forEach((f) => {
+    foodCategoryMap[f._id.toString()] = f.category?.name || 'Satvik Specialties';
+  });
+
+  // Refund lookup by order ID (avoid double counting)
+  const refundByOrderMap = {};
+  allRefunds.forEach((r) => {
+    if (r.status === 'FAILED') return;
+    const oId = r.order?.toString();
+    if (oId) refundByOrderMap[oId] = (refundByOrderMap[oId] || 0) + (r.amountPaise || 0);
+  });
+
+  // Pre-filter orders by vendorId / station / city if specified
+  const matchesFilterScope = (ord) => {
+    const vId = ord.vendor?.toString();
+    const vObj = vendorMap[vId];
+    if (vendorId && vendorId !== 'ALL' && vId !== vendorId) return false;
+    if (station && station !== 'ALL' && (ord.deliveryStationCode || '').toUpperCase() !== station.toUpperCase()) return false;
+    if (city && city !== 'ALL' && (vObj?.address?.city || '').toLowerCase() !== city.toLowerCase()) return false;
+    return true;
+  };
+
+  const scopedOrders = allOrders.filter(matchesFilterScope);
+
+  const periodOrders = scopedOrders.filter((o) => o.createdAt >= startDate && o.createdAt <= endDate);
+  const prevPeriodOrders = scopedOrders.filter((o) => o.createdAt >= prevStartDate && o.createdAt <= prevEndDate);
+  const todayOrders = scopedOrders.filter((o) => o.createdAt >= todayStart && o.createdAt <= now);
+
+  // Per-vendor accumulators
+  const vendorCurrStats = {};
+  const vendorPrevStats = {};
+  const vendorLifetimeStats = {};
+
+  allVendors.forEach((v) => {
+    const id = v._id.toString();
+    vendorCurrStats[id] = {
+      totalOrders: 0,
+      completedOrders: 0,
+      cancelledOrders: 0,
+      pendingOrders: 0,
+      preparingOrders: 0,
+      refundedOrders: 0,
+      grossFoodSalesPaise: 0,
+      discountsPaise: 0,
+      eligibleFoodSubtotalPaise: 0,
+      platformCommissionPaise: 0,
+      vendorNetEarningsPaise: 0,
+      refundAdjustmentsPaise: 0
+    };
+    vendorPrevStats[id] = {
+      totalOrders: 0,
+      completedOrders: 0,
+      grossFoodSalesPaise: 0,
+      eligibleFoodSubtotalPaise: 0,
+      vendorNetEarningsPaise: 0
+    };
+    vendorLifetimeStats[id] = {
+      deliveredEarningsPaise: 0,
+      refundAdjustmentsPaise: 0,
+      settledPaidPaise: 0
+    };
+  });
+
+  // Lifetime delivered earnings & refunds per vendor (for settlement accuracy matching Finance ERP)
+  allOrders.forEach((o) => {
+    const vId = o.vendor?.toString();
+    if (!vId || !vendorLifetimeStats[vId]) return;
+    if (o.orderStatus === 'DELIVERED') {
+      const fin = extractOrderFinancials(o, vendorMap[vId], globalCommissionPercent);
+      vendorLifetimeStats[vId].deliveredEarningsPaise += fin.vendorEarningsPaise;
+    }
+    const oRefund = refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || o.pricing?.vendorPayablePaise || 0) : 0);
+    if (oRefund > 0) {
+      vendorLifetimeStats[vId].refundAdjustmentsPaise += oRefund;
+    }
+  });
+
+  allSettlements.forEach((s) => {
+    if (!['PAID', 'PROCESSED', 'APPROVED'].includes(s.status)) return;
+    const vId = (s.vendor?._id || s.vendor)?.toString();
+    if (vId && vendorLifetimeStats[vId]) {
+      vendorLifetimeStats[vId].settledPaidPaise += (s.netPayablePaise || s.paidAmountPaise || 0);
+    }
+  });
+
+  // Period KPI totals & Chart aggregators
+  let kpiTotalOrders = 0;
+  let kpiCompletedOrders = 0;
+  let kpiCancelledOrders = 0;
+  let kpiPendingOrders = 0;
+  let kpiGrossFoodSalesPaise = 0;
+  let kpiDiscountsPaise = 0;
+  let kpiEligibleSubtotalPaise = 0;
+  let kpiCommissionPaise = 0;
+  let kpiVendorEarningsPaise = 0;
+  let kpiRefundsPaise = 0;
+
+  let prevCompletedOrders = 0;
+  let prevCancelledOrders = 0;
+  let prevPendingOrders = 0;
+  let prevGrossFoodSalesPaise = 0;
+  let prevDiscountsPaise = 0;
+  let prevCommissionPaise = 0;
+  let prevVendorEarningsPaise = 0;
+  let prevRefundsPaise = 0;
+
+  const dailyMap = {};
+  const stationMap = {};
+  const categoryMap = {};
+  const statusBuckets = { Completed: 0, Pending: 0, Preparing: 0, Cancelled: 0, Refunded: 0 };
+
+  const activeVendorsWithSalesSet = new Set();
+  const prevVendorsWithSalesSet = new Set();
+
+  periodOrders.forEach((o) => {
+    const vId = o.vendor?.toString();
+    const vObj = vendorMap[vId];
+    const fin = extractOrderFinancials(o, vObj, globalCommissionPercent);
+    const revEligible = isOrderRevenueEligible(o);
+    const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
+    const isRefunded = o.orderStatus === 'REFUNDED' || o.paymentStatus === 'REFUNDED' || !!refundByOrderMap[o._id.toString()];
+    const isDelivered = o.orderStatus === 'DELIVERED';
+    const isPreparing = ['VENDOR_ACCEPTED', 'PREPARING', 'COOKING', 'PACKED', 'READY_FOR_PICKUP'].includes(o.orderStatus);
+
+    kpiTotalOrders += 1;
+    if (isDelivered) {
+      kpiCompletedOrders += 1;
+      statusBuckets.Completed += 1;
+    } else if (isRefunded) {
+      statusBuckets.Refunded += 1;
+    } else if (isCancelled) {
+      kpiCancelledOrders += 1;
+      statusBuckets.Cancelled += 1;
+    } else if (isPreparing) {
+      kpiPendingOrders += 1;
+      statusBuckets.Preparing += 1;
+    } else {
+      kpiPendingOrders += 1;
+      statusBuckets.Pending += 1;
+    }
+
+    const orderRefundPaise = refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || o.pricing?.totalPayablePaise || 0) : 0);
+    kpiRefundsPaise += orderRefundPaise;
+
+    if (vendorCurrStats[vId]) {
+      vendorCurrStats[vId].totalOrders += 1;
+      if (isDelivered) vendorCurrStats[vId].completedOrders += 1;
+      if (isCancelled) vendorCurrStats[vId].cancelledOrders += 1;
+      if (isPreparing) vendorCurrStats[vId].preparingOrders += 1;
+      if (!isDelivered && !isCancelled && !isRefunded) vendorCurrStats[vId].pendingOrders += 1;
+      if (isRefunded) vendorCurrStats[vId].refundedOrders += 1;
+      vendorCurrStats[vId].refundAdjustmentsPaise += orderRefundPaise;
+    }
+
+    const dateKey = toISTDateKey(o.createdAt);
+    if (!dailyMap[dateKey]) {
+      dailyMap[dateKey] = {
+        date: dateKey,
+        label: dateKey,
+        orders: 0,
+        grossFoodSalesPaise: 0,
+        discountsPaise: 0,
+        commissionPaise: 0,
+        netEarningsPaise: 0,
+        refundsPaise: 0
+      };
+    }
+    dailyMap[dateKey].orders += 1;
+    dailyMap[dateKey].refundsPaise += orderRefundPaise;
+
+    if (revEligible) {
+      activeVendorsWithSalesSet.add(vId);
+      kpiGrossFoodSalesPaise += fin.grossFoodSalesPaise;
+      kpiDiscountsPaise += fin.discountsPaise;
+      kpiEligibleSubtotalPaise += fin.eligibleFoodSubtotalPaise;
+      kpiCommissionPaise += fin.platformCommissionPaise;
+      kpiVendorEarningsPaise += fin.vendorEarningsPaise;
+
+      if (vendorCurrStats[vId]) {
+        vendorCurrStats[vId].grossFoodSalesPaise += fin.grossFoodSalesPaise;
+        vendorCurrStats[vId].discountsPaise += fin.discountsPaise;
+        vendorCurrStats[vId].eligibleFoodSubtotalPaise += fin.eligibleFoodSubtotalPaise;
+        vendorCurrStats[vId].platformCommissionPaise += fin.platformCommissionPaise;
+        vendorCurrStats[vId].vendorNetEarningsPaise += fin.vendorEarningsPaise;
+      }
+
+      dailyMap[dateKey].grossFoodSalesPaise += fin.grossFoodSalesPaise;
+      dailyMap[dateKey].discountsPaise += fin.discountsPaise;
+      dailyMap[dateKey].commissionPaise += fin.platformCommissionPaise;
+      dailyMap[dateKey].netEarningsPaise += fin.vendorEarningsPaise;
+
+      const stn = (o.deliveryStationCode || 'OTHER').toUpperCase();
+      if (!stationMap[stn]) {
+        stationMap[stn] = { station: stn, label: stn, salesPaise: 0, orders: 0, commissionPaise: 0, earningsPaise: 0 };
+      }
+      stationMap[stn].salesPaise += fin.grossFoodSalesPaise;
+      stationMap[stn].orders += 1;
+      stationMap[stn].commissionPaise += fin.platformCommissionPaise;
+      stationMap[stn].earningsPaise += fin.vendorEarningsPaise;
+
+      (o.items || []).forEach((it) => {
+        const fId = it.foodItem?.toString();
+        const cat = (fId && foodCategoryMap[fId]) ? foodCategoryMap[fId] : 'Jain Thali & Meals';
+        const linePaise = it.subtotalPaise || ((it.pricePaise || 0) * (it.quantity || 1));
+        if (!categoryMap[cat]) categoryMap[cat] = { label: cat, salesPaise: 0, units: 0 };
+        categoryMap[cat].salesPaise += linePaise;
+        categoryMap[cat].units += (it.quantity || 1);
+      });
+    }
+  });
+
+  // Previous period aggregation for % comparisons
+  prevPeriodOrders.forEach((o) => {
+    const vId = o.vendor?.toString();
+    const vObj = vendorMap[vId];
+    const fin = extractOrderFinancials(o, vObj, globalCommissionPercent);
+    const revEligible = isOrderRevenueEligible(o);
+    const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
+    const isDelivered = o.orderStatus === 'DELIVERED';
+    const isRefunded = o.orderStatus === 'REFUNDED' || o.paymentStatus === 'REFUNDED';
+
+    if (isDelivered) prevCompletedOrders += 1;
+    else if (isCancelled) prevCancelledOrders += 1;
+    else if (!isRefunded) prevPendingOrders += 1;
+
+    prevRefundsPaise += refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || o.pricing?.totalPayablePaise || 0) : 0);
+
+    if (vendorPrevStats[vId]) {
+      vendorPrevStats[vId].totalOrders += 1;
+      if (isDelivered) vendorPrevStats[vId].completedOrders += 1;
+    }
+
+    if (revEligible) {
+      prevVendorsWithSalesSet.add(vId);
+      prevGrossFoodSalesPaise += fin.grossFoodSalesPaise;
+      prevDiscountsPaise += fin.discountsPaise;
+      prevCommissionPaise += fin.platformCommissionPaise;
+      prevVendorEarningsPaise += fin.vendorEarningsPaise;
+
+      if (vendorPrevStats[vId]) {
+        vendorPrevStats[vId].grossFoodSalesPaise += fin.grossFoodSalesPaise;
+        vendorPrevStats[vId].eligibleFoodSubtotalPaise += fin.eligibleFoodSubtotalPaise;
+        vendorPrevStats[vId].vendorNetEarningsPaise += fin.vendorEarningsPaise;
+      }
+    }
+  });
+
+  // Reviews aggregation per vendor
+  const vendorReviewStats = {};
+  const periodReviews = allReviews.filter((r) => r.createdAt >= startDate && r.createdAt <= endDate);
+  const prevReviews = allReviews.filter((r) => r.createdAt >= prevStartDate && r.createdAt <= prevEndDate);
+
+  allReviews.forEach((r) => {
+    const vId = r.vendor?.toString();
+    if (!vId) return;
+    if (!vendorReviewStats[vId]) vendorReviewStats[vId] = { sum: 0, count: 0 };
+    vendorReviewStats[vId].sum += r.foodRating || 5;
+    vendorReviewStats[vId].count += 1;
+  });
+
+  const avgPlatformRating = allReviews.length > 0
+    ? Number((allReviews.reduce((s, r) => s + (r.foodRating || 5), 0) / allReviews.length).toFixed(2))
+    : 0;
+  const periodAvgRating = periodReviews.length > 0
+    ? Number((periodReviews.reduce((s, r) => s + (r.foodRating || 5), 0) / periodReviews.length).toFixed(2))
+    : avgPlatformRating;
+  const prevAvgRating = prevReviews.length > 0
+    ? Number((prevReviews.reduce((s, r) => s + (r.foodRating || 5), 0) / prevReviews.length).toFixed(2))
+    : avgPlatformRating;
+
+  // Lifetime settlements totals (also scoped if city/vendor selected)
+  const scopedVendorIds = new Set(
+    allVendors
+      .filter((v) => {
+        if (vendorId && vendorId !== 'ALL' && v._id.toString() !== vendorId) return false;
+        if (city && city !== 'ALL' && (v.address?.city || '').toLowerCase() !== city.toLowerCase()) return false;
+        return true;
+      })
+      .map((v) => v._id.toString())
+  );
+
+  let totalPendingSettlementPaise = 0;
+  let totalSettledPaise = 0;
+  scopedVendorIds.forEach((vId) => {
+    const life = vendorLifetimeStats[vId];
+    if (!life) return;
+    const netEarned = Math.max(0, life.deliveredEarningsPaise - life.refundAdjustmentsPaise);
+    const pending = Math.max(0, netEarned - life.settledPaidPaise);
+    totalPendingSettlementPaise += pending;
+    totalSettledPaise += life.settledPaidPaise;
+  });
+
+  const periodSettledPaise = allSettlements
+    .filter((s) => ['PAID', 'PROCESSED', 'APPROVED'].includes(s.status) && s.createdAt >= startDate && s.createdAt <= endDate && scopedVendorIds.has((s.vendor?._id || s.vendor)?.toString()))
+    .reduce((sum, s) => sum + (s.netPayablePaise || s.paidAmountPaise || 0), 0);
+
+  const prevPeriodSettledPaise = allSettlements
+    .filter((s) => ['PAID', 'PROCESSED', 'APPROVED'].includes(s.status) && s.createdAt >= prevStartDate && s.createdAt <= prevEndDate && scopedVendorIds.has((s.vendor?._id || s.vendor)?.toString()))
+    .reduce((sum, s) => sum + (s.netPayablePaise || s.paidAmountPaise || 0), 0);
+
+  const aovPaise = kpiCompletedOrders > 0
+    ? Math.round(kpiGrossFoodSalesPaise / kpiCompletedOrders)
+    : (kpiTotalOrders > 0 ? Math.round(kpiGrossFoodSalesPaise / kpiTotalOrders) : 0);
+  const prevAovPaise = prevCompletedOrders > 0
+    ? Math.round(prevGrossFoodSalesPaise / prevCompletedOrders)
+    : (prevPeriodOrders.length > 0 ? Math.round(prevGrossFoodSalesPaise / prevPeriodOrders.length) : 0);
+
+  const revenueGrowthPct = calcGrowthPct(kpiGrossFoodSalesPaise, prevGrossFoodSalesPaise);
+
+  // Daily series (sorted chronologically) for 3D Surface & Sparklines
+  const dailySeries = Object.values(dailyMap)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((d) => ({
+      date: d.date,
+      label: d.date,
+      orders: d.orders,
+      grossFoodSales: Number((d.grossFoodSalesPaise / 100).toFixed(2)),
+      discounts: Number((d.discountsPaise / 100).toFixed(2)),
+      commission: Number((d.commissionPaise / 100).toFixed(2)),
+      netEarnings: Number((d.netEarningsPaise / 100).toFixed(2)),
+      refunds: Number((d.refundsPaise / 100).toFixed(2))
+    }));
+
+  const sparkSales = dailySeries.slice(-10).map((d) => d.grossFoodSales);
+  const sparkOrders = dailySeries.slice(-10).map((d) => d.orders);
+  const sparkComm = dailySeries.slice(-10).map((d) => d.commission);
+  const sparkEarnings = dailySeries.slice(-10).map((d) => d.netEarnings);
+
+  // B. Weekly Revenue (Mon-Sun current week vs previous week)
+  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weeklyMap = weekDays.map((dayLabel) => ({ label: dayLabel, currentWeek: 0, previousWeek: 0 }));
+  scopedOrders.forEach((o) => {
+    if (!isOrderRevenueEligible(o)) return;
+    const vObj = vendorMap[o.vendor?.toString()];
+    const fin = extractOrderFinancials(o, vObj, globalCommissionPercent);
+    const ist = toISTDateObj(o.createdAt);
+    const idx = (ist.getUTCDay() + 6) % 7;
+    if (o.createdAt >= thisWeekStart && o.createdAt <= now) {
+      weeklyMap[idx].currentWeek += fin.grossFoodSalesPaise / 100;
+    } else if (o.createdAt >= prevWeekStart && o.createdAt < thisWeekStart) {
+      weeklyMap[idx].previousWeek += fin.grossFoodSalesPaise / 100;
+    }
+  });
+  const weeklyRevenueChart = weeklyMap.map((w) => ({
+    label: w.label,
+    currentWeek: Number(w.currentWeek.toFixed(2)),
+    previousWeek: Number(w.previousWeek.toFixed(2))
+  }));
+
+  // C & D. Monthly Revenue & Yearly Sales Growth (12 months of selected/current year)
+  const targetYear = endDate.getFullYear();
+  const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyBuckets = monthsShort.map((m, idx) => ({
+    label: `${m} ${targetYear}`,
+    shortLabel: m,
+    monthIndex: idx,
+    grossSalesPaise: 0,
+    commissionPaise: 0,
+    vendorEarningsPaise: 0,
+    refundsPaise: 0,
+    orders: 0
+  }));
+
+  scopedOrders.forEach((o) => {
+    const ist = toISTDateObj(o.createdAt);
+    if (ist.getUTCFullYear() !== targetYear) return;
+    const mIdx = ist.getUTCMonth();
+    const bucket = monthlyBuckets[mIdx];
+    bucket.orders += 1;
+    const oRefund = refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || 0) : 0);
+    bucket.refundsPaise += oRefund;
+    if (isOrderRevenueEligible(o)) {
+      const fin = extractOrderFinancials(o, vendorMap[o.vendor?.toString()], globalCommissionPercent);
+      bucket.grossSalesPaise += fin.grossFoodSalesPaise;
+      bucket.commissionPaise += fin.platformCommissionPaise;
+      bucket.vendorEarningsPaise += fin.vendorEarningsPaise;
+    }
+  });
+
+  const monthlyRevenueChart = monthlyBuckets.map((m) => ({
+    label: m.shortLabel,
+    fullLabel: m.label,
+    orders: m.orders,
+    grossSales: Number((m.grossSalesPaise / 100).toFixed(2)),
+    commission: Number((m.commissionPaise / 100).toFixed(2)),
+    vendorEarnings: Number((m.vendorEarningsPaise / 100).toFixed(2)),
+    refunds: Number((m.refundsPaise / 100).toFixed(2)),
+    netRevenue: Number(((m.commissionPaise - m.refundsPaise) / 100).toFixed(2))
+  }));
+
+  const activeMonths = monthlyRevenueChart.filter((m) => m.grossSales > 0);
+  const highestMonth = activeMonths.length > 0
+    ? activeMonths.reduce((a, b) => (b.grossSales > a.grossSales ? b : a), activeMonths[0])
+    : null;
+  const lowestMonth = activeMonths.length > 0
+    ? activeMonths.reduce((a, b) => (b.grossSales < a.grossSales ? b : a), activeMonths[0])
+    : null;
+
+  // Time Breakdown Analytics (Section 9): Hourly, Day-of-week, Weekly, Monthly, Quarterly, Yearly
+  const hourlyBreakdown = Array.from({ length: 24 }, (_, h) => ({
+    label: `${String(h).padStart(2, '0')}:00`,
+    hour: h,
+    orders: 0,
+    salesPaise: 0
+  }));
+  const dayOfWeekBreakdown = weekDays.map((d) => ({ label: d, orders: 0, salesPaise: 0 }));
+  const weekOfYearMap = {};
+  const quarterMap = { Q1: { label: 'Q1 (Jan-Mar)', orders: 0, salesPaise: 0 }, Q2: { label: 'Q2 (Apr-Jun)', orders: 0, salesPaise: 0 }, Q3: { label: 'Q3 (Jul-Sep)', orders: 0, salesPaise: 0 }, Q4: { label: 'Q4 (Oct-Dec)', orders: 0, salesPaise: 0 } };
+  const yearBreakdownMap = {};
+
+  periodOrders.forEach((o) => {
+    const ist = toISTDateObj(o.createdAt);
+    const hr = ist.getUTCHours();
+    const dowIdx = (ist.getUTCDay() + 6) % 7;
+    const revEligible = isOrderRevenueEligible(o);
+    const fin = revEligible ? extractOrderFinancials(o, vendorMap[o.vendor?.toString()], globalCommissionPercent) : { grossFoodSalesPaise: 0 };
+
+    hourlyBreakdown[hr].orders += 1;
+    hourlyBreakdown[hr].salesPaise += fin.grossFoodSalesPaise;
+
+    dayOfWeekBreakdown[dowIdx].orders += 1;
+    dayOfWeekBreakdown[dowIdx].salesPaise += fin.grossFoodSalesPaise;
+
+    const qKey = `Q${Math.floor(ist.getUTCMonth() / 3) + 1}`;
+    quarterMap[qKey].orders += 1;
+    quarterMap[qKey].salesPaise += fin.grossFoodSalesPaise;
+
+    const yr = String(ist.getUTCFullYear());
+    if (!yearBreakdownMap[yr]) yearBreakdownMap[yr] = { label: yr, orders: 0, salesPaise: 0 };
+    yearBreakdownMap[yr].orders += 1;
+    yearBreakdownMap[yr].salesPaise += fin.grossFoodSalesPaise;
+
+    const jan1 = new Date(Date.UTC(ist.getUTCFullYear(), 0, 1));
+    const wkNum = Math.ceil(((ist - jan1) / 86400000 + jan1.getUTCDay() + 1) / 7);
+    const wkKey = `W${String(wkNum).padStart(2, '0')}-${yr}`;
+    if (!weekOfYearMap[wkKey]) weekOfYearMap[wkKey] = { label: wkKey, orders: 0, salesPaise: 0 };
+    weekOfYearMap[wkKey].orders += 1;
+    weekOfYearMap[wkKey].salesPaise += fin.grossFoodSalesPaise;
+  });
+
+  const hourlyData = hourlyBreakdown.map((h) => ({
+    label: h.label,
+    orders: h.orders,
+    sales: Number((h.salesPaise / 100).toFixed(2))
+  }));
+  const peakHour = hourlyData.reduce((best, curr) => (curr.sales > best.sales || curr.orders > best.orders ? curr : best), hourlyData[0]);
+  const nonZeroHours = hourlyData.filter((h) => h.orders > 0);
+  const lowDemandHour = nonZeroHours.length > 0
+    ? nonZeroHours.reduce((low, curr) => (curr.sales < low.sales ? curr : low), nonZeroHours[0])
+    : null;
+
+  // Build Complete Individual Vendor Performance Rows (ALL vendors, including 0-sales)
+  const vendorPerformanceRows = allVendors.map((v) => {
+    const vId = v._id.toString();
+    const curr = vendorCurrStats[vId];
+    const prev = vendorPrevStats[vId];
+    const life = vendorLifetimeStats[vId];
+    const revStats = vendorReviewStats[vId];
+    const activeCommRule = resolveActiveCommissionForVendor(v, globalCommissionPercent, now);
+
+    const netLifetimeEarnedPaise = Math.max(0, life.deliveredEarningsPaise - life.refundAdjustmentsPaise);
+    const pendingSettlementPaise = Math.max(0, netLifetimeEarnedPaise - life.settledPaidPaise);
+    const aovVendorPaise = curr.completedOrders > 0
+      ? Math.round(curr.grossFoodSalesPaise / curr.completedOrders)
+      : (curr.totalOrders > 0 ? Math.round(curr.grossFoodSalesPaise / curr.totalOrders) : 0);
+
+    const growthPct = calcGrowthPct(curr.grossFoodSalesPaise, prev.grossFoodSalesPaise);
+    const ratingVal = revStats && revStats.count > 0
+      ? Number((revStats.sum / revStats.count).toFixed(2))
+      : Number((v.rating?.average || 0).toFixed(2));
+    const reviewCount = revStats ? revStats.count : (v.rating?.count || 0);
+
+    const deliverySuccessRate = curr.totalOrders > 0
+      ? Number(((curr.completedOrders / curr.totalOrders) * 100).toFixed(1))
+      : 0;
+    const cancellationRate = curr.totalOrders > 0
+      ? Number(((curr.cancelledOrders / curr.totalOrders) * 100).toFixed(1))
+      : 0;
+
+    return {
+      vendorId: vId,
+      vendorCode: `VND-${vId.slice(-6).toUpperCase()}`,
+      kitchenName: v.kitchenName,
+      ownerName: v.ownerName || 'N/A',
+      city: v.address?.city || 'N/A',
+      stations: v.deliveryStations || [],
+      status: v.status,
+      isActive: v.status === 'APPROVED',
+      registrationDate: v.createdAt,
+      activeCommissionRatePercent: activeCommRule.ratePercent,
+      commissionRuleSource: activeCommRule.source,
+      totalOrders: curr.totalOrders,
+      completedOrders: curr.completedOrders,
+      cancelledOrders: curr.cancelledOrders,
+      pendingOrders: curr.pendingOrders,
+      refundedOrders: curr.refundedOrders,
+      grossFoodSalesPaise: curr.grossFoodSalesPaise,
+      grossFoodSales: Number((curr.grossFoodSalesPaise / 100).toFixed(2)),
+      discountsPaise: curr.discountsPaise,
+      discounts: Number((curr.discountsPaise / 100).toFixed(2)),
+      eligibleFoodSubtotalPaise: curr.eligibleFoodSubtotalPaise,
+      platformCommissionPaise: curr.platformCommissionPaise,
+      platformCommission: Number((curr.platformCommissionPaise / 100).toFixed(2)),
+      vendorNetEarningsPaise: curr.vendorNetEarningsPaise,
+      vendorNetEarnings: Number((curr.vendorNetEarningsPaise / 100).toFixed(2)),
+      refundAdjustmentsPaise: curr.refundAdjustmentsPaise,
+      pendingSettlementPaise,
+      pendingSettlement: Number((pendingSettlementPaise / 100).toFixed(2)),
+      settledAmountPaise: life.settledPaidPaise,
+      settledAmount: Number((life.settledPaidPaise / 100).toFixed(2)),
+      aovPaise: aovVendorPaise,
+      aov: Number((aovVendorPaise / 100).toFixed(2)),
+      averageRating: ratingVal,
+      reviewCount,
+      growthPct,
+      prevGrossFoodSalesPaise: prev.grossFoodSalesPaise,
+      deliverySuccessRate,
+      cancellationRate,
+      revenueContributionPct: kpiGrossFoodSalesPaise > 0
+        ? Number(((curr.grossFoodSalesPaise / kpiGrossFoodSalesPaise) * 100).toFixed(1))
+        : 0
+    };
+  });
+
+  // Top & Lowest Performing Rankings (Section 8)
+  const sortByRanking = (list, criteria, asc = false) => {
+    const copy = [...list];
+    copy.sort((a, b) => {
+      let diff = 0;
+      if (criteria === 'orders') diff = b.completedOrders - a.completedOrders;
+      else if (criteria === 'growth') diff = b.growthPct - a.growthPct;
+      else if (criteria === 'rating') diff = b.averageRating - a.averageRating;
+      else if (criteria === 'deliverySuccess') diff = b.deliverySuccessRate - a.deliverySuccessRate;
+      else diff = b.grossFoodSalesPaise - a.grossFoodSalesPaise;
+      return asc ? -diff : diff;
+    });
+    return copy;
+  };
+
+  const topPerformingVendors = sortByRanking(vendorPerformanceRows, rankingCriteria, false).slice(0, 5);
+  const lowestPerformingVendors = [...vendorPerformanceRows]
+    .sort((a, b) => {
+      if (rankingCriteria === 'orders') return a.totalOrders - b.totalOrders;
+      if (rankingCriteria === 'growth') return a.growthPct - b.growthPct;
+      if (rankingCriteria === 'rating') return a.averageRating - b.averageRating;
+      if (rankingCriteria === 'deliverySuccess') return b.cancellationRate - a.cancellationRate;
+      return a.grossFoodSalesPaise - b.grossFoodSalesPaise;
+    })
+    .slice(0, 5)
+    .map((v) => ({
+      ...v,
+      diagnosticTag: v.grossFoodSalesPaise === 0
+        ? 'Zero Sales'
+        : v.cancellationRate >= 20
+        ? 'High Cancellation'
+        : v.growthPct < 0
+        ? 'Declining Sales'
+        : v.averageRating > 0 && v.averageRating < 3.5
+        ? 'Low Rating'
+        : 'Low Volume'
+    }));
+
+  // Apply table filters & sorting (Section 6)
+  let filteredTableRows = [...vendorPerformanceRows];
+  if (vendorId && vendorId !== 'ALL') {
+    filteredTableRows = filteredTableRows.filter((v) => v.vendorId === vendorId);
+  }
+  if (city && city !== 'ALL') {
+    filteredTableRows = filteredTableRows.filter((v) => v.city.toLowerCase() === city.toLowerCase());
+  }
+  if (station && station !== 'ALL') {
+    filteredTableRows = filteredTableRows.filter((v) => v.stations.includes(station.toUpperCase()));
+  }
+  if (status && status !== 'ALL') {
+    if (status === 'ACTIVE') filteredTableRows = filteredTableRows.filter((v) => v.isActive);
+    else if (status === 'INACTIVE') filteredTableRows = filteredTableRows.filter((v) => !v.isActive);
+    else filteredTableRows = filteredTableRows.filter((v) => v.status === status);
+  }
+  if (performance && performance !== 'ALL') {
+    if (performance === 'ZERO_SALES') filteredTableRows = filteredTableRows.filter((v) => v.grossFoodSalesPaise === 0);
+    else if (performance === 'GROWING') filteredTableRows = filteredTableRows.filter((v) => v.growthPct > 0);
+    else if (performance === 'DECLINING') filteredTableRows = filteredTableRows.filter((v) => v.growthPct < 0);
+    else if (performance === 'TOP') filteredTableRows = filteredTableRows.filter((v) => v.grossFoodSalesPaise > 0).sort((a, b) => b.grossFoodSalesPaise - a.grossFoodSalesPaise);
+  }
+  if (search && search.trim()) {
+    const q = search.trim().toLowerCase();
+    filteredTableRows = filteredTableRows.filter((v) =>
+      v.kitchenName.toLowerCase().includes(q) ||
+      v.ownerName.toLowerCase().includes(q) ||
+      v.city.toLowerCase().includes(q) ||
+      v.vendorCode.toLowerCase().includes(q) ||
+      v.stations.some((s) => s.toLowerCase().includes(q))
+    );
+  }
+
+  filteredTableRows.sort((a, b) => {
+    const aVal = a[sortBy] ?? 0;
+    const bVal = b[sortBy] ?? 0;
+    if (typeof aVal === 'string') {
+      return sortOrder === 'asc' ? aVal.localeCompare(String(bVal)) : String(bVal).localeCompare(aVal);
+    }
+    return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+  });
+
+  const pageInt = Math.max(1, parseInt(page, 10) || 1);
+  const limitInt = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+  const paginatedRows = filteredTableRows.slice((pageInt - 1) * limitInt, pageInt * limitInt);
+
+  // Build All 10 Interactive 3D Chart Payloads (Section 5)
+  const chartColors = ['#1d4ed8', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
+
+  const charts = {
+    dailySalesTrend: {
+      id: 'vp-daily-sales',
+      title: 'A. Daily Sales Trend',
+      subtitle: '3D revenue surface showing gross food sales, commission & vendor net earnings',
+      type: '3d-surface',
+      valuePrefix: '₹',
+      series: [
+        { key: 'grossFoodSales', name: 'Gross Food Sales (₹)', color: '#1d4ed8' },
+        { key: 'netEarnings', name: 'Vendor Net Earnings (₹)', color: '#10b981' },
+        { key: 'commission', name: 'Platform Commission (₹)', color: '#f59e0b' }
+      ],
+      data: dailySeries
+    },
+    weeklyRevenue: {
+      id: 'vp-weekly-revenue',
+      title: 'B. Weekly Revenue Comparison',
+      subtitle: 'Current week vs previous week daily kitchen sales (₹)',
+      type: '3d-column',
+      valuePrefix: '₹',
+      series: [
+        { key: 'currentWeek', name: 'This Week (₹)', color: '#1d4ed8' },
+        { key: 'previousWeek', name: 'Previous Week (₹)', color: '#94a3b8' }
+      ],
+      data: weeklyRevenueChart
+    },
+    monthlyRevenue: {
+      id: 'vp-monthly-revenue',
+      title: `C. Monthly Revenue Breakdown (${targetYear})`,
+      subtitle: 'Monthly gross food sales, platform commission & vendor net earnings',
+      type: '3d-column',
+      valuePrefix: '₹',
+      series: [
+        { key: 'grossSales', name: 'Gross Sales (₹)', color: '#1d4ed8' },
+        { key: 'vendorEarnings', name: 'Vendor Earnings (₹)', color: '#10b981' },
+        { key: 'commission', name: 'Commission (₹)', color: '#f59e0b' },
+        { key: 'refunds', name: 'Refunds (₹)', color: '#ef4444' }
+      ],
+      data: monthlyRevenueChart
+    },
+    yearlyGrowth: {
+      id: 'vp-yearly-growth',
+      title: `D. Yearly Sales Growth (${targetYear})`,
+      subtitle: highestMonth ? `Peak: ${highestMonth.label} (₹${highestMonth.grossSales.toLocaleString('en-IN')}) • Low: ${lowestMonth?.label || 'N/A'}` : 'Monthly revenue trajectory across the year',
+      type: '3d-line',
+      valuePrefix: '₹',
+      series: [
+        { key: 'grossSales', name: 'Monthly Revenue (₹)', color: '#0284c7' },
+        { key: 'vendorEarnings', name: 'Vendor Earnings (₹)', color: '#10b981' }
+      ],
+      data: monthlyRevenueChart,
+      highlights: {
+        highestMonth,
+        lowestMonth,
+        yearRevenueGrowthPct: revenueGrowthPct
+      }
+    },
+    vendorComparison: {
+      id: 'vp-vendor-comparison',
+      title: 'E. Vendor Comparison Matrix',
+      subtitle: 'Multi-vendor comparison: Gross Sales, Commission & Vendor Net Earnings',
+      type: '3d-column',
+      valuePrefix: '₹',
+      series: [
+        { key: 'grossFoodSales', name: 'Gross Sales (₹)', color: '#1d4ed8' },
+        { key: 'vendorNetEarnings', name: 'Vendor Earnings (₹)', color: '#10b981' },
+        { key: 'platformCommission', name: 'Commission (₹)', color: '#f59e0b' }
+      ],
+      data: vendorPerformanceRows.slice(0, 10).map((v) => ({
+        vendorId: v.vendorId,
+        label: v.kitchenName,
+        grossFoodSales: v.grossFoodSales,
+        vendorNetEarnings: v.vendorNetEarnings,
+        platformCommission: v.platformCommission,
+        completedOrders: v.completedOrders,
+        aov: v.aov
+      }))
+    },
+    stationSales: {
+      id: 'vp-station-sales',
+      title: 'F. Station-Wise Vendor Sales',
+      subtitle: 'Food sales & earnings generated across Indian Railway stations',
+      type: '3d-bar',
+      valuePrefix: '₹',
+      series: [
+        { key: 'sales', name: 'Food Sales (₹)', color: '#0284c7' },
+        { key: 'earnings', name: 'Vendor Earnings (₹)', color: '#10b981' }
+      ],
+      data: Object.values(stationMap)
+        .sort((a, b) => b.salesPaise - a.salesPaise)
+        .map((s) => ({
+          label: s.station,
+          station: s.station,
+          orders: s.orders,
+          sales: Number((s.salesPaise / 100).toFixed(2)),
+          earnings: Number((s.earningsPaise / 100).toFixed(2))
+        }))
+    },
+    categoryPerformance: {
+      id: 'vp-category-performance',
+      title: 'G. Food Category Performance',
+      subtitle: 'Revenue share across Satvik & Jain meal categories',
+      type: '3d-donut',
+      valuePrefix: '₹',
+      series: [{ key: 'sales', name: 'Category Revenue (₹)' }],
+      data: Object.values(categoryMap)
+        .sort((a, b) => b.salesPaise - a.salesPaise)
+        .map((c, idx) => ({
+          label: c.label,
+          units: c.units,
+          sales: Number((c.salesPaise / 100).toFixed(2)),
+          color: chartColors[idx % chartColors.length]
+        }))
+    },
+    orderStatusDistribution: {
+      id: 'vp-order-status',
+      title: 'H. Order Status Distribution',
+      subtitle: 'Completed, Preparing, Pending, Cancelled & Refunded order mix',
+      type: '3d-pie',
+      series: [{ key: 'count', name: 'Orders' }],
+      data: [
+        { label: 'Completed', count: statusBuckets.Completed, color: '#10b981' },
+        { label: 'Preparing', count: statusBuckets.Preparing, color: '#0284c7' },
+        { label: 'Pending', count: statusBuckets.Pending, color: '#f59e0b' },
+        { label: 'Cancelled', count: statusBuckets.Cancelled, color: '#ef4444' },
+        { label: 'Refunded', count: statusBuckets.Refunded, color: '#8b5cf6' }
+      ].filter((s) => s.count > 0)
+    },
+    revenueContribution: {
+      id: 'vp-revenue-contribution',
+      title: 'I. Vendor Revenue Contribution',
+      subtitle: 'Percentage share of platform food sales per kitchen',
+      type: '3d-donut',
+      valuePrefix: '₹',
+      series: [{ key: 'sales', name: 'Revenue Share (₹)' }],
+      data: vendorPerformanceRows
+        .filter((v) => v.grossFoodSales > 0)
+        .map((v, idx) => ({
+          vendorId: v.vendorId,
+          label: v.kitchenName,
+          sales: v.grossFoodSales,
+          sharePercent: v.revenueContributionPct,
+          color: chartColors[idx % chartColors.length]
+        }))
+    },
+    vendorGrowthComparison: {
+      id: 'vp-vendor-growth',
+      title: 'J. Vendor Growth Comparison (%)',
+      subtitle: 'Current period vs previous period revenue growth percentage per vendor',
+      type: '3d-bar',
+      valueSuffix: '%',
+      series: [{ key: 'growthPct', name: 'Revenue Growth (%)', color: '#8b5cf6' }],
+      data: vendorPerformanceRows.slice(0, 12).map((v) => ({
+        vendorId: v.vendorId,
+        label: v.kitchenName,
+        growthPct: v.growthPct,
+        grossFoodSales: v.grossFoodSales
+      }))
+    },
+    hourlyHeatmap: {
+      id: 'vp-hourly-heatmap',
+      title: 'Hourly Demand Heatmap (IST)',
+      subtitle: peakHour ? `Peak Hour: ${peakHour.label} (${peakHour.orders} orders • ₹${peakHour.sales.toLocaleString('en-IN')})` : 'Order demand across 24 hours',
+      type: '3d-heatmap',
+      valuePrefix: '₹',
+      series: [{ key: 'sales', name: 'Hourly Sales (₹)' }],
+      data: hourlyData
+    }
+  };
+
+  // 18 Main KPI Cards (Section 3)
+  const kpis = {
+    totalRegisteredVendors: {
+      label: 'Total Registered Vendors',
+      value: allVendors.length,
+      prevValue: allVendors.filter((v) => v.createdAt <= prevEndDate).length,
+      change: formatChangeLabel(calcGrowthPct(allVendors.length, allVendors.filter((v) => v.createdAt <= prevEndDate).length)),
+      isPositive: true,
+      trend: sparkOrders
+    },
+    activeVendors: {
+      label: 'Active Vendors',
+      value: allVendors.filter((v) => v.status === 'APPROVED').length,
+      prevValue: allVendors.filter((v) => v.status === 'APPROVED' && v.createdAt <= prevEndDate).length,
+      change: formatChangeLabel(calcGrowthPct(
+        allVendors.filter((v) => v.status === 'APPROVED').length,
+        allVendors.filter((v) => v.status === 'APPROVED' && v.createdAt <= prevEndDate).length
+      )),
+      isPositive: true,
+      trend: sparkOrders
+    },
+    vendorsWithSales: {
+      label: 'Vendors with Sales',
+      value: activeVendorsWithSalesSet.size,
+      prevValue: prevVendorsWithSalesSet.size,
+      change: formatChangeLabel(calcGrowthPct(activeVendorsWithSalesSet.size, prevVendorsWithSalesSet.size)),
+      isPositive: activeVendorsWithSalesSet.size >= prevVendorsWithSalesSet.size,
+      trend: sparkOrders
+    },
+    totalOrders: {
+      label: 'Total Orders',
+      value: kpiTotalOrders,
+      prevValue: prevPeriodOrders.length,
+      change: formatChangeLabel(calcGrowthPct(kpiTotalOrders, prevPeriodOrders.length)),
+      isPositive: kpiTotalOrders >= prevPeriodOrders.length,
+      trend: sparkOrders
+    },
+    todaysOrders: {
+      label: "Today's Orders",
+      value: todayOrders.length,
+      prevValue: 0,
+      change: todayOrders.length > 0 ? '+100%' : '0%',
+      isPositive: true,
+      trend: sparkOrders
+    },
+    completedOrders: {
+      label: 'Completed Orders',
+      value: kpiCompletedOrders,
+      prevValue: prevCompletedOrders,
+      change: formatChangeLabel(calcGrowthPct(kpiCompletedOrders, prevCompletedOrders)),
+      isPositive: kpiCompletedOrders >= prevCompletedOrders,
+      trend: sparkOrders
+    },
+    cancelledOrders: {
+      label: 'Cancelled Orders',
+      value: kpiCancelledOrders,
+      prevValue: prevCancelledOrders,
+      change: formatChangeLabel(calcGrowthPct(kpiCancelledOrders, prevCancelledOrders)),
+      isPositive: kpiCancelledOrders <= prevCancelledOrders,
+      trend: sparkOrders
+    },
+    pendingOrders: {
+      label: 'Pending Orders',
+      value: kpiPendingOrders,
+      prevValue: prevPendingOrders,
+      change: formatChangeLabel(calcGrowthPct(kpiPendingOrders, prevPendingOrders)),
+      isPositive: kpiPendingOrders <= prevPendingOrders,
+      trend: sparkOrders
+    },
+    grossFoodSales: {
+      label: 'Gross Food Sales',
+      unit: '₹',
+      value: Number((kpiGrossFoodSalesPaise / 100).toFixed(2)),
+      prevValue: Number((prevGrossFoodSalesPaise / 100).toFixed(2)),
+      change: formatChangeLabel(revenueGrowthPct),
+      isPositive: revenueGrowthPct >= 0,
+      trend: sparkSales
+    },
+    totalDiscounts: {
+      label: 'Total Discounts',
+      unit: '₹',
+      value: Number((kpiDiscountsPaise / 100).toFixed(2)),
+      prevValue: Number((prevDiscountsPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(kpiDiscountsPaise, prevDiscountsPaise)),
+      isPositive: true,
+      trend: sparkSales
+    },
+    platformCommission: {
+      label: 'Platform Commission',
+      unit: '₹',
+      value: Number((kpiCommissionPaise / 100).toFixed(2)),
+      prevValue: Number((prevCommissionPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(kpiCommissionPaise, prevCommissionPaise)),
+      isPositive: kpiCommissionPaise >= prevCommissionPaise,
+      trend: sparkComm
+    },
+    totalVendorEarnings: {
+      label: 'Total Vendor Earnings',
+      unit: '₹',
+      value: Number((kpiVendorEarningsPaise / 100).toFixed(2)),
+      prevValue: Number((prevVendorEarningsPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(kpiVendorEarningsPaise, prevVendorEarningsPaise)),
+      isPositive: kpiVendorEarningsPaise >= prevVendorEarningsPaise,
+      trend: sparkEarnings
+    },
+    pendingVendorSettlements: {
+      label: 'Pending Vendor Settlements',
+      unit: '₹',
+      value: Number((totalPendingSettlementPaise / 100).toFixed(2)),
+      prevValue: 0,
+      change: totalPendingSettlementPaise === 0 ? '0%' : 'Due',
+      isPositive: totalPendingSettlementPaise === 0,
+      trend: sparkEarnings
+    },
+    settledVendorPayments: {
+      label: 'Settled Vendor Payments',
+      unit: '₹',
+      value: Number((totalSettledPaise / 100).toFixed(2)),
+      prevValue: Number((prevPeriodSettledPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(periodSettledPaise, prevPeriodSettledPaise)),
+      isPositive: true,
+      trend: sparkEarnings
+    },
+    totalRefunds: {
+      label: 'Total Refunds',
+      unit: '₹',
+      value: Number((kpiRefundsPaise / 100).toFixed(2)),
+      prevValue: Number((prevRefundsPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(kpiRefundsPaise, prevRefundsPaise)),
+      isPositive: kpiRefundsPaise <= prevRefundsPaise,
+      trend: sparkSales
+    },
+    averageOrderValue: {
+      label: 'Average Order Value',
+      unit: '₹',
+      value: Number((aovPaise / 100).toFixed(2)),
+      prevValue: Number((prevAovPaise / 100).toFixed(2)),
+      change: formatChangeLabel(calcGrowthPct(aovPaise, prevAovPaise)),
+      isPositive: aovPaise >= prevAovPaise,
+      trend: sparkSales
+    },
+    averageVendorRating: {
+      label: 'Average Vendor Rating',
+      value: avgPlatformRating > 0 ? `${periodAvgRating} / 5.0` : 'No Reviews',
+      prevValue: prevAvgRating,
+      change: prevAvgRating > 0 ? `${periodAvgRating >= prevAvgRating ? '+' : ''}${(periodAvgRating - prevAvgRating).toFixed(2)}` : '0.0',
+      isPositive: periodAvgRating >= prevAvgRating,
+      trend: sparkSales
+    },
+    revenueGrowthPercentage: {
+      label: 'Revenue Growth %',
+      value: `${revenueGrowthPct >= 0 ? '+' : ''}${revenueGrowthPct}%`,
+      prevValue: Number((prevGrossFoodSalesPaise / 100).toFixed(2)),
+      change: formatChangeLabel(revenueGrowthPct),
+      isPositive: revenueGrowthPct >= 0,
+      trend: sparkSales
+    }
+  };
+
+  // Distinct dropdown filter options from actual DB records
+  const availableCities = [...new Set(allVendors.map((v) => v.address?.city).filter(Boolean))].sort();
+  const availableStations = [...new Set([
+    ...allVendors.flatMap((v) => v.deliveryStations || []),
+    ...allOrders.map((o) => o.deliveryStationCode).filter(Boolean)
+  ])].sort();
+
+  return {
+    dateRange: { range, startDate, endDate, prevStartDate, prevEndDate },
+    globalCommissionPercent,
+    kpis,
+    charts,
+    timeBreakdown: {
+      hourly: hourlyData,
+      peakHour,
+      lowDemandHour,
+      daily: dailySeries,
+      dayOfWeek: dayOfWeekBreakdown.map((d) => ({ label: d.label, orders: d.orders, sales: Number((d.salesPaise / 100).toFixed(2)) })),
+      weekly: Object.values(weekOfYearMap).map((w) => ({ label: w.label, orders: w.orders, sales: Number((w.salesPaise / 100).toFixed(2)) })),
+      monthly: monthlyRevenueChart,
+      quarterly: Object.values(quarterMap).map((q) => ({ label: q.label, orders: q.orders, sales: Number((q.salesPaise / 100).toFixed(2)) })),
+      yearly: Object.values(yearBreakdownMap).map((y) => ({ label: y.label, orders: y.orders, sales: Number((y.salesPaise / 100).toFixed(2)) }))
+    },
+    rankings: {
+      criteria: rankingCriteria,
+      topPerforming: topPerformingVendors,
+      lowestPerforming: lowestPerformingVendors
+    },
+    vendorsTable: {
+      records: paginatedRows,
+      allFilteredRecords: filteredTableRows,
+      pagination: {
+        total: filteredTableRows.length,
+        page: pageInt,
+        limit: limitInt,
+        pages: Math.ceil(filteredTableRows.length / limitInt) || 1
+      }
+    },
+    filtersMeta: {
+      vendors: allVendors.map((v) => ({ _id: v._id.toString(), kitchenName: v.kitchenName, city: v.address?.city || 'N/A', status: v.status })),
+      cities: availableCities,
+      stations: availableStations
+    },
+    financialSummary: {
+      grossFoodSalesPaise: kpiGrossFoodSalesPaise,
+      discountsPaise: kpiDiscountsPaise,
+      eligibleFoodSubtotalPaise: kpiEligibleSubtotalPaise,
+      platformCommissionPaise: kpiCommissionPaise,
+      refundAdjustmentsPaise: kpiRefundsPaise,
+      netVendorEarningsPaise: Math.max(0, kpiVendorEarningsPaise - kpiRefundsPaise),
+      pendingVendorSettlementPaise: totalPendingSettlementPaise,
+      paidVendorSettlementPaise: totalSettledPaise
+    },
+    generatedAt: new Date().toISOString()
+  };
+}
+
+/**
+ * Individual Vendor Performance Profile (Section 7)
+ */
+export async function getVendorPerformanceProfile({ vendorId, range = 'last30days', customStart, customEnd }) {
+  if (!mongoose.Types.ObjectId.isValid(vendorId)) {
+    throw new Error('Invalid vendor ID');
+  }
+
+  const vendor = await Vendor.findById(vendorId)
+    .populate('user', 'name phone email')
+    .lean();
+  if (!vendor) {
+    throw new Error('Vendor not found');
+  }
+
+  const { startDate, endDate } = calculateDateRange(range, customStart, customEnd);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const yesterdayStart = new Date(todayStart);
+  yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+  const yesterdayEnd = new Date(todayStart.getTime() - 1);
+  const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+  const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+
+  const [settings, orders, settlements, refunds, foodItems, reviews, complaints] = await Promise.all([
+    SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }).lean(),
+    Order.find({ vendor: vendor._id }).sort({ createdAt: -1 }).lean(),
+    VendorSettlement.find({ vendor: vendor._id }).sort({ createdAt: -1 }).lean(),
+    Refund.find({ order: { $in: (await Order.find({ vendor: vendor._id }).select('_id').lean()).map((o) => o._id) } }).lean(),
+    FoodItem.find({ vendor: vendor._id }).populate('category', 'name').lean(),
+    Review.find({ vendor: vendor._id, isHidden: { $ne: true } }).populate('customer', 'name').populate('foodItem', 'name').sort({ createdAt: -1 }).lean(),
+    SupportTicket.find({ relatedVendor: vendor._id }).sort({ createdAt: -1 }).lean().catch(() => [])
+  ]);
+
+  const globalCommissionPercent = typeof settings?.financial?.defaultCommissionPercent === 'number'
+    ? settings.financial.defaultCommissionPercent
+    : 20;
+  const activeCommission = resolveActiveCommissionForVendor(vendor, globalCommissionPercent, now);
+
+  const refundByOrderMap = {};
+  refunds.forEach((r) => {
+    if (r.status === 'FAILED') return;
+    const oId = r.order?.toString();
+    if (oId) refundByOrderMap[oId] = (refundByOrderMap[oId] || 0) + (r.amountPaise || 0);
+  });
+
+  const foodCategoryMap = {};
+  const foodMetaMap = {};
+  foodItems.forEach((f) => {
+    const fId = f._id.toString();
+    foodCategoryMap[fId] = f.category?.name || 'Satvik Specialties';
+    foodMetaMap[fId] = f;
+  });
+
+  // Period Sales Buckets
+  let todaySalesPaise = 0;
+  let yesterdaySalesPaise = 0;
+  let weeklySalesPaise = 0;
+  let monthlySalesPaise = 0;
+  let yearlySalesPaise = 0;
+  let lifetimeSalesPaise = 0;
+
+  // Order & Financial Analytics (respects date filter for period, plus lifetime settlements)
+  const periodOrders = orders.filter((o) => o.createdAt >= startDate && o.createdAt <= endDate);
+  let completedOrders = 0;
+  let pendingOrders = 0;
+  let cancelledOrders = 0;
+  let refundedOrders = 0;
+
+  let grossFoodSalesPaise = 0;
+  let totalDiscountsPaise = 0;
+  let eligibleSubtotalPaise = 0;
+  let commissionDeductedPaise = 0;
+  let vendorNetEarningsPaise = 0;
+  let refundAdjustmentsPaise = 0;
+
+  let lifetimeDeliveredEarningsPaise = 0;
+  let lifetimeRefundPaise = 0;
+
+  const customerOrderCountMap = {};
+  const foodSalesAgg = {};
+  const categorySalesMap = {};
+  const dailyTrendMap = {};
+  const hourlyMap = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, '0')}:00`, orders: 0, sales: 0 }));
+  const statusCounts = { Completed: 0, Pending: 0, Cancelled: 0, Refunded: 0 };
+
+  orders.forEach((o) => {
+    const fin = extractOrderFinancials(o, vendor, globalCommissionPercent);
+    const revEligible = isOrderRevenueEligible(o);
+    const oRefund = refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || 0) : 0);
+
+    if (o.orderStatus === 'DELIVERED') {
+      lifetimeDeliveredEarningsPaise += fin.vendorEarningsPaise;
+    }
+    lifetimeRefundPaise += oRefund;
+
+    if (revEligible) {
+      lifetimeSalesPaise += fin.grossFoodSalesPaise;
+      if (o.createdAt >= todayStart) todaySalesPaise += fin.grossFoodSalesPaise;
+      if (o.createdAt >= yesterdayStart && o.createdAt <= yesterdayEnd) yesterdaySalesPaise += fin.grossFoodSalesPaise;
+      if (o.createdAt >= weekStart) weeklySalesPaise += fin.grossFoodSalesPaise;
+      if (o.createdAt >= monthStart) monthlySalesPaise += fin.grossFoodSalesPaise;
+      if (o.createdAt >= yearStart) yearlySalesPaise += fin.grossFoodSalesPaise;
+    }
+  });
+
+  periodOrders.forEach((o) => {
+    const fin = extractOrderFinancials(o, vendor, globalCommissionPercent);
+    const revEligible = isOrderRevenueEligible(o);
+    const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
+    const isRefunded = o.orderStatus === 'REFUNDED' || o.paymentStatus === 'REFUNDED' || !!refundByOrderMap[o._id.toString()];
+    const isDelivered = o.orderStatus === 'DELIVERED';
+    const oRefund = refundByOrderMap[o._id.toString()] || (o.orderStatus === 'REFUNDED' ? (o.refund?.amountPaise || 0) : 0);
+    refundAdjustmentsPaise += oRefund;
+
+    if (isDelivered) {
+      completedOrders += 1;
+      statusCounts.Completed += 1;
+    } else if (isRefunded) {
+      refundedOrders += 1;
+      statusCounts.Refunded += 1;
+    } else if (isCancelled) {
+      cancelledOrders += 1;
+      statusCounts.Cancelled += 1;
+    } else {
+      pendingOrders += 1;
+      statusCounts.Pending += 1;
+    }
+
+    const cId = o.customer?.toString();
+    if (cId) customerOrderCountMap[cId] = (customerOrderCountMap[cId] || 0) + 1;
+
+    const hr = toISTHour(o.createdAt);
+    hourlyMap[hr].orders += 1;
+
+    const dateKey = toISTDateKey(o.createdAt);
+    if (!dailyTrendMap[dateKey]) {
+      dailyTrendMap[dateKey] = { label: dateKey, date: dateKey, orders: 0, grossSales: 0, netEarnings: 0, commission: 0 };
+    }
+    dailyTrendMap[dateKey].orders += 1;
+
+    if (revEligible) {
+      grossFoodSalesPaise += fin.grossFoodSalesPaise;
+      totalDiscountsPaise += fin.discountsPaise;
+      eligibleSubtotalPaise += fin.eligibleFoodSubtotalPaise;
+      commissionDeductedPaise += fin.platformCommissionPaise;
+      vendorNetEarningsPaise += fin.vendorEarningsPaise;
+
+      hourlyMap[hr].sales += Number((fin.grossFoodSalesPaise / 100).toFixed(2));
+      dailyTrendMap[dateKey].grossSales += Number((fin.grossFoodSalesPaise / 100).toFixed(2));
+      dailyTrendMap[dateKey].netEarnings += Number((fin.vendorEarningsPaise / 100).toFixed(2));
+      dailyTrendMap[dateKey].commission += Number((fin.platformCommissionPaise / 100).toFixed(2));
+
+      (o.items || []).forEach((it) => {
+        const fId = it.foodItem?.toString() || it.name;
+        const fName = it.name || foodMetaMap[fId]?.name || 'Satvik Dish';
+        const catName = foodCategoryMap[fId] || 'Satvik Specialties';
+        const qty = it.quantity || 1;
+        const linePaise = it.subtotalPaise || ((it.pricePaise || 0) * qty);
+
+        if (!foodSalesAgg[fId]) {
+          foodSalesAgg[fId] = {
+            foodId: fId,
+            name: fName,
+            category: catName,
+            unitsSold: 0,
+            revenuePaise: 0,
+            rating: foodMetaMap[fId]?.rating?.average || 0
+          };
+        }
+        foodSalesAgg[fId].unitsSold += qty;
+        foodSalesAgg[fId].revenuePaise += linePaise;
+
+        if (!categorySalesMap[catName]) categorySalesMap[catName] = { label: catName, salesPaise: 0, units: 0 };
+        categorySalesMap[catName].salesPaise += linePaise;
+        categorySalesMap[catName].units += qty;
+      });
+    }
+  });
+
+  // Include 0-sales menu items for lowest-selling visibility
+  foodItems.forEach((f) => {
+    const fId = f._id.toString();
+    if (!foodSalesAgg[fId]) {
+      foodSalesAgg[fId] = {
+        foodId: fId,
+        name: f.name,
+        category: f.category?.name || 'Satvik Specialties',
+        unitsSold: 0,
+        revenuePaise: 0,
+        rating: f.rating?.average || 0
+      };
+    }
+  });
+
+  const foodPerformanceList = Object.values(foodSalesAgg).sort((a, b) => b.unitsSold - a.unitsSold || b.revenuePaise - a.revenuePaise);
+  const totalUnitsSold = foodPerformanceList.reduce((s, f) => s + f.unitsSold, 0);
+  const completedSettlementsPaise = settlements
+    .filter((s) => ['PAID', 'PROCESSED', 'APPROVED'].includes(s.status))
+    .reduce((sum, s) => sum + (s.netPayablePaise || s.paidAmountPaise || 0), 0);
+  const pendingSettlementsPaise = Math.max(0, Math.max(0, lifetimeDeliveredEarningsPaise - lifetimeRefundPaise) - completedSettlementsPaise);
+
+  const totalCustomersServed = Object.keys(customerOrderCountMap).length;
+  const repeatCustomers = Object.values(customerOrderCountMap).filter((c) => c > 1).length;
+  const avgRating = reviews.length > 0
+    ? Number((reviews.reduce((s, r) => s + (r.foodRating || 5), 0) / reviews.length).toFixed(2))
+    : Number((vendor.rating?.average || 0).toFixed(2));
+
+  const aovPaise = completedOrders > 0
+    ? Math.round(grossFoodSalesPaise / completedOrders)
+    : (periodOrders.length > 0 ? Math.round(grossFoodSalesPaise / periodOrders.length) : 0);
+
+  const chartColors = ['#1d4ed8', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899'];
+
+  return {
+    overview: {
+      vendorId: vendor._id.toString(),
+      vendorCode: `VND-${vendor._id.toString().slice(-6).toUpperCase()}`,
+      kitchenName: vendor.kitchenName,
+      ownerName: vendor.ownerName,
+      phone: vendor.user?.phone || vendor.phone || 'N/A',
+      email: vendor.user?.email || vendor.email || 'N/A',
+      city: vendor.address?.city || 'N/A',
+      registrationDate: vendor.createdAt,
+      approvalStatus: vendor.status,
+      operatingStations: vendor.deliveryStations || [],
+      kitchenCapacityPerHour: vendor.cookingCapacity?.maxOrdersPerHour || 20,
+      dailyCapacity: vendor.cookingCapacity?.dailyCapacity || 100
+    },
+    salesAnalytics: {
+      todaySalesPaise,
+      yesterdaySalesPaise,
+      weeklySalesPaise,
+      monthlySalesPaise,
+      yearlySalesPaise,
+      lifetimeSalesPaise
+    },
+    orderAnalytics: {
+      totalOrders: periodOrders.length,
+      completedOrders,
+      pendingOrders,
+      cancelledOrders,
+      refundedOrders,
+      averageOrderValuePaise: aovPaise
+    },
+    financialAnalytics: {
+      grossFoodSalesPaise,
+      totalDiscountsPaise,
+      eligibleSubtotalPaise,
+      commissionRatePercent: activeCommission.ratePercent,
+      commissionSource: activeCommission.source,
+      commissionDeductedPaise,
+      vendorNetEarningsPaise: Math.max(0, vendorNetEarningsPaise - refundAdjustmentsPaise),
+      pendingSettlementsPaise,
+      completedSettlementsPaise,
+      refundAdjustmentsPaise
+    },
+    foodPerformance: {
+      bestSellingFood: foodPerformanceList[0] || null,
+      lowestSellingFood: foodPerformanceList.length > 0 ? foodPerformanceList[foodPerformanceList.length - 1] : null,
+      totalUnitsSold,
+      items: foodPerformanceList,
+      categoryWiseSales: Object.values(categorySalesMap).sort((a, b) => b.salesPaise - a.salesPaise)
+    },
+    customerPerformance: {
+      totalCustomersServed,
+      repeatCustomers,
+      averageRating: avgRating,
+      reviewCount: reviews.length,
+      complaintsCount: complaints.length,
+      reviews: reviews.slice(0, 15).map((r) => ({
+        _id: r._id,
+        customerName: r.customer?.name || 'Jain Passenger',
+        foodName: r.foodItem?.name || 'Satvik Dish',
+        rating: r.foodRating,
+        comment: r.comment,
+        vendorReply: r.vendorReply,
+        createdAt: r.createdAt
+      }))
+    },
+    charts: {
+      dailySales: {
+        id: `vendor-${vendor._id}-daily`,
+        title: `${vendor.kitchenName} — Daily Sales & Earnings`,
+        subtitle: '3D revenue trajectory across selected period',
+        type: '3d-surface',
+        valuePrefix: '₹',
+        series: [
+          { key: 'grossSales', name: 'Gross Sales (₹)', color: '#1d4ed8' },
+          { key: 'netEarnings', name: 'Vendor Net Earnings (₹)', color: '#10b981' }
+        ],
+        data: Object.values(dailyTrendMap).sort((a, b) => a.date.localeCompare(b.date))
+      },
+      categoryBreakdown: {
+        id: `vendor-${vendor._id}-cat`,
+        title: 'Category Revenue Share',
+        subtitle: 'Menu category performance breakdown',
+        type: '3d-donut',
+        valuePrefix: '₹',
+        series: [{ key: 'sales', name: 'Sales (₹)' }],
+        data: Object.values(categorySalesMap).map((c, idx) => ({
+          label: c.label,
+          sales: Number((c.salesPaise / 100).toFixed(2)),
+          color: chartColors[idx % chartColors.length]
+        }))
+      },
+      orderStatus: {
+        id: `vendor-${vendor._id}-status`,
+        title: 'Order Fulfillment Split',
+        subtitle: 'Completed, Pending, Cancelled & Refunded orders',
+        type: '3d-pie',
+        series: [{ key: 'count', name: 'Orders' }],
+        data: [
+          { label: 'Completed', count: statusCounts.Completed, color: '#10b981' },
+          { label: 'Pending', count: statusCounts.Pending, color: '#f59e0b' },
+          { label: 'Cancelled', count: statusCounts.Cancelled, color: '#ef4444' },
+          { label: 'Refunded', count: statusCounts.Refunded, color: '#8b5cf6' }
+        ].filter((s) => s.count > 0)
+      },
+      hourlyHeatmap: {
+        id: `vendor-${vendor._id}-hourly`,
+        title: 'Hourly Order Peak Heatmap',
+        subtitle: 'Demand intensity across 24-hour railway schedule',
+        type: '3d-heatmap',
+        valuePrefix: '₹',
+        series: [{ key: 'sales', name: 'Sales (₹)' }],
+        data: hourlyMap
+      }
+    }
   };
 }

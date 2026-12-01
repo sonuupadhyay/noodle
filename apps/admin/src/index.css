@@ -40,8 +40,10 @@ img, video, canvas, svg {
   height: auto;
 }
 
-h1, h2, h3, .font-display {
-  font-family: 'Playfair Display', Georgia, serif;
+@layer base {
+  h1, h2, h3, .font-display {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
 }
 
 html[lang="hi"] body,

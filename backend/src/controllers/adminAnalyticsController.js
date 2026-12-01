@@ -5,7 +5,9 @@ import {
   getVendorSalesAnalytics,
   getVendorPerformanceReport,
   getPeriodAggregatedReports,
-  getFullExportDataset
+  getFullExportDataset,
+  getVendorPerformanceBIDashboard,
+  getVendorPerformanceProfile
 } from '../services/adminAnalyticsService.js';
 
 /**
@@ -154,6 +156,73 @@ export async function getFullExport(req, res, next) {
     });
     return sendSuccess(res, data, 'Export dataset compiled successfully.');
   } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/admin/analytics/vendor-performance-bi
+ * Complete 3D Vendor Sales Performance & Business Intelligence Dashboard
+ */
+export async function getVendorPerformanceBI(req, res, next) {
+  try {
+    const {
+      range = 'last30days',
+      startDate,
+      endDate,
+      vendorId = 'ALL',
+      city = 'ALL',
+      station = 'ALL',
+      status = 'ALL',
+      performance = 'ALL',
+      search = '',
+      sortBy = 'grossFoodSalesPaise',
+      sortOrder = 'desc',
+      rankingCriteria = 'revenue',
+      page = 1,
+      limit = 20
+    } = req.query;
+
+    const data = await getVendorPerformanceBIDashboard({
+      range,
+      customStart: startDate,
+      customEnd: endDate,
+      vendorId,
+      city,
+      station,
+      status,
+      performance,
+      search,
+      sortBy,
+      sortOrder,
+      rankingCriteria,
+      page,
+      limit
+    });
+    return sendSuccess(res, data, 'Vendor performance BI analytics retrieved.');
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/admin/analytics/vendor-performance/:vendorId
+ * Individual Vendor Performance Profile & 3D Analytics
+ */
+export async function getVendorPerformanceProfileById(req, res, next) {
+  try {
+    const { vendorId } = req.params;
+    const { range = 'last30days', startDate, endDate } = req.query;
+    const data = await getVendorPerformanceProfile({
+      vendorId,
+      range,
+      customStart: startDate,
+      customEnd: endDate
+    });
+    return sendSuccess(res, data, 'Individual vendor performance profile retrieved.');
+  } catch (err) {
+    if (err.message === 'Invalid vendor ID') return sendError(res, err.message, 400);
+    if (err.message === 'Vendor not found') return sendError(res, err.message, 404);
     next(err);
   }
 }

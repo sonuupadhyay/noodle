@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
-  MapPin,
   Clock,
   Users,
   Train,
@@ -68,9 +67,7 @@ export default function AdminLayout({ children }) {
       title: 'A. CORE OPERATIONS',
       items: [
         { name: '1. Dashboard', path: '/admin', icon: LayoutDashboard },
-        { name: '2. Orders Management', path: '/admin/orders', icon: ShoppingBag },
-        { name: '3. Live Operations Map', path: '/admin/deliveries', icon: MapPin },
-        { name: '4. Booking & Delivery Rules', path: '/admin/booking-rules', icon: Clock }
+        { name: '2. Orders Management', path: '/admin/orders', icon: ShoppingBag }
       ]
     },
     {

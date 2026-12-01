@@ -5,7 +5,6 @@ import AdminLayout from './components/AdminLayout';
 import AdminLogin from './pages/AdminLogin';
 import DashboardView from './pages/DashboardView';
 import OrdersView from './pages/OrdersView';
-import LiveDeliveriesView from './pages/LiveDeliveriesView';
 import CustomersView from './pages/CustomersView';
 import VendorsView from './pages/VendorsView';
 import DeliveryPartnersView from './pages/DeliveryPartnersView';
@@ -49,22 +48,6 @@ export default function App() {
           element={
             <ProtectedRoute>
               <OrdersView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/deliveries"
-          element={
-            <ProtectedRoute>
-              <LiveDeliveriesView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/booking-rules"
-          element={
-            <ProtectedRoute>
-              <SettingsView defaultTab="booking-rules" />
             </ProtectedRoute>
           }
         />

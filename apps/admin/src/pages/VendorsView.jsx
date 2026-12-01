@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { subscribeToRealtimeUpdates, getSocket } from '../services/socket';
+import VendorPerformanceDashboard from '../components/VendorPerformanceDashboard';
 import {
   Store,
   CheckCircle,
@@ -47,6 +48,7 @@ import {
 
 export default function VendorsView() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -54,15 +56,17 @@ export default function VendorsView() {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
 
+  const activeUrlTab = new URLSearchParams(location.search).get('tab');
+
   // Synchronize tab from URL query
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
     if (tab === 'requests' || tab === 'verification') {
-      setStatusFilter('PENDING');
+      setStatusFilter('PENDING_VERIFICATION');
     } else if (tab === 'performance' || tab === 'settlements') {
       setStatusFilter('APPROVED');
-    } else if (!tab && !statusFilter) {
+    } else {
       setStatusFilter('');
     }
   }, [location.search]);
@@ -71,6 +75,7 @@ export default function VendorsView() {
   const [actionLoading, setActionLoading] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [toast, setToast] = useState(null);
+  const [expandedStationsMap, setExpandedStationsMap] = useState({});
 
   // Real-Time Vendor Orders & Timeline States
   const [ordersCountMap, setOrdersCountMap] = useState({});
@@ -113,15 +118,7 @@ export default function VendorsView() {
   const fetchVendors = async (silent = false) => {
     if (!silent) setIsRefreshing(true);
     try {
-      const params = new URLSearchParams();
-      if (statusRef.current && statusRef.current !== 'ALL') {
-        params.append('status', statusRef.current);
-      }
-      if (searchRef.current && searchRef.current.trim()) {
-        params.append('search', searchRef.current.trim());
-      }
-      const queryString = params.toString() ? `?${params.toString()}` : '';
-      const res = await api.get(`/admin/vendors${queryString}`);
+      const res = await api.get('/admin/vendors');
 
       const list = Array.isArray(res)
         ? res
@@ -155,7 +152,7 @@ export default function VendorsView() {
 
   useEffect(() => {
     fetchVendors(false);
-  }, [statusFilter]);
+  }, []);
 
   // Escape key closes full-screen audit modal
   useEffect(() => {
@@ -650,277 +647,606 @@ export default function VendorsView() {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'APPROVED':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'PENDING_VERIFICATION':
-        return 'bg-amber-100 text-amber-800 border-amber-300';
+      case 'PENDING':
+        return 'bg-amber-50 text-amber-700 border-amber-200';
       case 'REJECTED':
-        return 'bg-red-100 text-red-800 border-red-300';
+        return 'bg-red-50 text-red-700 border-red-200';
       case 'SUSPENDED':
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-3 mb-1">
-            <h1 className="text-xl font-bold font-display text-maroon">Jain Kitchen Vendor Approvals & Audits</h1>
-            <div className="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+  const toggleStationsExpand = (vendorId) => {
+    setExpandedStationsMap((prev) => ({
+      ...prev,
+      [vendorId]: !prev[vendorId]
+    }));
+  };
+
+  // Live filtered list by both status and search for instant switching & accurate KPI strip
+  const displayedVendors = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return vendors.filter((v) => {
+      if (statusFilter && statusFilter !== 'ALL') {
+        if (statusFilter === 'PENDING_VERIFICATION' || statusFilter === 'PENDING') {
+          if (v.status !== 'PENDING_VERIFICATION' && v.status !== 'PENDING') return false;
+        } else if (v.status !== statusFilter) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      const stations = Array.isArray(v.deliveryStations) ? v.deliveryStations.join(' ').toLowerCase() : '';
+      return (
+        (v.kitchenName || '').toLowerCase().includes(q) ||
+        (v.ownerName || '').toLowerCase().includes(q) ||
+        (v.address?.city || '').toLowerCase().includes(q) ||
+        (v.fssaiNumber || '').toLowerCase().includes(q) ||
+        stations.includes(q)
+      );
+    });
+  }, [vendors, statusFilter, search]);
+
+  // Live summary metrics derived strictly from streamed records
+  const summaryStats = React.useMemo(() => {
+    const approved = vendors.filter((v) => v.status === 'APPROVED').length;
+    const pending = vendors.filter((v) => v.status === 'PENDING_VERIFICATION' || v.status === 'PENDING').length;
+    const rejected = vendors.filter((v) => v.status === 'REJECTED').length;
+    const suspended = vendors.filter((v) => v.status === 'SUSPENDED').length;
+    const uniqueStations = new Set();
+    let totalOrders = 0;
+    vendors.forEach((v) => {
+      if (Array.isArray(v.deliveryStations)) {
+        v.deliveryStations.forEach((s) => uniqueStations.add(s));
+      }
+      totalOrders += ordersCountMap[v._id] || 0;
+    });
+    return {
+      total: vendors.length,
+      approved,
+      pending,
+      rejected,
+      suspended,
+      stationsCount: uniqueStations.size,
+      totalOrders
+    };
+  }, [vendors, ordersCountMap]);
+
+  const kycItems = [
+    { type: 'OWNER_PHOTO', label: 'Owner', icon: User, modalTitle: 'Owner Photo', modalType: 'Owner Photo' },
+    { type: 'KITCHEN_PHOTO', label: 'Kitchen', icon: ChefHat, modalTitle: 'Kitchen Photo', modalType: 'Kitchen Setup Photo' },
+    { type: 'PAN_CARD', label: 'PAN', icon: CreditCard, modalTitle: 'Owner PAN Card', modalType: 'Owner PAN Card Photo' },
+    { type: 'FSSAI_CERTIFICATE', label: 'FSSAI', icon: FileCheck, modalTitle: 'FSSAI License Document', modalType: 'FSSAI Certificate' }
+  ];
+
+  const renderKycButtons = (v) => (
+    <div className="inline-grid grid-cols-2 gap-1.5 w-max">
+      {kycItems.map(({ type, label, icon: Icon, modalTitle, modalType }) => {
+        const url = getVendorDoc(v, type);
+        return (
+          <button
+            key={type}
+            type="button"
+            onClick={() => {
+              if (url) setInspectDocModal({ title: `${v.kitchenName} - ${modalTitle}`, url, type: modalType });
+            }}
+            className={`inline-flex items-center justify-between space-x-1.5 min-w-[82px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap transition ${
+              url
+                ? 'bg-emerald-50/90 text-emerald-800 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300 cursor-pointer shadow-2xs'
+                : 'bg-slate-50 text-slate-400 border-slate-200/80 cursor-not-allowed'
+            }`}
+            title={url ? `View ${modalType}` : `${modalType} Not Uploaded`}
+          >
+            <span className="inline-flex items-center space-x-1.5">
+              <Icon size={11} className={url ? 'text-emerald-600 shrink-0' : 'text-slate-400 shrink-0'} />
+              <span>{label}</span>
+            </span>
+            {url && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderStationBadges = (v) => {
+    const stations = Array.isArray(v.deliveryStations) ? v.deliveryStations : [];
+    const isExpanded = !!expandedStationsMap[v._id];
+    const visibleStations = isExpanded ? stations : stations.slice(0, 3);
+    const hiddenCount = Math.max(0, stations.length - 3);
+
+    return (
+      <div className="space-y-1 min-w-[175px] max-w-[215px]">
+        <div className="flex items-center space-x-1 text-slate-800 font-semibold text-xs">
+          <MapPin size={12} className="text-maroon shrink-0" />
+          <span className="truncate">{v.address?.city || 'Central City'}</span>
+        </div>
+        {stations.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1">
+            {visibleStations.map((stn) => (
+              <span
+                key={stn}
+                className="px-1.5 py-0.5 bg-sky-50 text-sky-800 border border-sky-200/80 text-[10px] font-bold rounded-md font-mono whitespace-nowrap"
+              >
+                {stn}
               </span>
-              <span>LIVE VENDOR STREAM</span>
-              <span className="text-[10px] text-emerald-700 font-medium">
-                • {secondsAgo <= 1 ? 'Just now' : `${secondsAgo}s ago`}
-              </span>
-            </div>
+            ))}
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => toggleStationsExpand(v._id)}
+                className="px-1.5 py-0.5 bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 border border-slate-200 text-[10px] font-bold rounded-md whitespace-nowrap transition cursor-pointer"
+                title={isExpanded ? 'Collapse station list' : `Show all ${stations.length} stations`}
+              >
+                {isExpanded ? 'Less' : `+${hiddenCount}`}
+              </button>
+            )}
           </div>
-          <p className="text-xs text-gray-500">
-            Audit owner details, FSSAI licenses, pure Satvik declarations, kitchen capacities & railway coverage in full screen
-          </p>
+        ) : (
+          <span className="text-[11px] text-slate-400 italic">No stations assigned</span>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <>
+    {activeUrlTab === 'performance' ? (
+      <VendorPerformanceDashboard
+        onInspectVendorKyc={(vId) => {
+          const found = vendors.find((item) => item._id === vId);
+          if (found) setSelectedVendor(found);
+        }}
+        onOpenVendorOrders={(vId) => {
+          const found = vendors.find((item) => item._id === vId);
+          if (found) openVendorOrders(found);
+        }}
+        onSwitchToDirectory={() => navigate('/admin/vendors')}
+      />
+    ) : (
+    <div className="space-y-3.5">
+      {/* Compact Executive Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="flex items-center space-x-3.5">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#075985] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Store size={19} />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-sans text-lg sm:text-[19px] font-bold text-slate-900 tracking-tight">
+                Jain Kitchen Vendor Approvals & Audits
+              </h1>
+              <div className="inline-flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+                </span>
+                <span>LIVE STREAM</span>
+                <span className="text-emerald-700 font-medium">
+                  • {secondsAgo <= 1 ? 'Just now' : `${secondsAgo}s ago`}
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Audit owner details, FSSAI licenses, Satvik declarations, capacities & railway station coverage
+            </p>
+          </div>
         </div>
 
         <button
           onClick={() => fetchVendors(false)}
           disabled={isRefreshing}
-          className="inline-flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-xs font-semibold rounded-lg hover:bg-gray-50 shadow-sm"
+          className="inline-flex items-center justify-center space-x-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition shadow-2xs shrink-0 cursor-pointer"
         >
-          <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+          <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-maroon' : 'text-slate-600'} />
           <span>Refresh Feed</span>
         </button>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full md:w-80">
-          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
+      {/* Compact Real-Time Executive Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('')}
+          className={`text-left px-4 py-3 rounded-2xl border border-t-2 transition cursor-pointer ${
+            statusFilter === ''
+              ? 'bg-sky-50/70 border-sky-300 border-t-sky-600 shadow-xs'
+              : 'bg-white border-slate-200/80 border-t-sky-500/70 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <span>Registered Kitchens</span>
+            <Store size={14} className="text-sky-600" />
+          </div>
+          <div className="flex items-baseline justify-between mt-1">
+            <p className="text-2xl font-extrabold text-slate-900 font-mono leading-none">{summaryStats.total}</p>
+            <span className="text-[11px] text-slate-500">Live partners</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('APPROVED')}
+          className={`text-left px-4 py-3 rounded-2xl border border-t-2 transition cursor-pointer ${
+            statusFilter === 'APPROVED'
+              ? 'bg-emerald-50/70 border-emerald-300 border-t-emerald-600 shadow-xs'
+              : 'bg-white border-slate-200/80 border-t-emerald-500/70 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <span>Approved & Active</span>
+            <CheckCircle2 size={14} className="text-emerald-600" />
+          </div>
+          <div className="flex items-baseline justify-between mt-1">
+            <p className="text-2xl font-extrabold text-emerald-700 font-mono leading-none">{summaryStats.approved}</p>
+            <span className="text-[11px] text-emerald-700/80 font-medium">Satvik verified</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('PENDING_VERIFICATION')}
+          className={`text-left px-4 py-3 rounded-2xl border border-t-2 transition cursor-pointer ${
+            statusFilter === 'PENDING_VERIFICATION' || statusFilter === 'PENDING'
+              ? 'bg-amber-50/70 border-amber-300 border-t-amber-500 shadow-xs'
+              : 'bg-white border-slate-200/80 border-t-amber-400/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <span>Pending Audits</span>
+            <Clock size={14} className="text-amber-600" />
+          </div>
+          <div className="flex items-baseline justify-between mt-1">
+            <p className="text-2xl font-extrabold text-amber-700 font-mono leading-none">{summaryStats.pending}</p>
+            <span className="text-[11px] text-amber-700/80 font-medium">Awaiting KYC</span>
+          </div>
+        </button>
+
+        <div className="px-4 py-3 rounded-2xl border border-t-2 border-t-indigo-500/75 bg-white border-slate-200/80">
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <span>Network Reach</span>
+            <Train size={14} className="text-indigo-600" />
+          </div>
+          <div className="flex items-baseline justify-between mt-1">
+            <p className="text-2xl font-extrabold text-slate-900 font-mono leading-none">{summaryStats.stationsCount}</p>
+            <span className="text-[11px] text-slate-500">
+              Stations • <strong className="text-slate-700">{summaryStats.totalOrders} orders</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Unified Filter & Search Bar */}
+      <div className="bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+        <div className="relative w-full md:w-80 lg:w-96">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchVendors()}
-            placeholder="Search kitchen name, owner, city, station..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-maroon"
+            placeholder="Search kitchen, owner, city, station, FSSAI..."
+            className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-maroon transition"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+              title="Clear search"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center space-x-2 w-full md:w-auto">
-          <Filter size={16} className="text-gray-400" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-maroon font-medium"
-          >
-            <option value="">All Verification Statuses</option>
-            <option value="PENDING_VERIFICATION">Pending Verification</option>
-            <option value="APPROVED">Approved & Active</option>
-            <option value="REJECTED">Rejected</option>
-            <option value="SUSPENDED">Suspended</option>
-          </select>
+        <div className="flex items-center justify-between md:justify-end gap-2">
+          {/* Segmented Status Tabs with Counts (Desktop & Tablet) */}
+          <div className="hidden sm:flex items-center bg-slate-100/90 p-1 rounded-xl text-[11px] font-semibold">
+            {[
+              { value: '', label: 'All', count: summaryStats.total },
+              { value: 'APPROVED', label: 'Approved', count: summaryStats.approved },
+              { value: 'PENDING_VERIFICATION', label: 'Pending', count: summaryStats.pending },
+              { value: 'REJECTED', label: 'Rejected', count: summaryStats.rejected },
+              { value: 'SUSPENDED', label: 'Suspended', count: summaryStats.suspended }
+            ].map((opt) => {
+              const active = statusFilter === opt.value || (opt.value === 'PENDING_VERIFICATION' && statusFilter === 'PENDING');
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    active ? 'bg-white text-sky-700 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                    active ? 'bg-sky-100 text-sky-800' : 'bg-slate-200/70 text-slate-500'
+                  }`}>
+                    {opt.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mobile Status Select */}
+          <div className="flex sm:hidden items-center space-x-2 w-full">
+            <Filter size={14} className="text-slate-400 shrink-0" />
+            <select
+              value={statusFilter === 'PENDING' ? 'PENDING_VERIFICATION' : statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full text-xs border border-slate-200 rounded-xl px-3 py-1.5 bg-white focus:outline-none focus:border-maroon font-semibold text-slate-700"
+            >
+              <option value="">All Statuses ({summaryStats.total})</option>
+              <option value="APPROVED">Approved ({summaryStats.approved})</option>
+              <option value="PENDING_VERIFICATION">Pending ({summaryStats.pending})</option>
+              <option value="REJECTED">Rejected ({summaryStats.rejected})</option>
+              <option value="SUSPENDED">Suspended ({summaryStats.suspended})</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Vendors Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-cream/60 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
-                <th className="py-3 px-4">Kitchen Name & Owner</th>
-                <th className="py-3 px-4">City & Delivery Stations</th>
-                <th className="py-3 px-4">FSSAI License</th>
-                <th className="py-3 px-4">KYC Documents</th>
-                <th className="py-3 px-4">Jain Verification</th>
-                <th className="py-3 px-4">Capacity / Hour</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-center">Audit Actions</th>
-                <th className="py-3 px-4 text-center">Orders</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan="9" className="py-16 text-center text-gray-500">
-                    <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
-                    <p className="font-bold text-gray-800 text-sm">Connecting to Live Kitchen Stream...</p>
-                    <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                      Streaming verified Jain home kitchens, railway delivery stations & food safety credentials.
-                    </p>
-                  </td>
-                </tr>
-              ) : error && vendors.length === 0 ? (
-                <tr>
-                  <td colSpan="9" className="py-14 text-center text-gray-600">
-                    <AlertCircle size={36} className="mx-auto text-amber-500 mb-2" />
-                    <p className="font-bold text-gray-800 text-sm">Unable to Stream Live Vendors</p>
-                    <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-                      {error}
-                    </p>
-                    <button
-                      onClick={() => {
-                        setLoading(true);
-                        setError(null);
-                        fetchVendors(false);
-                      }}
-                      className="mt-4 inline-flex items-center space-x-2 px-4 py-2 bg-maroon text-white text-xs font-semibold rounded-lg hover:bg-maroon-dark transition shadow-sm"
-                    >
-                      <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-                      <span>Retry Connection</span>
-                    </button>
-                  </td>
-                </tr>
-              ) : vendors.length === 0 ? (
-                <tr>
-                  <td colSpan="9" className="py-12 text-center text-gray-500">
-                    <Store size={36} className="mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-700 text-sm">No Kitchen Partners Found</p>
-                    <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                      All registered Jain home kitchens & restaurants will stream here in real time for executive audit and platform activation.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                vendors.map((v) => (
-                  <tr key={v._id} className="hover:bg-amber-50/30 transition">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center space-x-2">
+      {/* Vendors Directory Container */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        {loading ? (
+          <div className="py-16 text-center text-slate-500">
+            <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
+            <p className="font-bold text-slate-800 text-sm">Connecting to Live Kitchen Stream...</p>
+            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+              Streaming verified Jain home kitchens, railway delivery stations & food safety credentials.
+            </p>
+          </div>
+        ) : error && vendors.length === 0 ? (
+          <div className="py-14 text-center text-slate-600">
+            <AlertCircle size={36} className="mx-auto text-amber-500 mb-2" />
+            <p className="font-bold text-slate-800 text-sm">Unable to Stream Live Vendors</p>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">{error}</p>
+            <button
+              onClick={() => {
+                setLoading(true);
+                setError(null);
+                fetchVendors(false);
+              }}
+              className="mt-4 inline-flex items-center space-x-2 px-4 py-2 bg-maroon text-white text-xs font-semibold rounded-xl hover:bg-maroon-dark transition shadow-sm"
+            >
+              <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+              <span>Retry Connection</span>
+            </button>
+          </div>
+        ) : displayedVendors.length === 0 ? (
+          <div className="py-14 text-center text-slate-500">
+            <Store size={36} className="mx-auto text-slate-300 mb-2" />
+            <p className="font-semibold text-slate-700 text-sm">No Kitchen Partners Found</p>
+            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+              {search
+                ? `No kitchens matched "${search}". Try clearing your search filter.`
+                : 'All registered Jain home kitchens & restaurants will stream here in real time for executive audit and platform activation.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop & Large Tablet Clean Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                    <th className="py-3 px-3 whitespace-nowrap">Kitchen & Owner</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">City & Stations</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">FSSAI & Purity</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">KYC Documents</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">Capacity</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">Status</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {displayedVendors.map((v) => {
+                    const isPureSatvik = v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables;
+                    return (
+                      <tr key={v._id} className="hover:bg-sky-50/35 transition-colors align-middle">
+                        {/* Kitchen & Owner */}
+                        <td className="py-3 px-3">
+                          <div className="flex items-center space-x-2.5">
+                            {getVendorDoc(v, 'OWNER_PHOTO') ? (
+                              <img
+                                src={getVendorDoc(v, 'OWNER_PHOTO')}
+                                alt={v.ownerName}
+                                className="w-9 h-9 rounded-xl object-cover border border-sky-200 shrink-0 cursor-pointer shadow-2xs hover:scale-105 transition"
+                                onClick={() => setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url: getVendorDoc(v, 'OWNER_PHOTO'), type: 'Owner Photo' })}
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-xl bg-sky-100 text-maroon border border-sky-200 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
+                                {v.kitchenName?.charAt(0) || 'J'}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 text-xs truncate max-w-[145px]" title={v.kitchenName}>
+                                {v.kitchenName}
+                              </p>
+                              <p className="text-[11px] text-slate-500 truncate max-w-[145px]">
+                                Owner: <span className="font-medium text-slate-700">{v.ownerName}</span>
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* City & Delivery Stations (Compact + Expandable) */}
+                        <td className="py-3 px-2.5">
+                          {renderStationBadges(v)}
+                        </td>
+
+                        {/* FSSAI License & Jain Verification */}
+                        <td className="py-3 px-2.5">
+                          <div className="space-y-1 max-w-[138px]">
+                            <span
+                              className="inline-block font-mono text-[11px] font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80 max-w-[134px] truncate align-middle"
+                              title={v.fssaiNumber || 'Pending FSSAI'}
+                            >
+                              {v.fssaiNumber || 'Pending FSSAI'}
+                            </span>
+                            <div>
+                              {isPureSatvik ? (
+                                <span className="inline-flex items-center text-emerald-700 font-semibold text-[11px] whitespace-nowrap">
+                                  <Check size={12} className="mr-1 shrink-0" /> Pure Satvik
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center text-amber-700 font-semibold text-[11px] whitespace-nowrap">
+                                  <Clock size={11} className="mr-1 shrink-0" /> Under Review
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* KYC Documents */}
+                        <td className="py-3 px-2.5">
+                          {renderKycButtons(v)}
+                        </td>
+
+                        {/* Capacity / Hour */}
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 font-semibold text-slate-700 text-[11px]">
+                            {v.cookingCapacity?.maxOrdersPerHour || 20} <span className="text-slate-400 font-normal ml-1">/hr</span>
+                          </span>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${getStatusBadge(v.status)}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full mr-1 ${
+                              v.status === 'APPROVED'
+                                ? 'bg-emerald-500'
+                                : v.status === 'REJECTED'
+                                ? 'bg-red-500'
+                                : v.status === 'SUSPENDED'
+                                ? 'bg-slate-500'
+                                : 'bg-amber-500'
+                            }`} />
+                            {v.status.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+
+                        {/* Actions (Inspect & Verify + Orders) */}
+                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end space-x-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedVendor(v)}
+                              className="px-2.5 py-1.5 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-[11px] font-bold transition shadow-2xs inline-flex items-center space-x-1 whitespace-nowrap cursor-pointer"
+                            >
+                              <Maximize2 size={11} />
+                              <span>Inspect & Verify</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openVendorOrders(v)}
+                              className="px-2.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-[11px] font-bold transition shadow-2xs inline-flex items-center space-x-1 whitespace-nowrap cursor-pointer"
+                              title="View live incoming orders for this kitchen"
+                            >
+                              <ShoppingBag size={11} />
+                              <span>Orders</span>
+                              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px]">
+                                {ordersCountMap[v._id] || 0}
+                              </span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Responsive Mobile & Tablet Cards */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {displayedVendors.map((v) => {
+                const isPureSatvik = v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables;
+                return (
+                  <div key={v._id} className="p-4 space-y-3.5 hover:bg-sky-50/20 transition">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center space-x-3 min-w-0">
                         {getVendorDoc(v, 'OWNER_PHOTO') ? (
                           <img
                             src={getVendorDoc(v, 'OWNER_PHOTO')}
                             alt={v.ownerName}
-                            className="w-8 h-8 rounded-lg object-cover border border-amber-300 shrink-0 cursor-pointer shadow-2xs hover:scale-105 transition"
+                            className="w-10 h-10 rounded-xl object-cover border border-sky-200 shrink-0"
                             onClick={() => setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url: getVendorDoc(v, 'OWNER_PHOTO'), type: 'Owner Photo' })}
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-sky-100 text-maroon border border-sky-200 flex items-center justify-center font-bold text-sm shrink-0 uppercase">
                             {v.kitchenName?.charAt(0) || 'J'}
                           </div>
                         )}
-                        <div>
-                          <p className="font-bold text-gray-900">{v.kitchenName}</p>
-                          <p className="text-[11px] text-gray-500">Owner: {v.ownerName}</p>
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 text-sm truncate">{v.kitchenName}</h3>
+                          <p className="text-xs text-slate-500 truncate">Owner: {v.ownerName}</p>
                         </div>
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="font-semibold text-gray-800">{v.address?.city || 'Central City'}</p>
-                      <div className="flex flex-wrap gap-1 mt-0.5">
-                        {v.deliveryStations?.map((stn) => (
-                          <span key={stn} className="px-1.5 py-0.5 bg-maroon/10 text-maroon text-[10px] font-bold rounded">
-                            {stn}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="font-mono text-gray-700 font-semibold">{v.fssaiNumber || 'Pending'}</span>
-                    </td>
-                    {/* KYC Documents Quick Action Pills */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = getVendorDoc(v, 'OWNER_PHOTO');
-                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url, type: 'Owner Photo' });
-                          }}
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'OWNER_PHOTO') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
-                          title={getVendorDoc(v, 'OWNER_PHOTO') ? 'Owner Photo Attached' : 'Owner Photo Missing'}
-                        >
-                          👤 Owner
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = getVendorDoc(v, 'KITCHEN_PHOTO');
-                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Kitchen Photo`, url, type: 'Kitchen Setup Photo' });
-                          }}
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'KITCHEN_PHOTO') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
-                          title={getVendorDoc(v, 'KITCHEN_PHOTO') ? 'Kitchen Photo Attached' : 'Kitchen Photo Missing'}
-                        >
-                          🍳 Kitchen
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = getVendorDoc(v, 'PAN_CARD');
-                            if (url) setInspectDocModal({ title: `${v.kitchenName} - Owner PAN Card`, url, type: 'Owner PAN Card Photo' });
-                          }}
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'PAN_CARD') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
-                          title={getVendorDoc(v, 'PAN_CARD') ? 'PAN Card Photo Attached' : 'PAN Card Missing'}
-                        >
-                          🪪 PAN
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = getVendorDoc(v, 'FSSAI_CERTIFICATE');
-                            if (url) setInspectDocModal({ title: `${v.kitchenName} - FSSAI License Document`, url, type: 'FSSAI Certificate' });
-                          }}
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold transition ${getVendorDoc(v, 'FSSAI_CERTIFICATE') ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
-                          title={getVendorDoc(v, 'FSSAI_CERTIFICATE') ? 'FSSAI Certificate Attached' : 'FSSAI Certificate Missing'}
-                        >
-                          📜 FSSAI
-                        </button>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      {v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables ? (
-                        <span className="inline-flex items-center text-green-700 font-semibold text-[11px]">
-                          <Check size={14} className="mr-1" /> Pure Satvik
-                        </span>
-                      ) : (
-                        <span className="text-amber-700 font-semibold text-[11px]">Under Review</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-gray-700">
-                      {v.cookingCapacity?.maxOrdersPerHour || 20} orders/hr
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(v.status)}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${getStatusBadge(v.status)}`}>
                         {v.status.replace(/_/g, ' ')}
                       </span>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <button
-                        onClick={() => setSelectedVendor(v)}
-                        className="px-3.5 py-1.5 bg-maroon text-white rounded-lg text-xs font-bold hover:bg-maroon-dark transition shadow-sm inline-flex items-center space-x-1"
-                      >
-                        <Maximize2 size={12} />
-                        <span>Inspect & Verify</span>
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <button
-                        onClick={() => openVendorOrders(v)}
-                        className="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold transition shadow-sm inline-flex items-center space-x-1.5"
-                        title="View live incoming orders for this kitchen"
-                      >
-                        <ShoppingBag size={13} />
-                        <span>Orders</span>
-                        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-white font-mono text-[10px]">
-                          {ordersCountMap[v._id] || 0}
-                        </span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-xl border border-slate-100 text-xs">
+                      <div>{renderStationBadges(v)}</div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">FSSAI & Compliance</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-slate-800">{v.fssaiNumber || 'Pending'}</span>
+                          {isPureSatvik ? (
+                            <span className="text-emerald-700 font-semibold text-[11px] inline-flex items-center">
+                              <Check size={12} className="mr-0.5" /> Pure Satvik
+                            </span>
+                          ) : (
+                            <span className="text-amber-700 font-semibold text-[11px]">Under Review</span>
+                          )}
+                          <span className="text-[11px] text-slate-500">• {v.cookingCapacity?.maxOrdersPerHour || 20} orders/hr</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {renderKycButtons(v)}
+                      <div className="flex items-center space-x-2 ml-auto">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVendor(v)}
+                          className="px-3.5 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5"
+                        >
+                          <Maximize2 size={12} />
+                          <span>Inspect & Verify</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openVendorOrders(v)}
+                          className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5"
+                        >
+                          <ShoppingBag size={12} />
+                          <span>Orders ({ordersCountMap[v._id] || 0})</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
+    </div>
+    )}
 
       {/* FULL-SCREEN EXECUTIVE VENDOR VERIFICATION & AUDIT WORKSTATION */}
       {selectedVendor && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
           {/* Top Bar Header */}
-          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <ChefHat size={24} />
@@ -1807,7 +2133,7 @@ export default function VendorsView() {
       {activeOrdersVendor && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <ShoppingBag size={24} />
@@ -2079,7 +2405,7 @@ export default function VendorsView() {
                           {/* Action to view dynamic timeline */}
                           <button
                             onClick={() => openOrderTimeline(ord)}
-                            className="px-4 py-2 bg-gradient-to-r from-maroon to-[#981528] hover:from-maroon-dark hover:to-maroon text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow flex items-center space-x-2 shrink-0 group"
+                            className="px-4 py-2 bg-gradient-to-r from-[#0284C7] to-[#0369A1] hover:from-[#0369A1] hover:to-[#0C4A6E] text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow flex items-center space-x-2 shrink-0 group"
                           >
                             <Activity size={14} className="group-hover:rotate-12 transition-transform" />
                             <span>View Live Timeline & Actions</span>
@@ -2116,7 +2442,7 @@ export default function VendorsView() {
       {selectedOrderForTimeline && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-maroon via-[#981528] to-maroon text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <Activity size={24} />
@@ -2432,7 +2758,7 @@ export default function VendorsView() {
           </footer>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

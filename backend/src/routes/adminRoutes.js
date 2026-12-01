@@ -62,7 +62,9 @@ import {
   getVendorSalesReport,
   getVendorPerformance,
   getPeriodReports,
-  getFullExport
+  getFullExport,
+  getVendorPerformanceBI,
+  getVendorPerformanceProfileById
 } from '../controllers/adminAnalyticsController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
@@ -148,6 +150,8 @@ router.get('/analytics/overview', getDashboardOverview);
 router.get('/analytics/vendor-registrations', getVendorRegistrationReport);
 router.get('/analytics/vendor-sales', getVendorSalesReport);
 router.get('/analytics/vendor-performance', getVendorPerformance);
+router.get('/analytics/vendor-performance-bi', getVendorPerformanceBI);
+router.get('/analytics/vendor-performance/:vendorId', getVendorPerformanceProfileById);
 router.get('/analytics/period-reports', getPeriodReports);
 router.get('/analytics/export', getFullExport);
 

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
-  Clock,
   Cpu,
   Bell,
   ShieldAlert,
@@ -33,10 +32,9 @@ export default function SettingsView({ defaultTab }) {
   // Sync tab with URL or prop
   const getTabFromUrl = () => {
     if (defaultTab) return defaultTab;
-    if (location.pathname === '/admin/booking-rules') return 'booking-rules';
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
-    const validTabs = ['booking-rules', 'roles', 'apis', 'notifications', 'security', 'health'];
+    const validTabs = ['roles', 'apis', 'notifications', 'security', 'health'];
     if (tab && validTabs.includes(tab)) return tab;
     return 'general';
   };
@@ -49,9 +47,7 @@ export default function SettingsView({ defaultTab }) {
 
   const setTab = (tabKey) => {
     setActiveTab(tabKey);
-    if (tabKey === 'booking-rules') {
-      navigate('/admin/booking-rules');
-    } else if (tabKey === 'general') {
+    if (tabKey === 'general') {
       navigate('/admin/settings');
     } else {
       navigate(`/admin/settings?tab=${tabKey}`);
@@ -106,7 +102,6 @@ export default function SettingsView({ defaultTab }) {
   };
 
   const tabs = [
-    { id: 'booking-rules', label: '4. Booking & Delivery Rules', icon: Clock },
     { id: 'general', label: '78. Platform Settings', icon: Settings },
     { id: 'roles', label: '79. Roles & Permissions', icon: Users },
     { id: 'apis', label: '80. API Configuration', icon: Cpu },
@@ -151,81 +146,6 @@ export default function SettingsView({ defaultTab }) {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6 text-xs">
-        {/* TAB 4: BOOKING & DELIVERY RULES */}
-        {activeTab === 'booking-rules' && (
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
-            <h3 className="font-bold text-sm text-gray-900 border-b pb-2 flex items-center space-x-2">
-              <Clock size={16} className="text-maroon" />
-              <span>Delivery Feasibility Engine Buffers (Minutes)</span>
-            </h3>
-            <p className="text-[11px] text-gray-500">
-              Formula: Required Time = Preparation Buffer + Packing Buffer + Station Travel Buffer + Minimum Safety Buffer. Orders are accepted only when Available Train ETA &gt;= Required Time.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Default Prep Buffer (mins)</label>
-                <input
-                  type="number"
-                  value={settings.bookingRules?.defaultPrepBufferMinutes || 25}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    bookingRules: { ...settings.bookingRules, defaultPrepBufferMinutes: parseInt(e.target.value, 10) }
-                  })}
-                  className="w-full border rounded p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Packing Buffer (mins)</label>
-                <input
-                  type="number"
-                  value={settings.bookingRules?.defaultPackingBufferMinutes || 5}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    bookingRules: { ...settings.bookingRules, defaultPackingBufferMinutes: parseInt(e.target.value, 10) }
-                  })}
-                  className="w-full border rounded p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Station Travel Buffer (mins)</label>
-                <input
-                  type="number"
-                  value={settings.bookingRules?.defaultTravelBufferMinutes || 20}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    bookingRules: { ...settings.bookingRules, defaultTravelBufferMinutes: parseInt(e.target.value, 10) }
-                  })}
-                  className="w-full border rounded p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Minimum Safety Buffer (mins)</label>
-                <input
-                  type="number"
-                  value={settings.bookingRules?.minSafetyBufferMinutes || 15}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    bookingRules: { ...settings.bookingRules, minSafetyBufferMinutes: parseInt(e.target.value, 10) }
-                  })}
-                  className="w-full border rounded p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Max Orders / Hour / Vendor</label>
-                <input
-                  type="number"
-                  value={settings.bookingRules?.maxOrdersPerHourPerVendor || 25}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    bookingRules: { ...settings.bookingRules, maxOrdersPerHourPerVendor: parseInt(e.target.value, 10) }
-                  })}
-                  className="w-full border rounded p-2"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* TAB 78: GENERAL PLATFORM SETTINGS */}
         {activeTab === 'general' && (
           <div className="space-y-6">

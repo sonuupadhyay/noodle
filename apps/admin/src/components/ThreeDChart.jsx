@@ -47,8 +47,11 @@ export default function ThreeDChart({
     interactiveMeshes: [],
     animationId: null,
     isDragging: false,
+    isPanning: false,
+    dragDistance: 0,
     prevMousePos: { x: 0, y: 0 },
     rotation: { x: 0.45, y: -0.65 },
+    panOffset: { x: 0, y: 4, z: 0 },
     zoom: 48,
     hoveredMesh: null,
     hoveredOriginalColor: null
@@ -93,10 +96,11 @@ export default function ThreeDChart({
       const dist = stateRef.current.zoom;
       const rotX = stateRef.current.rotation.x;
       const rotY = stateRef.current.rotation.y;
-      camera.position.x = dist * Math.cos(rotX) * Math.sin(rotY);
-      camera.position.y = dist * Math.sin(rotX);
-      camera.position.z = dist * Math.cos(rotX) * Math.cos(rotY);
-      camera.lookAt(0, 4, 0);
+      const pan = stateRef.current.panOffset || { x: 0, y: 4, z: 0 };
+      camera.position.x = pan.x + dist * Math.cos(rotX) * Math.sin(rotY);
+      camera.position.y = pan.y + dist * Math.sin(rotX);
+      camera.position.z = pan.z + dist * Math.cos(rotX) * Math.cos(rotY);
+      camera.lookAt(pan.x, pan.y, pan.z);
     };
     updateCameraPos();
 
@@ -333,6 +337,67 @@ export default function ThreeDChart({
           meshGroup.add(sphere);
           interactiveMeshes.push(sphere);
         });
+      } else if (type === '3d-line') {
+        // 3D Multi-Series Tubular Line Chart with Glowing Data Nodes
+        const totalWidth = 24;
+        const countPts = normalizedData.length;
+        const stepX = totalWidth / (countPts - 1 || 1);
+
+        series.forEach((s, sIdx) => {
+          const zOffset = (sIdx - (series.length - 1) / 2) * 3.5;
+          const colorHex = s.color || palette[sIdx % palette.length];
+          const curvePoints = [];
+
+          normalizedData.forEach((item, idx) => {
+            const rawVal = Number(item[s.key]) || 0;
+            const h = Math.max(0.4, (rawVal / maxValue) * maxH);
+            const px = countPts === 1 ? 0 : -totalWidth / 2 + idx * stepX;
+            curvePoints.push(new THREE.Vector3(px, h, zOffset));
+
+            // Glowing Node Sphere
+            const sphereGeo = new THREE.SphereGeometry(0.55, 18, 18);
+            const sphereMat = new THREE.MeshStandardMaterial({
+              color: new THREE.Color(colorHex),
+              roughness: 0.25,
+              metalness: 0.4
+            });
+            const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+            sphere.position.set(px, h, zOffset);
+            sphere.castShadow = true;
+            sphere.userData = {
+              item,
+              seriesName: s.name,
+              value: rawVal,
+              label: item.label || item.date || item.name || `Point ${idx + 1}`,
+              originalColor: colorHex
+            };
+            meshGroup.add(sphere);
+            interactiveMeshes.push(sphere);
+
+            // Subtle vertical drop pin to grid
+            const pinGeo = new THREE.CylinderGeometry(0.06, 0.06, h, 8);
+            const pinMat = new THREE.MeshStandardMaterial({
+              color: 0xcbd5e1,
+              roughness: 0.6
+            });
+            const pin = new THREE.Mesh(pinGeo, pinMat);
+            pin.position.set(px, h / 2, zOffset);
+            meshGroup.add(pin);
+          });
+
+          if (curvePoints.length >= 2) {
+            const curve = new THREE.CatmullRomCurve3(curvePoints);
+            const tubeGeo = new THREE.TubeGeometry(curve, Math.max(20, curvePoints.length * 8), 0.24, 12, false);
+            const tubeMat = new THREE.MeshStandardMaterial({
+              color: new THREE.Color(colorHex),
+              roughness: 0.3,
+              metalness: 0.35
+            });
+            const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+            tubeMesh.castShadow = true;
+            meshGroup.add(tubeMesh);
+          }
+        });
       } else if (type === '3d-heatmap') {
         // 3D Matrix Heatmap Blocks
         const cols = 8;
@@ -446,36 +511,63 @@ export default function ThreeDChart({
     };
 
     const handlePointerDown = (e) => {
-      if (e.button !== 0) return; // Only left click drags
-      stateRef.current.isDragging = true;
+      stateRef.current.dragDistance = 0;
       stateRef.current.prevMousePos = { x: e.clientX, y: e.clientY };
-      container.style.cursor = 'grabbing';
+      if (e.button === 2 || e.shiftKey) {
+        stateRef.current.isPanning = true;
+        container.style.cursor = 'move';
+      } else if (e.button === 0) {
+        stateRef.current.isDragging = true;
+        container.style.cursor = 'grabbing';
+      }
+    };
+
+    const handleContextMenu = (e) => {
+      e.preventDefault();
     };
 
     const handlePointerUp = (e) => {
+      const wasClick = stateRef.current.dragDistance < 6 && !stateRef.current.isPanning;
       stateRef.current.isDragging = false;
+      stateRef.current.isPanning = false;
       container.style.cursor = 'grab';
+
+      if (!wasClick) return;
 
       // Check click selection
       const rect = container.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      mouse.x = x;
-      mouse.y = y;
-      raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(interactiveMeshes);
-      if (intersects.length > 0 && onItemClick) {
-        onItemClick(intersects[0].object.userData.item);
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        mouse.x = x;
+        mouse.y = y;
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(interactiveMeshes);
+        if (intersects.length > 0 && onItemClick) {
+          onItemClick(intersects[0].object.userData.item);
+        }
       }
     };
 
     const handlePointerDrag = (e) => {
-      if (!stateRef.current.isDragging) return;
+      if (!stateRef.current.isDragging && !stateRef.current.isPanning) return;
       const deltaX = e.clientX - stateRef.current.prevMousePos.x;
       const deltaY = e.clientY - stateRef.current.prevMousePos.y;
+      stateRef.current.dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
 
-      stateRef.current.rotation.y += deltaX * 0.008;
-      stateRef.current.rotation.x = Math.max(0.1, Math.min(1.4, stateRef.current.rotation.x + deltaY * 0.008));
+      if (stateRef.current.isPanning) {
+        stateRef.current.panOffset.x = Math.max(-18, Math.min(18, stateRef.current.panOffset.x - deltaX * 0.04));
+        stateRef.current.panOffset.y = Math.max(-4, Math.min(16, stateRef.current.panOffset.y + deltaY * 0.04));
+      } else {
+        stateRef.current.rotation.y += deltaX * 0.008;
+        stateRef.current.rotation.x = Math.max(0.1, Math.min(1.4, stateRef.current.rotation.x + deltaY * 0.008));
+      }
+
       stateRef.current.prevMousePos = { x: e.clientX, y: e.clientY };
       updateCameraPos();
     };
@@ -488,6 +580,7 @@ export default function ThreeDChart({
 
     container.addEventListener('mousemove', handlePointerMove);
     container.addEventListener('mousedown', handlePointerDown);
+    container.addEventListener('contextmenu', handleContextMenu);
     window.addEventListener('mouseup', handlePointerUp);
     window.addEventListener('mousemove', handlePointerDrag);
     container.addEventListener('wheel', handleWheel, { passive: false });
@@ -525,6 +618,7 @@ export default function ThreeDChart({
       cancelAnimationFrame(animId);
       container.removeEventListener('mousemove', handlePointerMove);
       container.removeEventListener('mousedown', handlePointerDown);
+      container.removeEventListener('contextmenu', handleContextMenu);
       window.removeEventListener('mouseup', handlePointerUp);
       window.removeEventListener('mousemove', handlePointerDrag);
       container.removeEventListener('wheel', handleWheel);
@@ -536,6 +630,7 @@ export default function ThreeDChart({
   // Reset Camera View
   const handleResetCamera = () => {
     stateRef.current.rotation = { x: 0.45, y: -0.65 };
+    stateRef.current.panOffset = { x: 0, y: 4, z: 0 };
     stateRef.current.zoom = 48;
     const { camera } = stateRef.current;
     if (camera) {
@@ -543,7 +638,7 @@ export default function ThreeDChart({
       const rotX = 0.45;
       const rotY = -0.65;
       camera.position.x = dist * Math.cos(rotX) * Math.sin(rotY);
-      camera.position.y = dist * Math.sin(rotX);
+      camera.position.y = 4 + dist * Math.sin(rotX);
       camera.position.z = dist * Math.cos(rotX) * Math.cos(rotY);
       camera.lookAt(0, 4, 0);
     }
@@ -563,17 +658,17 @@ export default function ThreeDChart({
   return (
     <div
       className={`relative bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 transition-all duration-300 ${
-        isFullScreen ? 'fixed inset-4 z-50 overflow-y-auto bg-white/98 backdrop-blur-md border-2 border-brand-500' : ''
+        isFullScreen ? 'fixed inset-4 z-50 overflow-y-auto bg-white/98 backdrop-blur-md border-2 border-sky-500' : ''
       }`}
     >
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-brand-50 text-brand-700 border border-brand-200/60">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-50 text-sky-700 border border-sky-200/60">
               3D WebGL
             </span>
-            <h3 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight">{title}</h3>
+            <h3 className="font-sans font-bold text-slate-900 text-sm sm:text-base tracking-tight">{title}</h3>
           </div>
           {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
         </div>
@@ -598,7 +693,7 @@ export default function ThreeDChart({
             type="button"
             onClick={() => setAutoRotate(!autoRotate)}
             className={`p-1.5 rounded-lg border text-xs transition ${
-              autoRotate ? 'bg-brand-50 border-brand-300 text-brand-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              autoRotate ? 'bg-sky-50 border-sky-300 text-sky-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
             }`}
             title={autoRotate ? 'Pause 3D rotation' : 'Auto-rotate 3D view'}
           >
@@ -631,7 +726,7 @@ export default function ThreeDChart({
               type="button"
               onClick={() => setShowDataTable(!showDataTable)}
               className={`p-1.5 rounded-lg border text-xs transition ${
-                showDataTable ? 'bg-brand-50 border-brand-300 text-brand-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                showDataTable ? 'bg-sky-50 border-sky-300 text-sky-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
               }`}
               title="Show numerical data table"
             >
@@ -660,9 +755,9 @@ export default function ThreeDChart({
         <canvas ref={canvasRef} className="w-full h-full block" />
 
         {/* 3D Manipulation Instructions Overlay */}
-        <div className="absolute bottom-2 left-3 text-[10px] text-slate-400 font-medium pointer-events-none flex items-center space-x-1.5 bg-white/70 backdrop-blur-xs px-2 py-0.5 rounded-md border border-slate-200/50">
+        <div className="absolute bottom-2 left-3 text-[10px] text-slate-400 font-medium pointer-events-none flex items-center space-x-1.5 bg-white/75 backdrop-blur-xs px-2 py-0.5 rounded-md border border-slate-200/50">
           <Info size={11} className="text-slate-400" />
-          <span>Drag to rotate 360° • Scroll to zoom • Hover/click bars</span>
+          <span>Drag to rotate • Shift/Right-drag to pan • Scroll to zoom • Click element to inspect</span>
         </div>
 
         {/* Floating Glass Tooltip */}
