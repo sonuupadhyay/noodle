@@ -38,8 +38,6 @@ export default function FoodManagementView() {
     const tab = params.get('tab');
     if (tab === 'categories') return 'categories';
     if (tab === 'menus') return 'menus';
-    if (tab === 'verification') return 'verification';
-    if (tab === 'photos') return 'photos';
     if (tab === 'combos') return 'combos';
     if (tab === 'availability') return 'availability';
     return 'items';
@@ -123,9 +121,6 @@ export default function FoodManagementView() {
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.vendor?.kitchenName?.toLowerCase().includes(search.toLowerCase());
 
-    if (activeTab === 'verification') {
-      return matchesSearch && item.approvalStatus === 'PENDING';
-    }
     if (activeTab === 'combos') {
       const hasDiscount = item.discountPricePaise && item.pricePaise > item.discountPricePaise;
       const isThaliOrCombo = item.name.toLowerCase().includes('thali') || item.name.toLowerCase().includes('combo');
@@ -146,8 +141,6 @@ export default function FoodManagementView() {
     { id: 'items', label: '33. Food Items Catalog', count: items.length, icon: UtensilsCrossed },
     { id: 'categories', label: '32. Food Categories', count: categories.length, icon: Layers },
     { id: 'menus', label: '34. Vendor Menus', count: Object.keys(vendorMenus).length, icon: Store },
-    { id: 'verification', label: '35. Jain Verification', count: items.filter(i => i.approvalStatus === 'PENDING').length, icon: ShieldCheck },
-    { id: 'photos', label: '36. Photos & Ingredients', count: items.length, icon: Camera },
     { id: 'combos', label: '37. Discounts & Combos', count: items.filter(i => (i.discountPricePaise && i.pricePaise > i.discountPricePaise) || i.name.toLowerCase().includes('thali') || i.name.toLowerCase().includes('combo')).length, icon: Tag },
     { id: 'availability', label: '38. Food Availability', count: items.filter(i => i.isAvailable !== false).length, icon: CheckCircle2 }
   ];
@@ -279,46 +272,6 @@ export default function FoodManagementView() {
         </div>
       )}
 
-      {/* TAB 36: PHOTOS & INGREDIENTS VIEW */}
-      {activeTab === 'photos' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-800">Dish Imagery & Ahimsa Ingredient Declarations</h2>
-            <span className="text-xs text-gray-500">{filteredItems.length} Dishes</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map((item) => (
-              <div key={item._id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
-                <div className="h-44 relative overflow-hidden bg-gray-100">
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-white text-[10px] font-mono">
-                    High-Res Photo Verified
-                  </span>
-                </div>
-                <div className="p-4 space-y-2 text-xs">
-                  <h3 className="font-bold text-gray-900">{item.name}</h3>
-                  <div className="p-2.5 bg-green-50 border border-green-200 rounded-lg">
-                    <span className="text-[10px] font-bold text-green-900 block mb-1 uppercase tracking-wider">
-                      Ingredients & Ahimsa Declaration
-                    </span>
-                    <p className="text-[11px] text-green-800">
-                      {item.ingredients || '100% Zero Root Vegetables, No Onion, No Garlic, Made in Dedicated Pure Jain Vessel.'}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {item.jainTags?.map((tag) => (
-                      <span key={tag} className="px-2 py-0.5 bg-gray-100 text-gray-700 text-[10px] rounded-md font-semibold">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* TAB 38: FOOD AVAILABILITY TOGGLES */}
       {activeTab === 'availability' && (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
@@ -378,8 +331,8 @@ export default function FoodManagementView() {
         </div>
       )}
 
-      {/* TABS 33, 35, 37: CATALOG, VERIFICATION & COMBOS LISTING */}
-      {(activeTab === 'items' || activeTab === 'verification' || activeTab === 'combos') && (
+      {/* TABS 33, 37: CATALOG & COMBOS LISTING */}
+      {(activeTab === 'items' || activeTab === 'combos') && (
         <>
           {/* Category Filter Pills (only on general items catalog) */}
           {activeTab === 'items' && (
@@ -413,23 +366,12 @@ export default function FoodManagementView() {
             </div>
           )}
 
-          {activeTab === 'verification' && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center justify-between">
-              <span className="font-semibold">
-                Pending Satvik Verification Queue: Review kitchen ingredients and verify strictly no root vegetables before approval.
-              </span>
-              <span className="font-bold">{filteredItems.length} Pending Review</span>
-            </div>
-          )}
-
           {/* Food Items Grid */}
           {loading ? (
             <div className="bg-white p-12 text-center text-xs text-gray-400">Loading food items...</div>
           ) : filteredItems.length === 0 ? (
             <div className="bg-white p-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">
-              {activeTab === 'verification'
-                ? 'All submitted food items have been verified and approved!'
-                : 'No food items found matching your filters.'}
+              No food items found matching your filters.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -126,8 +126,6 @@ export default function AdminLayout({ children }) {
         { name: '32. Food Categories', path: '/admin/food?tab=categories', icon: Layers },
         { name: '33. Food Items', path: '/admin/food', icon: UtensilsCrossed },
         { name: '34. Vendor Menus', path: '/admin/food?tab=menus', icon: Store },
-        { name: '35. Jain Dietary Verification', path: '/admin/food?tab=verification', icon: ShieldCheck },
-        { name: '36. Photos & Ingredients', path: '/admin/food?tab=photos', icon: Camera },
         { name: '37. Discounts & Combos', path: '/admin/food?tab=combos', icon: Tag },
         { name: '38. Food Availability', path: '/admin/food?tab=availability', icon: CheckCircle2 }
       ]
