@@ -1,5 +1,6 @@
 import { Order } from '../models/Order.js';
 import { railwayService } from '../integrations/railway/railway.provider.js';
+import { railwayRequestManager } from '../integrations/railway/railwayRequestManager.js';
 import { Notification } from '../models/Notification.js';
 import { logger } from '../utils/logger.js';
 import { notifyOrderChange } from '../utils/socket.js';
@@ -9,6 +10,7 @@ export class TrainDelayMonitor {
    * Check all active orders and poll live running status
    */
   async checkActiveOrderTrains() {
+    await railwayRequestManager.ensureHydrated();
     // If quota circuit breaker is tripped, skip background polling to preserve API access
     if (railwayService.provider?.isQuotaThrottled && railwayService.provider.isQuotaThrottled()) {
       return { checkedCount: 0, skipped: true, reason: 'QUOTA_THROTTLED' };

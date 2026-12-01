@@ -237,10 +237,15 @@ const OrderSchema = new mongoose.Schema({
   },
   deliveryEarning: { type: Number, default: 0 },
   deliveryEarningPaise: { type: Number, default: 0 },
+  deliveryPaidPaise: { type: Number, default: 0 },
   deliverySettlementStatus: {
     type: String,
-    enum: ['PENDING', 'SETTLED', 'FAILED'],
+    enum: ['PENDING', 'PROCESSING', 'PARTIALLY_SETTLED', 'SETTLED', 'FAILED'],
     default: 'PENDING'
+  },
+  deliverySettlementId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DeliverySettlement'
   },
   deliveryEarningsCredited: {
     type: Boolean,

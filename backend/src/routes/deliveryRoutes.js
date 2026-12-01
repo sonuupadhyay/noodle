@@ -16,6 +16,7 @@ import {
   reportDeliveryFailure,
   recordLocationPing,
   getEarnings,
+  getDeliverySettlementReceiptPartner,
   getDeliveryHistory,
   getDeliveryNotifications,
   createDeliverySupportTicket,
@@ -52,6 +53,7 @@ router.post('/orders/:orderId/report-failure', reportDeliveryFailure);
 
 router.post('/location', recordLocationPing);
 router.get('/earnings', getEarnings);
+router.get('/settlements/:settlementId/receipt', getDeliverySettlementReceiptPartner);
 router.get('/history', getDeliveryHistory);
 router.get('/notifications', getDeliveryNotifications);
 router.post('/support/tickets', createDeliverySupportTicket);

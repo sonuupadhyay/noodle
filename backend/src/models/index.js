@@ -14,6 +14,7 @@ export { FoodItem } from './FoodItem.js';
 export { Cart } from './Cart.js';
 export { Order } from './Order.js';
 export { DeliveryAssignment } from './DeliveryAssignment.js';
+export { DeliveryEvent } from './DeliveryEvent.js';
 export { DeliveryTracking } from './DeliveryTracking.js';
 export { Payment } from './Payment.js';
 export { Refund } from './Refund.js';
@@ -37,4 +38,8 @@ export { TrainInformationCache } from './TrainInformationCache.js';
 export { StationInformationCache } from './StationInformationCache.js';
 export { LiveTrainSnapshot } from './LiveTrainSnapshot.js';
 export { RailwaySearchHistory } from './RailwaySearchHistory.js';
+export { TrainOperationalEvent } from './TrainOperationalEvent.js';
+export { StationTimetableSnapshot } from './StationTimetableSnapshot.js';
+export { TrainHistoricalPerformance } from './TrainHistoricalPerformance.js';
+export { RailwayQuotaUsage } from './RailwayQuotaUsage.js';
 

@@ -6,6 +6,7 @@ import { generateNumericOTP, hashString } from '../utils/helpers.js';
 import { ENV } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import { notifyOrderChange, broadcastEvent } from '../utils/socket.js';
+import { recordDeliveryEvent, mapStatusToEventMeta } from './deliveryEventService.js';
 
 // Enforced state transition table
 const ALLOWED_TRANSITIONS = {
@@ -147,6 +148,35 @@ export class OrderEngine {
     logger.info(`Order ${order.orderNumber} transitioned: ${currentStatus} -> ${newStatus} by ${changedBy}`);
     notifyOrderChange(order, 'order_updated');
 
+    const evtMeta = mapStatusToEventMeta(newStatus);
+    const resolvedActorType = changedBy?.includes('VENDOR')
+      ? 'VENDOR'
+      : changedBy?.includes('DELIVERY_PARTNER')
+        ? 'DELIVERY_PARTNER'
+        : changedBy?.includes('CUSTOMER')
+          ? 'CUSTOMER'
+          : changedBy?.includes('ADMIN')
+            ? 'ADMIN'
+            : 'SYSTEM';
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || order.deliveryPartnerId || null,
+      eventType: evtMeta.eventType,
+      title: evtMeta.title,
+      previousStatus: currentStatus,
+      newStatus,
+      actorType: resolvedActorType,
+      actorName: changedBy || 'System',
+      notes: note || '',
+      isException: Boolean(evtMeta.isException),
+      metadata: {
+        orderNumber: order.orderNumber,
+        stationCode: order.deliveryStationCode,
+        trainNumber: order.trainNumber
+      }
+    });
+
     if (newStatus === 'ARRIVED_AT_STATION') {
       broadcastEvent('order_arrived_station', {
         orderId: order._id,
@@ -197,6 +227,18 @@ export class OrderEngine {
     order.vendorPickupOTP.isVerified = true;
     order.vendorPickupOTP.verifiedAt = new Date();
     await order.save();
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || order.deliveryPartnerId || null,
+      eventType: 'PICKUP_OTP_VERIFIED',
+      title: 'Vendor Pickup OTP Verified',
+      previousStatus: order.orderStatus,
+      newStatus: 'PICKED_UP',
+      actorType: 'DELIVERY_PARTNER',
+      actorName: 'Delivery Partner',
+      notes: 'Package handed over at vendor kitchen after OTP verification'
+    });
 
     await this.transitionStatus(orderId, 'PICKED_UP', 'DELIVERY_PARTNER', 'Verified with Vendor Pickup OTP');
     return { success: true, message: 'Pickup OTP verified successfully. Order is now PICKED_UP.' };
@@ -250,6 +292,19 @@ export class OrderEngine {
     order.deliveryOTP.isVerified = true;
     order.deliveryOTP.verifiedAt = new Date();
     await order.save();
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || order.deliveryPartnerId || deliveryPartnerId || null,
+      eventType: 'DELIVERY_OTP_VERIFIED',
+      title: 'Customer Delivery OTP Verified',
+      previousStatus: order.orderStatus,
+      newStatus: 'DELIVERED',
+      actorType: 'DELIVERY_PARTNER',
+      actorId: deliveryPartnerId || null,
+      actorName: 'Delivery Partner',
+      notes: 'Passenger verified 4-digit OTP at train seat'
+    });
 
     await this.transitionStatus(orderId, 'DELIVERED', 'DELIVERY_PARTNER', 'Verified with Passenger Delivery OTP');
     return { success: true, message: 'Delivery OTP verified! Order DELIVERED successfully.' };

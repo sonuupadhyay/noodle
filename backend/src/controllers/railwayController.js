@@ -1,5 +1,15 @@
 import { railwayService } from '../integrations/railway/railway.provider.js';
+import { railwayRequestManager } from '../integrations/railway/railwayRequestManager.js';
 import { journeyDiscoveryService } from '../services/journeyDiscoveryService.js';
+import {
+  getRailwayDashboardOverview,
+  adminAuditedPnrEnquiry,
+  searchTrainsComprehensive,
+  getStationComprehensiveProfile,
+  getCancelledBulletinWithImpact,
+  getStationVendorNetworkAdmin,
+  updateStationVendorMappingAdmin
+} from '../services/railwayIntelligenceService.js';
 import { Train } from '../models/Train.js';
 import { Station } from '../models/Station.js';
 import { TrainInformationCache } from '../models/TrainInformationCache.js';
@@ -324,7 +334,15 @@ export async function getLiveTrainStatus(req, res, next) {
       return sendRailwayError(res, result, 404, 'LIVE_STATUS_UNAVAILABLE');
     }
 
-    return sendSuccess(res, result.data, `Live running status (${version.toUpperCase()}) retrieved.`);
+    return sendSuccess(res, {
+      ...(result.data || {}),
+      isCached: Boolean(result.isCached),
+      isStale: Boolean(result.isStale),
+      isQuotaExhausted: Boolean(result.isQuotaExhausted),
+      source: result.source,
+      cachedAt: result.cachedAt || null,
+      notice: result.notice || null
+    }, result.notice || `Live running status (${version.toUpperCase()}) retrieved.`);
   } catch (err) {
     if (
       err.isQuotaExhausted ||
@@ -366,17 +384,23 @@ export async function getLiveTrainTrackingV2(req, res, next) {
 }
 
 /**
- * 7. Get Train History
+ * 7. Get Train History (supports range & custom date bounds)
  */
 export async function getTrainHistory(req, res, next) {
   try {
     const { trainNumber } = req.params;
-    const { date } = req.query;
-    const result = await railwayService.getTrainHistory(trainNumber, date);
+    const { date, range = '90d', customStart, customEnd } = req.query;
+    const result = await railwayService.getTrainHistory(trainNumber, date, { range, customStart, customEnd });
     if (!result.success) {
       return sendError(res, result.error || 'Train history not available for this journey date.', 404);
     }
-    return sendSuccess(res, result.data, 'Historical train journey performance retrieved.');
+    return sendSuccess(res, {
+      ...(result.data || {}),
+      isCached: Boolean(result.isCached),
+      isQuotaExhausted: Boolean(result.isQuotaExhausted),
+      source: result.source,
+      notice: result.notice || null
+    }, result.notice || 'Historical train journey performance retrieved.');
   } catch (err) {
     if (
       err.isQuotaExhausted ||
@@ -392,16 +416,23 @@ export async function getTrainHistory(req, res, next) {
 }
 
 /**
- * 8. Get Train Delays
+ * 8. Get Train Delays (supports range & custom date bounds)
  */
 export async function getTrainDelays(req, res, next) {
   try {
     const { trainNumber } = req.params;
-    const result = await railwayService.getTrainDelays(trainNumber);
+    const { range = '90d', customStart, customEnd } = req.query;
+    const result = await railwayService.getTrainDelays(trainNumber, { range, customStart, customEnd });
     if (!result.success) {
       return sendError(res, result.error || 'Train delay statistics not available.', 404);
     }
-    return sendSuccess(res, result.data, 'Train delay statistics retrieved.');
+    return sendSuccess(res, {
+      ...(result.data || {}),
+      isCached: Boolean(result.isCached),
+      isQuotaExhausted: Boolean(result.isQuotaExhausted),
+      source: result.source,
+      notice: result.notice || null
+    }, result.notice || 'Train delay statistics retrieved.');
   } catch (err) {
     if (
       err.isQuotaExhausted ||
@@ -609,7 +640,15 @@ export async function getStationTimetable(req, res, next) {
     if (!result.success) {
       return sendError(res, result.error || 'Station timetable unavailable.', 404);
     }
-    return sendSuccess(res, result.data, `Full station timetable for ${code}.`);
+    return sendSuccess(res, {
+      ...(result.data || {}),
+      isCached: Boolean(result.isCached),
+      isStale: Boolean(result.isStale),
+      isQuotaExhausted: Boolean(result.isQuotaExhausted),
+      source: result.source,
+      cachedAt: result.cachedAt || null,
+      notice: result.notice || null
+    }, result.notice || `Full station timetable for ${code}.`);
   } catch (err) {
     if (
       err.isQuotaExhausted ||
@@ -828,14 +867,115 @@ export async function planJourneyDelivery(req, res, next) {
 }
 
 /**
- * 22. Reset Railway Quota / Probe State (Admin Action)
+ * 22. Reset Internal Railway Breaker & Perform Controlled Health Probe (Admin Action)
  */
 export async function resetRailwayQuota(req, res) {
   try {
-    const { limit = 50, usage = 0 } = req.body || {};
-    const { railwayRequestManager } = await import('../integrations/railway/railwayRequestManager.js');
-    railwayRequestManager.resetQuota(limit, usage);
-    return sendSuccess(res, railwayRequestManager.quotaState, 'Railway API circuit breaker and quota reset successfully.');
+    await railwayRequestManager.resetInternalBreaker({
+      adminUser: req.user,
+      probeStatus: 'ADMIN_CONTROLLED_REPROBE'
+    });
+    const probeHealth = await railwayService.checkHealth({ forceProbe: true });
+    return sendSuccess(
+      res,
+      {
+        quota: railwayRequestManager.quotaState,
+        health: probeHealth
+      },
+      probeHealth.isQuotaExhausted
+        ? 'Internal circuit breaker reset & re-probed: RailKit external billing quota is still exhausted (429).'
+        : (probeHealth.success
+            ? 'Internal breaker reset & upstream RailKit probe succeeded!'
+            : `Internal breaker reset. Upstream probe status: ${probeHealth.healthStatus}`)
+    );
+  } catch (err) {
+    return sendError(res, err.message, 500);
+  }
+}
+
+// ==========================================
+// DEDICATED AUTHORIZED ADMIN INTELLIGENCE CONTROLLERS
+// ==========================================
+export async function getRailwayDashboardAdmin(req, res, next) {
+  try {
+    const data = await getRailwayDashboardOverview();
+    return sendSuccess(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminPnrEnquiryController(req, res, next) {
+  try {
+    const result = await adminAuditedPnrEnquiry({
+      pnr: req.body?.pnr || req.query?.pnr,
+      adminUser: req.user,
+      ipAddress: req.ip || ''
+    });
+    if (!result.success) {
+      return sendRailwayError(res, result, 404, 'PNR_NOT_FOUND');
+    }
+    return sendSuccess(res, result.data, 'Authorized PNR enquiry completed & audited.');
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function adminSearchTrainsController(req, res, next) {
+  try {
+    const result = await searchTrainsComprehensive(req.query || {});
+    return sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminStationProfileController(req, res, next) {
+  try {
+    const result = await getStationComprehensiveProfile(req.params.query);
+    return sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminCancelledBulletinController(req, res, next) {
+  try {
+    const result = await getCancelledBulletinWithImpact(req.query || {});
+    return sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminVendorMappingListController(req, res, next) {
+  try {
+    const result = await getStationVendorNetworkAdmin(req.query || {});
+    return sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminVendorMappingUpdateController(req, res, next) {
+  try {
+    const result = await updateStationVendorMappingAdmin({
+      ...req.body,
+      adminUser: req.user,
+      ipAddress: req.ip || ''
+    });
+    return sendSuccess(res, result, `Station mapping ${result.action} completed.`);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function adminTestConnectionController(req, res) {
+  try {
+    const health = await railwayService.checkHealth({ forceProbe: true });
+    return sendSuccess(res, health, `Railway gateway probe status: ${health.healthStatus}`);
   } catch (err) {
     return sendError(res, err.message, 500);
   }

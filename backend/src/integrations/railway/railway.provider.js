@@ -8,8 +8,8 @@ export class RailwayService {
   }
 
   // Health
-  async checkHealth() {
-    return this.provider.checkHealth();
+  async checkHealth(options = {}) {
+    return this.provider.checkHealth(options);
   }
 
   // PNR
@@ -42,8 +42,8 @@ export class RailwayService {
     return this.provider.trackTrainV2(trainNumber, date);
   }
 
-  async getTrainHistory(trainNumber, date) {
-    return this.provider.getTrainHistory(trainNumber, date);
+  async getTrainHistory(trainNumber, date, options = {}) {
+    return this.provider.getTrainHistory(trainNumber, date, options);
   }
 
   async getLiveTrainStatus(trainNumber, stationCode, date) {
@@ -54,8 +54,8 @@ export class RailwayService {
     return this.provider.searchTrainBetweenStations(from, to, date, userId);
   }
 
-  async getTrainDelays(trainNumber) {
-    return this.provider.getTrainDelays(trainNumber);
+  async getTrainDelays(trainNumber, options = {}) {
+    return this.provider.getTrainDelays(trainNumber, options);
   }
 
   async getLiveTrainMap(trainNumber, date) {

@@ -62,6 +62,15 @@ export function subscribeToRealtimeUpdates(callback) {
     'delivery_partner_status_changed',
     'VENDOR_SETTLEMENT_COMPLETED',
     'settlement_updated',
+    'admin:settlement:updated',
+    'partner:earning:updated',
+    'partner:settlement:created',
+    'partner:settlement:updated',
+    'partner:payment:completed',
+    'partner:bank_updated',
+    'delivery_event_recorded',
+    'earnings_updated',
+    'delivery_completed',
     'ORDER_CREATED',
     'ORDER_CONFIRMED',
     'ORDER_ACCEPTED',
@@ -80,7 +89,15 @@ export function subscribeToRealtimeUpdates(callback) {
     'ORDER_ESCALATED',
     'ORDER_RESOLVED',
     'ticket_created',
-    'customer_complaint_created'
+    'customer_complaint_created',
+    'railway:train:status',
+    'railway:train:delay',
+    'railway:train:cancelled',
+    'railway:train:diverted',
+    'railway:station:updates',
+    'railway:api:health',
+    'railway:api:quota',
+    'railway:quota_status'
   ];
 
   events.forEach((evt) => s.on(evt, handleUpdate));

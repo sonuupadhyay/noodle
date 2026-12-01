@@ -97,10 +97,8 @@ export default function AdminLayout({ children }) {
       items: [
         { name: '14. Delivery Fleet Partners', path: '/admin/delivery-partners', icon: Bike },
         { name: '15. Partner Registration', path: '/admin/delivery-partners?tab=registration', icon: FileText },
-        { name: '16. Partner Verification', path: '/admin/delivery-partners?tab=verification', icon: ShieldCheck },
         { name: '17. Delivery Assignments', path: '/admin/delivery-partners?tab=assignments', icon: Navigation },
-        { name: '18. Earnings & Settlements', path: '/admin/delivery-partners?tab=settlements', icon: DollarSign },
-        { name: '19. Fleet Availability', path: '/admin/delivery-partners?tab=availability', icon: Radio }
+        { name: '18. Earnings & Settlements', path: '/admin/delivery-partners?tab=settlements', icon: DollarSign }
       ]
     },
     {

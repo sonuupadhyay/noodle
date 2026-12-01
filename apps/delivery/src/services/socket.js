@@ -11,6 +11,26 @@ const SOCKET_SERVER_URL = import.meta.env.VITE_SOCKET_URL ||
 
 let socket = null;
 
+function joinPartnerRooms(s) {
+  if (!s || !s.connected) return;
+  s.emit('join_room', 'delivery_partner_room');
+  try {
+    const rawPartner = localStorage.getItem('pjm_delivery_partner');
+    if (rawPartner) {
+      const parsedPartner = JSON.parse(rawPartner);
+      if (parsedPartner?._id) s.emit('join_room', `partner_${parsedPartner._id}`);
+      if (parsedPartner?.user?._id) s.emit('join_room', `user_${parsedPartner.user._id}`);
+      else if (parsedPartner?.user) s.emit('join_room', `user_${parsedPartner.user}`);
+    }
+    const rawUser = localStorage.getItem('pjm_delivery_user');
+    if (rawUser) {
+      const parsedUser = JSON.parse(rawUser);
+      if (parsedUser?._id) s.emit('join_room', `user_${parsedUser._id}`);
+      if (parsedUser?.partnerId) s.emit('join_room', `partner_${parsedUser.partnerId}`);
+    }
+  } catch {}
+}
+
 export function getDeliverySocket() {
   if (!socket) {
     socket = io(SOCKET_SERVER_URL, {
@@ -23,39 +43,56 @@ export function getDeliverySocket() {
 
     socket.on('connect', () => {
       console.log('🟢 Connected to Delivery Partner Socket Stream:', socket.id);
-      socket.emit('join_room', 'delivery_partner_room');
+      joinPartnerRooms(socket);
     });
 
     socket.on('disconnect', () => {
       console.log('🔴 Disconnected from Delivery Partner Socket Stream');
     });
+  } else {
+    joinPartnerRooms(socket);
   }
   return socket;
 }
 
-export function subscribeToDeliveryUpdates(callback) {
+export function subscribeToDeliveryUpdates(callback, onReconnect = null) {
   const s = getDeliverySocket();
 
-  const handleUpdate = (data) => {
-    if (callback) callback(data);
+  const handleUpdate = (eventName) => (data) => {
+    if (callback) callback(data, eventName);
   };
 
-  s.on('assignment_offered', handleUpdate);
-  s.on('order_updated', handleUpdate);
-  s.on('order_status_updated', handleUpdate);
-  s.on('order_arrived_station', handleUpdate);
-  s.on('order_delivered', handleUpdate);
-  s.on('delivery_location_update', handleUpdate);
-  s.on('train_delay_alert', handleUpdate);
+  const events = [
+    'assignment_offered',
+    'order_updated',
+    'order_status_updated',
+    'order_arrived_station',
+    'order_delivered',
+    'delivery_location_update',
+    'train_delay_alert',
+    'partner:earning:updated',
+    'partner:settlement:created',
+    'partner:settlement:updated',
+    'partner:payment:completed',
+    'earnings_updated',
+    'settlement_updated'
+  ];
+
+  const handlers = events.map((evt) => {
+    const fn = handleUpdate(evt);
+    s.on(evt, fn);
+    return [evt, fn];
+  });
+
+  const reconnectHandler = () => {
+    joinPartnerRooms(s);
+    if (onReconnect) onReconnect();
+  };
+  s.on('connect', reconnectHandler);
 
   return () => {
-    s.off('assignment_offered', handleUpdate);
-    s.off('order_updated', handleUpdate);
-    s.off('order_status_updated', handleUpdate);
-    s.off('order_arrived_station', handleUpdate);
-    s.off('order_delivered', handleUpdate);
-    s.off('delivery_location_update', handleUpdate);
-    s.off('train_delay_alert', handleUpdate);
+    handlers.forEach(([evt, fn]) => s.off(evt, fn));
+    s.off('connect', reconnectHandler);
   };
 }
 

@@ -143,7 +143,7 @@ export default function App() {
           path="/admin/railway"
           element={
             <ProtectedRoute>
-              <RailwayIntelligenceView defaultSection="tracking" />
+              <RailwayIntelligenceView defaultSection="dashboard" />
             </ProtectedRoute>
           }
         />

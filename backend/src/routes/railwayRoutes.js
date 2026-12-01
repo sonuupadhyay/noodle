@@ -24,6 +24,8 @@ import {
   resetRailwayQuota,
   planJourneyDelivery
 } from '../controllers/railwayController.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { authorizeRoles } from '../middleware/roleMiddleware.js';
 
 const router = express.Router();
 
@@ -64,8 +66,18 @@ router.get('/cancelled', getCancelledTrains);
 router.get('/availability', getSeatAvailability);
 router.get('/fare', getFareLookup);
 
-// Admin Monitoring
-router.get('/admin/monitoring', getRailwayMonitoring);
-router.post('/admin/reset-quota', resetRailwayQuota);
+// Admin Monitoring (Role-Restricted)
+router.get(
+  '/admin/monitoring',
+  protect,
+  authorizeRoles('SUPER_ADMIN', 'ADMIN', 'RAILWAY_OPERATIONS_MANAGER', 'OPERATIONS_MANAGER'),
+  getRailwayMonitoring
+);
+router.post(
+  '/admin/reset-quota',
+  protect,
+  authorizeRoles('SUPER_ADMIN', 'ADMIN', 'RAILWAY_OPERATIONS_MANAGER'),
+  resetRailwayQuota
+);
 
 export default router;

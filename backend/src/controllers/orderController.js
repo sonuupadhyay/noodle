@@ -11,6 +11,7 @@ import { deliveryAssignmentEngine } from '../services/deliveryAssignmentEngine.j
 import { generateOrderNumber, generateNumericOTP, hashString } from '../utils/helpers.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { notifyOrderChange } from '../utils/socket.js';
+import { recordDeliveryEvent } from '../services/deliveryEventService.js';
 
 export async function validateOrderFeasibility(req, res, next) {
   try {
@@ -220,6 +221,30 @@ export async function createOrder(req, res, next) {
     // Cart will be cleared automatically in verifyPayment once payment is confirmed
 
     notifyOrderChange(order, 'order_created');
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || null,
+      eventType: 'ORDER_PLACED',
+      title: 'Customer Placed Order',
+      newStatus: 'ORDER_PLACED',
+      actorType: 'CUSTOMER',
+      actorId: req.user._id,
+      actorName: passengerName || req.user.name || 'Customer',
+      notes: `Order placed for train ${trainNumber}, coach ${coach}, seat ${seat}`
+    });
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      eventType: 'PAYMENT_INITIATED',
+      title: 'Payment Initiated',
+      previousStatus: 'ORDER_PLACED',
+      newStatus: 'CREATED',
+      actorType: 'CUSTOMER',
+      actorId: req.user._id,
+      actorName: passengerName || req.user.name || 'Customer',
+      notes: `Gateway order ${payment.gatewayOrderId} created for ₹${(pricing.totalPayablePaise / 100).toFixed(2)}`
+    });
 
     return sendSuccess(res, {
       order,

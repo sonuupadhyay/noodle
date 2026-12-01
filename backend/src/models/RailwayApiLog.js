@@ -62,6 +62,19 @@ const RailwayApiLogSchema = new mongoose.Schema({
     type: Number,
     default: 1
   },
+  requestCategory: {
+    type: String,
+    default: 'GENERAL',
+    index: true
+  },
+  retryCount: {
+    type: Number,
+    default: 0
+  },
+  isTimeout: {
+    type: Boolean,
+    default: false
+  },
   timestamp: {
     type: Date,
     default: Date.now,

@@ -14,6 +14,8 @@ import { ENV } from '../config/env.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
 import { uploadBase64ToCloudinary } from '../services/uploadService.js';
+import { recordDeliveryEvent } from '../services/deliveryEventService.js';
+import { computePartnerAuthoritativeLedger, getSettlementReceiptData } from '../services/deliverySettlementService.js';
 
 async function resolveImageUri(uri, folder) {
   if (!uri || typeof uri !== 'string') return uri;
@@ -117,12 +119,19 @@ export async function updateDeliveryProfile(req, res, next) {
 
     await partner.save();
 
-    // Broadcast profile update to listeners (e.g., vendor order queue, admin fleet map)
-    broadcastEvent('delivery_partner_updated', {
+    // Broadcast profile & bank details update in real time to Admin ERP and partner listeners
+    const updatePayload = {
       partnerId: partner._id,
       fullName: partner.fullName,
-      profilePhotoUrl: partner.profilePhotoUrl
-    });
+      profilePhotoUrl: partner.profilePhotoUrl,
+      bankDetails: partner.bankDetails || {},
+      updatedAt: new Date()
+    };
+    broadcastEvent('delivery_partner_updated', updatePayload);
+    if (bankDetails) {
+      broadcastEvent('partner:bank_updated', updatePayload);
+      broadcastEvent('admin:settlement:updated', { ...updatePayload, trigger: 'partner_bank_updated' });
+    }
 
     const refreshed = await DeliveryPartner.findById(partner._id)
       .populate('user', 'name phone email profilePhoto')
@@ -580,6 +589,22 @@ export async function acceptAssignment(req, res, next) {
     partner.dutyStatus = 'BUSY';
     await partner.save();
 
+    if (order) {
+      await recordDeliveryEvent({
+        orderId: order._id,
+        deliveryAssignmentId: assignment._id,
+        deliveryPartnerId: partner._id,
+        eventType: 'PARTNER_ACCEPTED',
+        title: 'Partner Accepted Assignment',
+        previousStatus: 'OFFERED',
+        newStatus: 'ACCEPTED',
+        actorType: 'DELIVERY_PARTNER',
+        actorId: partner._id,
+        actorName: partner.fullName || req.user?.name || 'Delivery Partner',
+        notes: `Partner accepted assignment at station ${assignment.stationCode}`
+      });
+    }
+
     broadcastEvent('assignment_accepted', {
       assignmentId: assignment._id,
       partnerId: partner._id,
@@ -616,6 +641,21 @@ export async function rejectAssignment(req, res, next) {
     assignment.rejectionReason = reason;
     assignment.respondedAt = new Date();
     await assignment.save();
+
+    await recordDeliveryEvent({
+      orderId: assignment.order,
+      deliveryAssignmentId: assignment._id,
+      deliveryPartnerId: assignment.deliveryPartner || null,
+      eventType: 'PARTNER_REJECTED',
+      title: 'Partner Declined Assignment',
+      previousStatus: 'OFFERED',
+      newStatus: 'REJECTED',
+      actorType: 'DELIVERY_PARTNER',
+      actorId: assignment.deliveryPartner || null,
+      actorName: req.user?.name || 'Delivery Partner',
+      notes: reason,
+      isException: true
+    });
 
     broadcastEvent('assignment_rejected', {
       assignmentId: assignment._id,
@@ -738,6 +778,18 @@ export async function verifyDeliveryOtp(req, res, next) {
         }
       );
 
+      await recordDeliveryEvent({
+        orderId: order._id,
+        deliveryPartnerId: partner._id,
+        eventType: 'EARNINGS_CREDITED',
+        title: 'Partner Earnings Credited',
+        newStatus: 'PENDING_SETTLEMENT',
+        actorType: 'SYSTEM',
+        actorName: 'Delivery Payroll Engine',
+        notes: `₹${(payoutPaise / 100).toFixed(2)} credited to ${partner.fullName}'s pending payout ledger`,
+        metadata: { payoutPaise, deliveryChargePaise: order.pricing?.deliveryFeePaise || 0 }
+      });
+
       broadcastEvent('delivery_completed', {
         orderId: order._id,
         orderNumber: order.orderNumber,
@@ -773,6 +825,7 @@ export async function reportDeliveryFailure(req, res, next) {
 
     order.deliveryFailureReason = failureReason;
     order.deliveryNotes = notes;
+    await order.save();
     await orderEngine.transitionStatus(orderId, 'DELIVERY_FAILED', 'DELIVERY_PARTNER', `Delivery exception: ${failureReason} - ${notes}`);
 
     return sendSuccess(res, order, 'Delivery exception reported to Admin Operations.');
@@ -831,85 +884,91 @@ export async function getEarnings(req, res, next) {
     const partner = await DeliveryPartner.findOne({ user: req.user._id });
     if (!partner) return sendError(res, 'Partner not found', 404);
 
-    const completedDeliveries = await Order.find({
-      deliveryPartner: partner._id,
-      orderStatus: 'DELIVERED'
-    })
-      .populate('vendor', 'kitchenName name')
-      .sort({ updatedAt: -1, createdAt: -1 });
-
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - now.getDay());
-    startOfWeek.setHours(0, 0, 0, 0);
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    let todayEarningsPaise = 0;
-    let weeklyEarningsPaise = 0;
-    let monthlyEarningsPaise = 0;
-    const totalEarningsPaise = partner.earningsPaise?.total || 0;
-    const pendingEarningsPaise = partner.earningsPaise?.pendingSettlement || 0;
-
-    const formattedHistory = completedDeliveries.map((ord) => {
-      const deliveryChargePaise = ord.pricing?.deliveryFeePaise || ord.deliveryChargeTotalPaise || 0;
-      const partnerEarningPaise = ord.pricing?.deliveryPartnerPayablePaise || ord.deliveryEarningPaise || deliveryChargePaise;
-      const orderDate = ord.updatedAt || ord.createdAt;
-
-      if (orderDate >= startOfToday) {
-        todayEarningsPaise += partnerEarningPaise;
-      }
-      if (orderDate >= startOfWeek) {
-        weeklyEarningsPaise += partnerEarningPaise;
-      }
-      if (orderDate >= startOfMonth) {
-        monthlyEarningsPaise += partnerEarningPaise;
-      }
-
-      return {
-        _id: ord._id,
-        orderId: ord._id,
-        orderNumber: ord.orderNumber,
-        restaurantName: ord.vendor?.kitchenName || ord.vendor?.name || 'Jain Kitchen Partner',
-        deliveryDate: orderDate,
-        deliveryStation: ord.deliveryStationName || ord.deliveryStationCode || 'Station Platform',
-        deliveryStationCode: ord.deliveryStationCode,
-        deliveryCharge: deliveryChargePaise / 100,
-        deliveryChargePaise,
-        partnerEarnings: partnerEarningPaise / 100,
-        partnerEarningsPaise: partnerEarningPaise,
-        settlementStatus: ord.deliverySettlementStatus || 'PENDING',
-        itemsCount: ord.items?.length || 0,
-        trainNumber: ord.trainNumber,
-        coach: ord.coach,
-        seat: ord.seat
-      };
+    const ledger = await computePartnerAuthoritativeLedger(partner._id, {
+      range: req.query.range || 'all',
+      customStart: req.query.customStart,
+      customEnd: req.query.customEnd,
+      paymentStatus: req.query.paymentStatus || 'ALL',
+      search: req.query.search || ''
     });
 
-    const settlements = await DeliverySettlement.find({ deliveryPartner: partner._id }).sort({ createdAt: -1 });
+    const formattedHistory = ledger.deliveries.map((d) => ({
+      _id: d.orderId,
+      orderId: d.orderId,
+      deliveryId: d.deliveryId,
+      orderNumber: d.orderNumber,
+      restaurantName: d.vendorName || 'Jain Kitchen Partner',
+      deliveryDate: d.deliveryDate,
+      deliveryStation: d.stationName || d.stationCode || 'Station Platform',
+      deliveryStationCode: d.stationCode,
+      deliveryCharge: d.deliveryChargePaise / 100,
+      deliveryChargePaise: d.deliveryChargePaise,
+      partnerEarnings: d.partnerEarningPaise / 100,
+      partnerEarningsPaise: d.partnerEarningPaise,
+      paidAmountPaise: d.paidAmountPaise,
+      remainingPayablePaise: d.remainingPayablePaise,
+      settlementStatus: d.paymentStatus,
+      paymentStatus: d.paymentStatus,
+      settlementId: d.settlementId,
+      transactionId: d.transactionId,
+      paymentMethod: d.paymentMethod,
+      paymentDate: d.paymentDate,
+      paymentProofUrl: d.paymentProofUrl,
+      receiptFileUrl: d.receiptFileUrl,
+      receiptNumber: d.receiptNumber,
+      adminNotes: d.adminNotes,
+      verificationMode: d.verificationMode,
+      trainNumber: d.trainNumber,
+      trainName: d.trainName,
+      coach: d.coach,
+      seat: d.seat
+    }));
+
+    const ls = ledger.lifetimeSummary;
 
     return sendSuccess(res, {
+      partnerInfo: ledger.partnerInfo,
       earnings: {
-        total: totalEarningsPaise,
-        today: todayEarningsPaise,
-        weekly: weeklyEarningsPaise,
-        monthly: monthlyEarningsPaise,
-        pendingSettlement: pendingEarningsPaise,
-        paid: partner.earningsPaise?.paid || 0
+        total: ls.totalEarningsPaise,
+        today: ls.todayEarningsPaise,
+        weekly: ls.weeklyEarningsPaise,
+        monthly: ls.monthlyEarningsPaise,
+        pendingSettlement: ls.pendingEarningsPaise,
+        processing: ls.processingAmountPaise,
+        paid: ls.settledAmountPaise
       },
       metrics: {
-        totalEarningsPaise,
-        todayEarningsPaise,
-        weeklyEarningsPaise,
-        monthlyEarningsPaise,
-        pendingEarningsPaise,
-        completedDeliveries: completedDeliveries.length
+        totalEarningsPaise: ls.totalEarningsPaise,
+        todayEarningsPaise: ls.todayEarningsPaise,
+        weeklyEarningsPaise: ls.weeklyEarningsPaise,
+        monthlyEarningsPaise: ls.monthlyEarningsPaise,
+        pendingEarningsPaise: ls.pendingEarningsPaise,
+        processingAmountPaise: ls.processingAmountPaise,
+        settledAmountPaise: ls.settledAmountPaise,
+        completedDeliveries: ls.completedDeliveries,
+        paidDeliveriesCount: ls.paidDeliveriesCount,
+        unpaidDeliveriesCount: ls.unpaidDeliveriesCount,
+        totalTransactions: ls.totalTransactions
       },
-      totalDeliveries: completedDeliveries.length || partner.totalDeliveries || 0,
+      lifetimeSummary: ls,
+      periodSummary: ledger.periodSummary,
+      totalDeliveries: ls.completedDeliveries,
       history: formattedHistory,
-      settlements
+      deliveries: ledger.deliveries,
+      settlements: ledger.settlements
     });
   } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function getDeliverySettlementReceiptPartner(req, res, next) {
+  try {
+    const receipt = await getSettlementReceiptData(req.params.settlementId, req.user);
+    return sendSuccess(res, receipt);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
     next(err);
   }
 }

@@ -42,7 +42,7 @@ const DeliveryAssignmentSchema = new mongoose.Schema({
   },
   settlementStatus: {
     type: String,
-    enum: ['PENDING', 'SETTLED', 'FAILED'],
+    enum: ['PENDING', 'PROCESSING', 'PARTIALLY_SETTLED', 'SETTLED', 'FAILED'],
     default: 'PENDING'
   },
   completedAt: {

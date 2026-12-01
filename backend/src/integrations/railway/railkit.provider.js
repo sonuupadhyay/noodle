@@ -9,7 +9,13 @@ import { StationInformationCache } from '../../models/StationInformationCache.js
 import { LiveTrainSnapshot } from '../../models/LiveTrainSnapshot.js';
 import { RailwaySearchHistory } from '../../models/RailwaySearchHistory.js';
 import { Train } from '../../models/Train.js';
+import { Station } from '../../models/Station.js';
 import { TrainRoute } from '../../models/TrainRoute.js';
+import { TrainOperationalEvent } from '../../models/TrainOperationalEvent.js';
+import { StationTimetableSnapshot } from '../../models/StationTimetableSnapshot.js';
+import { TrainHistoricalPerformance } from '../../models/TrainHistoricalPerformance.js';
+import { RailwayQuotaUsage } from '../../models/RailwayQuotaUsage.js';
+import { broadcastEvent, getIO } from '../../utils/socket.js';
 import { railwayRequestManager } from './railwayRequestManager.js';
 
 // Configure official RailKit SDK
@@ -111,31 +117,127 @@ export class RailKitProvider {
   }
 
   /**
-   * Health Check: tests RailKit connectivity without exposing secret keys
+   * Health Check: tests RailKit connectivity honestly without exposing secret keys
    */
-  async checkHealth() {
+  async checkHealth({ forceProbe = false } = {}) {
+    await railwayRequestManager.ensureHydrated();
     const startTime = Date.now();
     const correlationId = crypto.randomUUID();
+
+    if (!ENV.RAILKIT_API_KEY) {
+      await railwayRequestManager.recordProviderHealth('AUTH_ERROR', 0, 'RAILKIT_API_KEY is not configured.');
+      return {
+        success: false,
+        status: 'AUTH_ERROR',
+        healthStatus: 'AUTH_ERROR',
+        provider: 'RAILKIT',
+        error: 'RAILKIT_API_KEY missing in environment configuration.',
+        quota: railwayRequestManager.quotaState,
+        timestamp: new Date().toISOString()
+      };
+    }
+
+    if (!forceProbe && railwayRequestManager.isQuotaThrottled()) {
+      return {
+        success: false,
+        status: 'RATE_LIMITED',
+        healthStatus: 'RATE_LIMITED',
+        isQuotaExhausted: true,
+        provider: 'RAILKIT',
+        latencyMs: railwayRequestManager.quotaState.lastLatencyMs || 0,
+        error: railwayRequestManager.quotaState.error || 'Usage limit exceeded for current billing cycle.',
+        quota: railwayRequestManager.quotaState,
+        timestamp: new Date().toISOString()
+      };
+    }
+
     try {
       const res = await rk.stationByCode('NDLS');
       const latency = Date.now() - startTime;
-      await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 200, latency, {}, res?.success ?? true);
+      const errMsg = res?.error || res?.message || '';
+      const isQuota =
+        !res?.success &&
+        (errMsg.includes('limit exceeded') ||
+          errMsg.includes('billing cycle') ||
+          errMsg.includes('Quota') ||
+          (res?.limit && res?.usage >= res?.limit));
+      const isAuth = !res?.success && (errMsg.includes('Invalid API key') || errMsg.includes('Unauthorized'));
+
+      if (isQuota) {
+        await railwayRequestManager.recordQuotaExhausted(errMsg, res?.limit || 50, res?.usage || 50);
+        await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 429, latency, {}, false, 'QUOTA_EXHAUSTED', errMsg);
+        return {
+          success: false,
+          status: 'RATE_LIMITED',
+          healthStatus: 'RATE_LIMITED',
+          isQuotaExhausted: true,
+          provider: 'RAILKIT',
+          latencyMs: latency,
+          error: errMsg,
+          quota: railwayRequestManager.quotaState,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      if (isAuth) {
+        await railwayRequestManager.recordProviderHealth('AUTH_ERROR', latency, errMsg);
+        await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 401, latency, {}, false, 'AUTH_ERROR', errMsg);
+        return {
+          success: false,
+          status: 'AUTH_ERROR',
+          healthStatus: 'AUTH_ERROR',
+          provider: 'RAILKIT',
+          latencyMs: latency,
+          error: errMsg,
+          quota: railwayRequestManager.quotaState,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      if (res?.success) {
+        await railwayRequestManager.recordSuccess(latency);
+        await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 200, latency, {}, true);
+        return {
+          success: true,
+          status: 'UP',
+          healthStatus: 'CONNECTED',
+          provider: 'RAILKIT',
+          latencyMs: latency,
+          quota: railwayRequestManager.quotaState,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      await railwayRequestManager.recordProviderHealth('DEGRADED', latency, errMsg || 'Unexpected probe response');
+      await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 502, latency, {}, false, 'DEGRADED', errMsg);
       return {
-        success: true,
-        status: 'UP',
+        success: false,
+        status: 'DEGRADED',
+        healthStatus: 'DEGRADED',
         provider: 'RAILKIT',
         latencyMs: latency,
+        error: errMsg || 'Provider returned unsuccessful health check.',
+        quota: railwayRequestManager.quotaState,
         timestamp: new Date().toISOString()
       };
     } catch (err) {
       const latency = Date.now() - startTime;
-      await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', 500, latency, {}, false, err.code || 'ERR', err.message);
+      const isQuota = err.message?.includes('limit exceeded') || err.message?.includes('billing cycle') || err.status === 429;
+      if (isQuota) {
+        await railwayRequestManager.recordQuotaExhausted(err.message);
+      } else {
+        await railwayRequestManager.recordProviderHealth('OFFLINE', latency, err.message);
+      }
+      await this.logCall('HEALTH_CHECK', correlationId, '/stationByCode/NDLS', isQuota ? 429 : 500, latency, {}, false, err.code || 'ERR', err.message);
       return {
         success: false,
-        status: 'DOWN',
+        status: isQuota ? 'RATE_LIMITED' : 'DOWN',
+        healthStatus: isQuota ? 'RATE_LIMITED' : 'OFFLINE',
+        isQuotaExhausted: isQuota,
         provider: 'RAILKIT',
         latencyMs: latency,
         error: err.message,
+        quota: railwayRequestManager.quotaState,
         timestamp: new Date().toISOString()
       };
     }
@@ -225,9 +327,23 @@ export class RailKitProvider {
     // 2. MongoDB Persistent Cache Check (24h fresh TTL, evergreen archive)
     const cached = await TrainInformationCache.findOne({ trainNumber: cleanNo });
     if (cached && cached.expiresAt > new Date()) {
+      const raw = cached.rawData || {};
+      const resolvedSchedule = (Array.isArray(cached.schedule) && cached.schedule.length > 0)
+        ? cached.schedule
+        : (raw.schedule || raw.route || []);
+      const normalizedData = {
+        ...raw,
+        trainNumber: raw.trainNumber || cached.trainNumber || cleanNo,
+        trainName: raw.trainName || cached.trainName || raw.trainInfo?.train_name || `Train ${cleanNo}`,
+        sourceStation: raw.sourceStation || cached.sourceStation || raw.trainInfo?.from_stn_code || '',
+        destinationStation: raw.destinationStation || cached.destinationStation || raw.trainInfo?.to_stn_code || '',
+        operatingDays: raw.operatingDays || cached.operatingDays || [],
+        schedule: resolvedSchedule,
+        route: raw.route || resolvedSchedule
+      };
       const payload = {
         success: true,
-        data: cached.rawData,
+        data: normalizedData,
         source: 'RAILKIT_CACHE',
         isCached: true,
         cachedAt: cached.cachedAt,
@@ -312,12 +428,25 @@ export class RailKitProvider {
 
     // Comprehensive Archive fallback in case of quota exhaustion or upstream network error
     const dbFallback = async () => {
-      // 1. Try TrainInformationCache regardless of expiry
+      // 1. Try TrainInformationCache regardless of expiry (normalizing schedule/route)
       const archive = await TrainInformationCache.findOne({ trainNumber: cleanNo });
       if (archive && archive.rawData) {
+        const raw = archive.rawData || {};
+        const resolvedSchedule = (Array.isArray(archive.schedule) && archive.schedule.length > 0)
+          ? archive.schedule
+          : (raw.schedule || raw.route || []);
         return {
           success: true,
-          data: archive.rawData,
+          data: {
+            ...raw,
+            trainNumber: raw.trainNumber || archive.trainNumber || cleanNo,
+            trainName: raw.trainName || archive.trainName || raw.trainInfo?.train_name || `Train ${cleanNo}`,
+            sourceStation: raw.sourceStation || archive.sourceStation || raw.trainInfo?.from_stn_code || '',
+            destinationStation: raw.destinationStation || archive.destinationStation || raw.trainInfo?.to_stn_code || '',
+            operatingDays: raw.operatingDays || archive.operatingDays || [],
+            schedule: resolvedSchedule,
+            route: raw.route || resolvedSchedule
+          },
           source: 'RAILKIT_ARCHIVE_CACHE',
           isCached: true,
           isQuotaExhausted: true,
@@ -445,6 +574,186 @@ export class RailKitProvider {
   }
 
   /**
+   * Shared fallback for Live Train Tracking when upstream API quota is exhausted or network fails
+   */
+  async buildTrackingFallback(cleanNo, journeyDate, version = 'V1') {
+    // 1. Check most recent LiveTrainSnapshot (ignoring expiration)
+    const staleSnap = await LiveTrainSnapshot.findOne({ trainNumber: cleanNo }).sort({ cachedAt: -1 }).lean();
+    // 2. Load master / cached route stops + station coordinates
+    const [trainInfoRes, routeDocs] = await Promise.all([
+      TrainInformationCache.findOne({ trainNumber: cleanNo }).lean(),
+      TrainRoute.find({ trainNumber: cleanNo }).sort({ sequence: 1 }).lean()
+    ]);
+
+    const scheduleStops = (routeDocs && routeDocs.length > 0)
+      ? routeDocs.map((r) => ({
+          stationCode: r.stationCode,
+          stationName: r.stationName,
+          scheduledArrival: r.scheduledArrival || '--',
+          actualArrival: null,
+          scheduledDeparture: r.scheduledDeparture || '--',
+          actualDeparture: null,
+          haltMinutes: r.haltMinutes || 0,
+          distanceKm: r.distanceKm || 0,
+          delayMinutes: null,
+          status: 'SCHEDULED'
+        }))
+      : ((trainInfoRes?.schedule || trainInfoRes?.rawData?.route || []).map((r) => ({
+          stationCode: r.station_code || r.stnCode || r.stationCode || '',
+          stationName: r.station_name || r.stnName || r.stationName || '',
+          scheduledArrival: r.arrival_time || r.arrival || '--',
+          actualArrival: null,
+          scheduledDeparture: r.departure_time || r.departure || '--',
+          actualDeparture: null,
+          haltMinutes: r.halt_minutes || r.haltMinutes || 0,
+          distanceKm: r.distance_from_source || r.distanceKm || Number(r.distance || 0),
+          delayMinutes: null,
+          status: 'SCHEDULED'
+        })));
+
+    const codes = scheduleStops.map((s) => s.stationCode).filter(Boolean);
+    const stationDocs = codes.length
+      ? await Station.find({ stationCode: { $in: codes } }).select('stationCode stationName location city state').lean()
+      : [];
+    const coordMap = new Map(
+      stationDocs.map((st) => [
+        st.stationCode,
+        st.location?.coordinates && (st.location.coordinates[0] !== 0 || st.location.coordinates[1] !== 0)
+          ? { lng: st.location.coordinates[0], lat: st.location.coordinates[1], city: st.city, state: st.state }
+          : null
+      ])
+    );
+
+    const enrichedStops = scheduleStops.map((s) => ({
+      ...s,
+      coordinates: coordMap.get(s.stationCode) || null
+    }));
+
+    if (staleSnap && staleSnap.snapshotData) {
+      const snap = staleSnap.snapshotData;
+      return {
+        success: true,
+        data: {
+          ...snap,
+          trainNumber: cleanNo,
+          trainName: snap.trainName || trainInfoRes?.trainName || `Train ${cleanNo}`,
+          sourceStation: snap.sourceStation || trainInfoRes?.sourceStation || enrichedStops[0]?.stationCode || '',
+          destinationStation: snap.destinationStation || trainInfoRes?.destinationStation || enrichedStops[enrichedStops.length - 1]?.stationCode || '',
+          journeyDate: staleSnap.journeyDate || journeyDate,
+          stops: enrichedStops,
+          cachedAt: staleSnap.cachedAt,
+          isStale: true,
+          isScheduledOnly: false
+        },
+        source: 'LIVE_SNAPSHOT_STALE_CACHE',
+        isCached: true,
+        isStale: true,
+        cachedAt: staleSnap.cachedAt,
+        version,
+        trainNumber: cleanNo,
+        journeyDate,
+        notice: `Live RailKit quota exhausted (${railwayRequestManager.quotaState.usage}/${railwayRequestManager.quotaState.limit}). Showing last cached live snapshot from ${new Date(staleSnap.cachedAt).toLocaleString('en-IN')}.`
+      };
+    }
+
+    if (enrichedStops.length > 0 || trainInfoRes) {
+      return {
+        success: true,
+        data: {
+          trainNumber: cleanNo,
+          trainName: trainInfoRes?.trainName || `Train ${cleanNo}`,
+          sourceStation: trainInfoRes?.sourceStation || enrichedStops[0]?.stationCode || '',
+          destinationStation: trainInfoRes?.destinationStation || enrichedStops[enrichedStops.length - 1]?.stationCode || '',
+          scheduledDeparture: enrichedStops[0]?.scheduledDeparture || '--',
+          scheduledArrival: enrichedStops[enrichedStops.length - 1]?.scheduledArrival || '--',
+          operatingDays: trainInfoRes?.operatingDays || [],
+          journeyDate,
+          currentStatus: 'Scheduled Archive Only (Live API Quota Exhausted)',
+          currentStationName: null,
+          nextStationName: null,
+          previousStationName: null,
+          delayMinutes: null,
+          distanceCovered: null,
+          remainingDistance: null,
+          lastUpdated: trainInfoRes?.cachedAt || null,
+          stops: enrichedStops,
+          isStale: true,
+          isScheduledOnly: true
+        },
+        source: 'SCHEDULED_ROUTE_ARCHIVE',
+        isCached: true,
+        isStale: true,
+        cachedAt: trainInfoRes?.cachedAt || new Date().toISOString(),
+        version,
+        trainNumber: cleanNo,
+        journeyDate,
+        notice: `Live RailKit quota exhausted (${railwayRequestManager.quotaState.usage}/${railwayRequestManager.quotaState.limit}). Displaying verified scheduled corridor stops from local MongoDB archive.`
+      };
+    }
+
+    return null;
+  }
+
+  async persistLiveSnapshotAndEvents(cleanNo, journeyDate, version, snap) {
+    const ttlMs = (ENV.RAILKIT_CACHE_TTL_LIVE_SEC || 180) * 1000;
+    const expiresAt = new Date(Date.now() + ttlMs);
+    const delayMins = Number(snap.delayInMinutes ?? snap.delayMinutes ?? 0) || 0;
+    const curStation = snap.currentStationName || snap.currentStation || '';
+
+    await LiveTrainSnapshot.findOneAndUpdate(
+      { trainNumber: cleanNo, journeyDate, version },
+      {
+        trainNumber: cleanNo,
+        journeyDate,
+        version,
+        currentStation: curStation,
+        previousStation: snap.previousStationName || '',
+        nextStation: snap.nextStationName || '',
+        delayMinutes: delayMins,
+        statusNote: snap.statusNote || snap.currentStatus || '',
+        lastApiUpdate: snap.lastUpdate || snap.lastUpdated || '',
+        isFresh: true,
+        snapshotData: snap,
+        cachedAt: new Date(),
+        expiresAt
+      },
+      { upsert: true, new: true }
+    ).catch(() => {});
+
+    // Persist historical delay performance for Train History analytics
+    await TrainHistoricalPerformance.findOneAndUpdate(
+      { trainNumber: cleanNo, journeyDate },
+      {
+        trainNumber: cleanNo,
+        trainName: snap.trainName || `Train ${cleanNo}`,
+        journeyDate,
+        recordedAt: new Date(),
+        delayMinutes: delayMins,
+        status: delayMins > 5 ? 'DELAYED' : 'ON_TIME',
+        source: `RAILKIT_${version}`
+      },
+      { upsert: true }
+    ).catch(() => {});
+
+    if (delayMins > 10) {
+      await TrainOperationalEvent.create({
+        trainNumber: cleanNo,
+        trainName: snap.trainName || `Train ${cleanNo}`,
+        eventType: 'DELAY',
+        stationCode: snap.currentStationCode || '',
+        stationName: curStation,
+        delayMinutes: delayMins,
+        effectiveDate: journeyDate,
+        reason: snap.statusNote || `Running late by ${delayMins} mins`,
+        source: `RAILKIT_${version}`,
+        eventTime: new Date()
+      }).catch(() => {});
+      broadcastEvent('railway:train:delay', { trainNumber: cleanNo, delayMinutes: delayMins, currentStation: curStation, timestamp: new Date().toISOString() });
+    }
+    broadcastEvent('railway:train:status', { trainNumber: cleanNo, version, currentStation: curStation, delayMinutes: delayMins, timestamp: new Date().toISOString() });
+  }
+
+  /**
    * 3. Live Train Tracking V1 (trackTrain)
    */
   async trackTrain(trainNumber, journeyDateInput) {
@@ -459,7 +768,7 @@ export class RailKitProvider {
       return { ...inMem, isFresh: false, cacheSource: 'IN_MEMORY' };
     }
 
-    // 2. DB cache check
+    // 2. DB cache check (fresh)
     const cached = await LiveTrainSnapshot.findOne({
       trainNumber: cleanNo,
       journeyDate,
@@ -472,6 +781,7 @@ export class RailKitProvider {
         data: cached.snapshotData,
         source: 'RAILKIT_LIVE_CACHE',
         isFresh: false,
+        isCached: true,
         cachedAt: cached.cachedAt,
         version: 'V1',
         trainNumber: cleanNo,
@@ -481,40 +791,21 @@ export class RailKitProvider {
       return payload;
     }
 
-    // 3. Centralized request manager execution with in-flight deduplication
+    // 3. Centralized request manager with quota fallback
     return railwayRequestManager.execute({
       cacheKey,
       ttlMs,
       serviceName: 'LIVE_TRAIN_V1',
+      requestCategory: 'LIVE_TRACKING',
       endpoint: `/trackTrain/${cleanNo}/${journeyDate}`,
       trainNumber: cleanNo,
       requestOrigin: 'TRAIN_TRACKING',
       requestParamsMasked: { trainNumber: cleanNo, journeyDate },
+      fallbackFn: () => this.buildTrackingFallback(cleanNo, journeyDate, 'V1'),
       fetchFn: async () => {
         const result = await rk.trackTrain(cleanNo, journeyDate);
         if (result?.success && result?.data) {
-          const snap = result.data;
-          const expiresAt = new Date(Date.now() + ttlMs);
-
-          await LiveTrainSnapshot.findOneAndUpdate(
-            { trainNumber: cleanNo, journeyDate, version: 'V1' },
-            {
-              trainNumber: cleanNo,
-              journeyDate,
-              version: 'V1',
-              currentStation: snap.currentStationName || snap.currentStation || '',
-              previousStation: snap.previousStationName || '',
-              nextStation: snap.nextStationName || '',
-              delayMinutes: snap.delayInMinutes || snap.delayMinutes || 0,
-              statusNote: snap.statusNote || snap.currentStatus || '',
-              lastApiUpdate: snap.lastUpdate || snap.lastUpdated || '',
-              isFresh: true,
-              snapshotData: snap,
-              cachedAt: new Date(),
-              expiresAt
-            },
-            { upsert: true, new: true }
-          ).catch(() => { });
+          await this.persistLiveSnapshotAndEvents(cleanNo, journeyDate, 'V1', result.data);
         }
 
         return {
@@ -541,13 +832,11 @@ export class RailKitProvider {
     const cacheKey = `live_v2:${cleanNo}:${journeyDate}`;
     const ttlMs = (ENV.RAILKIT_CACHE_TTL_LIVE_SEC || 180) * 1000;
 
-    // 1. In-memory cache check
     const inMem = railwayRequestManager.getMemory(cacheKey);
     if (inMem) {
       return { ...inMem, isFresh: false, cacheSource: 'IN_MEMORY' };
     }
 
-    // 2. DB cache check
     const cached = await LiveTrainSnapshot.findOne({
       trainNumber: cleanNo,
       journeyDate,
@@ -560,6 +849,7 @@ export class RailKitProvider {
         data: cached.snapshotData,
         source: 'RAILKIT_LIVE_CACHE',
         isFresh: false,
+        isCached: true,
         cachedAt: cached.cachedAt,
         version: 'V2',
         trainNumber: cleanNo,
@@ -573,27 +863,16 @@ export class RailKitProvider {
       cacheKey,
       ttlMs,
       serviceName: 'LIVE_TRAIN_V2',
+      requestCategory: 'LIVE_TRACKING',
       endpoint: `/trackTrainV2/${cleanNo}/${journeyDate}`,
       trainNumber: cleanNo,
       requestOrigin: 'TRAIN_TRACKING',
       requestParamsMasked: { trainNumber: cleanNo, journeyDate },
+      fallbackFn: () => this.buildTrackingFallback(cleanNo, journeyDate, 'V2'),
       fetchFn: async () => {
         const result = await rk.trackTrainV2(cleanNo, journeyDate);
         if (result?.success && result?.data) {
-          const expiresAt = new Date(Date.now() + ttlMs);
-          await LiveTrainSnapshot.findOneAndUpdate(
-            { trainNumber: cleanNo, journeyDate, version: 'V2' },
-            {
-              trainNumber: cleanNo,
-              journeyDate,
-              version: 'V2',
-              isFresh: true,
-              snapshotData: result.data,
-              cachedAt: new Date(),
-              expiresAt
-            },
-            { upsert: true, new: true }
-          ).catch(() => { });
+          await this.persistLiveSnapshotAndEvents(cleanNo, journeyDate, 'V2', result.data);
         }
 
         return {
@@ -612,31 +891,87 @@ export class RailKitProvider {
   }
 
   /**
-   * 5. Train History (getTrainHistory)
+   * 5. Train History (getTrainHistory) — routed through RailwayRequestManager with MongoDB historical fallback
    */
-  async getTrainHistory(trainNumber, journeyDateInput) {
-    const correlationId = crypto.randomUUID();
-    const startTime = Date.now();
+  async getTrainHistory(trainNumber, journeyDateInput, options = {}) {
     const cleanNo = String(trainNumber || '').trim();
     const journeyDate = getISTDateString(journeyDateInput);
+    const cacheKey = `train_history:${cleanNo}:${journeyDate}`;
 
-    try {
-      const result = await rk.getTrainHistory(cleanNo, journeyDate);
-      const latency = Date.now() - startTime;
-      await this.logCall('TRAIN_HISTORY', correlationId, `/getTrainHistory/${cleanNo}/${journeyDate}`, 200, latency, { trainNumber: cleanNo, journeyDate }, result?.success);
+    const dbFallback = async () => {
+      const { range = '90d', customStart, customEnd } = options;
+      const now = new Date();
+      let since = new Date(now.getTime() - 90 * 86400000);
+      let until = now;
+      if (range === '7d') since = new Date(now.getTime() - 7 * 86400000);
+      else if (range === '30d') since = new Date(now.getTime() - 30 * 86400000);
+      else if (range === '6m') since = new Date(now.getTime() - 180 * 86400000);
+      else if (range === 'custom' && customStart) {
+        since = new Date(customStart);
+        if (customEnd) until = new Date(customEnd);
+      }
+
+      const [perfDocs, snaps, events, trainInfo] = await Promise.all([
+        TrainHistoricalPerformance.find({ trainNumber: cleanNo, recordedAt: { $gte: since, $lte: until } }).sort({ recordedAt: -1 }).lean(),
+        LiveTrainSnapshot.find({ trainNumber: cleanNo, cachedAt: { $gte: since, $lte: until } }).sort({ cachedAt: -1 }).lean(),
+        TrainOperationalEvent.find({ trainNumber: cleanNo, eventTime: { $gte: since, $lte: until } }).sort({ eventTime: -1 }).lean(),
+        TrainInformationCache.findOne({ trainNumber: cleanNo }).select('trainName sourceStation destinationStation').lean()
+      ]);
+
       return {
-        success: result?.success ?? false,
-        data: result?.data || null,
-        error: result?.error || null,
-        source: 'RAILKIT',
-        trainNumber: cleanNo,
-        journeyDate
+        success: true,
+        data: {
+          trainNumber: cleanNo,
+          trainName: trainInfo?.trainName || perfDocs[0]?.trainName || `Train ${cleanNo}`,
+          records: perfDocs,
+          snapshots: snaps,
+          events,
+          isPersistedArchive: true
+        },
+        source: 'PERSISTED_HISTORY_ARCHIVE',
+        isCached: true,
+        notice: perfDocs.length || snaps.length || events.length
+          ? 'Showing persisted operational snapshots and historical delay events recorded in MongoDB.'
+          : 'No historical runs have been persisted yet for this train in the selected period.'
       };
-    } catch (err) {
-      const latency = Date.now() - startTime;
-      await this.logCall('TRAIN_HISTORY', correlationId, `/getTrainHistory/${cleanNo}/${journeyDate}`, 500, latency, { trainNumber: cleanNo, journeyDate }, false, err.code, err.message);
-      throw err;
-    }
+    };
+
+    return railwayRequestManager.execute({
+      cacheKey,
+      ttlMs: 1800000, // 30 mins
+      serviceName: 'TRAIN_HISTORY',
+      requestCategory: 'HISTORY',
+      endpoint: `/getTrainHistory/${cleanNo}/${journeyDate}`,
+      trainNumber: cleanNo,
+      requestOrigin: 'TRAIN_HISTORY',
+      requestParamsMasked: { trainNumber: cleanNo, journeyDate },
+      fallbackFn: dbFallback,
+      fetchFn: async () => {
+        const result = await rk.getTrainHistory(cleanNo, journeyDate);
+        if (result?.success && result?.data) {
+          await TrainHistoricalPerformance.findOneAndUpdate(
+            { trainNumber: cleanNo, journeyDate },
+            {
+              trainNumber: cleanNo,
+              trainName: result.data.trainName || '',
+              journeyDate,
+              delayMinutes: result.data.delayMinutes || 0,
+              status: (result.data.delayMinutes || 0) > 5 ? 'DELAYED' : 'ON_TIME',
+              source: 'RAILKIT_HISTORY'
+            },
+            { upsert: true }
+          ).catch(() => {});
+        }
+        return {
+          success: result?.success ?? false,
+          data: result?.data || null,
+          error: result?.error || null,
+          source: 'RAILKIT',
+          trainNumber: cleanNo,
+          journeyDate
+        };
+      }
+    });
   }
 
   /**
@@ -758,13 +1093,52 @@ export class RailKitProvider {
       return payload;
     }
 
+    const stationFallback = async () => {
+      const stale = await StationInformationCache.findOne({ stationCode: code }).lean();
+      if (stale?.rawData) {
+        return {
+          success: true,
+          data: stale.rawData,
+          source: 'STATION_ARCHIVE_CACHE',
+          isCached: true,
+          cachedAt: stale.cachedAt,
+          notice: `Showing cached station profile for ${code} from archive.`
+        };
+      }
+      const stn = await Station.findOne({ stationCode: code }).lean();
+      if (stn) {
+        return {
+          success: true,
+          data: {
+            code: stn.stationCode,
+            name: stn.stationName,
+            district: stn.city,
+            state: stn.state,
+            platforms: stn.platforms || 5,
+            lat: stn.location?.coordinates?.[1] || null,
+            lon: stn.location?.coordinates?.[0] || null,
+            divisionName: `${stn.state} Division`,
+            railwayName: 'Indian Railways',
+            category: 'NSG'
+          },
+          source: 'STATION_MASTER_ARCHIVE',
+          isCached: true,
+          cachedAt: stn.updatedAt || stn.createdAt,
+          notice: `Showing verified station master profile for ${code} (upstream quota throttled).`
+        };
+      }
+      return null;
+    };
+
     return railwayRequestManager.execute({
       cacheKey,
       ttlMs,
       serviceName: 'STATION_BY_CODE',
+      requestCategory: 'STATION_INFO',
       endpoint: `/stationByCode/${code}`,
       requestOrigin: 'STATION_LOOKUP',
       requestParamsMasked: { code },
+      fallbackFn: stationFallback,
       fetchFn: async () => {
         const result = await rk.stationByCode(code);
         if (result?.success && result?.data) {
@@ -802,13 +1176,38 @@ export class RailKitProvider {
   async stationAmenities(stationCode) {
     const code = String(stationCode || '').trim().toUpperCase();
     const cacheKey = `station_amenities:${code}`;
+    const amenFallback = async () => {
+      const [stale, stn] = await Promise.all([
+        StationInformationCache.findOne({ stationCode: code }).lean(),
+        Station.findOne({ stationCode: code }).lean()
+      ]);
+      if (stale?.amenities) {
+        return { success: true, data: stale.amenities, source: 'STATION_AMENITIES_ARCHIVE', isCached: true };
+      }
+      if (stn) {
+        return {
+          success: true,
+          data: {
+            stationCode: stn.stationCode,
+            platforms: stn.platforms || 5,
+            isMasterFallback: true
+          },
+          source: 'STATION_MASTER_ARCHIVE',
+          isCached: true
+        };
+      }
+      return null;
+    };
+
     return railwayRequestManager.execute({
       cacheKey,
       ttlMs: 604800000, // 7 days
       serviceName: 'STATION_AMENITIES',
+      requestCategory: 'STATION_INFO',
       endpoint: `/stationAmenities/${code}`,
       requestOrigin: 'STATION_LOOKUP',
       requestParamsMasked: { code },
+      fallbackFn: amenFallback,
       fetchFn: async () => {
         const result = await rk.stationAmenities(code);
         return {
@@ -852,21 +1251,172 @@ export class RailKitProvider {
   }
 
   /**
-   * 11. Station Timetable (trainTimetableAtStation)
+   * 11. Station Timetable (trainTimetableAtStation) with StationTimetableSnapshot & TrainRoute synthesis fallback
    */
   async trainTimetableAtStation(stationCode) {
     const code = String(stationCode || '').trim().toUpperCase();
     const cacheKey = `station_tt:${code}`;
+    const ttlMs = 3600000;
+
+    // 1. In-memory check
+    const inMem = railwayRequestManager.getMemory(cacheKey);
+    if (inMem) {
+      return { ...inMem, isCached: true, cacheSource: 'IN_MEMORY' };
+    }
+
+    // 2. Fresh snapshot check
+    const freshSnap = await StationTimetableSnapshot.findOne({ stationCode: code, expiresAt: { $gt: new Date() } }).lean();
+    if (freshSnap) {
+      const payload = {
+        success: true,
+        data: {
+          stationCode: code,
+          stationName: freshSnap.stationName,
+          summary: freshSnap.summary,
+          trains: freshSnap.trains || [],
+          cachedAt: freshSnap.cachedAt,
+          isLive: freshSnap.source === 'RAILKIT'
+        },
+        source: freshSnap.source || 'STATION_TIMETABLE_CACHE',
+        isCached: true,
+        cachedAt: freshSnap.cachedAt
+      };
+      railwayRequestManager.setMemory(cacheKey, payload, ttlMs);
+      return payload;
+    }
+
+    const dbFallback = async () => {
+      const staleSnap = await StationTimetableSnapshot.findOne({ stationCode: code }).sort({ cachedAt: -1 }).lean();
+      if (staleSnap && staleSnap.trains?.length > 0) {
+        return {
+          success: true,
+          data: {
+            stationCode: code,
+            stationName: staleSnap.stationName,
+            summary: staleSnap.summary || `Cached Timetable at ${code} (${staleSnap.trains.length} trains)`,
+            trains: staleSnap.trains,
+            cachedAt: staleSnap.cachedAt,
+            isLive: false
+          },
+          source: 'STATION_TIMETABLE_ARCHIVE',
+          isCached: true,
+          isStale: true,
+          cachedAt: staleSnap.cachedAt,
+          notice: `Serving cached station timetable for ${code} from ${new Date(staleSnap.cachedAt).toLocaleString('en-IN')}.`
+        };
+      }
+
+      // Synthesize scheduled trains stopping at stationCode across TrainRoute + TrainInformationCache + Train
+      const [stationDoc, routeStops, cachedTrains, masterTrains] = await Promise.all([
+        Station.findOne({ stationCode: code }).lean(),
+        TrainRoute.find({ stationCode: code }).lean(),
+        TrainInformationCache.find({ 'schedule.station_code': code }).lean(),
+        Train.find({ isActive: true }).lean()
+      ]);
+
+      const masterMap = new Map(masterTrains.map((t) => [t.trainNumber, t]));
+      const trainRowsMap = new Map();
+
+      for (const stop of routeStops) {
+        const tm = masterMap.get(stop.trainNumber);
+        trainRowsMap.set(stop.trainNumber, {
+          trainNo: stop.trainNumber,
+          trainName: tm?.trainName || `Train ${stop.trainNumber}`,
+          trainType: tm?.trainType || 'Express',
+          arrival_time: stop.scheduledArrival || '--',
+          schArrival: stop.scheduledArrival || '--',
+          departure_time: stop.scheduledDeparture || '--',
+          schDeparture: stop.scheduledDeparture || '--',
+          haltMinutes: stop.haltMinutes || 0,
+          sourceStation: tm?.sourceStation || '',
+          destinationStation: tm?.destinationStation || '',
+          platform: 'TBD',
+          delayMinutes: null,
+          isLive: false,
+          status: 'Scheduled',
+          daysOfRun: tm?.operatingDays?.join(', ') || 'Daily'
+        });
+      }
+
+      for (const ct of cachedTrains) {
+        if (trainRowsMap.has(ct.trainNumber)) continue;
+        const stop = (ct.schedule || []).find((s) => String(s.station_code || s.stnCode || s.stationCode).toUpperCase() === code);
+        if (stop) {
+          trainRowsMap.set(ct.trainNumber, {
+            trainNo: ct.trainNumber,
+            trainName: ct.trainName || `Train ${ct.trainNumber}`,
+            trainType: ct.trainType || 'Express',
+            arrival_time: stop.arrival_time || stop.arrival || '--',
+            schArrival: stop.arrival_time || stop.arrival || '--',
+            departure_time: stop.departure_time || stop.departure || '--',
+            schDeparture: stop.departure_time || stop.departure || '--',
+            haltMinutes: stop.halt_minutes || stop.haltMinutes || 0,
+            sourceStation: ct.sourceStation || '',
+            destinationStation: ct.destinationStation || '',
+            platform: 'TBD',
+            delayMinutes: null,
+            isLive: false,
+            status: 'Scheduled',
+            daysOfRun: ct.operatingDays?.join(', ') || 'Daily'
+          });
+        }
+      }
+
+      const trainsList = Array.from(trainRowsMap.values()).sort((a, b) =>
+        String(a.schArrival || a.schDeparture).localeCompare(String(b.schArrival || b.schDeparture))
+      );
+
+      if (trainsList.length > 0 || stationDoc) {
+        return {
+          success: true,
+          data: {
+            stationCode: code,
+            stationName: stationDoc?.stationName || code,
+            summary: `Scheduled Archive: ${trainsList.length} trains passing through ${stationDoc?.stationName || code} (${code})`,
+            trains: trainsList,
+            cachedAt: new Date().toISOString(),
+            isLive: false
+          },
+          source: 'LOCAL_TIMETABLE_SYNTHESIS',
+          isCached: true,
+          isStale: true,
+          cachedAt: new Date().toISOString(),
+          notice: `Upstream RailKit quota exhausted or unavailable. Displaying verified scheduled timetable for ${code} from local MongoDB routes.`
+        };
+      }
+
+      return null;
+    };
 
     return railwayRequestManager.execute({
       cacheKey,
-      ttlMs: 3600000, // 1 hour
+      ttlMs,
       serviceName: 'STATION_TIMETABLE',
+      requestCategory: 'TIMETABLE',
       endpoint: `/trainTimetableAtStation/${code}`,
       requestOrigin: 'STATION_LOOKUP',
       requestParamsMasked: { code },
+      fallbackFn: dbFallback,
       fetchFn: async () => {
         const result = await rk.trainTimetableAtStation(code);
+        if (result?.success && result?.data) {
+          const trains = Array.isArray(result.data.trains) ? result.data.trains : (Array.isArray(result.data) ? result.data : []);
+          const summary = result.data.summary || `Live Station Timetable for ${code} (${trains.length} trains)`;
+          await StationTimetableSnapshot.findOneAndUpdate(
+            { stationCode: code },
+            {
+              stationCode: code,
+              stationName: result.data.stationName || code,
+              source: 'RAILKIT',
+              trains,
+              summary,
+              cachedAt: new Date(),
+              expiresAt: new Date(Date.now() + ttlMs)
+            },
+            { upsert: true }
+          ).catch(() => {});
+          broadcastEvent('railway:station:updates', { stationCode: code, count: trains.length, timestamp: new Date().toISOString() });
+        }
         return {
           success: result?.success ?? false,
           data: result?.data || null,
@@ -941,52 +1491,205 @@ export class RailKitProvider {
   }
 
   /**
-   * 14. Train Delays (getTrainDelays)
+   * 14. Train Delays (getTrainDelays) — routed through RailwayRequestManager with MongoDB historical fallback
    */
-  async getTrainDelays(trainNumber) {
+  async getTrainDelays(trainNumber, options = {}) {
     const cleanNo = String(trainNumber || '').trim();
-    if (!cleanNo || cleanNo.length !== 5) {
-      return { success: false, error: 'Train number must be exactly 5 digits.' };
+    if (!cleanNo || !/^\d{2,5}$/.test(cleanNo)) {
+      return { success: false, error: 'Train number must be 2 to 5 digits.' };
     }
-    try {
-      const result = await rk.getTrainDelays(cleanNo);
+
+    const { range = '90d', customStart, customEnd } = options;
+    const cacheKey = `train_delays:${cleanNo}`;
+
+    const dbFallback = async () => {
+      const now = new Date();
+      let since = new Date(now.getTime() - 90 * 86400000);
+      let until = now;
+      if (range === '7d') since = new Date(now.getTime() - 7 * 86400000);
+      else if (range === '30d') since = new Date(now.getTime() - 30 * 86400000);
+      else if (range === '6m') since = new Date(now.getTime() - 180 * 86400000);
+      else if (range === 'custom' && customStart) {
+        since = new Date(customStart);
+        if (customEnd) until = new Date(customEnd);
+      }
+
+      const [perfDocs, events, trainInfo] = await Promise.all([
+        TrainHistoricalPerformance.find({ trainNumber: cleanNo, recordedAt: { $gte: since, $lte: until } }).sort({ recordedAt: -1 }).lean(),
+        TrainOperationalEvent.find({ trainNumber: cleanNo, eventTime: { $gte: since, $lte: until } }).sort({ eventTime: -1 }).lean(),
+        TrainInformationCache.findOne({ trainNumber: cleanNo }).select('trainName').lean()
+      ]);
+
+      const totalRuns = perfDocs.length;
+      const delayedJourneys = perfDocs.filter((p) => (p.delayMinutes || 0) > 5).length;
+      const onTimeJourneys = totalRuns - delayedJourneys;
+      const avgDelay = totalRuns > 0
+        ? Math.round(perfDocs.reduce((s, p) => s + (p.delayMinutes || 0), 0) / totalRuns)
+        : null;
+      const maxDelay = totalRuns > 0
+        ? Math.max(...perfDocs.map((p) => p.maxDelayMinutes || p.delayMinutes || 0))
+        : null;
+
       return {
-        success: result?.success ?? false,
-        data: result?.data || null,
-        error: result?.error || null,
-        source: 'RAILKIT'
+        success: true,
+        data: {
+          trainNumber: cleanNo,
+          trainName: trainInfo?.trainName || perfDocs[0]?.trainName || `Train ${cleanNo}`,
+          isPersistedMetrics: true,
+          summary: {
+            totalRuns,
+            onTimeJourneys,
+            delayedJourneys,
+            cancelledCount: events.filter((e) => e.eventType === 'CANCELLED').length,
+            divertedCount: events.filter((e) => e.eventType === 'DIVERTED').length,
+            onTimePercentage: totalRuns > 0 ? `${Math.round((onTimeJourneys / totalRuns) * 100)}%` : null,
+            averageDelayMinutes: avgDelay,
+            maxDelayMinutes: maxDelay
+          },
+          period: { fromDate: since.toISOString().slice(0, 10), toDate: until.toISOString().slice(0, 10), range },
+          history: perfDocs,
+          events
+        },
+        source: 'PERSISTED_ANALYTICS',
+        isCached: true,
+        notice: totalRuns === 0
+          ? 'No historical journeys persisted yet for this period. Live tracking snapshots automatically accumulate history.'
+          : `Calculated from ${totalRuns} persisted journey snapshots in MongoDB.`
       };
-    } catch (err) {
-      throw err;
-    }
+    };
+
+    return railwayRequestManager.execute({
+      cacheKey,
+      ttlMs: 3600000,
+      serviceName: 'TRAIN_DELAYS',
+      requestCategory: 'HISTORY',
+      endpoint: `/getTrainDelays/${cleanNo}`,
+      trainNumber: cleanNo,
+      requestOrigin: 'TRAIN_HISTORY',
+      requestParamsMasked: { trainNumber: cleanNo },
+      fallbackFn: dbFallback,
+      fetchFn: async () => {
+        const result = await rk.getTrainDelays(cleanNo);
+        return {
+          success: result?.success ?? false,
+          data: result?.data || null,
+          error: result?.error || null,
+          source: 'RAILKIT'
+        };
+      }
+    });
   }
 
   /**
-   * 15. Cancelled Trains List (cancelList)
+   * 15. Cancelled / Diverted / Rescheduled Trains List (cancelList) with persisted OperationalEvents fallback
    */
   async cancelList(dateInput) {
-    const correlationId = crypto.randomUUID();
-    const startTime = Date.now();
     const date = getISTDateString(dateInput);
+    const cacheKey = `cancel_list:${date}`;
 
-    try {
-      const result = await rk.cancelList(date);
-      const latency = Date.now() - startTime;
-      await this.logCall('CANCEL_LIST', correlationId, `/cancelList/${date}`, 200, latency, { date }, result?.success);
+    const dbFallback = async () => {
+      const eventTypes = ['CANCELLED', 'PARTIALLY_CANCELLED', 'DIVERTED', 'RESCHEDULED', 'SHORT_TERMINATED', 'SHORT_ORIGINATED'];
+      const events = await TrainOperationalEvent.find({
+        eventType: { $in: eventTypes },
+        ...(dateInput ? { effectiveDate: date } : {})
+      })
+        .sort({ eventTime: -1 })
+        .limit(200)
+        .lean();
 
       return {
-        success: result?.success ?? false,
-        summary: result?.summary || null,
-        data: result?.data || null,
-        error: result?.error || null,
-        source: 'RAILKIT',
-        date
+        success: true,
+        summary: {
+          total: events.length,
+          fullyCancelled: events.filter((e) => e.eventType === 'CANCELLED').length,
+          partiallyCancelled: events.filter((e) => e.eventType === 'PARTIALLY_CANCELLED').length,
+          diverted: events.filter((e) => e.eventType === 'DIVERTED').length,
+          rescheduled: events.filter((e) => e.eventType === 'RESCHEDULED').length,
+          shortTerminated: events.filter((e) => e.eventType === 'SHORT_TERMINATED').length,
+          shortOriginated: events.filter((e) => e.eventType === 'SHORT_ORIGINATED').length
+        },
+        trains: events.map((e) => ({
+          trainNo: e.trainNumber,
+          trainName: e.trainName || `Train ${e.trainNumber}`,
+          cancelType: e.eventType,
+          affectedStations: e.affectedStations || (e.stationCode ? [e.stationCode] : []),
+          effectiveDate: e.effectiveDate || date,
+          reason: e.reason || 'Recorded railway bulletin',
+          source: e.source || 'OPERATIONAL_ARCHIVE',
+          updatedAt: e.updatedAt || e.eventTime
+        })),
+        data: events,
+        source: 'OPERATIONAL_EVENTS_ARCHIVE',
+        isCached: true,
+        isStale: true,
+        date,
+        notice: events.length === 0
+          ? `Upstream RailKit quota reached. Zero disruptions archived for ${date}.`
+          : `Showing ${events.length} archived railway disruption bulletins for ${date}.`
       };
-    } catch (err) {
-      const latency = Date.now() - startTime;
-      await this.logCall('CANCEL_LIST', correlationId, `/cancelList/${date}`, 500, latency, { date }, false, err.code, err.message);
-      throw err;
-    }
+    };
+
+    const res = await railwayRequestManager.execute({
+      cacheKey,
+      ttlMs: 900000, // 15 mins
+      serviceName: 'CANCEL_LIST',
+      requestCategory: 'BULLETIN',
+      endpoint: `/cancelList/${date}`,
+      requestOrigin: 'CANCELLED_BULLETIN',
+      requestParamsMasked: { date },
+      fallbackFn: dbFallback,
+      fetchFn: async () => {
+        const result = await rk.cancelList(date);
+        const list = Array.isArray(result?.data) ? result.data : (result?.data?.trains || []);
+        if (result?.success && list.length > 0) {
+          for (const trn of list.slice(0, 100)) {
+            const tNo = String(trn.trainNo || trn.train_no || '');
+            if (!tNo) continue;
+            const rawType = String(trn.cancelType || trn.status || 'CANCELLED').toUpperCase();
+            const evtType = rawType.includes('DIVERT')
+              ? 'DIVERTED'
+              : rawType.includes('RESCHED')
+                ? 'RESCHEDULED'
+                : rawType.includes('PARTIAL')
+                  ? 'PARTIALLY_CANCELLED'
+                  : 'CANCELLED';
+            await TrainOperationalEvent.findOneAndUpdate(
+              { trainNumber: tNo, effectiveDate: date, eventType: evtType },
+              {
+                trainNumber: tNo,
+                trainName: trn.trainName || trn.train_name || '',
+                eventType: evtType,
+                affectedStations: trn.affectedStations || [],
+                effectiveDate: date,
+                reason: trn.reason || trn.cancelReason || '',
+                source: 'RAILKIT',
+                eventTime: new Date(),
+                rawPayload: trn
+              },
+              { upsert: true }
+            ).catch(() => {});
+          }
+          broadcastEvent('railway:train:cancelled', { date, count: list.length, timestamp: new Date().toISOString() });
+        }
+
+        return {
+          success: result?.success ?? false,
+          summary: result?.summary || {
+            total: list.length,
+            fullyCancelled: list.filter((t) => String(t.cancelType || '').toUpperCase().includes('CANCEL')).length,
+            diverted: list.filter((t) => String(t.cancelType || '').toUpperCase().includes('DIVERT')).length,
+            rescheduled: list.filter((t) => String(t.cancelType || '').toUpperCase().includes('RESCHED')).length
+          },
+          trains: list,
+          data: result?.data || list,
+          error: result?.error || null,
+          source: 'RAILKIT',
+          date
+        };
+      }
+    });
+
+    return res;
   }
 
   /**
@@ -1068,9 +1771,10 @@ export class RailKitProvider {
   }
 
   /**
-   * 19. Retrieve Railway API Metrics for Super Admin ERP
+   * 19. Retrieve Real Railway API Metrics for Super Admin ERP (with P50/P95/P99 latencies & honest health/quota)
    */
   async getAdminMonitoringStats(days = 7) {
+    await railwayRequestManager.ensureHydrated();
     const since = new Date(Date.now() - (days * 24 * 60 * 60 * 1000));
 
     const [
@@ -1079,20 +1783,32 @@ export class RailKitProvider {
       failedCalls,
       http429Calls,
       cacheHitLogs,
-      avgLatencyData,
+      timeoutLogs,
+      latenciesDocs,
+      retryAgg,
+      statusCodeAgg,
       endpointStats,
       recentLogs,
+      recentErrors,
       cachedTrainsCount,
-      cachedStationsCount
+      cachedStationsCount,
+      quotaDoc
     ] = await Promise.all([
       RailwayApiLog.countDocuments({ timestamp: { $gte: since } }),
       RailwayApiLog.countDocuments({ timestamp: { $gte: since }, success: true }),
       RailwayApiLog.countDocuments({ timestamp: { $gte: since }, success: false }),
       RailwayApiLog.countDocuments({ timestamp: { $gte: since }, httpStatus: 429 }),
       RailwayApiLog.countDocuments({ timestamp: { $gte: since }, cacheHit: true }),
+      RailwayApiLog.countDocuments({ timestamp: { $gte: since }, $or: [{ isTimeout: true }, { httpStatus: 504 }] }),
+      RailwayApiLog.find({ timestamp: { $gte: since } }).select('responseTimeMs').lean(),
       RailwayApiLog.aggregate([
         { $match: { timestamp: { $gte: since } } },
-        { $group: { _id: null, avgResponseTime: { $avg: '$responseTimeMs' } } }
+        { $group: { _id: null, totalRetries: { $sum: { $ifNull: ['$retryCount', 0] } } } }
+      ]),
+      RailwayApiLog.aggregate([
+        { $match: { timestamp: { $gte: since } } },
+        { $group: { _id: '$httpStatus', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } }
       ]),
       RailwayApiLog.aggregate([
         { $match: { timestamp: { $gte: since } } },
@@ -1108,14 +1824,28 @@ export class RailKitProvider {
       ]),
       RailwayApiLog.find({ timestamp: { $gte: since } })
         .sort({ timestamp: -1 })
-        .limit(50)
-        .select('serviceName correlationId endpoint httpStatus success responseTimeMs requestParamsMasked errorCode errorMessage timestamp cacheHit trainNumber'),
+        .limit(100)
+        .select('serviceName requestCategory provider correlationId endpoint httpStatus success responseTimeMs requestParamsMasked errorCode errorMessage timestamp cacheHit trainNumber retryCount isTimeout'),
+      RailwayApiLog.find({ timestamp: { $gte: since }, success: false })
+        .sort({ timestamp: -1 })
+        .limit(20)
+        .select('serviceName endpoint httpStatus errorCode errorMessage timestamp'),
       TrainInformationCache.countDocuments(),
-      StationInformationCache.countDocuments()
+      StationInformationCache.countDocuments(),
+      RailwayQuotaUsage.findOne({ provider: 'RAILKIT' }).lean()
     ]);
 
-    const avgLatency = avgLatencyData[0]?.avgResponseTime ? Math.round(avgLatencyData[0].avgResponseTime) : 0;
+    const sortedLat = latenciesDocs.map((d) => Number(d.responseTimeMs) || 0).sort((a, b) => a - b);
+    const percentile = (p) => {
+      if (sortedLat.length === 0) return 0;
+      const idx = Math.min(sortedLat.length - 1, Math.floor((p / 100) * sortedLat.length));
+      return Math.round(sortedLat[idx]);
+    };
+    const avgLatency = sortedLat.length > 0
+      ? Math.round(sortedLat.reduce((s, v) => s + v, 0) / sortedLat.length)
+      : 0;
     const successRate = totalCalls > 0 ? parseFloat(((successCalls / totalCalls) * 100).toFixed(1)) : 100;
+    const cacheMisses = Math.max(0, totalCalls - cacheHitLogs);
     const managerMetrics = railwayRequestManager.getMetrics();
 
     return {
@@ -1125,14 +1855,29 @@ export class RailKitProvider {
         totalCalls,
         successCalls,
         failedCalls,
-        http429Calls: Math.max(http429Calls, managerMetrics.rateLimitedCalls),
-        cachedResponses: cacheHitLogs + managerMetrics.cacheHits,
-        cacheHitRate: totalCalls > 0 ? parseFloat((((cacheHitLogs + managerMetrics.cacheHits) / (totalCalls + managerMetrics.cacheHits)) * 100).toFixed(1)) : managerMetrics.cacheHitRate,
+        http429Calls,
+        timeoutCount: timeoutLogs,
+        totalRetries: retryAgg[0]?.totalRetries || 0,
+        cachedResponses: cacheHitLogs,
+        cacheHits: cacheHitLogs,
+        cacheMisses,
+        cacheHitRate: totalCalls > 0 ? parseFloat(((cacheHitLogs / totalCalls) * 100).toFixed(1)) : 0,
         successRate,
-        avgLatencyMs: avgLatency || 320,
-        lastSuccessfulSync: managerMetrics.lastSuccessTimestamp || new Date().toISOString()
+        avgLatencyMs: avgLatency,
+        p50LatencyMs: percentile(50),
+        p95LatencyMs: percentile(95),
+        p99LatencyMs: percentile(99),
+        lastSuccessfulSync: managerMetrics.lastSuccessTimestamp || quotaDoc?.lastSuccessfulSyncAt || null
       },
-      quota: managerMetrics.quotaState,
+      quota: {
+        ...managerMetrics.quotaState,
+        dailyUsage: quotaDoc?.dailyUsage ?? managerMetrics.quotaState.dailyUsage ?? 0,
+        internalResetHistory: quotaDoc?.internalResetHistory || []
+      },
+      healthStatus: managerMetrics.quotaState.isExhausted
+        ? 'RATE_LIMITED'
+        : (managerMetrics.quotaState.healthStatus || 'CONNECTED'),
+      statusCodeBreakdown: statusCodeAgg.map((s) => ({ status: s._id, count: s.count })),
       managerMetrics,
       cacheStats: {
         cachedTrainsCount,
@@ -1141,7 +1886,8 @@ export class RailKitProvider {
         inFlightCount: managerMetrics.inFlightCount
       },
       endpointStats,
-      recentLogs
+      recentLogs,
+      recentErrors
     };
   }
 }

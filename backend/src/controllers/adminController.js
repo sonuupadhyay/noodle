@@ -32,6 +32,21 @@ import { vendorSettlementService } from '../services/vendorSettlementService.js'
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
 import { calculateDateRange, getEnterpriseReportsMaster } from '../services/adminAnalyticsService.js';
+import { recordDeliveryEvent, mapStatusToEventMeta } from '../services/deliveryEventService.js';
+import {
+  getEnrichedDeliveryPartnersDirectory,
+  getDeliveryPartnerFullProfile,
+  getDeliveryFullInspection,
+  reportDeliveryIssueAdmin
+} from '../services/deliveryHistoryService.js';
+import {
+  getDeliverySettlementDashboardAdmin,
+  computePartnerAuthoritativeLedger,
+  uploadDeliveryPaymentProofFile,
+  createDeliverySettlement,
+  updateOrReverseDeliverySettlement,
+  getSettlementReceiptData
+} from '../services/deliverySettlementService.js';
 
 // ==========================================
 // 1. DASHBOARD & KPIS
@@ -892,7 +907,7 @@ export async function getOrderDetailAdmin(req, res, next) {
 export async function reassignDeliveryPartner(req, res, next) {
   try {
     const { orderId } = req.params;
-    const { newPartnerId, reason = 'Admin manual reassignment' } = req.body;
+    const { newPartnerId, reason = 'Admin manual reassignment', forceOperationalOverride = false } = req.body;
 
     const order = await Order.findById(orderId);
     if (!order) return sendError(res, 'Order not found', 404);
@@ -901,15 +916,52 @@ export async function reassignDeliveryPartner(req, res, next) {
       return sendError(res, `Cannot reassign partner for an order that is already ${order.orderStatus}`, 400);
     }
 
-    const prevPartner = order.deliveryPartner;
+    const postPickupStatuses = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'];
+    if (postPickupStatuses.includes(order.orderStatus) && !forceOperationalOverride) {
+      return sendError(
+        res,
+        `Unsafe reassignment blocked: Order is already ${order.orderStatus} (post-pickup). Confirm operational review override with a documented reason to reassign.`,
+        409
+      );
+    }
+
+    if (postPickupStatuses.includes(order.orderStatus) && (!reason || reason.trim().length < 8)) {
+      return sendError(
+        res,
+        'Operational review reason (minimum 8 characters) is required when overriding a post-pickup delivery assignment.',
+        400
+      );
+    }
+
+    const prevPartner = order.deliveryPartner || order.deliveryPartnerId;
     order.deliveryPartner = newPartnerId;
+    order.deliveryPartnerId = newPartnerId;
     order.statusHistory.push({
       status: order.orderStatus,
       timestamp: new Date(),
       changedBy: `${req.user?.name || 'Super Admin'} (${req.user?.role || 'SUPER_ADMIN'})`,
-      note: `Delivery partner reassigned: ${reason}`
+      note: `Delivery partner reassigned: ${reason}${forceOperationalOverride ? ' [Operational Review Override]' : ''}`
     });
     await order.save();
+
+    if (prevPartner) {
+      await DeliveryAssignment.updateMany(
+        { order: order._id, deliveryPartner: prevPartner, status: { $in: ['OFFERED', 'ACCEPTED'] } },
+        { $set: { status: 'CANCELLED', rejectionReason: `Reassigned by admin: ${reason}` } }
+      );
+    }
+
+    await DeliveryAssignment.create({
+      order: order._id,
+      deliveryPartner: newPartnerId,
+      stationCode: order.deliveryStationCode || 'BPL',
+      status: 'ACCEPTED',
+      payoutPaise: order.pricing?.deliveryPartnerPayablePaise || order.pricing?.deliveryFeePaise || 2000,
+      deliveryCharge: (order.pricing?.deliveryFeePaise || 0) / 100,
+      partnerEarningPaise: order.pricing?.deliveryPartnerPayablePaise || order.pricing?.deliveryFeePaise || 2000,
+      partnerEarning: ((order.pricing?.deliveryPartnerPayablePaise || order.pricing?.deliveryFeePaise || 2000) / 100),
+      respondedAt: new Date()
+    });
 
     await auditService.logAction({
       adminId: req.user._id,
@@ -918,8 +970,25 @@ export async function reassignDeliveryPartner(req, res, next) {
       action: 'REASSIGN_DELIVERY_PARTNER',
       entity: 'Order',
       entityId: order._id,
-      previousValue: { partner: prevPartner },
-      newValue: { partner: newPartnerId, reason }
+      previousValue: { partner: prevPartner, orderStatus: order.orderStatus },
+      newValue: { partner: newPartnerId, reason, forceOperationalOverride },
+      ipAddress: req.ip || '',
+      notes: reason
+    });
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: newPartnerId,
+      eventType: 'ADMIN_REASSIGNED_PARTNER',
+      title: 'Admin Reassigned Delivery Partner',
+      previousStatus: order.orderStatus,
+      newStatus: order.orderStatus,
+      actorType: 'ADMIN',
+      actorId: req.user?._id,
+      actorName: req.user?.name || 'Super Admin',
+      notes: reason,
+      isException: true,
+      metadata: { previousPartnerId: prevPartner, newPartnerId, forceOperationalOverride }
     });
 
     broadcastEvent('DELIVERY_PARTNER_ASSIGNED', {
@@ -1026,7 +1095,24 @@ export async function updateOrderStatusAdmin(req, res, next) {
       entity: 'Order',
       entityId: order._id,
       previousValue: { status: prevStatus },
-      newValue: { status, reason }
+      newValue: { status, reason },
+      ipAddress: req.ip || '',
+      notes: reason
+    });
+
+    const meta = mapStatusToEventMeta(status);
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || order.deliveryPartnerId || null,
+      eventType: meta.eventType,
+      title: `Admin Update: ${meta.title}`,
+      previousStatus: prevStatus,
+      newStatus: status,
+      actorType: 'ADMIN',
+      actorId: req.user?._id,
+      actorName: req.user?.name || 'Super Admin',
+      notes: reason,
+      isException: Boolean(meta.isException)
     });
 
     const socketEvent = status === 'PAYMENT_CONFIRMED' ? 'ORDER_CONFIRMED' : 'ORDER_STATUS_UPDATED';
@@ -1065,7 +1151,23 @@ export async function escalateOrderAdmin(req, res, next) {
       entity: 'Order',
       entityId: order._id,
       previousValue: { status: prevStatus },
-      newValue: { status: 'ESCALATED', reason }
+      newValue: { status: 'ESCALATED', reason },
+      ipAddress: req.ip || '',
+      notes: reason
+    });
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryPartnerId: order.deliveryPartner || order.deliveryPartnerId || null,
+      eventType: 'ADMIN_INTERVENTION',
+      title: 'Admin Escalated Order for Priority Resolution',
+      previousStatus: prevStatus,
+      newStatus: 'ESCALATED',
+      actorType: 'ADMIN',
+      actorId: req.user?._id,
+      actorName: req.user?.name || 'Super Admin',
+      notes: reason,
+      isException: true
     });
 
     broadcastEvent('ORDER_ESCALATED', { orderId: order._id, orderNumber: order.orderNumber, reason, timestamp: new Date() });
@@ -2120,4 +2222,169 @@ export async function updateAdminUserRole(req, res, next) {
     next(err);
   }
 }
+
+// ==========================================
+// DELIVERY HISTORY, INSPECTION & FINANCIAL WORKSTATION
+// ==========================================
+export async function getEnrichedDeliveryPartnersDirectoryAdmin(req, res, next) {
+  try {
+    const data = await getEnrichedDeliveryPartnersDirectory(req.query);
+    return sendSuccess(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getDeliveryPartnerProfileAdmin(req, res, next) {
+  try {
+    const { partnerId } = req.params;
+    const data = await getDeliveryPartnerFullProfile({
+      partnerId,
+      ...req.query,
+      revealSensitive: req.query.revealSensitive === 'true',
+      adminUser: req.user,
+      ipAddress: req.ip || '',
+      purpose: req.query.purpose || 'Admin partner profile inspection'
+    });
+    return sendSuccess(res, data);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function inspectDeliveryAdmin(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const data = await getDeliveryFullInspection({
+      orderId,
+      revealSensitive: req.query.revealSensitive === 'true',
+      adminUser: req.user,
+      ipAddress: req.ip || '',
+      purpose: req.query.purpose || 'Admin delivery inspection'
+    });
+    return sendSuccess(res, data);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function revealDeliverySensitiveAdmin(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { purpose = 'Authorized operational audit verification' } = req.body || {};
+    const data = await getDeliveryFullInspection({
+      orderId,
+      revealSensitive: true,
+      adminUser: req.user,
+      ipAddress: req.ip || '',
+      purpose
+    });
+    return sendSuccess(res, data, 'Sensitive customer & PNR details revealed and audit-logged.');
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function reportDeliveryIssueController(req, res, next) {
+  try {
+    const { orderId } = req.params;
+    const { issueType, subject, notes, priority } = req.body || {};
+    const result = await reportDeliveryIssueAdmin({
+      orderId,
+      issueType,
+      subject,
+      notes,
+      priority,
+      adminUser: req.user,
+      ipAddress: req.ip || ''
+    });
+    return sendSuccess(res, result, 'Delivery operational issue logged and support ticket created.', 201);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function getDeliverySettlementDashboardController(req, res, next) {
+  try {
+    const data = await getDeliverySettlementDashboardAdmin(req.query);
+    return sendSuccess(res, data);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function getPartnerFinancialProfileController(req, res, next) {
+  try {
+    const { partnerId } = req.params;
+    const data = await computePartnerAuthoritativeLedger(partnerId, req.query);
+    return sendSuccess(res, data);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function uploadDeliveryProofController(req, res, next) {
+  try {
+    const file = req.files?.proof?.[0] || req.files?.file?.[0] || req.files?.receipt?.[0] || req.file;
+    const result = await uploadDeliveryPaymentProofFile(file);
+    return sendSuccess(res, result, 'Payment evidence uploaded securely to cloud storage.', 201);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function createDeliverySettlementController(req, res, next) {
+  try {
+    const result = await createDeliverySettlement({
+      ...req.body,
+      adminUser: req.user,
+      ipAddress: req.ip || ''
+    });
+    return sendSuccess(
+      res,
+      result,
+      `Settlement ${result.settlement.settlementId} recorded and synced in real time.`,
+      201
+    );
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function reverseDeliverySettlementController(req, res, next) {
+  try {
+    const { settlementId } = req.params;
+    const { action = 'REVERSE', reason = '' } = req.body || {};
+    const result = await updateOrReverseDeliverySettlement({
+      settlementId,
+      action,
+      reason,
+      adminUser: req.user,
+      ipAddress: req.ip || ''
+    });
+    return sendSuccess(res, result, `Settlement updated to ${result.settlement.status} with permanent audit log.`);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
+export async function getDeliverySettlementReceiptAdminController(req, res, next) {
+  try {
+    const receipt = await getSettlementReceiptData(req.params.settlementId, req.user);
+    return sendSuccess(res, receipt);
+  } catch (err) {
+    if (err.statusCode) return sendError(res, err.message, err.statusCode);
+    next(err);
+  }
+}
+
 

@@ -2,6 +2,7 @@ import { DeliveryPartner } from '../models/DeliveryPartner.js';
 import { DeliveryAssignment } from '../models/DeliveryAssignment.js';
 import { Order } from '../models/Order.js';
 import { logger } from '../utils/logger.js';
+import { recordDeliveryEvent } from './deliveryEventService.js';
 
 export class DeliveryAssignmentEngine {
   /**
@@ -54,6 +55,20 @@ export class DeliveryAssignmentEngine {
     // Also assign partner tentatively to order
     order.deliveryPartner = selectedPartner._id;
     await order.save();
+
+    await recordDeliveryEvent({
+      orderId: order._id,
+      deliveryAssignmentId: assignment._id,
+      deliveryPartnerId: selectedPartner._id,
+      eventType: 'PARTNER_ASSIGNED',
+      title: 'Delivery Partner Assigned & Offer Sent',
+      previousStatus: order.orderStatus,
+      newStatus: 'OFFERED',
+      actorType: 'SYSTEM',
+      actorName: 'Delivery Assignment Engine',
+      notes: `Assigned to ${selectedPartner.fullName} at station ${stationCode}`,
+      metadata: { stationCode, payoutPaise: assignment.payoutPaise }
+    });
 
     logger.info(`Assigned Order ${order.orderNumber} to Delivery Partner ${selectedPartner.fullName} (${selectedPartner._id})`);
     return {
