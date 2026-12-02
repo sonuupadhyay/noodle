@@ -848,7 +848,9 @@ export default function CustomerDashboard() {
                               {expandedOrderId === ord._id && (() => {
                                 const dSummary = calculateOrderPriceSummary(ord.items || [], ord.coupon, {
                                   overrideDeliveryFeePaise: ord.pricing?.deliveryFeePaise,
-                                  otherChargesPaise: (ord.pricing?.platformFeePaise || 0) + (ord.pricing?.taxPaise || 0)
+                                  platformFeePaise: ord.pricing?.platformFeePaise || 0,
+                                  feeGstPaise: ord.pricing?.feeGstPaise ?? ord.pricing?.taxPaise ?? 0,
+                                  waivedReason: ord.pricing?.platformFeeSnapshot?.waivedReason || ''
                                 });
                                 return (
                                   <div className="mt-2 p-2.5 bg-white rounded-lg border border-slate-200 text-xs space-y-1.5 text-slate-600 font-medium animate-in fade-in duration-150">
@@ -868,6 +870,18 @@ export default function CustomerDashboard() {
                                       <span className="text-slate-700">Delivery Charges</span>
                                       <span className="font-mono font-bold text-slate-900">{dSummary.formatted.deliveryCharges}</span>
                                     </div>
+                                    {(dSummary.platformFeePaise > 0 || dSummary.waivedReason) && (
+                                      <div className="flex justify-between items-center">
+                                        <span className="text-slate-700">Platform Fee</span>
+                                        <span className="font-mono font-bold text-slate-900">{dSummary.formatted.platformFee}</span>
+                                      </div>
+                                    )}
+                                    {dSummary.feeGstPaise > 0 && (
+                                      <div className="flex justify-between items-center text-slate-500 text-[11px]">
+                                        <span>GST on Platform Fee</span>
+                                        <span className="font-mono font-semibold">{dSummary.formatted.feeGst}</span>
+                                      </div>
+                                    )}
                                     <div className="border-t border-slate-100 pt-1.5 flex justify-between items-baseline font-bold text-xs text-slate-900">
                                       <span>Grand Total Paid:</span>
                                       <span className="font-mono text-sm text-[#1d4ed8]">{dSummary.formatted.grandTotal}</span>

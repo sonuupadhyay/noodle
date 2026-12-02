@@ -6,12 +6,32 @@ import { Coupon } from '../models/Coupon.js';
 import { Notification } from '../models/Notification.js';
 import { feasibilityEngine } from '../services/feasibilityEngine.js';
 import { commissionEngine } from '../services/commissionEngine.js';
+import { platformFeeService } from '../services/platformFeeService.js';
 import { orderEngine } from '../services/orderEngine.js';
 import { deliveryAssignmentEngine } from '../services/deliveryAssignmentEngine.js';
 import { generateOrderNumber, generateNumericOTP, hashString } from '../utils/helpers.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
-import { notifyOrderChange } from '../utils/socket.js';
+import { notifyOrderChange, broadcastEvent } from '../utils/socket.js';
 import { recordDeliveryEvent } from '../services/deliveryEventService.js';
+
+export async function previewOrderPlatformFee(req, res, next) {
+  try {
+    const body = req.method === 'GET' ? req.query : req.body;
+    const foodSubtotalPaise = Math.max(0, Math.round(Number(body?.foodSubtotalPaise || 0)));
+    const vendorId = body?.vendorId || null;
+    const snapshot = await platformFeeService.calculatePlatformFee({
+      foodSubtotalPaise,
+      vendorId
+    });
+    const resolvedRule = await platformFeeService.resolveActiveRuleForVendor(vendorId);
+    return sendSuccess(res, {
+      ...snapshot,
+      activeRule: resolvedRule.effectiveRule
+    });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function validateOrderFeasibility(req, res, next) {
   try {
@@ -209,6 +229,7 @@ export async function createOrder(req, res, next) {
 
     // Create payment intent
     const payment = await Payment.create({
+      transactionId: `TXN-${orderNumber}`,
       order: order._id,
       customer: req.user._id,
       amountPaise: pricing.totalPayablePaise,
@@ -281,6 +302,9 @@ export async function verifyPayment(req, res, next) {
 
     // Transition state machine to PAYMENT_CONFIRMED & trigger ledgers
     await orderEngine.transitionStatus(order._id, 'PAYMENT_CONFIRMED', 'PAYMENT_GATEWAY', 'Payment verified successfully');
+
+    broadcastEvent('finance:updated', { trigger: 'payment_captured', orderNumber: order.orderNumber });
+    broadcastEvent('finance:ledger:posted', { referenceId: order.orderNumber, type: 'ORDER' });
 
     // Notify customer
     await Notification.create({

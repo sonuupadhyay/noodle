@@ -1,10 +1,20 @@
 import mongoose from 'mongoose';
 
 const RefundSchema = new mongoose.Schema({
+  refundId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   order: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Order',
     required: true,
+    index: true
+  },
+  orderNumber: {
+    type: String,
     index: true
   },
   payment: {
@@ -16,6 +26,11 @@ const RefundSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  refundType: {
+    type: String,
+    enum: ['FULL', 'PARTIAL'],
+    default: 'FULL'
+  },
   amountPaise: {
     type: Number,
     required: true
@@ -26,16 +41,32 @@ const RefundSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['PENDING', 'PROCESSED', 'FAILED'],
+    enum: ['PENDING', 'APPROVED', 'PROCESSED', 'REJECTED', 'FAILED'],
     default: 'PENDING',
     index: true
   },
+  eligibilityChecked: {
+    type: Boolean,
+    default: true
+  },
+  eligibilityNote: String,
   gatewayRefundId: String,
+  refundReference: String,
+  refundProofUrl: String,
+  refundProofFilename: String,
+  rejectionReason: String,
   processedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   },
-  processedAt: Date
+  processedAt: Date,
+  auditLog: [{
+    action: String,
+    actorName: String,
+    actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    timestamp: { type: Date, default: Date.now },
+    note: String
+  }]
 }, {
   timestamps: true
 });

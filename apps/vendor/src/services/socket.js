@@ -53,6 +53,12 @@ export function subscribeToVendorUpdates(callback) {
   s.on('VENDOR_PAYMENT_REVERSED', handleUpdate);
   s.on('VENDOR_SETTLEMENT_UPDATED', handleUpdate);
   s.on('settlement_updated', handleUpdate);
+  s.on('REFUND_COMPLETED', handleUpdate);
+  s.on('finance:updated', handleUpdate);
+  s.on('platformFee:updated', handleUpdate);
+  s.on('platformFee:overrideUpdated', handleUpdate);
+  s.on('platformFee:transactionCreated', handleUpdate);
+  s.on('platformFee:refundAdjusted', handleUpdate);
 
   return () => {
     s.off('vendor_status_updated', handleUpdate);
@@ -68,6 +74,12 @@ export function subscribeToVendorUpdates(callback) {
     s.off('VENDOR_PAYMENT_REVERSED', handleUpdate);
     s.off('VENDOR_SETTLEMENT_UPDATED', handleUpdate);
     s.off('settlement_updated', handleUpdate);
+    s.off('REFUND_COMPLETED', handleUpdate);
+    s.off('finance:updated', handleUpdate);
+    s.off('platformFee:updated', handleUpdate);
+    s.off('platformFee:overrideUpdated', handleUpdate);
+    s.off('platformFee:transactionCreated', handleUpdate);
+    s.off('platformFee:refundAdjusted', handleUpdate);
   };
 }
 

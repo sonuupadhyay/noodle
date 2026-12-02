@@ -79,6 +79,31 @@ import {
   getRailwayMonitoring,
   resetRailwayQuota
 } from '../controllers/railwayController.js';
+import {
+  getFinanceDashboardController,
+  getPaymentsDirectoryController,
+  getExtendedCommissionController,
+  upsertCategoryCommissionRuleController,
+  deleteCategoryCommissionRuleController,
+  getPlatformFeeDashboardController,
+  updatePlatformFeeConfigController,
+  upsertVendorPlatformFeeController,
+  editVendorPlatformFeeController,
+  toggleVendorPlatformFeeController,
+  deleteVendorPlatformFeeController,
+  getDeliveryChargesDashboardController,
+  updateDeliveryChargeConfigController,
+  getRefundsDashboardController,
+  createRefundRequestController,
+  approveRefundController,
+  rejectRefundController,
+  getGstTaxDashboardController,
+  updateGstTaxConfigController,
+  getReconciliationDashboardController,
+  resolveReconciliationController,
+  getLedgersDashboardController,
+  reverseLedgerJournalController
+} from '../controllers/financeController.js';
 import { uploadMiddleware } from '../services/uploadService.js';
 import {
   getDashboardOverview,
@@ -152,6 +177,30 @@ router.post('/deliveries/:orderId/report-issue', reportDeliveryIssueController);
 
 // Financials & Settlements
 router.get('/financials', getFinancialSummary);
+router.get('/finance/dashboard', getFinanceDashboardController);
+router.get('/finance/payments', getPaymentsDirectoryController);
+router.get('/finance/commissions/extended', getExtendedCommissionController);
+router.post('/finance/commissions/category', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), upsertCategoryCommissionRuleController);
+router.delete('/finance/commissions/category/:categoryId', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), deleteCategoryCommissionRuleController);
+router.get('/finance/platform-fees', getPlatformFeeDashboardController);
+router.put('/finance/platform-fees', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), updatePlatformFeeConfigController);
+router.post('/finance/platform-fees/vendor', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), upsertVendorPlatformFeeController);
+router.put('/finance/platform-fees/vendor/:overrideId', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), editVendorPlatformFeeController);
+router.patch('/finance/platform-fees/vendor/:overrideId/toggle', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), toggleVendorPlatformFeeController);
+router.delete('/finance/platform-fees/vendor/:overrideId', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), deleteVendorPlatformFeeController);
+router.get('/finance/delivery-charges', getDeliveryChargesDashboardController);
+router.put('/finance/delivery-charges', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), updateDeliveryChargeConfigController);
+router.get('/finance/refunds', getRefundsDashboardController);
+router.post('/finance/refunds', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), createRefundRequestController);
+router.put('/finance/refunds/:id/approve', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), approveRefundController);
+router.put('/finance/refunds/:id/reject', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), rejectRefundController);
+router.get('/finance/tax', getGstTaxDashboardController);
+router.put('/finance/tax', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), updateGstTaxConfigController);
+router.get('/finance/reconciliation', getReconciliationDashboardController);
+router.post('/finance/reconciliation/resolve', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), resolveReconciliationController);
+router.get('/finance/ledgers', getLedgersDashboardController);
+router.post('/finance/ledgers/:journalId/reverse', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'), reverseLedgerJournalController);
+
 router.get('/settlements/dashboard', getVendorSettlementsDashboard);
 router.get('/settlements/vendor/:vendorId', getVendorSettlementDetail);
 router.post('/settlements/vendor-payment', processVendorSettlementPayment);

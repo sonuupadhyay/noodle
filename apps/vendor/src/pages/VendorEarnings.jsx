@@ -78,7 +78,9 @@ export default function VendorEarnings() {
     isCustomCommission: false,
     commissionSource: 'DEFAULT_PLATFORM',
     commissionReason: '',
-    platformFeeRupees: 10,
+    platformFeeRupees: 0,
+    activePlatformFeeConfig: null,
+    platformFeeSummary: { totalFeeAppliedPaise: 0, totalFeeGstPaise: 0, totalWithGstPaise: 0, ordersCount: 0, waivedCount: 0 },
     deliveryFeeRupees: 50,
     orderDeductions: []
   });
@@ -493,7 +495,7 @@ export default function VendorEarnings() {
       });
       filename = `Pending_Vendor_Payables_${new Date().toISOString().slice(0, 10)}.csv`;
     } else if (type === 'commission') {
-      rows.push(['Order Number', 'Date', 'Gross Food Value (Rs)', 'Platform Commission %', 'Platform Fee Deducted (Rs)', 'Kitchen Net Share %', 'Net Earnings (Rs)']);
+      rows.push(['Order Number', 'Date', 'Gross Food Value (Rs)', 'Platform Commission %', 'Commission Deducted (Rs)', 'Platform Fee (Rs)', 'Fee GST (Rs)', 'Kitchen Net Share %', 'Net Earnings (Rs)']);
       orderDeductions.forEach((o) => {
         rows.push([
           `#${o.orderNumber}`,
@@ -501,6 +503,8 @@ export default function VendorEarnings() {
           ((o.foodSubtotalPaise || 0) / 100).toFixed(2),
           `${o.commissionPercent}%`,
           ((o.commissionAmountPaise || 0) / 100).toFixed(2),
+          ((o.platformFeePaise || 0) / 100).toFixed(2),
+          ((o.platformFeeGstPaise || 0) / 100).toFixed(2),
           `${o.vendorSharePercent}%`,
           ((o.vendorPayablePaise || 0) / 100).toFixed(2)
         ]);
@@ -782,7 +786,24 @@ export default function VendorEarnings() {
             <span>Platform commission of {currentCommRate}% (₹{platformCommission.toFixed(2)}) has been deducted strictly from eligible food order subtotal.</span>
           </p>
           <p className="text-[11px] text-gray-500">
-            <strong>Calculation Rule:</strong> Delivery charges (₹{data.deliveryFeeRupees || 50}), railway runner technology fees (₹{data.platformFeeRupees || 10}), and GST are managed via dedicated platform accounts and are <em>never deducted</em> from your kitchen meal earnings.
+            <strong>Active Platform Fee Policy:</strong>{' '}
+            {data.activePlatformFeeConfig ? (
+              <>
+                <span className="font-semibold text-gray-800">
+                  {data.activePlatformFeeConfig.source === 'VENDOR_OVERRIDE' ? 'Vendor Override' : 'Global Policy'} —{' '}
+                  {data.activePlatformFeeConfig.mode === 'PERCENTAGE'
+                    ? `${data.activePlatformFeeConfig.percentRate}%`
+                    : data.activePlatformFeeConfig.mode === 'HYBRID'
+                    ? `₹${((data.activePlatformFeeConfig.fixedPaise || 0) / 100).toFixed(2)} + ${data.activePlatformFeeConfig.percentRate}%`
+                    : `₹${((data.activePlatformFeeConfig.fixedPaise || 0) / 100).toFixed(2)}`}
+                </span>
+                {data.activePlatformFeeConfig.gstApplicable && ` (+${data.activePlatformFeeConfig.gstPercent}% GST)`}
+                {data.activePlatformFeeConfig.waiveAboveOrderPaise > 0 && ` • Waived on orders ≥ ₹${(data.activePlatformFeeConfig.waiveAboveOrderPaise / 100).toFixed(0)}`}
+              </>
+            ) : (
+              <>₹{Number(data.platformFeeRupees ?? 0).toFixed(2)} / order</>
+            )}
+            {' • '}Delivery charges (₹{Number(data.deliveryFeeRupees ?? 50).toFixed(2)}) and platform fees/GST are tracked separately in platform ledgers cleanly per order (Total Platform Fees on your orders: <strong>₹{((data.platformFeeSummary?.totalFeeAppliedPaise || 0) / 100).toFixed(2)}</strong>, GST: <strong>₹{((data.platformFeeSummary?.totalFeeGstPaise || 0) / 100).toFixed(2)}</strong>).
           </p>
         </div>
       </div>
@@ -1595,6 +1616,7 @@ export default function VendorEarnings() {
                   <th className="py-3 px-4 text-right">Food Value</th>
                   <th className="py-3 px-4 text-center">Commission %</th>
                   <th className="py-3 px-4 text-right">Commission Deducted</th>
+                  <th className="py-3 px-4 text-right">Platform Fee & GST</th>
                   <th className="py-3 px-4 text-center">Vendor Share %</th>
                   <th className="py-3 px-4 text-right">Net Kitchen Earnings</th>
                 </tr>
@@ -1617,6 +1639,15 @@ export default function VendorEarnings() {
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-red-600 font-semibold">
                       -₹{((o.commissionAmountPaise || 0) / 100).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-gray-700">
+                      <div>₹{((o.platformFeePaise || 0) / 100).toFixed(2)}</div>
+                      {(o.platformFeeGstPaise || 0) > 0 && (
+                        <div className="text-[10px] text-blue-700">+₹{(o.platformFeeGstPaise / 100).toFixed(2)} GST</div>
+                      )}
+                      {o.platformFeeSnapshot?.waivedReason && (
+                        <div className="text-[10px] text-emerald-700 font-semibold">Waived</div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-green-100 text-green-800">

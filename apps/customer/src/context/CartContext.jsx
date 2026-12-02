@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../services/api';
+import { getSocket } from '../services/socket';
 import { calculateOrderPriceSummary } from '../utils/pricing';
 
 const CartContext = createContext(null);
@@ -512,10 +513,70 @@ export function CartProvider({ children }) {
     }));
   };
 
-  // 5-Row Order Price Calculations via Centralized Pricing Engine
-  const priceSummary = useMemo(() => {
+  // Real-time Server-Calculated Platform Fee & GST State
+  const [liveFeePreview, setLiveFeePreview] = useState({
+    platformFeePaise: 0,
+    gstAmountPaise: 0,
+    waivedReason: '',
+    appliedSource: 'GLOBAL_CONFIG',
+    appliedMode: 'FIXED',
+    feePercent: 0,
+    gstPercent: 0
+  });
+
+  // 5-Row Order Price Calculations via Centralized Pricing Engine + Live Server Fee
+  const baseSummary = useMemo(() => {
     return calculateOrderPriceSummary(cart.items, cart.appliedCoupon);
   }, [cart.items, cart.appliedCoupon]);
+
+  const fetchLivePlatformFee = useCallback(async () => {
+    if (!cart.items || cart.items.length === 0) {
+      setLiveFeePreview((prev) => ({ ...prev, platformFeePaise: 0, gstAmountPaise: 0, waivedReason: '' }));
+      return;
+    }
+    try {
+      const foodSubtotalPaise = Math.max(0, (baseSummary.subTotalPaise || 0) + (baseSummary.couponDiscountPaise || 0));
+      const vendorId = cart.vendor?._id || cart.vendor || null;
+      const res = await api.post('/orders/fee-preview', { foodSubtotalPaise, vendorId });
+      const d = res?.data ?? res;
+      if (d && typeof d.platformFeePaise === 'number') {
+        setLiveFeePreview({
+          platformFeePaise: d.platformFeePaise || 0,
+          gstAmountPaise: d.gstAmountPaise || 0,
+          waivedReason: d.waivedReason || '',
+          appliedSource: d.appliedSource || 'GLOBAL_CONFIG',
+          appliedMode: d.appliedMode || 'FIXED',
+          feePercent: d.feePercent || 0,
+          gstPercent: d.gstPercent || 0
+        });
+      }
+    } catch (err) {
+      console.warn('Platform fee preview fallback:', err?.message);
+    }
+  }, [cart.items?.length, cart.vendor, baseSummary.subTotalPaise, baseSummary.couponDiscountPaise]);
+
+  useEffect(() => {
+    fetchLivePlatformFee();
+  }, [fetchLivePlatformFee]);
+
+  useEffect(() => {
+    const sock = getSocket();
+    const onFeeChange = () => fetchLivePlatformFee();
+    sock.on('platformFee:updated', onFeeChange);
+    sock.on('platformFee:overrideUpdated', onFeeChange);
+    return () => {
+      sock.off('platformFee:updated', onFeeChange);
+      sock.off('platformFee:overrideUpdated', onFeeChange);
+    };
+  }, [fetchLivePlatformFee]);
+
+  const priceSummary = useMemo(() => {
+    return calculateOrderPriceSummary(cart.items, cart.appliedCoupon, {
+      platformFeePaise: liveFeePreview.platformFeePaise,
+      feeGstPaise: liveFeePreview.gstAmountPaise,
+      waivedReason: liveFeePreview.waivedReason
+    });
+  }, [cart.items, cart.appliedCoupon, liveFeePreview]);
 
   const itemCount = priceSummary.itemCount;
   const mrpTotalPaise = priceSummary.mrpPaise;
@@ -525,8 +586,8 @@ export function CartProvider({ children }) {
   const subtotalPaise = priceSummary.subTotalPaise;
   const deliveryFeePaise = priceSummary.deliveryChargesPaise;
   const savingsPaise = priceSummary.totalDiscountPaise;
-  const platformFeePaise = priceSummary.otherChargesPaise || 0;
-  const taxPaise = 0;
+  const platformFeePaise = priceSummary.platformFeePaise || 0;
+  const taxPaise = priceSummary.feeGstPaise || 0;
   const grandTotalPaise = priceSummary.grandTotalPayablePaise;
 
   return (

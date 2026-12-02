@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  previewOrderPlatformFee,
   validateOrderFeasibility,
   createOrder,
   verifyPayment,
@@ -11,6 +12,8 @@ import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
+router.get('/platform-fee/active', previewOrderPlatformFee);
+router.post('/fee-preview', previewOrderPlatformFee);
 router.post('/validate-feasibility', validateOrderFeasibility);
 
 router.use(protect);

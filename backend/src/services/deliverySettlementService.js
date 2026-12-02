@@ -7,6 +7,7 @@ import { Order } from '../models/Order.js';
 import '../models/Vendor.js';
 import '../models/User.js';
 import { Ledger } from '../models/Ledger.js';
+import { commissionEngine } from './commissionEngine.js';
 import { Notification } from '../models/Notification.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { auditService } from './auditService.js';
@@ -680,16 +681,34 @@ export async function createDeliverySettlement({
       }
 
       if (finalSettlementStatus !== 'PROCESSING') {
-        await Ledger.create([{
-          entryType: 'DELIVERY_PAYOUT',
-          direction: 'DEBIT',
-          amountPaise: paidAmountPaise,
+        await commissionEngine.postBalancedJournal({
           referenceType: 'SETTLEMENT',
           referenceId: settlementId,
-          partyType: 'DELIVERY_PARTNER',
-          partyId: String(partner._id),
-          description: `Delivery payout for ${deliveryRow.deliveryId} (${order.orderNumber}) via ${normalizedMethod}. Ref: ${normalizedTxn}`
-        }], session ? { session } : {});
+          adminUser,
+          session,
+          entries: [
+            {
+              entryType: 'DELIVERY_PAYOUT',
+              ledgerAccount: 'FLEET',
+              accountName: 'Delivery Fleet Payable Clearing',
+              direction: 'DEBIT',
+              amountPaise: paidAmountPaise,
+              partyType: 'DELIVERY_PARTNER',
+              partyId: String(partner._id),
+              description: `Delivery payout for ${deliveryRow.deliveryId} (${order.orderNumber}) via ${normalizedMethod}. Ref: ${normalizedTxn}`
+            },
+            {
+              entryType: 'BANK_CLEARING',
+              ledgerAccount: 'BANK',
+              accountName: 'Platform Settlement Bank Account',
+              direction: 'CREDIT',
+              amountPaise: paidAmountPaise,
+              partyType: 'DELIVERY_PARTNER',
+              partyId: String(partner._id),
+              description: `Bank transfer to runner ${partner.fullName} (${order.orderNumber}). Ref: ${normalizedTxn}`
+            }
+          ]
+        });
       }
 
       const ledgerAfter = await recalculatePartnerWallet(partner._id, session);
@@ -806,6 +825,9 @@ export async function createDeliverySettlement({
     wallet: ledgerAfter.lifetimeSummary,
     timestamp: new Date()
   });
+
+  broadcastEvent('finance:updated', { trigger: 'delivery_settlement_created', partnerId: String(partner._id), settlementId: settlement.settlementId });
+  broadcastEvent('finance:ledger:posted', { referenceId: settlement.settlementId, type: 'DELIVERY_PAYOUT' });
 
   return {
     settlement,

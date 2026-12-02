@@ -24,10 +24,111 @@ const SystemSettingSchema = new mongoose.Schema({
     deliveryPartnerSharePaise: { type: Number, default: 3500 }, // ₹35
     gstPercent: { type: Number, default: 0 },
     effectiveDate: { type: Date, default: Date.now },
+    effectiveUntil: { type: Date },
     calculationBasis: { type: String, default: 'ELIGIBLE_FOOD_SUBTOTAL' },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
     changeReason: { type: String, default: 'Initial system default' },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    categoryCommissionRules: [{
+      category: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodCategory' },
+      categoryName: String,
+      ratePercent: Number,
+      effectiveFrom: Date,
+      effectiveUntil: Date,
+      enabled: { type: Boolean, default: true },
+      reason: String,
+      updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      updatedAt: { type: Date, default: Date.now }
+    }],
+    platformFeeConfig: {
+      mode: { type: String, enum: ['FIXED', 'PERCENTAGE', 'HYBRID'], default: 'FIXED' },
+      fixedPaise: { type: Number, default: 0 },
+      percentRate: { type: Number, default: 0 },
+      gstApplicable: { type: Boolean, default: false },
+      gstPercent: { type: Number, default: 0 },
+      effectiveFrom: { type: Date, default: Date.now },
+      effectiveUntil: Date,
+      minOrderPaiseForFee: { type: Number, default: 0 },
+      waiveAboveOrderPaise: { type: Number, default: 0 },
+      vendorSpecificFees: [{
+        vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
+        vendorName: String,
+        mode: { type: String, enum: ['FIXED', 'PERCENTAGE', 'HYBRID'], default: 'FIXED' },
+        fixedPaise: { type: Number, default: 0 },
+        percentRate: { type: Number, default: 0 },
+        enabled: { type: Boolean, default: true },
+        effectiveFrom: Date,
+        effectiveUntil: Date,
+        reason: String
+      }],
+      feeHistory: [{
+        mode: String,
+        fixedPaise: Number,
+        percentRate: Number,
+        gstApplicable: Boolean,
+        gstPercent: Number,
+        effectiveFrom: Date,
+        reason: String,
+        adminName: String,
+        createdAt: { type: Date, default: Date.now }
+      }]
+    },
+    deliveryChargeConfig: {
+      mode: { type: String, enum: ['FIXED', 'DISTANCE_BASED', 'STATION_BASED', 'TRAIN_BASED'], default: 'FIXED' },
+      defaultFixedPaise: { type: Number, default: 5000 },
+      baseDistanceKm: { type: Number, default: 2 },
+      perKmPaise: { type: Number, default: 1000 },
+      partnerShareMode: { type: String, enum: ['FULL_FEE', 'FIXED', 'PERCENT'], default: 'FULL_FEE' },
+      partnerFixedPaise: { type: Number, default: 5000 },
+      partnerSharePercent: { type: Number, default: 100 },
+      stationCharges: [{
+        stationCode: String,
+        stationName: String,
+        chargePaise: Number,
+        partnerBonusPaise: { type: Number, default: 0 },
+        enabled: { type: Boolean, default: true },
+        reason: String
+      }],
+      trainCharges: [{
+        trainNumber: String,
+        trainName: String,
+        surchargePaise: Number,
+        enabled: { type: Boolean, default: true },
+        reason: String
+      }],
+      additionalAdjustmentsPaise: { type: Number, default: 0 },
+      history: [{
+        mode: String,
+        defaultFixedPaise: Number,
+        perKmPaise: Number,
+        partnerSharePercent: Number,
+        reason: String,
+        adminName: String,
+        createdAt: { type: Date, default: Date.now }
+      }]
+    },
+    taxConfig: {
+      gstEnabled: { type: Boolean, default: false },
+      gstinNumber: { type: String, default: '' },
+      stateCode: { type: String, default: '' },
+      foodGstPercent: { type: Number, default: 0 },
+      platformFeeGstPercent: { type: Number, default: 0 },
+      commissionGstPercent: { type: Number, default: 0 },
+      deliveryGstPercent: { type: Number, default: 0 },
+      taxBasis: { type: String, enum: ['EXCLUSIVE', 'INCLUSIVE'], default: 'EXCLUSIVE' },
+      sacCode: { type: String, default: '998315' },
+      effectiveFrom: { type: Date, default: Date.now },
+      history: [{
+        gstEnabled: Boolean,
+        foodGstPercent: Number,
+        platformFeeGstPercent: Number,
+        commissionGstPercent: Number,
+        deliveryGstPercent: Number,
+        reason: String,
+        adminName: String,
+        createdAt: { type: Date, default: Date.now }
+      }]
+    },
     history: [{
       platformCommissionPercent: Number,
       vendorSharePercent: Number,

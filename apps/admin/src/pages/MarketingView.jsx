@@ -15,10 +15,7 @@ import {
   Percent,
   Calendar,
   X,
-  UploadCloud,
-  Store,
-  UtensilsCrossed,
-  Bell
+  UploadCloud
 } from 'lucide-react';
 
 export default function MarketingView() {
@@ -35,7 +32,7 @@ export default function MarketingView() {
   const getTabFromUrl = () => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
-    const validTabs = ['banners', 'coupons', 'campaigns', 'vendors', 'foods', 'notifications'];
+    const validTabs = ['banners', 'coupons'];
     if (tab && validTabs.includes(tab)) return tab;
     return 'banners';
   };
@@ -168,11 +165,7 @@ export default function MarketingView() {
 
   const tabs = [
     { id: 'banners', label: '65. Homepage Banners', count: data.banners?.length || 0, icon: Sparkles },
-    { id: 'coupons', label: '66. Coupons & Offers', count: data.coupons?.length || 0, icon: Tag },
-    { id: 'campaigns', label: '67. Promotional Campaigns', count: 3, icon: Bell },
-    { id: 'vendors', label: '68. Featured Vendors', count: 2, icon: Store },
-    { id: 'foods', label: '69. Featured Foods', count: 4, icon: UtensilsCrossed },
-    { id: 'notifications', label: '70. Push Notifications', count: 5, icon: Bell }
+    { id: 'coupons', label: '66. Coupons & Offers', count: data.coupons?.length || 0, icon: Tag }
   ];
 
   return (
@@ -307,7 +300,7 @@ export default function MarketingView() {
             </table>
           </div>
         </div>
-      ) : activeTab === 'banners' ? (
+      ) : (
         /* TAB 65: Banners Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {data.banners?.length === 0 ? (
@@ -346,95 +339,6 @@ export default function MarketingView() {
               </div>
             ))
           )}
-        </div>
-      ) : activeTab === 'campaigns' ? (
-        /* TAB 67: Promotional Campaigns */
-        <div className="space-y-4">
-          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
-            <h3 className="font-bold text-sm text-gray-900 mb-2">67. Seasonal & Festival Jain Food Campaigns</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
-                <span className="font-bold text-maroon text-sm block">Paryushan Parva Satvik Special</span>
-                <p className="text-gray-600">Strict Ayambil & Chauvihar compliant hot food delivered at 25+ stations.</p>
-                <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full inline-block">Active Campaign</span>
-              </div>
-              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
-                <span className="font-bold text-maroon text-sm block">Mahavir Jayanti Ahimsa Feast</span>
-                <p className="text-gray-600">Flat 20% discount on family satvik thalis across Indian Railways.</p>
-                <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full inline-block">Scheduled</span>
-              </div>
-              <div className="p-4 bg-cream/40 border rounded-xl space-y-1">
-                <span className="font-bold text-maroon text-sm block">Tirth Yatra Express Discount</span>
-                <p className="text-gray-600">Exclusive group discounts for pilgrims traveling to Palitana & Sammet Shikharji.</p>
-                <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full inline-block">Active Campaign</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : activeTab === 'vendors' ? (
-        /* TAB 68: Featured Vendors */
-        <div className="space-y-4">
-          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
-            <h3 className="font-bold text-sm text-gray-900 mb-2">68. Featured Jain Kitchens on Passenger Portal</h3>
-            <p className="text-xs text-gray-500 mb-4">Highlight certified partner kitchens on homepage and station landing screens.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 border rounded-xl flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">Shree Mahavir Satvik Rasoi</h4>
-                  <p className="text-gray-500 text-[11px]">Bhopal Jn (BPL) • 4.9 Rating</p>
-                </div>
-                <span className="px-2 py-1 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">Featured Hero</span>
-              </div>
-              <div className="p-4 border rounded-xl flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">Ahimsa Jain Bhojanalaya</h4>
-                  <p className="text-gray-500 text-[11px]">Ratlam Jn (RTM) • 4.8 Rating</p>
-                </div>
-                <span className="px-2 py-1 bg-amber-100 text-amber-900 font-bold text-[10px] rounded-full">Featured Hero</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : activeTab === 'foods' ? (
-        /* TAB 69: Featured Foods */
-        <div className="space-y-4">
-          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs">
-            <h3 className="font-bold text-sm text-gray-900 mb-2">69. Featured Dishes & Chef Specials</h3>
-            <p className="text-xs text-gray-500 mb-4">Promoted dishes prominently displayed in quick order recommendation trays.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-              {['Royal Jain Executive Thali', 'Special Jain Paneer Butter Masala', 'Satvik Dal Khichdi Bowl', 'Kesar Peda & Mawa Sweet Box'].map((dish, idx) => (
-                <div key={idx} className="p-3 border rounded-xl bg-cream/20">
-                  <span className="font-bold text-gray-900 block truncate">{dish}</span>
-                  <span className="text-[10px] text-green-700 font-semibold block mt-1">100% Satvik Verified</span>
-                  <span className="text-[10px] text-maroon font-bold">Trending Recommendation</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* TAB 70: Push Notifications */
-        <div className="space-y-4">
-          <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm text-gray-900">70. Passenger Push & SMS Alert System</h3>
-            <p className="text-xs text-gray-500">Automated event triggers for train approach alerts, kitchen preparation, and delivery OTP.</p>
-            <div className="space-y-2 text-xs">
-              <div className="p-3 border rounded-xl flex items-center justify-between bg-gray-50">
-                <div>
-                  <span className="font-bold text-gray-800">Train Approaching Delivery Station (30 Mins Out)</span>
-                  <p className="text-[11px] text-gray-500">SMS + WhatsApp + Push: "Your train is arriving at Bhopal Jn in 30 mins. Runner ready on platform."</p>
-                </div>
-                <span className="text-green-700 font-bold text-[10px] bg-green-100 px-2 py-0.5 rounded-full">Automated Live</span>
-              </div>
-              <div className="p-3 border rounded-xl flex items-center justify-between bg-gray-50">
-                <div>
-                  <span className="font-bold text-gray-800">Order Out for Berth Delivery</span>
-                  <p className="text-[11px] text-gray-500">SMS + WhatsApp: "Your food is packed with Ahimsa tamper-proof seal. Runner OTP: [OTP]."</p>
-                </div>
-                <span className="text-green-700 font-bold text-[10px] bg-green-100 px-2 py-0.5 rounded-full">Automated Live</span>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

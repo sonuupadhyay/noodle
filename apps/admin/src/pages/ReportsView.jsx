@@ -12,7 +12,6 @@ import ThreeDChart from '../components/ThreeDChart';
 import {
   FileText,
   Download,
-  Calendar,
   TrendingUp,
   DollarSign,
   ShoppingBag,
@@ -73,7 +72,6 @@ export default function ReportsView() {
       'vendor-reg',
       'vendor-sales',
       'vendor-perf',
-      'periodic',
       'station',
       'train',
       'delivery',
@@ -185,7 +183,6 @@ export default function ReportsView() {
     { id: 'vendor-reg', label: '51. Vendor Registration', icon: Users },
     { id: 'vendor-sales', label: '52. Vendor Sales', icon: ShoppingBag },
     { id: 'vendor-perf', label: '53. Vendor Performance', icon: TrendingUp },
-    { id: 'periodic', label: '54. Periodic Reports', icon: Calendar },
     { id: 'station', label: '55. Station Reports', icon: Building },
     { id: 'train', label: '56. Train Reports', icon: Train },
     { id: 'delivery', label: '57. Delivery Fleet & Success', icon: Bike },

@@ -3,6 +3,7 @@ import { Vendor } from '../models/Vendor.js';
 import { Order } from '../models/Order.js';
 import { VendorSettlement } from '../models/VendorSettlement.js';
 import { Ledger } from '../models/Ledger.js';
+import { commissionEngine } from './commissionEngine.js';
 import { Notification } from '../models/Notification.js';
 import { SystemSetting } from '../models/SystemSetting.js';
 import { auditService } from './auditService.js';
@@ -171,6 +172,8 @@ export class VendorSettlementService {
       // Period financial totals (for reporting filters)
       const periodGrossPaise = periodOrders.reduce((sum, o) => sum + (o.pricing?.foodSubtotalPaise || 0), 0);
       const periodCommPaise = periodOrders.reduce((sum, o) => sum + (o.pricing?.platformCommissionPaise || 0), 0);
+      const periodPlatformFeePaise = periodOrders.reduce((sum, o) => sum + (o.pricing?.platformFeePaise || 0), 0);
+      const periodTaxPaise = periodOrders.reduce((sum, o) => sum + (o.pricing?.taxPaise || 0), 0);
       const periodNetEarningsPaise = periodOrders.reduce((sum, o) => sum + (o.pricing?.vendorPayablePaise || 0), 0);
 
       // Settlements totals (amounts actually paid to bank)
@@ -219,6 +222,8 @@ export class VendorSettlementService {
         grossFoodSalesRupees: (periodGrossPaise / 100).toFixed(2),
         platformCommissionPaise: periodCommPaise,
         platformCommissionRupees: (periodCommPaise / 100).toFixed(2),
+        platformFeesPaise: periodPlatformFeePaise,
+        gstPaise: periodTaxPaise,
         refundAdjustmentsPaise: 0,
         otherAdjustmentsPaise: 0,
         netVendorEarningsPaise: periodNetEarningsPaise,
@@ -537,16 +542,33 @@ export class VendorSettlementService {
       );
     }
 
-    // Record double-entry Ledger entry
-    await Ledger.create({
-      entryType: 'VENDOR_PAYOUT',
-      direction: 'DEBIT',
-      amountPaise: paymentAmountPaise,
+    // Record balanced double-entry Ledger entries
+    await commissionEngine.postBalancedJournal({
       referenceType: 'SETTLEMENT',
       referenceId: settlementId,
-      partyType: 'VENDOR',
-      partyId: vendor._id.toString(),
-      description: `Bank payout to kitchen ${vendor.kitchenName} via ${paymentMethod} (UTR: ${transactionReference})`
+      adminUser,
+      entries: [
+        {
+          entryType: 'VENDOR_PAYOUT',
+          ledgerAccount: 'VENDOR',
+          accountName: 'Vendor Kitchen Payable Clearing',
+          direction: 'DEBIT',
+          amountPaise: paymentAmountPaise,
+          partyType: 'VENDOR',
+          partyId: vendor._id.toString(),
+          description: `Bank payout to kitchen ${vendor.kitchenName} via ${paymentMethod} (UTR: ${transactionReference})`
+        },
+        {
+          entryType: 'BANK_CLEARING',
+          ledgerAccount: 'BANK',
+          accountName: 'Platform Settlement Bank Account',
+          direction: 'CREDIT',
+          amountPaise: paymentAmountPaise,
+          partyType: 'VENDOR',
+          partyId: vendor._id.toString(),
+          description: `Bank disbursement to ${vendor.kitchenName} via ${paymentMethod} (UTR: ${transactionReference})`
+        }
+      ]
     });
 
     // Audit action log
@@ -568,7 +590,7 @@ export class VendorSettlementService {
     });
 
     // Real-Time Socket Broadcast to synchronize Vendor Dashboard & Admin ERP
-    broadcastEvent('VENDOR_SETTLEMENT_COMPLETED', {
+    const evtPayload = {
       vendorId: vendor._id.toString(),
       settlementId,
       amountRupees: (paymentAmountPaise / 100).toFixed(2),
@@ -579,8 +601,12 @@ export class VendorSettlementService {
       paymentProofUrl: proofUrl,
       receiptNumber: settlementReceiptNumber,
       timestamp: new Date()
-    });
+    };
+    broadcastEvent('VENDOR_SETTLEMENT_COMPLETED', evtPayload);
+    broadcastEvent('VENDOR_PAYMENT_COMPLETED', evtPayload);
     broadcastEvent('settlement_updated', { trigger: 'vendor_payment_settled', vendorId: vendor._id.toString() });
+    broadcastEvent('finance:updated', { trigger: 'vendor_payment_settled', vendorId: vendor._id.toString() });
+    broadcastEvent('finance:ledger:posted', { referenceId: settlementId, type: 'VENDOR_PAYOUT' });
 
     // Direct in-app notification to vendor
     try {

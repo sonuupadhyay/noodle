@@ -577,11 +577,36 @@ export default function CheckoutPage() {
                 </span>
               </div>
 
-              {priceSummary.otherChargesPaise > 0 && (
+              {(priceSummary.platformFeePaise > 0 || priceSummary.waivedReason) && (
+                <div className="flex justify-between items-center text-slate-700">
+                  <span className="flex items-center space-x-1.5">
+                    <span>Platform Fee</span>
+                    {priceSummary.waivedReason && (
+                      <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 font-bold">
+                        WAIVED
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {priceSummary.platformFeePaise > 0 ? priceSummary.formatted.platformFee : '₹0.00'}
+                  </span>
+                </div>
+              )}
+
+              {priceSummary.feeGstPaise > 0 && (
                 <div className="flex justify-between items-center text-slate-500 text-[11px]">
-                  <span>Packaging & Taxes</span>
+                  <span>GST on Platform Fee</span>
+                  <span className="font-mono font-semibold text-slate-700">
+                    {priceSummary.formatted.feeGst}
+                  </span>
+                </div>
+              )}
+
+              {priceSummary.otherChargesPaise > (priceSummary.platformFeePaise + priceSummary.feeGstPaise) && (
+                <div className="flex justify-between items-center text-slate-500 text-[11px]">
+                  <span>Taxes & Packaging</span>
                   <span className="font-mono">
-                    ₹{(priceSummary.otherChargesPaise / 100).toFixed(2)}
+                    ₹{((priceSummary.otherChargesPaise - priceSummary.platformFeePaise - priceSummary.feeGstPaise) / 100).toFixed(2)}
                   </span>
                 </div>
               )}

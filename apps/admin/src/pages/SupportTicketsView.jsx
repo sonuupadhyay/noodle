@@ -7,10 +7,6 @@ import {
   Clock,
   MessageSquare,
   AlertCircle,
-  ShoppingBag,
-  CreditCard,
-  RotateCcw,
-  ShieldAlert,
   Search,
   Check
 } from 'lucide-react';
@@ -27,10 +23,6 @@ export default function SupportTicketsView() {
 
   // Sync tab with URL query parameter
   const getTabFromUrl = () => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    const validTabs = ['order-complaints', 'payment-complaints', 'refund-requests', 'escalations'];
-    if (tab && validTabs.includes(tab)) return tab;
     return 'all';
   };
 
@@ -85,43 +77,7 @@ export default function SupportTicketsView() {
     }
   };
 
-  const isOrderComplaint = (t) => {
-    const cat = (t.category || '').toUpperCase();
-    const sub = (t.subject || '').toLowerCase();
-    return (
-      cat.includes('ORDER') ||
-      cat.includes('FOOD') ||
-      cat.includes('DELIVERY') ||
-      cat.includes('COACH') ||
-      cat.includes('MISS') ||
-      cat.includes('TAMPER') ||
-      cat.includes('DELAY') ||
-      cat.includes('QUALITY') ||
-      cat.includes('AHIMSA') ||
-      (!cat && !isPaymentComplaint(t) && !isRefundRequest(t))
-    );
-  };
-
-  const isPaymentComplaint = (t) => {
-    const cat = (t.category || '').toUpperCase();
-    const sub = (t.subject || '').toLowerCase();
-    return (
-      cat.includes('PAYMENT') ||
-      cat.includes('BILLING') ||
-      cat.includes('SETTLEMENT') ||
-      cat.includes('COMMISSION') ||
-      sub.includes('payment') ||
-      sub.includes('bank')
-    );
-  };
-
-  const isRefundRequest = (t) => {
-    const cat = (t.category || '').toUpperCase();
-    const sub = (t.subject || '').toLowerCase();
-    return cat.includes('REFUND') || sub.includes('refund') || cat.includes('CANCEL') || sub.includes('cancel');
-  };
-
-  // Filter tickets by activeTab
+  // Filter tickets by search
   const filteredTickets = tickets.filter((t) => {
     const matchesSearch =
       !search ||
@@ -129,29 +85,11 @@ export default function SupportTicketsView() {
       t.subject?.toLowerCase().includes(search.toLowerCase()) ||
       t.raisedBy?.name?.toLowerCase().includes(search.toLowerCase());
 
-    if (!matchesSearch) return false;
-
-    if (activeTab === 'order-complaints') {
-      return isOrderComplaint(t);
-    }
-    if (activeTab === 'payment-complaints') {
-      return isPaymentComplaint(t);
-    }
-    if (activeTab === 'refund-requests') {
-      return isRefundRequest(t);
-    }
-    if (activeTab === 'escalations') {
-      return t.priority === 'URGENT' || t.priority === 'HIGH' || t.status === 'ESCALATED';
-    }
-    return true;
+    return matchesSearch;
   });
 
   const tabs = [
-    { id: 'all', label: '60. Support Tickets (All)', count: tickets.length, icon: HeadphonesIcon },
-    { id: 'order-complaints', label: '61. Order Complaints', count: tickets.filter(isOrderComplaint).length, icon: ShoppingBag },
-    { id: 'payment-complaints', label: '62. Payment Complaints', count: tickets.filter(isPaymentComplaint).length, icon: CreditCard },
-    { id: 'refund-requests', label: '63. Refund Requests', count: tickets.filter(isRefundRequest).length, icon: RotateCcw },
-    { id: 'escalations', label: '64. Escalations', count: tickets.filter(t => t.priority === 'URGENT' || t.priority === 'HIGH' || t.status === 'ESCALATED').length, icon: ShieldAlert }
+    { id: 'all', label: '60. Support Tickets (All)', count: tickets.length, icon: HeadphonesIcon }
   ];
 
   return (

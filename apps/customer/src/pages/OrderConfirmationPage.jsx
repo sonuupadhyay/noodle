@@ -126,7 +126,9 @@ export default function OrderConfirmationPage() {
   const items = Array.isArray(order?.items) ? order.items : [];
   const confirmationSummary = calculateOrderPriceSummary(items, order?.coupon, {
     overrideDeliveryFeePaise: pricing.deliveryFeePaise,
-    otherChargesPaise: (pricing.platformFeePaise || 0) + (pricing.taxPaise || 0)
+    platformFeePaise: pricing.platformFeePaise || 0,
+    feeGstPaise: pricing.feeGstPaise ?? pricing.taxPaise ?? 0,
+    waivedReason: pricing.platformFeeSnapshot?.waivedReason || ''
   });
 
   return (
@@ -326,10 +328,26 @@ export default function OrderConfirmationPage() {
             <span className="font-mono font-bold text-slate-900">{confirmationSummary.formatted.deliveryCharges}</span>
           </div>
 
-          {confirmationSummary.otherChargesPaise > 0 && (
+          {(confirmationSummary.platformFeePaise > 0 || confirmationSummary.waivedReason) && (
+            <div className="flex justify-between items-center">
+              <span className="text-slate-700 flex items-center gap-1.5">
+                <span>Platform Fee</span>
+                {confirmationSummary.waivedReason && (
+                  <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 font-bold">
+                    WAIVED
+                  </span>
+                )}
+              </span>
+              <span className="font-mono font-bold text-slate-900">
+                {confirmationSummary.platformFeePaise > 0 ? confirmationSummary.formatted.platformFee : '₹0.00'}
+              </span>
+            </div>
+          )}
+
+          {confirmationSummary.feeGstPaise > 0 && (
             <div className="flex justify-between items-center text-slate-500 text-[11px]">
-              <span>Packaging & Taxes</span>
-              <span className="font-mono">₹{(confirmationSummary.otherChargesPaise / 100).toFixed(2)}</span>
+              <span>GST on Platform Fee</span>
+              <span className="font-mono font-semibold text-slate-700">{confirmationSummary.formatted.feeGst}</span>
             </div>
           )}
 

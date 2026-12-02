@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 
 const PaymentSchema = new mongoose.Schema({
+  transactionId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   order: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Order',
@@ -15,6 +21,10 @@ const PaymentSchema = new mongoose.Schema({
   amountPaise: {
     type: Number,
     required: true
+  },
+  refundedAmountPaise: {
+    type: Number,
+    default: 0
   },
   currency: {
     type: String,
@@ -35,9 +45,14 @@ const PaymentSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['CREATED', 'AUTHORIZED', 'CAPTURED', 'FAILED', 'REFUNDED'],
+    enum: ['CREATED', 'AUTHORIZED', 'CAPTURED', 'PENDING', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED'],
     default: 'CREATED',
     index: true
+  },
+  refundStatus: {
+    type: String,
+    enum: ['NONE', 'PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED'],
+    default: 'NONE'
   },
   errorMessage: String,
   idempotencyKey: {

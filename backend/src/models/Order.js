@@ -149,6 +149,22 @@ const OrderSchema = new mongoose.Schema({
     deliveryFeePaise: { type: Number, default: 5000 },
     deliveryPartnerPayablePaise: { type: Number, default: 3500 },
     platformFeePaise: { type: Number, default: 0 },
+    feeGstPaise: { type: Number, default: 0 },
+    platformFeeSnapshot: {
+      configVersion: { type: Number, default: 1 },
+      appliedSource: { type: String, default: 'GLOBAL_CONFIG' },
+      appliedMode: { type: String, default: 'FIXED' },
+      feePercent: { type: Number, default: 0 },
+      fixedPaise: { type: Number, default: 0 },
+      originalOrderValuePaise: { type: Number, default: 0 },
+      platformFeePaise: { type: Number, default: 0 },
+      gstApplicable: { type: Boolean, default: false },
+      gstPercent: { type: Number, default: 0 },
+      gstAmountPaise: { type: Number, default: 0 },
+      finalFeePaise: { type: Number, default: 0 },
+      waivedReason: { type: String, default: '' },
+      calculatedAt: { type: Date }
+    },
     taxPaise: { type: Number, default: 0 },
     discountPaise: { type: Number, default: 0 },
     totalPayablePaise: { type: Number, required: true }

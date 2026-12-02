@@ -138,7 +138,6 @@ export default function AdminLayout({ children }) {
         { name: '40. Payments & Transactions', path: '/admin/finance?tab=payments', icon: CreditCard },
         { name: '41. Commission Management', path: '/admin/finance?tab=commission', icon: Percent },
         { name: '42. Platform Fees', path: '/admin/finance?tab=platform-fees', icon: DollarSign },
-        { name: '43. Delivery Charges', path: '/admin/finance?tab=delivery-charges', icon: Bike },
         { name: '44. Vendor Payables', path: '/admin/finance?tab=vendor-payables', icon: ArrowUpRight },
         { name: '45. Fleet Payables', path: '/admin/finance?tab=delivery-payables', icon: ArrowDownLeft },
         { name: '46. Refund Management', path: '/admin/finance?tab=refunds', icon: RotateCcw },
@@ -155,7 +154,6 @@ export default function AdminLayout({ children }) {
         { name: '51. Vendor Registration Reports', path: '/admin/reports?tab=vendor-reg', icon: Users },
         { name: '52. Vendor Sales Reports', path: '/admin/reports?tab=vendor-sales', icon: ShoppingBag },
         { name: '53. Vendor Performance & Growth', path: '/admin/reports?tab=vendor-perf', icon: TrendingUp },
-        { name: '54. Periodic Reports (D/W/M/Y)', path: '/admin/reports?tab=periodic', icon: Calendar },
         { name: '55. Station-wise Reports', path: '/admin/reports?tab=station', icon: Building2 },
         { name: '56. Train-wise Reports', path: '/admin/reports?tab=train', icon: Train },
         { name: '57. Delivery Performance', path: '/admin/reports?tab=delivery', icon: Bike },
@@ -167,11 +165,7 @@ export default function AdminLayout({ children }) {
       id: 'support',
       title: 'I. CUSTOMER SUPPORT',
       items: [
-        { name: '60. Support Tickets', path: '/admin/support', icon: HeadphonesIcon },
-        { name: '61. Order Complaints', path: '/admin/support?tab=order-complaints', icon: ShoppingBag },
-        { name: '62. Payment Complaints', path: '/admin/support?tab=payment-complaints', icon: CreditCard },
-        { name: '63. Refund Requests', path: '/admin/support?tab=refund-requests', icon: RotateCcw },
-        { name: '64. Escalations', path: '/admin/support?tab=escalations', icon: ShieldAlert }
+        { name: '60. Support Tickets', path: '/admin/support', icon: HeadphonesIcon }
       ]
     },
     {
@@ -179,24 +173,7 @@ export default function AdminLayout({ children }) {
       title: 'J. MARKETING & GROWTH',
       items: [
         { name: '65. Homepage Banners', path: '/admin/marketing?tab=banners', icon: Sparkles },
-        { name: '66. Coupons & Offers', path: '/admin/marketing?tab=coupons', icon: Tag },
-        { name: '67. Promotional Campaigns', path: '/admin/marketing?tab=campaigns', icon: Bell },
-        { name: '68. Featured Vendors', path: '/admin/marketing?tab=vendors', icon: Store },
-        { name: '69. Featured Foods', path: '/admin/marketing?tab=foods', icon: UtensilsCrossed },
-        { name: '70. Push Notifications', path: '/admin/marketing?tab=notifications', icon: Bell }
-      ]
-    },
-    {
-      id: 'cms',
-      title: 'K. CONTENT MANAGEMENT',
-      items: [
-        { name: '71. Website Pages', path: '/admin/cms', icon: Globe },
-        { name: '72. About & Vision', path: '/admin/cms?tab=about', icon: FileText },
-        { name: '73. How It Works', path: '/admin/cms?tab=how-it-works', icon: Layers },
-        { name: '74. Jain Food Promise', path: '/admin/cms?tab=promise', icon: ShieldCheck },
-        { name: '75. FAQ Management', path: '/admin/cms?tab=faq', icon: HeadphonesIcon },
-        { name: '76. Policies & Terms', path: '/admin/cms?tab=policies', icon: FileText },
-        { name: '77. SEO Management', path: '/admin/cms?tab=seo', icon: Search }
+        { name: '66. Coupons & Offers', path: '/admin/marketing?tab=coupons', icon: Tag }
       ]
     },
     {

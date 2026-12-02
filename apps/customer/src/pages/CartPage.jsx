@@ -313,8 +313,7 @@ export default function CartPage() {
 
             {/* Bill Summary */}
             <OrderPriceSummary
-              items={cart.items}
-              appliedCoupon={cart.appliedCoupon}
+              pricing={priceSummary}
               title="ORDER PRICE SUMMARY"
             >
               <button

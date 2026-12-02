@@ -18,6 +18,8 @@ import { broadcastEvent, notifyOrderChange } from '../utils/socket.js';
 import { uploadBase64ToCloudinary } from '../services/uploadService.js';
 import { calculateDateRange } from '../services/adminAnalyticsService.js';
 import { commissionEngine } from '../services/commissionEngine.js';
+import { platformFeeService } from '../services/platformFeeService.js';
+import { PlatformFeeTransaction } from '../models/PlatformFeeTransaction.js';
 import { SystemSetting } from '../models/SystemSetting.js';
 
 async function resolveImageUri(uri, folder) {
@@ -968,9 +970,15 @@ export async function getVendorEarnings(req, res, next) {
     nextMonday.setDate(now.getDate() + (((1 + 7 - now.getDay()) % 7) || 7));
     nextMonday.setHours(11, 0, 0, 0);
 
-    // Resolve currently active commission parameters for this vendor
-    const activeRateInfo = await commissionEngine.resolveCommissionRate({ vendorId: vendor._id });
-    const settings = await SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' });
+    // Resolve currently active commission & platform fee parameters for this vendor
+    const [activeRateInfo, activeFeeResolved, vendorFeeTxns, settings] = await Promise.all([
+      commissionEngine.resolveCommissionRate({ vendorId: vendor._id }),
+      platformFeeService.resolveActiveRuleForVendor(vendor._id),
+      PlatformFeeTransaction.find({ vendor: vendor._id }).sort({ calculatedAt: -1 }).lean(),
+      SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' })
+    ]);
+
+    const feeTxByOrder = new Map(vendorFeeTxns.map((ft) => [String(ft.order), ft]));
 
     // Detailed per-order deductions preserving historical snapshot of each order
     const orderDeductions = completedOrders.map(o => {
@@ -978,6 +986,10 @@ export async function getVendorEarnings(req, res, next) {
       const commPct = o.pricing?.platformCommissionPercent ?? 20;
       const commPaise = o.pricing?.platformCommissionPaise ?? Math.round((foodPaise * commPct) / 100);
       const netPaise = o.pricing?.vendorPayablePaise ?? (foodPaise - commPaise);
+      const ft = feeTxByOrder.get(String(o._id));
+      const snap = o.pricing?.platformFeeSnapshot || {};
+      const orderPlatformFeePaise = ft?.platformFeePaise ?? o.pricing?.platformFeePaise ?? 0;
+      const orderFeeGstPaise = ft?.gstAmountPaise ?? o.pricing?.feeGstPaise ?? 0;
 
       // Settle check against settlements
       let isSettled = o.settlementStatus === 'SETTLED' || o.settlementStatus === 'PARTIALLY_SETTLED';
@@ -1004,6 +1016,18 @@ export async function getVendorEarnings(req, res, next) {
         commissionAmountPaise: commPaise,
         vendorSharePercent: 100 - commPct,
         vendorPayablePaise: netPaise,
+        platformFeePaise: orderPlatformFeePaise,
+        platformFeeGstPaise: orderFeeGstPaise,
+        totalPlatformFeeWithGstPaise: orderPlatformFeePaise + orderFeeGstPaise,
+        platformFeeSnapshot: {
+          configVersion: ft?.configVersion ?? snap.configVersion ?? 1,
+          appliedMode: ft?.appliedMode ?? snap.appliedMode ?? 'FIXED',
+          appliedSource: ft?.appliedSource ?? snap.appliedSource ?? 'GLOBAL_CONFIG',
+          feePercent: ft?.feePercent ?? snap.feePercent ?? 0,
+          fixedPaise: ft?.fixedPaise ?? snap.fixedPaise ?? orderPlatformFeePaise,
+          gstPercent: ft?.gstPercent ?? snap.gstPercent ?? 0,
+          waivedReason: ft?.waivedReason ?? snap.waivedReason ?? ''
+        },
         orderStatus: o.orderStatus,
         paymentStatus: o.paymentStatus || 'PAID',
         settlementStatus: isSettled ? 'SETTLED' : (o.settlementStatus || 'PENDING'),
@@ -1042,6 +1066,10 @@ export async function getVendorEarnings(req, res, next) {
       otherAdjustmentsRupees: '0.00'
     };
 
+    const effectiveFeeRule = activeFeeResolved?.effectiveRule || {};
+    const totalFeeAppliedPaise = orderDeductions.reduce((s, o) => s + (o.platformFeePaise || 0), 0);
+    const totalFeeGstPaise = orderDeductions.reduce((s, o) => s + (o.platformFeeGstPaise || 0), 0);
+
     return sendSuccess(res, {
       totalSalesPaise,
       platformCommissionPaise,
@@ -1058,8 +1086,16 @@ export async function getVendorEarnings(req, res, next) {
       commissionSource: activeRateInfo.source,
       commissionReason: activeRateInfo.reason || '',
       calculationBasis: activeRateInfo.calculationBasis,
-      platformFeeRupees: (settings?.financial?.platformFeePaise || 1000) / 100,
-      deliveryFeeRupees: (settings?.financial?.defaultDeliveryFeePaise || 5000) / 100,
+      platformFeeRupees: (effectiveFeeRule.fixedPaise ?? settings?.financial?.platformFeePaise ?? 0) / 100,
+      activePlatformFeeConfig: effectiveFeeRule,
+      platformFeeSummary: {
+        totalFeeAppliedPaise,
+        totalFeeGstPaise,
+        totalWithGstPaise: totalFeeAppliedPaise + totalFeeGstPaise,
+        ordersCount: orderDeductions.length,
+        waivedCount: orderDeductions.filter((o) => (o.platformFeePaise || 0) === 0).length
+      },
+      deliveryFeeRupees: (settings?.financial?.deliveryFeePaise ?? settings?.financial?.defaultDeliveryFeePaise ?? 5000) / 100,
       orderDeductions
     });
   } catch (err) {

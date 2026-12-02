@@ -97,7 +97,18 @@ export function subscribeToRealtimeUpdates(callback) {
     'railway:station:updates',
     'railway:api:health',
     'railway:api:quota',
-    'railway:quota_status'
+    'railway:quota_status',
+    'finance:updated',
+    'finance:ledger:posted',
+    'finance:reconciliation:updated',
+    'VENDOR_PAYMENT_COMPLETED',
+    'VENDOR_SETTLEMENT_COMPLETED',
+    'partner:payment:completed',
+    'DELIVERY_SETTLEMENT_COMPLETED',
+    'platformFee:updated',
+    'platformFee:overrideUpdated',
+    'platformFee:transactionCreated',
+    'platformFee:refundAdjusted'
   ];
 
   events.forEach((evt) => s.on(evt, handleUpdate));

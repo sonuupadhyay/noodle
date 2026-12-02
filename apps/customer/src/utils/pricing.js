@@ -122,10 +122,16 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
     }
   }
 
-  // Any other customer charges (platform packaging/GST if configured)
-  const otherChargesPaise = Math.round(Number(options.otherChargesPaise || 0));
+  // Platform Fee & Applicable GST (resolved strictly from backend fee engine)
+  const platformFeePaise = Math.max(0, Math.round(Number(options.platformFeePaise || 0)));
+  const feeGstPaise = Math.max(0, Math.round(Number(options.feeGstPaise || 0)));
+  const waivedReason = options.waivedReason || '';
+  const extraChargesPaise = Math.max(0, Math.round(Number(options.extraChargesPaise || 0)));
+  const otherChargesPaise = options.otherChargesPaise !== undefined && options.otherChargesPaise !== null
+    ? Math.max(0, Math.round(Number(options.otherChargesPaise)))
+    : (platformFeePaise + feeGstPaise + extraChargesPaise);
 
-  // 5. Grand Total Payable: Sub Total + Delivery Charges + any other applicable customer charges
+  // 5. Grand Total Payable: Sub Total + Delivery Charges + Platform Fee + GST/other charges
   const grandTotalPayablePaise = Math.max(0, subTotalPaise + deliveryChargesPaise + otherChargesPaise);
 
   return {
@@ -137,6 +143,9 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
     totalDiscountPaise,
     subTotalPaise,
     deliveryChargesPaise,
+    platformFeePaise,
+    feeGstPaise,
+    waivedReason,
     otherChargesPaise,
     grandTotalPayablePaise,
     formatted: {
@@ -144,6 +153,8 @@ export function calculateOrderPriceSummary(items = [], appliedCoupon = null, opt
       discount: totalDiscountPaise > 0 ? `-₹${(totalDiscountPaise / 100).toFixed(2)}` : '₹0.00',
       subTotal: `₹${(subTotalPaise / 100).toFixed(2)}`,
       deliveryCharges: `₹${(deliveryChargesPaise / 100).toFixed(2)}`,
+      platformFee: `₹${(platformFeePaise / 100).toFixed(2)}`,
+      feeGst: `₹${(feeGstPaise / 100).toFixed(2)}`,
       grandTotal: `₹${(grandTotalPayablePaise / 100).toFixed(2)}`
     }
   };

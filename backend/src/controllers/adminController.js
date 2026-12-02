@@ -28,6 +28,7 @@ import { Review } from '../models/Review.js';
 import { Notification } from '../models/Notification.js';
 import { auditService } from '../services/auditService.js';
 import { orderEngine } from '../services/orderEngine.js';
+import { commissionEngine } from '../services/commissionEngine.js';
 import { vendorSettlementService } from '../services/vendorSettlementService.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 import { broadcastEvent } from '../utils/socket.js';
@@ -1702,11 +1703,24 @@ export async function adminCancelAndRefundOrder(req, res, next) {
     const refund = await Refund.create({
       refundId: `RFD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`,
       order: order._id,
+      orderNumber: order.orderNumber,
       customer: order.customer,
+      refundType: refundPercent >= 100 ? 'FULL' : 'PARTIAL',
       amountPaise: refundAmountPaise,
       reason,
       status: 'PROCESSED',
-      processedAt: new Date()
+      eligibilityChecked: true,
+      eligibilityNote: 'Admin initiated full/partial refund',
+      refundReference: `ADM-RFD-${Date.now()}`,
+      processedBy: req.user._id,
+      processedAt: new Date(),
+      auditLog: [{
+        action: 'REFUND_PROCESSED',
+        actorName: req.user.name || 'Super Admin',
+        actorId: req.user._id,
+        timestamp: new Date(),
+        note: `Processed ₹${(refundAmountPaise / 100).toFixed(2)} (${refundPercent}%) refund: ${reason}`
+      }]
     });
 
     order.refund = {
@@ -1717,15 +1731,8 @@ export async function adminCancelAndRefundOrder(req, res, next) {
     order.orderStatus = 'REFUNDED';
     await order.save();
 
-    // Create Ledger entry for financial reconciliation
-    await Ledger.create({
-      transactionType: 'REFUND',
-      order: order._id,
-      debitPaise: refundAmountPaise,
-      creditPaise: 0,
-      balancePaise: 0,
-      description: `Refund for Order #${order.orderNumber} - ${reason}`
-    });
+    // Post balanced double-entry Ledger entries
+    await commissionEngine.recordRefundLedgers(order, refund, req.user);
 
     await auditService.logAction({
       adminId: req.user._id,

@@ -42,4 +42,9 @@ export { TrainOperationalEvent } from './TrainOperationalEvent.js';
 export { StationTimetableSnapshot } from './StationTimetableSnapshot.js';
 export { TrainHistoricalPerformance } from './TrainHistoricalPerformance.js';
 export { RailwayQuotaUsage } from './RailwayQuotaUsage.js';
+export { ReconciliationRecord } from './ReconciliationRecord.js';
+export { PlatformFeeConfig } from './PlatformFeeConfig.js';
+export { VendorFeeOverride } from './VendorFeeOverride.js';
+export { PlatformFeeTransaction } from './PlatformFeeTransaction.js';
+export { PlatformFeeAuditLog } from './PlatformFeeAuditLog.js';
 

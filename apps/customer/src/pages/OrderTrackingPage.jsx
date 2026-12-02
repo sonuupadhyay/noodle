@@ -359,7 +359,9 @@ export default function OrderTrackingPage() {
         {(() => {
           const trackSummary = calculateOrderPriceSummary(order.items || [], order.coupon, {
             overrideDeliveryFeePaise: order.pricing?.deliveryFeePaise,
-            otherChargesPaise: (order.pricing?.platformFeePaise || 0) + (order.pricing?.taxPaise || 0)
+            platformFeePaise: order.pricing?.platformFeePaise || 0,
+            feeGstPaise: order.pricing?.feeGstPaise ?? order.pricing?.taxPaise ?? 0,
+            waivedReason: order.pricing?.platformFeeSnapshot?.waivedReason || ''
           });
           return (
             <div className="border-t border-slate-100 pt-3 space-y-2.5 text-slate-600 font-medium">
@@ -379,6 +381,18 @@ export default function OrderTrackingPage() {
                 <span className="text-slate-700">Delivery Charges</span>
                 <span className="font-mono font-bold text-slate-900">{trackSummary.formatted.deliveryCharges}</span>
               </div>
+              {(trackSummary.platformFeePaise > 0 || trackSummary.waivedReason) && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-700">Platform Fee</span>
+                  <span className="font-mono font-bold text-slate-900">{trackSummary.formatted.platformFee}</span>
+                </div>
+              )}
+              {trackSummary.feeGstPaise > 0 && (
+                <div className="flex justify-between items-center text-slate-500 text-[11px]">
+                  <span>GST on Platform Fee</span>
+                  <span className="font-mono font-semibold">{trackSummary.formatted.feeGst}</span>
+                </div>
+              )}
               <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
                 <span className="font-sans">Grand Total Paid:</span>
                 <span className="font-mono text-base text-[#1d4ed8]">{trackSummary.formatted.grandTotal}</span>
