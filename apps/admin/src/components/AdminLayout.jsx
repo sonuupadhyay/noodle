@@ -262,7 +262,7 @@ export default function AdminLayout({ children }) {
           <div className="flex items-center space-x-3">
             <img 
               src="/logo.jpg" 
-              alt="Pavitra Jain Meals Logo" 
+              alt="Noodle Logo" 
               className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40" 
             />
             <div>

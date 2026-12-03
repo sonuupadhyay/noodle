@@ -19,7 +19,7 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900 font-display tracking-tight">1. Platform Nature & Scope</h2>
           <p>
-            Jain Rail Bhojan (Pavitra Jain Meals) operates as a specialized online food delivery technology facilitator connecting railway passengers with independent, FSSAI-registered, verified pure Jain culinary kitchens and catering units situated adjacent to Indian Railway stations.
+            Noodle (Jain Rail Bhojan) operates as a specialized online food delivery technology facilitator connecting railway passengers with independent, FSSAI-registered, verified pure Jain culinary kitchens and catering units situated adjacent to Indian Railway stations.
           </p>
         </section>
 
@@ -47,7 +47,7 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900 font-display tracking-tight">5. Intellectual Property & Brand Rights</h2>
           <p>
-            All logos, trade dress, website layout, culinary iconography, and software code are the exclusive intellectual property of Jain Rail Bhojan / Pavitra Jain Meals.
+            All logos, trade dress, website layout, culinary iconography, and software code are the exclusive intellectual property of Noodle / Jain Rail Bhojan.
           </p>
         </section>
       </div>

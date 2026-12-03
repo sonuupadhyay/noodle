@@ -40,7 +40,7 @@ export default function ContactPage() {
             <div className="flex items-start space-x-3.5">
               <Mail size={18} className="text-brand-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-sm text-slate-900">support@pavitrajainmeals.com</p>
+                <p className="font-bold text-sm text-slate-900">support@noodle.com</p>
                 <p className="text-slate-500">For complaints & partner registrations</p>
               </div>
             </div>

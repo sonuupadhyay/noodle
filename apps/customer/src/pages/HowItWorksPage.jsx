@@ -43,7 +43,7 @@ export default function HowItWorksPage() {
           Seamless Train Logistics
         </span>
         <h1 className="text-3xl sm:text-4xl font-black font-display text-slate-900 tracking-tight">
-          How Pavitra Jain Meals Works
+          How Noodle Works
         </h1>
         <p className="text-sm text-slate-500 max-w-2xl mx-auto font-medium">
           Six simple steps to fresh, pure Jain food delivered right at your train seat across Indian Railways.

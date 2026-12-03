@@ -1,8 +1,8 @@
 {
-  "name": "pavitra-jain-meals-monorepo",
+  "name": "noodle-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Pavitra Jain Meals (Jain Rail Bhojan) - Complete 4-Portal Railway Jain Food Delivery Platform",
+  "description": "Noodle - Complete 4-Portal Railway Jain Food Delivery Platform",
   "workspaces": [
     "packages/*",
     "backend",
@@ -27,9 +27,9 @@
     "super-admin",
     "delivery-partner",
     "vendor-portal",
-    "pavitra-jain-meals"
+    "noodle"
   ],
-  "author": "Pavitra Jain Meals Platform Team",
+  "author": "Noodle Platform Team",
   "license": "UNLICENSED",
   "dependencies": {
     "railkit": "^6.0.5",

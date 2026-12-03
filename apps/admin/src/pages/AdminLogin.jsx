@@ -168,10 +168,10 @@ export default function AdminLogin() {
         <div className="bg-gradient-to-r from-[#0C4A6E] via-[#0284C7] to-[#0EA5E9] p-6 text-center text-white relative shadow-inner">
           <img
             src="/logo.jpg"
-            alt="Pavitra Jain Meals Official Logo"
+            alt="Noodle Official Logo"
             className="h-20 w-auto mx-auto object-contain rounded-2xl bg-white p-1.5 shadow-xl border-2 border-amber-300/40 mb-3"
           />
-          <h1 className="text-xl font-bold font-display tracking-wide">PAVITRA JAIN MEALS</h1>
+          <h1 className="text-xl font-bold font-display tracking-wide">NOODLE</h1>
           <p className="text-xs text-amber-200 tracking-wider uppercase mt-1 font-semibold">Super Admin Enterprise ERP</p>
           <p className="text-[11px] text-white/80 mt-1">Multi-Portal Railway Food & Logistics Management</p>
         </div>

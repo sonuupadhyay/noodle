@@ -1292,7 +1292,7 @@ export default function HomePage() {
                       </div>
                     )}
 
-                    {/* SLIDE 1: Pavitra Jain Meal Cost Estimate & Part Payment */}
+                    {/* SLIDE 1: Noodle Meal Cost Estimate & Part Payment */}
                     {phoneSlide === 1 && (
                       <div className="space-y-2 text-[10px] text-[#66565A] animate-fadeIn text-left">
                         {/* Screen Top Nav inside Phone */}
@@ -1302,9 +1302,9 @@ export default function HomePage() {
                           </button>
                           <div className="flex items-center gap-1">
                             <div className="w-4 h-4 rounded-full bg-[#C94C5A] text-white flex items-center justify-center text-[8px] font-bold">
-                              P
+                              N
                             </div>
-                            <span className="font-bold text-[11px] text-[#24151A] font-display">Pavitra Jain Meals</span>
+                            <span className="font-bold text-[11px] text-[#24151A] font-display">Noodle</span>
                           </div>
                           <Bell size={13} className="text-[#66565A]" />
                         </div>

@@ -361,7 +361,7 @@ export default function CustomerDashboard() {
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <span className="text-[#F8D7DA] font-bold text-sm">卐 Jai Jinendra,</span>
-            <h1 className="text-xl sm:text-2xl font-black font-display tracking-tight text-white">{user.name || 'Pavitra Passenger'}</h1>
+            <h1 className="text-xl sm:text-2xl font-black font-display tracking-tight text-white">{user.name || 'Noodle Passenger'}</h1>
           </div>
           <p className="text-xs text-[#FCE8E8]">
             Registered Mobile: <span className="font-mono font-bold text-white">{user.phone ? `+91 ${user.phone}` : ''}</span> • 100% Ahimsa Satvik Food Discipline
@@ -1430,7 +1430,7 @@ export default function CustomerDashboard() {
                       <ShieldCheck size={24} className="text-green-700" />
                       <h4 className="font-bold text-sm text-slate-900">Ahimsa Quality Escalations</h4>
                       <p className="text-slate-600">Reach our head culinary inspector for food verification questions</p>
-                      <p className="font-bold text-sm text-slate-800 pt-1">purity@pavitrajainmeals.com</p>
+                      <p className="font-bold text-sm text-slate-800 pt-1">purity@noodle.com</p>
                     </div>
                   </div>
 

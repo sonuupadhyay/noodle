@@ -25,22 +25,19 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#F1D9DC] transition-all w-full">
       <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-5 xl:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 min-w-0">
-        {/* Brand Logo - Pavitra Jain Meals */}
+        {/* Brand Logo - Noodle */}
         <Link to="/" className="flex items-center space-x-2 sm:space-x-2.5 xl:space-x-3 group shrink-0 min-w-0">
           <div className="h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11 rounded-xl sm:rounded-2xl bg-white border border-[#F1D9DC] shadow-xs p-1 flex items-center justify-center shrink-0 group-hover:border-[#C94C5A] transition duration-200 overflow-hidden">
             <img 
               src="/logo.jpg" 
-              alt="Pavitra Jain Meals Official Logo" 
+              alt="Noodle Official Logo" 
               className="h-full w-full object-contain rounded-lg sm:rounded-xl" 
             />
           </div>
           <div className="flex flex-col justify-center min-w-0">
             <div className="flex items-center gap-1 sm:gap-1.5 leading-none">
-              <span className="font-display font-black text-base sm:text-lg xl:text-xl text-[#24151A] tracking-tight">
-                Pavitra
-              </span>
               <span className="font-display font-black text-base sm:text-lg xl:text-xl text-[#8F2638] tracking-tight">
-                Jain Meals
+                {t('Noodle')}
               </span>
             </div>
             <span className="hidden xl:block text-[9.5px] font-medium tracking-normal text-[#94858A] mt-0.5 sm:mt-1 truncate">

@@ -43,7 +43,7 @@ async function start() {
 
   server.listen(ENV.PORT, () => {
     logger.info(`=======================================================`);
-    logger.info(`🚀 PAVITRA JAIN MEALS BACKEND RUNNING ON PORT ${ENV.PORT}`);
+    logger.info(`🚀 NOODLE BACKEND RUNNING ON PORT ${ENV.PORT}`);
     logger.info(`🌿 Tagline: "${ENV.TAGLINE}"`);
     logger.info(`🚂 Roundpay Railway Adapter: ${ENV.ROUNDPAY_MOCK_MODE ? 'ACTIVE (MOCK DEV MODE)' : 'LIVE'}`);
     logger.info(`🌐 Health: http://localhost:${ENV.PORT}/health`);

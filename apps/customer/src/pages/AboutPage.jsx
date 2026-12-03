@@ -9,7 +9,7 @@ export default function AboutPage() {
           Our Sacred Mission
         </span>
         <h1 className="text-3xl sm:text-4xl font-black font-display text-slate-900 tracking-tight">
-          About Pavitra Jain Meals
+          About Noodle
         </h1>
         <p className="text-sm text-slate-500 max-w-2xl mx-auto font-medium">
           "Shuddh Jain Bhojan, Ab Har Railway Safar Mein." Empowering Jain passengers to travel across India without compromising their spiritual dietary discipline.
@@ -22,7 +22,7 @@ export default function AboutPage() {
           For generations, observant Jain families travelling by Indian Railways have had to carry dry snacks or fast for days due to the absence of genuine, certified Jain food options at railway stations. Even when food is labelled "Jain", contamination with onion, garlic, or root vegetables remained a constant worry.
         </p>
         <p>
-          Pavitra Jain Meals (formerly Jain Rail Bhojan) was born out of this deep devotional necessity. We created an enterprise network that connects authentic local Jain home kitchens, Satvik trusts, and verified catering partners directly with passengers travelling on express and superfast trains.
+          Noodle (formerly Jain Rail Bhojan) was born out of this deep devotional necessity. We created an enterprise network that connects authentic local Jain home kitchens, Satvik trusts, and verified catering partners directly with passengers travelling on express and superfast trains.
         </p>
         <h2 className="text-lg font-bold font-display text-slate-900 tracking-tight pt-3">Our Operating Principles</h2>
         <ul className="list-disc pl-5 space-y-2 text-slate-600">

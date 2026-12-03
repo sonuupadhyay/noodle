@@ -79,7 +79,7 @@ app.use('/api', generalLimiter);
 app.get('/health', (req, res) => {
   res.json({
     status: 'UP',
-    service: 'Pavitra Jain Meals Backend',
+    service: 'Noodle Backend',
     timestamp: new Date().toISOString(),
     env: ENV.NODE_ENV
   });

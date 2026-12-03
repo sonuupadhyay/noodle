@@ -107,7 +107,7 @@ export default function CustomerLoginPage() {
         <div className="text-center space-y-2.5">
           <img 
             src="/logo.jpg" 
-            alt="Pavitra Jain Meals Logo" 
+            alt="Noodle Logo" 
             className="h-16 w-auto object-contain mx-auto rounded-2xl bg-white p-1 shadow-xs border border-slate-200" 
           />
           <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">Passenger Sign In</h2>

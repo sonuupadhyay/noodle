@@ -4,7 +4,7 @@ dotenv.config();
 export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT || '5000', 10),
-  BRAND_NAME: process.env.BRAND_NAME || 'Pavitra Jain Meals',
+  BRAND_NAME: process.env.BRAND_NAME || 'Noodle',
   TAGLINE: process.env.TAGLINE || 'Shuddh Jain Bhojan, Ab Har Railway Safar Mein.',
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://pavitrajainmeal_db_user:ptOJG9EuG8QWRBno@cluster0.ozaohpo.mongodb.net/pavitrajainmeal?retryWrites=true&w=majority',
   REDIS_URL: process.env.REDIS_URL || 'redis://127.0.0.1:6379',

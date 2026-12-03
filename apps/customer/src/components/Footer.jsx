@@ -13,17 +13,14 @@ export default function Footer() {
               <div className="p-1 rounded-2xl bg-white border border-[#E8A0A8]/40 shadow-md">
                 <img 
                   src="/logo.jpg" 
-                  alt="Pavitra Jain Meals Logo" 
+                  alt="Noodle Logo" 
                   className="h-11 w-auto object-contain rounded-xl" 
                 />
               </div>
               <div>
                 <div className="flex items-center gap-1.5 leading-none">
                   <span className="font-display font-black text-xl text-white tracking-tight">
-                    Pavitra
-                  </span>
-                  <span className="font-display font-black text-xl text-[#E8A0A8] tracking-tight">
-                    Jain Meals
+                    Noodle
                   </span>
                 </div>
                 <span className="text-[10px] font-mono font-bold text-[#FCE8E8] tracking-widest uppercase block mt-1">
@@ -75,9 +72,9 @@ export default function Footer() {
               <Phone size={14} className="text-[#E8A0A8] shrink-0" />
               <span className="font-mono font-bold">+91 98200 12345 / 1800-JAIN-MEAL</span>
             </div>
-            <div className="flex items-center space-x-2.5 text-[#F8D7DA]/90">
+            <div className="flex items-center space-x-2 text-[#F8D7DA]/90">
               <Mail size={14} className="text-[#E8A0A8] shrink-0" />
-              <span>support@pavitrajainmeals.com</span>
+              <span>support@noodle.com</span>
             </div>
             <div className="flex items-start space-x-2.5 text-[#F8D7DA]/90">
               <MapPin size={14} className="text-[#E8A0A8] shrink-0 mt-0.5" />
@@ -88,7 +85,7 @@ export default function Footer() {
 
         {/* Policies & Legal Links */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-[#E8A0A8] gap-4">
-          <p>© {new Date().getFullYear()} Jain Rail Bhojan (Pavitra Jain Meals). Powered by Central IRCTC & Roundpay Railway Integration Architecture.</p>
+          <p>© {new Date().getFullYear()} Noodle (Jain Rail Bhojan). Powered by Central IRCTC & Roundpay Railway Integration Architecture.</p>
           <div className="flex flex-wrap gap-5 text-[#F8D7DA]/85">
             <Link to="/terms" className="hover:text-white transition">Terms & Conditions</Link>
             <Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link>

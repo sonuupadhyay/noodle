@@ -998,7 +998,7 @@ export default function FullScreenReviewModal({
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-bold text-[#24151A] flex items-center gap-1.5">
                             <ShieldCheck size={14} className="text-[#8F2638]" />
-                            <span>Official Admin Response — Pavitra Jain Meals Support</span>
+                            <span>Official Admin Response — Noodle Support</span>
                           </span>
                           {rev.adminRepliedAt && (
                             <span className="text-[10px] text-[#8F2638] font-mono">

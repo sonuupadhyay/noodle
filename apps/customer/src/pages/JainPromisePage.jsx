@@ -10,7 +10,7 @@ export default function JainPromisePage() {
           Our Sacred Ahimsa Principles
         </span>
         <h1 className="text-3xl sm:text-4xl font-black font-display text-slate-900 tracking-tight">
-          The Pavitra Jain Food Promise
+          The Noodle Jain Food Promise
         </h1>
         <p className="text-sm text-slate-500 max-w-2xl mx-auto font-medium">
           Every train meal prepared on our platform adheres to the strictest dietary and spiritual vows of Jain dharma.

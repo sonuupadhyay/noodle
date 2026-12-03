@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900 font-display tracking-tight">5. Contact Our Data Protection Officer</h2>
           <p>
-            For any queries or requests regarding your stored passenger data, please email privacy@pavitrajainmeals.com or call our toll-free customer support helpline.
+            For any queries or requests regarding your stored passenger data, please email privacy@noodle.com or call our toll-free customer support helpline.
           </p>
         </section>
       </div>

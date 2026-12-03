@@ -123,10 +123,10 @@ export default function VendorLogin() {
       <div className="text-center pt-8">
         <img 
           src="/logo.jpg" 
-          alt="Pavitra Jain Meals Official Logo" 
+          alt="Noodle Official Logo" 
           className="h-24 w-auto mx-auto object-contain rounded-2xl bg-white p-1.5 shadow-xl border-2 border-saffron/40 mb-3" 
         />
-        <h1 className="text-2xl font-bold font-display text-maroon">Pavitra Jain Meals</h1>
+        <h1 className="text-2xl font-bold font-display text-maroon">Noodle</h1>
         <p className="text-xs font-semibold text-saffron-dark uppercase tracking-wider mt-0.5">Kitchen Partner Operations</p>
         <p className="text-xs text-gray-600 mt-1">Cook Pure Jain Food • Serve Railway Passengers on Route</p>
       </div>

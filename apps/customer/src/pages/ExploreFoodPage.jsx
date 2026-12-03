@@ -683,7 +683,7 @@ export default function ExploreFoodPage() {
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-2 gap-3">
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Certified Kitchen</span>
-                  <p className="font-bold text-slate-800 mt-0.5">{selectedFoodDetail.vendor?.kitchenName || 'Pavitra Jain Rasoi'}</p>
+                  <p className="font-bold text-slate-800 mt-0.5">{selectedFoodDetail.vendor?.kitchenName || 'Noodle Kitchen'}</p>
                   <p className="text-[10px] text-slate-500">FSSAI Certified Unit</p>
                 </div>
                 <div>
