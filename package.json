@@ -2,7 +2,7 @@
   "name": "noodle-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Noodle - Complete 4-Portal Railway Jain Food Delivery Platform",
+  "description": "Noodle - Complete 4-Portal Jain & Satvik Food Delivery Marketplace",
   "workspaces": [
     "packages/*",
     "backend",
@@ -22,7 +22,7 @@
   },
   "keywords": [
     "jain-food",
-    "railway-delivery",
+    "food-delivery-marketplace",
     "mern",
     "super-admin",
     "delivery-partner",
@@ -32,7 +32,6 @@
   "author": "Noodle Platform Team",
   "license": "UNLICENSED",
   "dependencies": {
-    "railkit": "^6.0.5",
     "xlsx": "^0.18.5"
   }
 }
