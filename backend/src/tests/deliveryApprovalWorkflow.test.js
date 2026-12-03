@@ -30,8 +30,8 @@ test('Delivery Partner Application Admin Review & Approval Login Workflow', asyn
       status: 'PENDING',
       workMode: 'CITY_WIDE',
       operatingCity: 'Bhopal',
-      serviceStations: ['BPL'],
-      preferredStations: ['BPL'],
+      serviceCities: ['Bhopal'],
+      servicePincodes: ['462001'],
       vehicle: {
         vehicleType: 'Motorcycle',
         vehicleNumber: 'MP04AB9999'

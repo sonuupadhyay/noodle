@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 /**
- * Enterprise PDF Report Generator for Pavitra Jain Meals Super Admin ERP
+ * Enterprise PDF Report Generator for Noodle Super Admin ERP
  * Supports: Executive KPI summaries, formatted data tables, and embedded 3D chart snapshots
  */
 export function exportReportToPDF({
@@ -14,7 +14,7 @@ export function exportReportToPDF({
   columns = [],
   rows = [],
   chartCanvasElement = null,
-  filename = 'pavitra_jain_meals_report.pdf'
+  filename = 'noodle_marketplace_report.pdf'
 }) {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -24,7 +24,7 @@ export function exportReportToPDF({
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const brandBlue = [29, 78, 216]; // #1d4ed8
+  const brandBlue = [143, 38, 56]; // #8F2638 Deep Burgundy
   const textDark = [15, 23, 42]; // Slate-900
   const slateMuted = [100, 116, 139]; // Slate-500
 
@@ -35,7 +35,7 @@ export function exportReportToPDF({
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text('PAVITRA JAIN MEALS • SUPER ADMIN ERP', 14, 11);
+  doc.text('NOODLE • SUPER ADMIN ERP', 14, 11);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
@@ -154,7 +154,7 @@ export function exportReportToPDF({
         doc.setFontSize(7);
         doc.setTextColor(...slateMuted);
         doc.text(
-          'Official IRCTC & Satvik Ahimsa Compliant Audit Trail  •  Pavitra Jain Meals Platform',
+          'Official Pure Jain & Satvik Compliance Audit Trail  •  Noodle Platform',
           14,
           pageHeight - 8
         );

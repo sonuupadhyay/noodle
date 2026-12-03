@@ -26,21 +26,18 @@ export default function CartRecommendations({ onOpenReviews }) {
     .map(i => `${i.foodItemId || (typeof i.foodItem === 'object' ? i.foodItem?._id : i.foodItem) || i._id}:${i.quantity}`)
     .join('|');
 
-  // Multi-source station resolution
-  const getEffectiveStation = useCallback(() => {
-    if (cart.deliveryStation) return cart.deliveryStation;
-    if (typeof window !== 'undefined') {
-      const urlStation = new URLSearchParams(window.location.search).get('stationCode');
-      if (urlStation) return urlStation;
-      try {
-        const session = JSON.parse(localStorage.getItem('pjm_journey_session') || '{}');
-        if (session.stationCode || session.deliveryStation) return session.stationCode || session.deliveryStation;
-      } catch (e) {}
-      const savedStation = localStorage.getItem('pjm_selected_station');
-      if (savedStation) return savedStation;
+  const getEffectiveLocation = useCallback(() => {
+    if (cart.deliveryAddress?.city || cart.deliveryAddress?.pincode) {
+      return { city: cart.deliveryAddress.city || '', pincode: cart.deliveryAddress.pincode || '' };
     }
-    return '';
-  }, [cart.deliveryStation]);
+    if (typeof window !== 'undefined') {
+      try {
+        const loc = JSON.parse(localStorage.getItem('noodle_delivery_location') || '{}');
+        return { city: loc.city || '', pincode: loc.pincode || '' };
+      } catch (e) {}
+    }
+    return { city: '', pincode: '' };
+  }, [cart.deliveryAddress]);
 
   // Fallback to fetch directly from /food/items if recommendation endpoint returned empty or failed
   const fallbackToAvailableDishes = useCallback(async (excludedFoodIdsStr) => {
@@ -79,14 +76,15 @@ export default function CartRecommendations({ onOpenReviews }) {
       .map(id => id.toString())
       .join(',');
 
-    const stationCode = getEffectiveStation();
+    const loc = getEffectiveLocation();
     const vendorId = (typeof cart.vendor === 'object' ? (cart.vendor?._id || cart.vendor?.id) : cart.vendor) || '';
 
     setLoading(true);
     try {
       const queryParams = new URLSearchParams();
       if (cartFoodIds) queryParams.append('cartFoodIds', cartFoodIds);
-      if (stationCode) queryParams.append('stationCode', stationCode);
+      if (loc.city) queryParams.append('city', loc.city);
+      if (loc.pincode) queryParams.append('pincode', loc.pincode);
       if (vendorId) queryParams.append('vendorId', vendorId);
       queryParams.append('limit', '6');
 
@@ -103,12 +101,11 @@ export default function CartRecommendations({ onOpenReviews }) {
     } finally {
       setLoading(false);
     }
-  }, [cart.items, cart.vendor, getEffectiveStation, fallbackToAvailableDishes]);
+  }, [cart.items, cart.vendor, getEffectiveLocation, fallbackToAvailableDishes]);
 
-  // Initial and reactive fetch on cart/station/quantity change
   useEffect(() => {
     fetchRecommendations();
-  }, [cartStateKey, cart.deliveryStation, cart.vendor, fetchRecommendations]);
+  }, [cartStateKey, cart.deliveryAddress, cart.vendor, fetchRecommendations]);
 
   // Real-time synchronization via Socket.IO and window events
   useEffect(() => {
@@ -136,7 +133,7 @@ export default function CartRecommendations({ onOpenReviews }) {
 
     // Cross-tab and custom event listeners
     const handleStorageChange = (e) => {
-      if (e.key === 'pjm_customer_cart' || e.key === 'pjm_journey_session' || e.key === 'pjm_selected_station') {
+      if (e.key === 'pjm_customer_cart' || e.key === 'noodle_delivery_location') {
         fetchRecommendations();
       }
     };
@@ -158,12 +155,8 @@ export default function CartRecommendations({ onOpenReviews }) {
     setAddingId(foodId);
 
     try {
-      const stationCode = getEffectiveStation() || (food.deliveryStations?.[0] || '');
       const success = await addToCart(food, 1, {
-        stationCode,
-        trainNumber: cart.trainNumber,
-        coach: cart.coach,
-        seat: cart.seat
+        openDrawer: false
       });
 
       if (success !== false) {
@@ -198,14 +191,14 @@ export default function CartRecommendations({ onOpenReviews }) {
               Pure Jain Ahimsa
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Explore more delicious Jain and Satvik meals compatible with your journey
+          <p className="text-xs text-[#66565A] font-medium mt-1">
+            Explore more Pure Jain and Satvik dishes from this restaurant
           </p>
         </div>
 
-        {getEffectiveStation() && (
-          <span className="text-[11px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full self-start sm:self-auto">
-            Delivering at {getEffectiveStation()}
+        {getEffectiveLocation().city && (
+          <span className="text-[11px] font-semibold text-[#8F2638] bg-[#FCE8E8] border border-[#F1D9DC] px-3 py-1 rounded-full self-start sm:self-auto">
+            Delivering to {getEffectiveLocation().city}
           </span>
         )}
       </div>

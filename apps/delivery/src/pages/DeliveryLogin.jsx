@@ -188,21 +188,21 @@ export default function DeliveryLogin() {
       <div className="w-full max-w-lg md:max-w-xl mx-auto flex flex-col justify-between space-y-6 flex-1">
         {/* Brand Header */}
         <div className="text-center pt-2 md:pt-4">
-          <div className="inline-block p-2 bg-white rounded-2xl shadow-md border-2 border-saffron/40 mb-3">
+          <div className="inline-block p-2 bg-white rounded-2xl shadow-md border-2 border-[#E8A0A8]/60 mb-3">
             <img
               src="/logo.jpg"
-              alt="Jain Rail Bhojan"
+              alt="Noodle"
               className="h-16 md:h-20 w-auto object-contain mx-auto"
             />
           </div>
-          <h1 className="text-xl md:text-2xl font-bold font-display text-maroon tracking-wide">
-            JAIN RAIL BHOJAN
+          <h1 className="text-xl md:text-2xl font-bold font-display text-[#8F2638] tracking-wide">
+            NOODLE
           </h1>
-          <p className="text-xs md:text-sm text-saffron-dark font-semibold tracking-wider uppercase mt-0.5">
-            Station Delivery Fleet Partner
+          <p className="text-xs md:text-sm text-[#C94C5A] font-semibold tracking-wider uppercase mt-0.5">
+            Doorstep Delivery Fleet Partner
           </p>
-          <p className="text-[11px] md:text-xs text-gray-500 mt-1 max-w-sm mx-auto">
-            Deliver fresh Ahimsa pure Jain meals directly to passengers at train platform seats
+          <p className="text-[11px] md:text-xs text-[#66565A] mt-1 max-w-sm mx-auto">
+            Deliver fresh Ahimsa pure Jain meals directly from kitchens to customers&apos; homes
           </p>
         </div>
 
@@ -468,7 +468,7 @@ export default function DeliveryLogin() {
         <div className="text-center pb-6">
           <p className="text-[11px] text-gray-400 flex items-center justify-center space-x-1">
             <ShieldCheck size={14} className="text-emerald-600 inline" />
-            <span>Official IRCTC Station Food Logistics Delivery Interface</span>
+            <span>Noodle Pure Jain Marketplace Delivery Fleet Portal</span>
           </p>
         </div>
       </div>

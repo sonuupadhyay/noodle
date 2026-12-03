@@ -3,17 +3,26 @@ import { FoodItem } from '../models/FoodItem.js';
 
 export class VendorAssignmentEngine {
   /**
-   * Find all verified, open vendors serving a given station who have active items
+   * Find all verified, open restaurants serving a given city or pincode who have active menu items
    */
-  async findEligibleVendors(stationCode) {
-    const code = stationCode.toUpperCase();
-    const vendors = await Vendor.find({
-      deliveryStations: code,
+  async findEligibleVendors({ city = '', pincode = '' } = {}) {
+    const query = {
       status: 'APPROVED',
       'operatingHours.isOpen': true
-    }).populate('user', 'name phone email');
+    };
+    const ors = [];
+    if (city) {
+      const rx = new RegExp(`^${String(city).trim()}$`, 'i');
+      ors.push({ 'address.city': rx }, { serviceCities: rx });
+    }
+    if (pincode) {
+      const pin = String(pincode).trim();
+      ors.push({ 'address.pincode': pin }, { servicePincodes: pin });
+    }
+    if (ors.length > 0) query.$or = ors;
 
-    // Filter to vendors who have at least one active approved food item
+    const vendors = await Vendor.find(query).populate('user', 'name phone email');
+
     const eligible = [];
     for (const v of vendors) {
       const activeFoodCount = await FoodItem.countDocuments({
@@ -34,4 +43,3 @@ export class VendorAssignmentEngine {
 }
 
 export const vendorAssignmentEngine = new VendorAssignmentEngine();
-

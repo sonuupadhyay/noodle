@@ -24,14 +24,16 @@ const NotificationSchema = new mongoose.Schema({
     type: String,
     enum: [
       'ORDER_UPDATE',
+      'ORDER_PREPARING',
+      'OUT_FOR_DELIVERY',
       'PAYMENT_UPDATE',
       'ASSIGNMENT_OFFER',
-      'TRAIN_DELAY',
       'PICKUP_REMINDER',
       'DELIVERY_OTP',
       'SETTLEMENT_PROCESSED',
       'SYSTEM_ALERT',
-      'SUPPORT_UPDATE'
+      'SUPPORT_UPDATE',
+      'OFFER_ALERT'
     ],
     default: 'ORDER_UPDATE'
   },

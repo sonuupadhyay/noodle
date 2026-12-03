@@ -36,7 +36,6 @@ import {
   ZoomIn,
   Eye,
   ShoppingBag,
-  Train,
   User,
   Bike,
   Radio,
@@ -75,7 +74,7 @@ export default function VendorsView() {
   const [actionLoading, setActionLoading] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [toast, setToast] = useState(null);
-  const [expandedStationsMap, setExpandedStationsMap] = useState({});
+  const [expandedAreasMap, setExpandedAreasMap] = useState({});
 
   // Real-Time Vendor Orders & Timeline States
   const [ordersCountMap, setOrdersCountMap] = useState({});
@@ -373,8 +372,8 @@ export default function VendorsView() {
       PACKED: 5,
       READY_FOR_PICKUP: 6,
       PICKED_UP: 7,
-      IN_TRANSIT: 8,
-      ARRIVED_AT_STATION: 9,
+      OUT_FOR_DELIVERY: 8,
+      IN_TRANSIT: 9,
       DELIVERED: 10
     };
 
@@ -385,17 +384,17 @@ export default function VendorsView() {
       {
         id: 'ORDER_PLACED',
         actor: 'CUSTOMER',
-        actorRole: 'Train Passenger',
+        actorRole: 'Marketplace Customer',
         actorColor: 'blue',
-        title: 'Order Placed & PNR Verified',
-        description: `Passenger ${order.passengerName} placed pure Jain meal order for Train ${order.trainNumber} (${order.trainName}), Coach ${order.coach}, Seat ${order.seat} at ${order.deliveryStationCode} Station.`,
+        title: 'Order Placed & Address Verified',
+        description: `Customer ${order.deliveryAddress?.recipientName || order.customerName || 'Customer'} placed pure Jain meal order for ${[order.deliveryAddress?.locality, order.deliveryAddress?.city].filter(Boolean).join(', ') || 'Doorstep Delivery'}${order.deliveryAddress?.pincode ? ` (${order.deliveryAddress.pincode})` : ''}.`,
         timestamp: findInHistory('ORDER_PLACED')?.timestamp || order.createdAt,
         state: 'COMPLETED',
         icon: User,
         details: [
-          { label: 'Passenger', value: `${order.passengerName} (+91 ${order.passengerPhone})` },
-          { label: 'Seat Location', value: `Coach ${order.coach} • Berth ${order.seat}` },
-          { label: 'Delivery Station', value: `${order.deliveryStationCode} (${order.expectedArrival || 'On Schedule'})` }
+          { label: 'Customer', value: `${order.deliveryAddress?.recipientName || order.customerName || 'Customer'} (+91 ${order.deliveryAddress?.phone || order.customerPhone || 'N/A'})` },
+          { label: 'Delivery Area', value: [order.deliveryAddress?.locality, order.deliveryAddress?.city, order.deliveryAddress?.pincode].filter(Boolean).join(' • ') || 'Home Delivery' },
+          { label: 'Estimated ETA', value: order.estimatedDeliveryMinutes ? `${order.estimatedDeliveryMinutes} mins` : '30-40 mins' }
         ]
       },
       {
@@ -403,10 +402,10 @@ export default function VendorsView() {
         actor: 'CUSTOMER / GATEWAY',
         actorRole: 'Payment Gateway',
         actorColor: 'blue',
-        title: 'Payment Confirmed via Razorpay / UPI',
+        title: 'Payment / Order Confirmed',
         description: order.paymentStatus === 'PAID'
           ? `Payment of ₹${((order.pricing?.totalPayablePaise || 0) / 100).toFixed(2)} verified successfully. 80% net share (₹${((order.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)}) escrowed for kitchen.`
-          : 'Awaiting payment confirmation from passenger gateway.',
+          : 'Cash on Delivery / awaiting payment confirmation.',
         timestamp: order.payment?.paidAt || findInHistory('PAYMENT_CONFIRMED')?.timestamp || null,
         state: order.paymentStatus === 'PAID' ? 'COMPLETED' : 'ACTIVE',
         icon: CreditCard,
@@ -442,7 +441,7 @@ export default function VendorsView() {
         title: 'Cooking & Pure Ahimsa Satvik Preparation',
         description: currentRank >= 4
           ? 'Chef cooking with segregated Satvik utensils, zero onion, zero garlic, zero root vegetables and pure cold-pressed groundnut oil.'
-          : 'Scheduled for kitchen preparation according to train arrival timeline.',
+          : 'Scheduled for kitchen preparation upon customer order.',
         timestamp: findInHistory('PREPARING')?.timestamp || null,
         state: currentRank > 4 ? 'COMPLETED' : currentRank === 4 ? 'ACTIVE' : 'PENDING',
         icon: Clock,
@@ -488,21 +487,21 @@ export default function VendorsView() {
       {
         id: 'DELIVERY_ASSIGNED',
         actor: 'DELIVERY PARTNER',
-        actorRole: 'Station Platform Runner',
+        actorRole: 'Delivery Partner',
         actorColor: 'emerald',
         title: 'Delivery Partner Assigned & Dispatched',
         description: order.deliveryPartner
           ? `Partner ${order.deliveryPartner.fullName} (${order.deliveryPartner.vehicle?.vehicleType || 'Motorcycle'} ${order.deliveryPartner.vehicle?.vehicleNumber || ''}) accepted delivery task.`
-          : 'Matching nearby online station delivery partners...',
+          : 'Matching nearby online delivery partners...',
         timestamp: findInHistory('PICKED_UP')?.timestamp
           ? new Date(new Date(findInHistory('PICKED_UP').timestamp).getTime() - 5 * 60000)
           : null,
         state: order.deliveryPartner ? (currentRank > 6 ? 'COMPLETED' : 'ACTIVE') : 'PENDING',
         icon: Bike,
         details: [
-          { label: 'Delivery Runner', value: order.deliveryPartner?.fullName || 'Awaiting assignment' },
+          { label: 'Delivery Partner', value: order.deliveryPartner?.fullName || 'Awaiting assignment' },
           { label: 'Vehicle', value: `${order.deliveryPartner?.vehicle?.vehicleType || 'Motorcycle'} ${order.deliveryPartner?.vehicle?.vehicleNumber || ''}` },
-          { label: 'Runner Phone', value: order.deliveryPartner?.user?.phone ? `+91 ${order.deliveryPartner.user.phone}` : 'Available on dispatch' }
+          { label: 'Partner Phone', value: order.deliveryPartner?.user?.phone ? `+91 ${order.deliveryPartner.user.phone}` : 'Available on dispatch' }
         ]
       },
       {
@@ -512,8 +511,8 @@ export default function VendorsView() {
         actorColor: 'emerald',
         title: 'Kitchen Handover OTP Verified & Picked Up',
         description: currentRank >= 7
-          ? 'Delivery runner arrived at kitchen, vendor verified pickup OTP, and runner took custody of the sealed hot meal.'
-          : 'Awaiting delivery runner arrival at kitchen for OTP verification.',
+          ? 'Delivery partner arrived at kitchen, vendor verified pickup OTP, and partner took custody of the sealed hot meal.'
+          : 'Awaiting delivery partner arrival at kitchen for OTP verification.',
         timestamp: findInHistory('PICKED_UP')?.timestamp || null,
         state: currentRank > 7 ? 'COMPLETED' : currentRank === 7 ? 'ACTIVE' : 'PENDING',
         icon: Truck,
@@ -523,38 +522,37 @@ export default function VendorsView() {
         ]
       },
       {
-        id: 'ARRIVED_AT_STATION',
+        id: 'OUT_FOR_DELIVERY',
         actor: 'DELIVERY PARTNER',
-        actorRole: 'Station Platform Runner',
+        actorRole: 'Doorstep Transit',
         actorColor: 'emerald',
-        title: 'Arrived at Railway Platform Ahead of Train',
-        description: currentRank >= 9
-          ? `Runner reached ${order.deliveryStationCode} railway station platform, tracking Train ${order.trainNumber} live position for Coach ${order.coach}.`
-          : 'Runner will arrive at platform 15-20 minutes before train arrival.',
-        timestamp: findInHistory('ARRIVED_AT_STATION')?.timestamp || null,
-        state: currentRank > 9 ? 'COMPLETED' : currentRank === 9 ? 'ACTIVE' : 'PENDING',
-        icon: Train,
+        title: 'Out for Doorstep Delivery',
+        description: currentRank >= 8
+          ? `Delivery partner en route to ${[order.deliveryAddress?.street, order.deliveryAddress?.locality, order.deliveryAddress?.city].filter(Boolean).join(', ') || 'customer address'}.`
+          : 'Delivery partner will head directly to the customer doorstep after pickup.',
+        timestamp: findInHistory('OUT_FOR_DELIVERY')?.timestamp || findInHistory('IN_TRANSIT')?.timestamp || null,
+        state: currentRank > 9 ? 'COMPLETED' : currentRank >= 8 ? 'ACTIVE' : 'PENDING',
+        icon: MapPin,
         details: [
-          { label: 'Station', value: `${order.deliveryStationCode} Platform` },
-          { label: 'Train Status', value: `Train ${order.trainNumber} (Delay: ${order.currentDelayMinutes || 0} mins)` },
-          { label: 'Target Berth', value: `Coach ${order.coach} • Seat ${order.seat}` }
+          { label: 'City / PIN', value: [order.deliveryAddress?.city, order.deliveryAddress?.pincode].filter(Boolean).join(' • ') || 'Local Zone' },
+          { label: 'Locality', value: order.deliveryAddress?.locality || 'Doorstep Delivery' }
         ]
       },
       {
         id: 'DELIVERED',
         actor: 'DELIVERY PARTNER & CUSTOMER',
-        actorRole: 'Direct Seat Handover',
+        actorRole: 'Doorstep Handover',
         actorColor: 'emerald',
-        title: 'Boarded Coach & Delivered to Passenger Seat',
+        title: 'Delivered Fresh to Customer Doorstep',
         description: currentRank >= 10
-          ? `Runner boarded Coach ${order.coach}, passenger ${order.passengerName} verified delivery OTP (${order.deliveryOTP?.devDisplayOtp || '****'}), and meal was delivered directly at seat.`
-          : `Runner will board Coach ${order.coach} and deliver to Seat ${order.seat} upon train arrival.`,
+          ? `Delivery partner handed sealed meal to ${order.deliveryAddress?.recipientName || order.customerName || 'Customer'} after OTP verification (${order.deliveryOTP?.devDisplayOtp || '****'}).`
+          : `Delivery partner will verify customer OTP at doorstep.`,
         timestamp: findInHistory('DELIVERED')?.timestamp || null,
         state: currentRank >= 10 ? 'COMPLETED' : currentRank === 10 ? 'ACTIVE' : 'PENDING',
         icon: CheckCircle,
         details: [
-          { label: 'Delivery OTP', value: order.deliveryOTP?.devDisplayOtp ? `OTP ${order.deliveryOTP.devDisplayOtp} Verified` : 'Passenger OTP Verified' },
-          { label: 'Delivered To', value: `${order.passengerName} (Seat ${order.seat})` }
+          { label: 'Delivery OTP', value: order.deliveryOTP?.devDisplayOtp ? `OTP ${order.deliveryOTP.devDisplayOtp} Verified` : 'Customer OTP Verified' },
+          { label: 'Delivered To', value: order.deliveryAddress?.recipientName || order.customerName || 'Customer' }
         ]
       }
     ];
@@ -660,8 +658,8 @@ export default function VendorsView() {
     }
   };
 
-  const toggleStationsExpand = (vendorId) => {
-    setExpandedStationsMap((prev) => ({
+  const toggleAreasExpand = (vendorId) => {
+    setExpandedAreasMap((prev) => ({
       ...prev,
       [vendorId]: !prev[vendorId]
     }));
@@ -679,13 +677,13 @@ export default function VendorsView() {
         }
       }
       if (!q) return true;
-      const stations = Array.isArray(v.deliveryStations) ? v.deliveryStations.join(' ').toLowerCase() : '';
+      const areas = [...(v.serviceCities || []), ...(v.servicePincodes || []), ...(v.serviceLocalities || [])].join(' ').toLowerCase();
       return (
         (v.kitchenName || '').toLowerCase().includes(q) ||
         (v.ownerName || '').toLowerCase().includes(q) ||
         (v.address?.city || '').toLowerCase().includes(q) ||
         (v.fssaiNumber || '').toLowerCase().includes(q) ||
-        stations.includes(q)
+        areas.includes(q)
       );
     });
   }, [vendors, statusFilter, search]);
@@ -696,12 +694,11 @@ export default function VendorsView() {
     const pending = vendors.filter((v) => v.status === 'PENDING_VERIFICATION' || v.status === 'PENDING').length;
     const rejected = vendors.filter((v) => v.status === 'REJECTED').length;
     const suspended = vendors.filter((v) => v.status === 'SUSPENDED').length;
-    const uniqueStations = new Set();
+    const uniqueAreas = new Set();
     let totalOrders = 0;
     vendors.forEach((v) => {
-      if (Array.isArray(v.deliveryStations)) {
-        v.deliveryStations.forEach((s) => uniqueStations.add(s));
-      }
+      if (Array.isArray(v.serviceCities)) v.serviceCities.forEach((c) => uniqueAreas.add(c));
+      if (Array.isArray(v.servicePincodes)) v.servicePincodes.forEach((p) => uniqueAreas.add(p));
       totalOrders += ordersCountMap[v._id] || 0;
     });
     return {
@@ -710,7 +707,7 @@ export default function VendorsView() {
       pending,
       rejected,
       suspended,
-      stationsCount: uniqueStations.size,
+      areasCount: uniqueAreas.size,
       totalOrders
     };
   }, [vendors, ordersCountMap]);
@@ -751,41 +748,41 @@ export default function VendorsView() {
     </div>
   );
 
-  const renderStationBadges = (v) => {
-    const stations = Array.isArray(v.deliveryStations) ? v.deliveryStations : [];
-    const isExpanded = !!expandedStationsMap[v._id];
-    const visibleStations = isExpanded ? stations : stations.slice(0, 3);
-    const hiddenCount = Math.max(0, stations.length - 3);
+  const renderAreaBadges = (v) => {
+    const areas = [...(v.servicePincodes || []), ...(v.serviceCities || [])];
+    const isExpanded = !!expandedAreasMap[v._id];
+    const visibleAreas = isExpanded ? areas : areas.slice(0, 3);
+    const hiddenCount = Math.max(0, areas.length - 3);
 
     return (
       <div className="space-y-1 min-w-[175px] max-w-[215px]">
         <div className="flex items-center space-x-1 text-slate-800 font-semibold text-xs">
-          <MapPin size={12} className="text-maroon shrink-0" />
-          <span className="truncate">{v.address?.city || 'Central City'}</span>
+          <MapPin size={12} className="text-[#C94C5A] shrink-0" />
+          <span className="truncate">{v.address?.city || 'Local City'}</span>
         </div>
-        {stations.length > 0 ? (
+        {areas.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1">
-            {visibleStations.map((stn) => (
+            {visibleAreas.map((area) => (
               <span
-                key={stn}
-                className="px-1.5 py-0.5 bg-sky-50 text-sky-800 border border-sky-200/80 text-[10px] font-bold rounded-md font-mono whitespace-nowrap"
+                key={area}
+                className="px-1.5 py-0.5 bg-[#FCE8E8] text-[#8F2638] border border-[#F1D9DC] text-[10px] font-bold rounded-md font-mono whitespace-nowrap"
               >
-                {stn}
+                {area}
               </span>
             ))}
             {hiddenCount > 0 && (
               <button
                 type="button"
-                onClick={() => toggleStationsExpand(v._id)}
-                className="px-1.5 py-0.5 bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 border border-slate-200 text-[10px] font-bold rounded-md whitespace-nowrap transition cursor-pointer"
-                title={isExpanded ? 'Collapse station list' : `Show all ${stations.length} stations`}
+                onClick={() => toggleAreasExpand(v._id)}
+                className="px-1.5 py-0.5 bg-slate-100 hover:bg-[#FCE8E8] text-slate-700 hover:text-[#8F2638] border border-slate-200 text-[10px] font-bold rounded-md whitespace-nowrap transition cursor-pointer"
+                title={isExpanded ? 'Collapse service areas' : `Show all ${areas.length} areas`}
               >
                 {isExpanded ? 'Less' : `+${hiddenCount}`}
               </button>
             )}
           </div>
         ) : (
-          <span className="text-[11px] text-slate-400 italic">No stations assigned</span>
+          <span className="text-[11px] text-slate-400 italic">City-wide / PIN pending</span>
         )}
       </div>
     );
@@ -810,7 +807,7 @@ export default function VendorsView() {
       {/* Compact Executive Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
         <div className="flex items-center space-x-3.5">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#075985] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8F2638] to-[#C94C5A] text-white flex items-center justify-center shrink-0 shadow-xs">
             <Store size={19} />
           </div>
           <div>
@@ -830,7 +827,7 @@ export default function VendorsView() {
               </div>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Audit owner details, FSSAI licenses, Satvik declarations, capacities & railway station coverage
+              Audit owner details, FSSAI licenses, Satvik declarations, capacities & delivery service areas
             </p>
           </div>
         </div>
@@ -852,13 +849,13 @@ export default function VendorsView() {
           onClick={() => setStatusFilter('')}
           className={`text-left px-4 py-3 rounded-2xl border border-t-2 transition cursor-pointer ${
             statusFilter === ''
-              ? 'bg-sky-50/70 border-sky-300 border-t-sky-600 shadow-xs'
-              : 'bg-white border-slate-200/80 border-t-sky-500/70 hover:border-slate-300'
+              ? 'bg-[#FCE8E8]/80 border-[#E8A0A8] border-t-[#C94C5A] shadow-xs'
+              : 'bg-white border-slate-200/80 border-t-[#E8A0A8] hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
             <span>Registered Kitchens</span>
-            <Store size={14} className="text-sky-600" />
+            <Store size={14} className="text-[#C94C5A]" />
           </div>
           <div className="flex items-baseline justify-between mt-1">
             <p className="text-2xl font-extrabold text-slate-900 font-mono leading-none">{summaryStats.total}</p>
@@ -904,15 +901,15 @@ export default function VendorsView() {
           </div>
         </button>
 
-        <div className="px-4 py-3 rounded-2xl border border-t-2 border-t-indigo-500/75 bg-white border-slate-200/80">
+        <div className="px-4 py-3 rounded-2xl border border-t-2 border-t-[#8F2638]/75 bg-white border-slate-200/80">
           <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-            <span>Network Reach</span>
-            <Train size={14} className="text-indigo-600" />
+            <span>Service Coverage</span>
+            <MapPin size={14} className="text-[#8F2638]" />
           </div>
           <div className="flex items-baseline justify-between mt-1">
-            <p className="text-2xl font-extrabold text-slate-900 font-mono leading-none">{summaryStats.stationsCount}</p>
+            <p className="text-2xl font-extrabold text-slate-900 font-mono leading-none">{summaryStats.areasCount}</p>
             <span className="text-[11px] text-slate-500">
-              Stations • <strong className="text-slate-700">{summaryStats.totalOrders} orders</strong>
+              Cities & PINs • <strong className="text-slate-700">{summaryStats.totalOrders} orders</strong>
             </span>
           </div>
         </div>
@@ -927,8 +924,8 @@ export default function VendorsView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchVendors()}
-            placeholder="Search kitchen, owner, city, station, FSSAI..."
-            className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-maroon transition"
+            placeholder="Search kitchen, owner, city, PIN code, FSSAI..."
+            className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C94C5A]/20 focus:border-[#C94C5A] transition"
           />
           {search && (
             <button
@@ -959,12 +956,12 @@ export default function VendorsView() {
                   type="button"
                   onClick={() => setStatusFilter(opt.value)}
                   className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                    active ? 'bg-white text-sky-700 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    active ? 'bg-white text-[#8F2638] font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span>{opt.label}</span>
                   <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    active ? 'bg-sky-100 text-sky-800' : 'bg-slate-200/70 text-slate-500'
+                    active ? 'bg-[#FCE8E8] text-[#8F2638]' : 'bg-slate-200/70 text-slate-500'
                   }`}>
                     {opt.count}
                   </span>
@@ -998,7 +995,7 @@ export default function VendorsView() {
             <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
             <p className="font-bold text-slate-800 text-sm">Connecting to Live Kitchen Stream...</p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Streaming verified Jain home kitchens, railway delivery stations & food safety credentials.
+              Streaming verified Jain restaurants, local delivery coverage & food safety credentials.
             </p>
           </div>
         ) : error && vendors.length === 0 ? (
@@ -1036,7 +1033,7 @@ export default function VendorsView() {
                 <thead>
                   <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
                     <th className="py-3 px-3 whitespace-nowrap">Kitchen & Owner</th>
-                    <th className="py-3 px-2.5 whitespace-nowrap">City & Stations</th>
+                    <th className="py-3 px-2.5 whitespace-nowrap">City & Service Areas</th>
                     <th className="py-3 px-2.5 whitespace-nowrap">FSSAI & Purity</th>
                     <th className="py-3 px-2.5 whitespace-nowrap">KYC Documents</th>
                     <th className="py-3 px-2.5 whitespace-nowrap">Capacity</th>
@@ -1048,7 +1045,7 @@ export default function VendorsView() {
                   {displayedVendors.map((v) => {
                     const isPureSatvik = v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables;
                     return (
-                      <tr key={v._id} className="hover:bg-sky-50/35 transition-colors align-middle">
+                      <tr key={v._id} className="hover:bg-[#FFF3F3] transition-colors align-middle">
                         {/* Kitchen & Owner */}
                         <td className="py-3 px-3">
                           <div className="flex items-center space-x-2.5">
@@ -1056,11 +1053,11 @@ export default function VendorsView() {
                               <img
                                 src={getVendorDoc(v, 'OWNER_PHOTO')}
                                 alt={v.ownerName}
-                                className="w-9 h-9 rounded-xl object-cover border border-sky-200 shrink-0 cursor-pointer shadow-2xs hover:scale-105 transition"
+                                className="w-9 h-9 rounded-xl object-cover border border-[#E8A0A8] shrink-0 cursor-pointer shadow-2xs hover:scale-105 transition"
                                 onClick={() => setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url: getVendorDoc(v, 'OWNER_PHOTO'), type: 'Owner Photo' })}
                               />
                             ) : (
-                              <div className="w-9 h-9 rounded-xl bg-sky-100 text-maroon border border-sky-200 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
+                              <div className="w-9 h-9 rounded-xl bg-[#FCE8E8] text-[#8F2638] border border-[#E8A0A8] flex items-center justify-center font-bold text-xs shrink-0 uppercase">
                                 {v.kitchenName?.charAt(0) || 'J'}
                               </div>
                             )}
@@ -1077,7 +1074,7 @@ export default function VendorsView() {
 
                         {/* City & Delivery Stations (Compact + Expandable) */}
                         <td className="py-3 px-2.5">
-                          {renderStationBadges(v)}
+                          {renderAreaBadges(v)}
                         </td>
 
                         {/* FSSAI License & Jain Verification */}
@@ -1168,18 +1165,18 @@ export default function VendorsView() {
               {displayedVendors.map((v) => {
                 const isPureSatvik = v.jainDeclaration?.noOnionGarlic && v.jainDeclaration?.noRootVegetables;
                 return (
-                  <div key={v._id} className="p-4 space-y-3.5 hover:bg-sky-50/20 transition">
+                  <div key={v._id} className="p-4 space-y-3.5 hover:bg-[#FFF3F3]/60 transition">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center space-x-3 min-w-0">
                         {getVendorDoc(v, 'OWNER_PHOTO') ? (
                           <img
                             src={getVendorDoc(v, 'OWNER_PHOTO')}
                             alt={v.ownerName}
-                            className="w-10 h-10 rounded-xl object-cover border border-sky-200 shrink-0"
+                            className="w-10 h-10 rounded-xl object-cover border border-[#E8A0A8] shrink-0"
                             onClick={() => setInspectDocModal({ title: `${v.kitchenName} - Owner Photo`, url: getVendorDoc(v, 'OWNER_PHOTO'), type: 'Owner Photo' })}
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-xl bg-sky-100 text-maroon border border-sky-200 flex items-center justify-center font-bold text-sm shrink-0 uppercase">
+                          <div className="w-10 h-10 rounded-xl bg-[#FCE8E8] text-[#8F2638] border border-[#E8A0A8] flex items-center justify-center font-bold text-sm shrink-0 uppercase">
                             {v.kitchenName?.charAt(0) || 'J'}
                           </div>
                         )}
@@ -1194,7 +1191,7 @@ export default function VendorsView() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-xl border border-slate-100 text-xs">
-                      <div>{renderStationBadges(v)}</div>
+                      <div>{renderAreaBadges(v)}</div>
                       <div className="space-y-1">
                         <span className="text-[10px] font-bold uppercase text-slate-400 block">FSSAI & Compliance</span>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1246,7 +1243,7 @@ export default function VendorsView() {
       {selectedVendor && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col overflow-hidden animate-fadeIn">
           {/* Top Bar Header */}
-          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white px-6 py-3.5 border-b border-[#E8A0A8]/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <ChefHat size={24} />
@@ -1326,11 +1323,11 @@ export default function VendorsView() {
             </div>
 
             <div className="flex items-center space-x-2">
-              <span className="text-[11px] font-semibold text-gray-500">Service Railway Stations:</span>
+              <span className="text-[11px] font-semibold text-gray-500">Service Cities & PINs:</span>
               <div className="flex flex-wrap gap-1">
-                {selectedVendor.deliveryStations?.map((stn) => (
-                  <span key={stn} className="px-2 py-0.5 bg-maroon text-white font-bold text-[11px] rounded shadow-xs">
-                    {stn}
+                {[...(selectedVendor.serviceCities || []), ...(selectedVendor.servicePincodes || [])].map((area) => (
+                  <span key={area} className="px-2 py-0.5 bg-[#C94C5A] text-white font-bold text-[11px] rounded shadow-xs">
+                    {area}
                   </span>
                 ))}
               </div>
@@ -1362,9 +1359,9 @@ export default function VendorsView() {
                       <CheckCircle size={22} className="text-amber-200" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm tracking-wide">🎉 Kitchen Verified & Active on Railway Network!</p>
+                      <p className="font-bold text-sm tracking-wide">🎉 Kitchen Verified & Active on Noodle Marketplace!</p>
                       <p className="text-xs text-white/90">
-                        This kitchen is live and accepting pure Jain Satvik passenger meal orders at assigned train platforms.
+                        This restaurant is live and accepting pure Jain Satvik food orders across its serviceable neighborhoods.
                       </p>
                     </div>
                   </div>
@@ -1688,7 +1685,7 @@ export default function VendorsView() {
                   <div>
                     <span className="text-gray-400 text-[11px] block font-medium">Description / Food Background</span>
                     <p className="text-gray-700 text-xs italic bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      "{selectedVendor.kitchenDescription || 'Authentic Jain home kitchen preparing fresh, Satvik train meals under strict spiritual and hygiene principles.'}"
+                      "{selectedVendor.kitchenDescription || selectedVendor.description || 'Authentic Jain kitchen preparing fresh, Satvik meals under strict spiritual and hygiene principles.'}"
                     </p>
                   </div>
 
@@ -1773,7 +1770,7 @@ export default function VendorsView() {
                   <div>
                     <span className="text-gray-400 text-[10px] uppercase font-bold block">Contamination Prevention</span>
                     <p className="text-gray-700 text-[11px] bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      {selectedVendor.jainDeclaration?.contaminationPrevention || 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa train meals.'}
+                      {selectedVendor.jainDeclaration?.contaminationPrevention || 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa Satvik meals.'}
                     </p>
                   </div>
                   <div className="pt-2 border-t flex items-center justify-between text-[11px]">
@@ -1793,7 +1790,7 @@ export default function VendorsView() {
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-gray-900">Step 4: Legal & Food Safety Licenses</h3>
-                    <p className="text-[11px] text-gray-500">FSSAI Railway Food Clearance & Tax Documents</p>
+                    <p className="text-[11px] text-gray-500">FSSAI Food Safety Clearance & Tax Documents</p>
                   </div>
                 </div>
 
@@ -1912,15 +1909,15 @@ export default function VendorsView() {
                 </div>
               </div>
 
-              {/* CARD 6: Cooking Velocity & Railway Operations (Step 6) */}
+              {/* CARD 6: Cooking Velocity & Service Areas (Step 6) */}
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
                 <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
                   <div className="p-1.5 rounded-lg bg-maroon/10">
                     <Truck size={18} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-gray-900">Step 6: Cooking Velocity & Stations</h3>
-                    <p className="text-[11px] text-gray-500">Preparation Rates, Shift Times & Station Network</p>
+                    <h3 className="font-bold text-sm text-gray-900">Step 6: Cooking Velocity & Delivery Areas</h3>
+                    <p className="text-[11px] text-gray-500">Preparation Rates, Shift Times & Service Zones</p>
                   </div>
                 </div>
 
@@ -1950,8 +1947,8 @@ export default function VendorsView() {
                       <span className="font-bold">{selectedVendor.cookingCapacity?.defaultPackingTimeMinutes || 5}m</span>
                     </div>
                     <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
-                      <span className="text-gray-400 text-[9px] block">Travel Buffer</span>
-                      <span className="font-bold">{selectedVendor.cookingCapacity?.stationTravelBufferMinutes || 20}m</span>
+                      <span className="text-gray-400 text-[9px] block">Delivery Radius</span>
+                      <span className="font-bold">{selectedVendor.deliveryRadiusKm || 8} km</span>
                     </div>
                   </div>
 
@@ -1977,12 +1974,12 @@ export default function VendorsView() {
                   </div>
 
                   <div>
-                    <span className="text-gray-400 text-[11px] block font-medium mb-1">Assigned Railway Delivery Stations</span>
+                    <span className="text-gray-400 text-[11px] block font-medium mb-1">Serviceable Cities & PIN Codes</span>
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedVendor.deliveryStations?.map((stn) => (
-                        <span key={stn} className="px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow-xs flex items-center space-x-1">
-                          <TrainIcon />
-                          <span>{stn}</span>
+                      {[...(selectedVendor.serviceCities || []), ...(selectedVendor.servicePincodes || [])].map((area) => (
+                        <span key={area} className="px-2.5 py-1 bg-[#C94C5A] text-white font-bold text-xs rounded-lg shadow-xs flex items-center space-x-1">
+                          <MapPin size={12} />
+                          <span>{area}</span>
                         </span>
                       ))}
                     </div>
@@ -2038,7 +2035,7 @@ export default function VendorsView() {
               {selectedVendor.status !== 'SUSPENDED' ? (
                 <button
                   disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedVendor._id, 'SUSPENDED', 'Temporarily suspended by railway kitchen operations')}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'SUSPENDED', 'Temporarily suspended by marketplace operations')}
                   className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
                 >
                   <Ban size={16} />
@@ -2133,7 +2130,7 @@ export default function VendorsView() {
       {activeOrdersVendor && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white px-6 py-3.5 border-b border-[#E8A0A8]/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <ShoppingBag size={24} />
@@ -2154,7 +2151,7 @@ export default function VendorsView() {
                 <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5">
                   {activeOrdersVendor.kitchenName}
                   <span className="ml-2 text-xs font-normal text-cream/80">
-                    ({activeOrdersVendor.address?.city || 'Central City'} • {activeOrdersVendor.deliveryStations?.join(', ') || 'All Platforms'})
+                    ({activeOrdersVendor.address?.city || 'Local City'} • {activeOrdersVendor.servicePincodes?.slice(0, 3).join(', ') || 'All Zones'})
                   </span>
                 </h2>
               </div>
@@ -2232,7 +2229,7 @@ export default function VendorsView() {
                   type="text"
                   value={vendorOrdersSearch}
                   onChange={(e) => setVendorOrdersSearch(e.target.value)}
-                  placeholder="Filter by Order ID, Train, PNR, Seat..."
+                  placeholder="Filter by Order ID, Customer, Locality, City..."
                   className="pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-300 text-gray-800 text-xs rounded-lg placeholder-gray-400 focus:outline-none focus:border-maroon focus:bg-white w-64 shadow-2xs"
                 />
               </div>
@@ -2263,14 +2260,14 @@ export default function VendorsView() {
               <div className="flex flex-col items-center justify-center py-20 text-gray-500">
                 <RefreshCw size={36} className="text-maroon animate-spin mb-3" />
                 <p className="font-bold text-gray-800 text-base">Streaming Vendor Orders Live...</p>
-                <p className="text-xs text-gray-500 mt-1">Connecting to kitchen order queue & station delivery runners.</p>
+                <p className="text-xs text-gray-500 mt-1">Connecting to kitchen order queue & delivery fleet.</p>
               </div>
             ) : (!vendorOrdersData?.orders || vendorOrdersData.orders.length === 0) ? (
               <div className="text-center py-20 bg-white border border-gray-200 rounded-2xl p-8 max-w-lg mx-auto shadow-sm">
                 <ShoppingBag size={48} className="text-gray-300 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-gray-800">No Orders Received Yet</h3>
                 <p className="text-xs text-gray-500 mt-1">
-                  When train passengers place pure Jain meal orders at this kitchen, they will appear here in real time with dynamic multi-actor status tracking.
+                  When customers place pure Jain meal orders at this restaurant, they will appear here in real time with dynamic multi-actor status tracking.
                 </p>
               </div>
             ) : (
@@ -2282,7 +2279,7 @@ export default function VendorsView() {
                       return ['PLACED', 'ACCEPTED', 'PREPARING', 'PACKED', 'ASSIGNED_TO_DELIVERY_PARTNER'].includes(ord.orderStatus);
                     }
                     if (vendorOrdersFilter === 'DELIVERING') {
-                      return ['PICKED_UP', 'ARRIVED_AT_STATION'].includes(ord.orderStatus);
+                      return ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(ord.orderStatus);
                     }
                     if (vendorOrdersFilter === 'DELIVERED') {
                       return ord.orderStatus === 'DELIVERED';
@@ -2297,12 +2294,10 @@ export default function VendorsView() {
                     const q = vendorOrdersSearch.toLowerCase();
                     return (
                       (ord.orderNumber && ord.orderNumber.toLowerCase().includes(q)) ||
-                      (ord.trainNumber && ord.trainNumber.toLowerCase().includes(q)) ||
-                      (ord.passengerName && ord.passengerName.toLowerCase().includes(q)) ||
-                      (ord.pnrNumber && ord.pnrNumber.toLowerCase().includes(q)) ||
-                      (ord.coach && ord.coach.toLowerCase().includes(q)) ||
-                      (ord.seat && String(ord.seat).toLowerCase().includes(q)) ||
-                      (ord.deliveryStationCode && ord.deliveryStationCode.toLowerCase().includes(q))
+                      ((ord.deliveryAddress?.recipientName || ord.customerName || '').toLowerCase().includes(q)) ||
+                      ((ord.deliveryAddress?.locality || '').toLowerCase().includes(q)) ||
+                      ((ord.deliveryAddress?.city || '').toLowerCase().includes(q)) ||
+                      ((ord.deliveryAddress?.pincode || '').toLowerCase().includes(q))
                     );
                   })
                   .map((ord) => {
@@ -2314,7 +2309,7 @@ export default function VendorsView() {
                       READY_FOR_PICKUP: 'bg-orange-50 text-orange-800 border-orange-300',
                       ASSIGNED_TO_DELIVERY_PARTNER: 'bg-purple-50 text-purple-700 border-purple-200',
                       PICKED_UP: 'bg-teal-50 text-teal-700 border-teal-200',
-                      ARRIVED_AT_STATION: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+                      OUT_FOR_DELIVERY: 'bg-emerald-50 text-emerald-700 border-emerald-300',
                       DELIVERED: 'bg-green-50 text-green-700 border-green-300 font-bold',
                       CANCELLED: 'bg-red-50 text-red-700 border-red-200'
                     };
@@ -2325,10 +2320,10 @@ export default function VendorsView() {
                         key={ord._id}
                         className="bg-white border border-gray-200 hover:border-maroon/40 rounded-xl p-4 transition shadow-xs hover:shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
                       >
-                        {/* Left: Order Info & Train Details */}
+                        {/* Left: Order Info & Address Details */}
                         <div className="flex items-start space-x-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-maroon/10 border border-maroon/20 text-maroon flex items-center justify-center shrink-0">
-                            <Train size={20} />
+                          <div className="w-10 h-10 rounded-xl bg-[#FCE8E8] border border-[#F1D9DC] text-[#8F2638] flex items-center justify-center shrink-0">
+                            <MapPin size={20} />
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -2345,19 +2340,15 @@ export default function VendorsView() {
 
                             <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-700">
                               <span className="font-semibold text-gray-900">
-                                Train {ord.trainNumber} {ord.trainName ? `(${ord.trainName})` : ''}
+                                {ord.deliveryAddress?.locality || 'Home Delivery'}
                               </span>
                               <span>•</span>
-                              <span className="text-maroon font-bold bg-maroon/10 px-1.5 py-0.5 rounded">
-                                {ord.deliveryStationCode} Platform
-                              </span>
-                              <span>•</span>
-                              <span>
-                                Coach <span className="font-bold text-gray-900">{ord.coach}</span> • Seat <span className="font-bold text-gray-900">{ord.seat}</span>
+                              <span className="text-[#8F2638] font-bold bg-[#FCE8E8] px-1.5 py-0.5 rounded">
+                                {ord.deliveryAddress?.city || 'Local'}{ord.deliveryAddress?.pincode ? ` • ${ord.deliveryAddress.pincode}` : ''}
                               </span>
                               <span>•</span>
                               <span className="text-gray-500">
-                                Passenger: <span className="text-gray-900 font-medium">{ord.passengerName}</span> ({ord.passengerPhone})
+                                Customer: <span className="text-gray-900 font-medium">{ord.deliveryAddress?.recipientName || ord.customerName || 'Customer'}</span> ({ord.deliveryAddress?.phone || ord.customerPhone || 'N/A'})
                               </span>
                             </div>
 
@@ -2405,7 +2396,7 @@ export default function VendorsView() {
                           {/* Action to view dynamic timeline */}
                           <button
                             onClick={() => openOrderTimeline(ord)}
-                            className="px-4 py-2 bg-gradient-to-r from-[#0284C7] to-[#0369A1] hover:from-[#0369A1] hover:to-[#0C4A6E] text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow flex items-center space-x-2 shrink-0 group"
+                            className="px-4 py-2 bg-gradient-to-r from-[#C94C5A] to-[#8F2638] hover:from-[#A93647] hover:to-[#651B2B] text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow flex items-center space-x-2 shrink-0 group"
                           >
                             <Activity size={14} className="group-hover:rotate-12 transition-transform" />
                             <span>View Live Timeline & Actions</span>
@@ -2442,7 +2433,7 @@ export default function VendorsView() {
       {selectedOrderForTimeline && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
           {/* Header */}
-          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-saffron/40 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white px-6 py-3.5 border-b border-[#E8A0A8]/40 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-4">
               <div className="w-11 h-11 rounded-xl bg-white/10 border border-saffron/30 flex items-center justify-center text-saffron shrink-0 shadow-inner">
                 <Activity size={24} />
@@ -2466,7 +2457,7 @@ export default function VendorsView() {
                 <h2 className="text-xl font-bold font-display text-white tracking-wide mt-0.5 flex items-center space-x-3">
                   <span>Order #{selectedOrderForTimeline.orderNumber}</span>
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white font-medium">
-                    Train {selectedOrderForTimeline.trainNumber} • Coach {selectedOrderForTimeline.coach} • Seat {selectedOrderForTimeline.seat}
+                    {[selectedOrderForTimeline.deliveryAddress?.locality, selectedOrderForTimeline.deliveryAddress?.city].filter(Boolean).join(', ') || 'Home Delivery'}
                   </span>
                 </h2>
               </div>
@@ -2503,9 +2494,9 @@ export default function VendorsView() {
                   <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider">Customer</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                 </div>
-                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">{selectedOrderForTimeline.passengerName}</p>
+                <p className="font-bold text-gray-900 truncate text-xs mt-0.5">{selectedOrderForTimeline.deliveryAddress?.recipientName || selectedOrderForTimeline.customerName || 'Customer'}</p>
                 <p className="text-[11px] text-gray-600 truncate">
-                  PNR: <span className="font-mono text-gray-800 font-semibold">{selectedOrderForTimeline.pnrNumber || 'N/A'}</span> • {selectedOrderForTimeline.passengerPhone}
+                  PIN: <span className="font-mono text-gray-800 font-semibold">{selectedOrderForTimeline.deliveryAddress?.pincode || 'N/A'}</span> • {selectedOrderForTimeline.deliveryAddress?.phone || selectedOrderForTimeline.customerPhone || 'N/A'}
                 </p>
               </div>
             </div>
@@ -2524,7 +2515,7 @@ export default function VendorsView() {
                   {selectedOrderForTimeline.vendor?.kitchenName || 'Kitchen Partner'}
                 </p>
                 <p className="text-[11px] text-gray-600 truncate">
-                  {selectedOrderForTimeline.deliveryStationCode} Platform • FSSAI: {selectedOrderForTimeline.vendor?.fssaiNumber || 'Verified'}
+                  {selectedOrderForTimeline.deliveryAddress?.city || 'Local Zone'} • FSSAI: {selectedOrderForTimeline.vendor?.fssaiNumber || 'Verified'}
                 </p>
               </div>
             </div>
@@ -2543,7 +2534,7 @@ export default function VendorsView() {
                   {selectedOrderForTimeline.deliveryPartner?.fullName || 'Searching / Awaiting Runner'}
                 </p>
                 <p className="text-[11px] text-gray-600 truncate">
-                  {selectedOrderForTimeline.deliveryPartner?.vehicle?.vehicleType || 'Station Fleet'} • {selectedOrderForTimeline.deliveryPartner?.user?.phone ? `+91 ${selectedOrderForTimeline.deliveryPartner.user.phone}` : 'Active Dispatch'}
+                  {selectedOrderForTimeline.deliveryPartner?.vehicle?.vehicleType || 'City Fleet'} • {selectedOrderForTimeline.deliveryPartner?.user?.phone ? `+91 ${selectedOrderForTimeline.deliveryPartner.user.phone}` : 'Active Dispatch'}
                 </p>
               </div>
             </div>
@@ -2559,7 +2550,7 @@ export default function VendorsView() {
                   <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
                 </div>
                 <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
-                  Seat OTP: <span className="font-mono text-emerald-700 font-bold">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
+                  Delivery OTP: <span className="font-mono text-emerald-700 font-bold">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
                 </p>
                 <p className="text-[11px] text-gray-600 truncate">
                   Pure Ahimsa Tamper Seal • Satvik Compliant
@@ -2576,7 +2567,7 @@ export default function VendorsView() {
                 <div className="flex items-center space-x-2 text-xs text-gray-700">
                   <Layers size={16} className="text-maroon" />
                   <span className="font-semibold text-gray-900">Full Multi-Actor Real-Time Execution Trace</span>
-                  <span className="text-gray-500">(Customer ➔ Kitchen Vendor ➔ Station Runner ➔ Direct Seat Delivery)</span>
+                  <span className="text-gray-500">(Customer ➔ Jain Restaurant ➔ Delivery Partner ➔ Doorstep Handover)</span>
                 </div>
                 <div className="flex items-center space-x-3 text-[11px]">
                   <span className="flex items-center space-x-1 text-blue-700 font-medium">
@@ -2759,13 +2750,5 @@ export default function VendorsView() {
         </div>
       )}
     </>
-  );
-}
-
-function TrainIcon() {
-  return (
-    <svg className="w-3 h-3 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4h16c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM4 11h16M7 15h.01M17 15h.01M6 18l-2 2M18 18l2 2" />
-    </svg>
   );
 }

@@ -11,7 +11,6 @@ import { Refund } from '../models/Refund.js';
 import { Review } from '../models/Review.js';
 import { SupportTicket } from '../models/SupportTicket.js';
 import { AuditLog } from '../models/AuditLog.js';
-import { railwayService } from '../integrations/railway/railway.provider.js';
 import { calculateDateRange } from './adminAnalyticsService.js';
 import { auditService } from './auditService.js';
 import { buildChronologicalTimeline, recordDeliveryEvent } from './deliveryEventService.js';
@@ -111,8 +110,9 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
   if (dutyStatus && dutyStatus !== 'ALL') query.dutyStatus = dutyStatus;
   if (station && station !== 'ALL') {
     query.$or = [
-      { preferredStations: station.toUpperCase() },
-      { serviceStations: station.toUpperCase() }
+      { operatingCity: new RegExp(station, 'i') },
+      { servicePincodes: station },
+      { serviceLocalities: new RegExp(station, 'i') }
     ];
   }
   if (vehicleType && vehicleType !== 'ALL') {
@@ -136,7 +136,7 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
         { deliveryPartnerId: { $in: partnerIds } }
       ]
     })
-      .select('orderNumber orderStatus pricing deliveryChargeTotalPaise deliveryEarningPaise deliverySettlementStatus deliveryEarningsCredited deliveryPartner deliveryPartnerId deliveryStationCode createdAt')
+      .select('orderNumber orderStatus pricing deliveryChargeTotalPaise deliveryEarningPaise deliverySettlementStatus deliveryEarningsCredited deliveryPartner deliveryPartnerId deliveryAddress createdAt')
       .lean(),
     DeliverySettlement.find({ deliveryPartner: { $in: partnerIds } }).lean()
   ]);
@@ -149,7 +149,7 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
 
   if (extraOrderIds.length > 0) {
     const extraOrders = await Order.find({ _id: { $in: extraOrderIds } })
-      .select('orderNumber orderStatus pricing deliveryChargeTotalPaise deliveryEarningPaise deliverySettlementStatus deliveryEarningsCredited deliveryPartner deliveryPartnerId deliveryStationCode createdAt')
+      .select('orderNumber orderStatus pricing deliveryChargeTotalPaise deliveryEarningPaise deliverySettlementStatus deliveryEarningsCredited deliveryPartner deliveryPartnerId deliveryAddress createdAt')
       .lean();
     orders.push(...extraOrders);
   }
@@ -227,22 +227,25 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
     const pendingEarningsPaise = Math.max(0, totalEarningsPaise - settledEarningsPaise);
 
     const resolvedCity = p.operatingCity || p.address?.city || 'Unspecified';
-    const resolvedStations = Array.from(new Set([
-      ...(p.preferredStations || []),
-      ...(p.serviceStations || [])
-    ].map((s) => String(s).toUpperCase())));
+    const resolvedPincodes = Array.from(new Set([
+      ...(p.servicePincodes || []),
+      ...(p.address?.pincode ? [p.address.pincode] : [])
+    ].map((s) => String(s).trim()).filter(Boolean)));
 
-    const resolvedAreas = p.serviceDetails?.serviceAreas?.length
-      ? p.serviceDetails.serviceAreas
-      : [resolvedCity].filter(Boolean);
+    const resolvedAreas = p.serviceCities?.length
+      ? p.serviceCities
+      : (p.serviceDetails?.serviceAreas?.length
+        ? p.serviceDetails.serviceAreas
+        : [resolvedCity].filter(Boolean));
 
     return {
       ...p,
       partnerCode: `DP-${pid.slice(-6).toUpperCase()}`,
       city: resolvedCity,
       state: p.operatingState || p.address?.state || '',
-      assignedStations: resolvedStations,
+      servicePincodes: resolvedPincodes,
       serviceAreas: resolvedAreas,
+      assignedAreas: resolvedPincodes.length ? resolvedPincodes : resolvedAreas,
       maskedPhone: maskPhone(p.user?.phone),
       maskedEmail: maskEmail(p.user?.email),
       isActiveAccount: p.user?.isActive !== false,
@@ -277,13 +280,13 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
       (p.user?.email || '').toLowerCase().includes(searchLower) ||
       (p.vehicleNumber || '').toLowerCase().includes(searchLower) ||
       (p.city || '').toLowerCase().includes(searchLower) ||
-      (p.assignedStations || []).some((st) => st.toLowerCase().includes(searchLower))
+      (p.assignedAreas || []).some((ar) => ar.toLowerCase().includes(searchLower))
     );
   });
 
   const filterOptions = {
     cities: Array.from(new Set(enriched.map((p) => p.city).filter(Boolean))).sort(),
-    stations: Array.from(new Set(enriched.flatMap((p) => p.assignedStations || []))).sort(),
+    pincodes: Array.from(new Set(enriched.flatMap((p) => p.servicePincodes || []))).sort(),
     vehicleTypes: Array.from(new Set(enriched.map((p) => p.vehicleType).filter(Boolean))).sort()
   };
 
@@ -331,7 +334,7 @@ export async function getDeliveryPartnerFullProfile({
 
   const partner = await DeliveryPartner.findById(partnerId)
     .populate('user', 'name phone email isActive profilePhotoUrl createdAt lastLoginAt')
-    .populate('vendor', 'kitchenName ownerName phone address stationCodes fssaiNumber')
+    .populate('vendor', 'kitchenName ownerName phone address serviceCities servicePincodes fssaiLicense')
     .lean();
 
   if (!partner) {
@@ -427,7 +430,7 @@ export async function getDeliveryPartnerFullProfile({
     const assignedAt = assign?.offeredAt || assign?.createdAt || findStatusTimestamp(order, ['ASSIGNED_TO_DELIVERY_PARTNER', 'READY_FOR_PICKUP']) || null;
     const acceptedAt = assign?.respondedAt || null;
     const pickupAt = order.vendorPickupOTP?.verifiedAt || findStatusTimestamp(order, ['PICKED_UP']) || null;
-    const arrivedStationAt = findStatusTimestamp(order, ['ARRIVED_AT_STATION']) || null;
+    const outForDeliveryAt = findStatusTimestamp(order, ['OUT_FOR_DELIVERY']) || null;
     const deliveredAt = order.deliveryOTP?.verifiedAt || findStatusTimestamp(order, ['DELIVERED']) || assign?.completedAt || null;
 
     const customerDeliveryChargePaise = deriveCustomerDeliveryChargePaise(order, assign);
@@ -436,9 +439,10 @@ export async function getDeliveryPartnerFullProfile({
 
     const totalItemQty = (order.items || []).reduce((sum, it) => sum + (it.quantity || 1), 0);
     const durationMinutes = formatDurationMinutes(assignedAt || order.createdAt, deliveredAt);
+    const addr = order.deliveryAddress || {};
 
     return {
-      // 1-24 explicit required history fields
+      // Explicit delivery history fields
       deliveryId: assign?._id ? `DEL-${String(assign._id).slice(-6).toUpperCase()}` : `DEL-${oid.slice(-6).toUpperCase()}`,
       assignmentObjectId: assign?._id || null,
       orderId: order._id,
@@ -447,26 +451,22 @@ export async function getDeliveryPartnerFullProfile({
       assignedAt,
       acceptedAt,
       pickupAt,
-      arrivedStationAt,
+      outForDeliveryAt,
       deliveredAt,
       deliveryDurationMinutes: durationMinutes,
       deliveryStatus: order.orderStatus,
       assignmentStatus: assign?.status || (order.orderStatus === 'DELIVERED' ? 'COMPLETED' : 'ASSIGNED'),
       customer: {
         id: order.customer?._id || order.customer,
-        name: order.passengerName || order.customer?.name || 'Passenger',
-        phone: revealSensitive ? (order.passengerPhone || order.customer?.phone || '') : maskPhone(order.passengerPhone || order.customer?.phone || ''),
+        name: addr.recipientName || order.customer?.name || 'Customer',
+        phone: revealSensitive ? (addr.phone || order.customer?.phone || '') : maskPhone(addr.phone || order.customer?.phone || ''),
         email: revealSensitive ? (order.customer?.email || '') : maskEmail(order.customer?.email || '')
       },
-      pnrNumber: revealSensitive ? (order.pnrNumber || '') : maskPnr(order.pnrNumber || ''),
-      trainNumber: order.trainNumber,
-      trainName: order.trainName,
-      stationCode: order.deliveryStationCode,
-      stationName: order.deliveryStationName,
-      coach: order.coach,
-      seat: order.seat,
-      journeyDate: order.journeyDate,
-      expectedArrival: order.expectedPlatformArrival || order.expectedArrival || order.scheduledArrival || '',
+      deliveryAddress: addr,
+      locality: addr.locality || addr.city || '',
+      city: addr.city || '',
+      pincode: addr.pincode || '',
+      estimatedDeliveryMinutes: order.estimatedDeliveryMinutes || 35,
       vendor: {
         id: order.vendor?._id || order.vendor,
         kitchenName: order.vendor?.kitchenName || 'Jain Kitchen',
@@ -497,7 +497,7 @@ export async function getDeliveryPartnerFullProfile({
   const qLower = search.trim().toLowerCase();
   const custLower = customerSearch.trim().toLowerCase();
   const vendLower = vendorSearch.trim().toLowerCase();
-  const trainTrim = trainNumber.trim().toLowerCase();
+  const areaTrim = (stationCode !== 'ALL' ? stationCode : trainNumber).trim().toLowerCase();
 
   let filteredHistory = allDeliveryRows.filter((row) => {
     if (dateStart && dateEnd) {
@@ -505,8 +505,7 @@ export async function getDeliveryPartnerFullProfile({
       if (t < dateStart.getTime() || t > dateEnd.getTime()) return false;
     }
     if (deliveryStatus && deliveryStatus !== 'ALL' && row.deliveryStatus !== deliveryStatus) return false;
-    if (stationCode && stationCode !== 'ALL' && String(row.stationCode || '').toUpperCase() !== stationCode.toUpperCase()) return false;
-    if (trainTrim && !String(row.trainNumber || '').toLowerCase().includes(trainTrim) && !String(row.trainName || '').toLowerCase().includes(trainTrim)) return false;
+    if (areaTrim && areaTrim !== 'all' && !String(row.city || '').toLowerCase().includes(areaTrim) && !String(row.pincode || '').toLowerCase().includes(areaTrim) && !String(row.locality || '').toLowerCase().includes(areaTrim)) return false;
     if (custLower && !String(row.customer.name || '').toLowerCase().includes(custLower) && !String(row.customer.phone || '').toLowerCase().includes(custLower)) return false;
     if (vendLower && !String(row.vendor.kitchenName || '').toLowerCase().includes(vendLower)) return false;
     if (qLower) {
@@ -514,8 +513,9 @@ export async function getDeliveryPartnerFullProfile({
         (row.deliveryId || '').toLowerCase().includes(qLower) ||
         (row.orderNumber || '').toLowerCase().includes(qLower) ||
         (row.customer.name || '').toLowerCase().includes(qLower) ||
-        (row.trainNumber || '').toLowerCase().includes(qLower) ||
-        (row.stationCode || '').toLowerCase().includes(qLower) ||
+        (row.locality || '').toLowerCase().includes(qLower) ||
+        (row.city || '').toLowerCase().includes(qLower) ||
+        (row.pincode || '').toLowerCase().includes(qLower) ||
         (row.vendor.kitchenName || '').toLowerCase().includes(qLower);
       if (!match) return false;
     }
@@ -531,7 +531,7 @@ export async function getDeliveryPartnerFullProfile({
   }
 
   // Active Deliveries
-  const activeStatuses = ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'COOKING', 'PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_DELIVERY_PARTNER', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION', 'ESCALATED'];
+  const activeStatuses = ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'COOKING', 'PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_DELIVERY_PARTNER', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'ESCALATED'];
   const activeDeliveries = allDeliveryRows.filter((r) => activeStatuses.includes(r.deliveryStatus));
 
   // Customers served (deduplicated)
@@ -548,46 +548,45 @@ export async function getDeliveryPartnerFullProfile({
         completedCount: 0,
         totalSpentPaise: 0,
         lastOrderDate: row.orderDate,
-        trainsUsed: new Set()
+        areasServed: new Set()
       });
     }
     const c = customerMap.get(cid);
     c.deliveriesCount += 1;
     if (row.deliveryStatus === 'DELIVERED') c.completedCount += 1;
     c.totalSpentPaise += row.orderTotalPaise || 0;
-    if (row.trainNumber) c.trainsUsed.add(row.trainNumber);
+    if (row.locality || row.city) c.areasServed.add(row.locality || row.city);
   }
   const customerDetails = Array.from(customerMap.values()).map((c) => ({
     ...c,
-    trainsUsed: Array.from(c.trainsUsed)
+    areasServed: Array.from(c.areasServed)
   }));
 
-  // Train & Journey breakdown
-  const trainMap = new Map();
+  // Locality & PIN code breakdown
+  const areaMap = new Map();
   for (const row of allDeliveryRows) {
-    const key = `${row.trainNumber || 'N/A'}__${row.stationCode || 'N/A'}`;
-    if (!trainMap.has(key)) {
-      trainMap.set(key, {
-        trainNumber: row.trainNumber,
-        trainName: row.trainName,
-        stationCode: row.stationCode,
-        stationName: row.stationName,
+    const key = `${row.city || 'N/A'}__${row.pincode || 'N/A'}`;
+    if (!areaMap.has(key)) {
+      areaMap.set(key, {
+        city: row.city,
+        locality: row.locality,
+        pincode: row.pincode,
         deliveriesCount: 0,
         completedCount: 0,
         failedOrCancelled: 0,
         totalEarnedPaise: 0,
         avgDurationMinutes: [],
-        lastJourneyDate: row.journeyDate
+        lastOrderDate: row.orderDate
       });
     }
-    const t = trainMap.get(key);
+    const t = areaMap.get(key);
     t.deliveriesCount += 1;
     if (row.deliveryStatus === 'DELIVERED') t.completedCount += 1;
     if (['DELIVERY_FAILED', 'CANCELLED'].includes(row.deliveryStatus)) t.failedOrCancelled += 1;
     t.totalEarnedPaise += row.deliveryFeeEarnedPaise || 0;
     if (row.deliveryDurationMinutes !== null) t.avgDurationMinutes.push(row.deliveryDurationMinutes);
   }
-  const trainJourneyDetails = Array.from(trainMap.values()).map((t) => ({
+  const deliveryAreaDetails = Array.from(areaMap.values()).map((t) => ({
     ...t,
     avgDeliveryTimeMinutes: t.avgDurationMinutes.length
       ? Math.round(t.avgDurationMinutes.reduce((a, b) => a + b, 0) / t.avgDurationMinutes.length)
@@ -739,7 +738,8 @@ export async function getDeliveryPartnerFullProfile({
       maskedEmail: revealSensitive ? (partner.user?.email || '') : maskEmail(partner.user?.email),
       city: partner.operatingCity || partner.address?.city || 'Unspecified',
       state: partner.operatingState || partner.address?.state || '',
-      assignedStations: Array.from(new Set([...(partner.preferredStations || []), ...(partner.serviceStations || [])])),
+      servicePincodes: partner.servicePincodes || [],
+      serviceCities: partner.serviceCities || [],
       serviceAreas: partner.serviceDetails?.serviceAreas || [],
       bankDetails: authLedger.partnerInfo.bankDetails
     },
@@ -756,7 +756,7 @@ export async function getDeliveryPartnerFullProfile({
     deliveryHistory: filteredHistory,
     activeDeliveries,
     customerDetails,
-    trainJourneyDetails,
+    deliveryAreaDetails,
     financialLedger: {
       summary: {
         lifetimeEarningsPaise: authLedger.lifetimeSummary.totalEarningsPaise,
@@ -776,12 +776,9 @@ export async function getDeliveryPartnerFullProfile({
         orderNumber: d.orderNumber,
         deliveryId: d.deliveryId,
         customerName: d.customerName,
-        trainNumber: d.trainNumber,
-        trainName: d.trainName,
-        stationCode: d.stationCode,
-        stationName: d.stationName,
-        coach: d.coach,
-        seat: d.seat,
+        locality: d.locality || '',
+        city: d.city || '',
+        pincode: d.pincode || '',
         orderDate: d.deliveryDate,
         deliveryDate: d.deliveryDate,
         deliveryStatus: 'DELIVERED',
@@ -820,15 +817,15 @@ export async function getDeliveryPartnerFullProfile({
     documents,
     activityTimeline: activityTimeline.slice(0, 150),
     filterMetadata: {
-      stations: Array.from(new Set(allDeliveryRows.map((r) => r.stationCode).filter(Boolean))).sort(),
-      statuses: Array.from(new Set(allDeliveryRows.map((r) => r.deliveryStatus).filter(Boolean))).sort(),
-      trains: Array.from(new Set(allDeliveryRows.map((r) => r.trainNumber).filter(Boolean))).sort()
+      pincodes: Array.from(new Set(allDeliveryRows.map((r) => r.pincode).filter(Boolean))).sort(),
+      cities: Array.from(new Set(allDeliveryRows.map((r) => r.city).filter(Boolean))).sort(),
+      statuses: Array.from(new Set(allDeliveryRows.map((r) => r.deliveryStatus).filter(Boolean))).sort()
     }
   };
 }
 
 /**
- * Full Delivery Inspection for a single Order/Delivery (Timeline, Railway Live/Cached, Financial Split, OTP/Proof, GPS, Audit Reveal)
+ * Full Delivery Inspection for a single Order/Delivery (Timeline, Doorstep SLA, Financial Split, OTP/Proof, GPS, Audit Reveal)
  */
 export async function getDeliveryFullInspection({
   orderId,
@@ -843,7 +840,7 @@ export async function getDeliveryFullInspection({
 
   const order = await Order.findOne(query)
     .populate('customer', 'name phone email')
-    .populate('vendor', 'kitchenName ownerName phone email address stationCodes fssaiNumber')
+    .populate('vendor', 'kitchenName ownerName phone email address serviceCities servicePincodes fssaiLicense')
     .populate({
       path: 'deliveryPartner',
       populate: { path: 'user', select: 'name phone email' }
@@ -889,8 +886,8 @@ export async function getDeliveryFullInspection({
       action: 'REVEAL_SENSITIVE_DELIVERY_DATA',
       entity: 'Order',
       entityId: order._id,
-      previousValue: { pnrMasked: true, phoneMasked: true },
-      newValue: { revealedFields: ['pnrNumber', 'passengerPhone', 'alternatePhone', 'customerEmail', 'partnerPhone'] },
+      previousValue: { phoneMasked: true },
+      newValue: { revealedFields: ['customerPhone', 'customerEmail', 'partnerPhone'] },
       ipAddress,
       notes: purpose
     });
@@ -905,42 +902,14 @@ export async function getDeliveryFullInspection({
     auditLogs
   });
 
-  // Fetch Live / Cached Railway Status safely without throwing
-  let railwayLiveStatus = {
-    available: false,
-    isFallback: true,
-    delayMinutes: order.currentDelayMinutes || 0,
-    scheduledArrival: order.scheduledArrival || order.expectedArrival || 'N/A',
-    expectedPlatformArrival: order.expectedPlatformArrival || order.expectedArrival || 'N/A',
-    message: 'Using stored train schedule metadata'
+  // Delivery ETA / address serviceability metadata
+  const deliveryEtaSummary = {
+    estimatedDeliveryMinutes: order.estimatedDeliveryMinutes || 35,
+    estimatedDeliveryAt: order.estimatedDeliveryAt || null,
+    distanceKm: order.distanceKm || null,
+    city: order.deliveryAddress?.city || '',
+    pincode: order.deliveryAddress?.pincode || ''
   };
-
-  if (order.trainNumber) {
-    try {
-      const journeyDateStr = order.journeyDate
-        ? new Date(order.journeyDate).toISOString().slice(0, 10)
-        : new Date().toISOString().slice(0, 10);
-      const railRes = await railwayService.getLiveTrainStatus(order.trainNumber, order.deliveryStationCode, journeyDateStr);
-      if (railRes && railRes.success !== false) {
-        railwayLiveStatus = {
-          available: true,
-          isFallback: Boolean(railRes.isFallback || railRes.cached),
-          fetchedAt: new Date(),
-          trainNumber: order.trainNumber,
-          trainName: order.trainName,
-          stationCode: order.deliveryStationCode,
-          currentStation: railRes.currentStation || railRes.data?.current_station_name || null,
-          delayMinutes: railRes.delayMinutes ?? railRes.data?.delay ?? order.currentDelayMinutes ?? 0,
-          scheduledArrival: order.scheduledArrival || order.expectedArrival || '',
-          expectedPlatformArrival: railRes.eta || order.expectedPlatformArrival || order.expectedArrival || '',
-          platformNumber: railRes.platform || railRes.data?.platform || null,
-          rawStatus: railRes.statusMessage || railRes.message || 'Live status fetched via Railway Gateway'
-        };
-      }
-    } catch (err) {
-      railwayLiveStatus.error = err.message;
-    }
-  }
 
   // Build transparent split financials: Customer Payment vs Partner Earnings
   const customerDeliveryChargePaise = deriveCustomerDeliveryChargePaise(order, assignment);
@@ -993,25 +962,15 @@ export async function getDeliveryFullInspection({
       deliveryFailureReason: order.deliveryFailureReason || '',
       deliveryNotes: order.deliveryNotes || ''
     },
-    customerAndJourney: {
+    customerAndDeliveryAddress: {
       customerId: order.customer?._id || order.customer,
-      passengerName: order.passengerName || order.customer?.name || 'Passenger',
-      passengerPhone: revealSensitive ? (order.passengerPhone || order.customer?.phone || '') : maskPhone(order.passengerPhone || order.customer?.phone || ''),
-      alternatePhone: revealSensitive ? (order.alternatePhone || '') : maskPhone(order.alternatePhone || ''),
+      recipientName: order.deliveryAddress?.recipientName || order.customer?.name || 'Customer',
+      phone: revealSensitive ? (order.deliveryAddress?.phone || order.customer?.phone || '') : maskPhone(order.deliveryAddress?.phone || order.customer?.phone || ''),
       customerEmail: revealSensitive ? (order.customer?.email || '') : maskEmail(order.customer?.email || ''),
-      pnrNumber: revealSensitive ? (order.pnrNumber || '') : maskPnr(order.pnrNumber || ''),
       isSensitiveRevealed: Boolean(revealSensitive),
-      trainNumber: order.trainNumber,
-      trainName: order.trainName,
-      boardingStation: order.boardingStation,
-      destinationStation: order.destinationStation,
-      deliveryStationCode: order.deliveryStationCode,
-      deliveryStationName: order.deliveryStationName,
-      coach: order.coach,
-      seat: order.seat,
-      journeyDate: order.journeyDate,
-      scheduledArrival: order.scheduledArrival || order.expectedArrival || '',
-      expectedPlatformArrival: order.expectedPlatformArrival || order.expectedArrival || ''
+      deliveryAddress: order.deliveryAddress || {},
+      estimatedDeliveryMinutes: order.estimatedDeliveryMinutes || 35,
+      estimatedDeliveryAt: order.estimatedDeliveryAt || null
     },
     vendorDetails: {
       _id: order.vendor?._id,
@@ -1019,7 +978,7 @@ export async function getDeliveryFullInspection({
       ownerName: order.vendor?.ownerName || '',
       phone: revealSensitive ? (order.vendor?.phone || '') : maskPhone(order.vendor?.phone || ''),
       address: order.vendor?.address || '',
-      fssaiNumber: order.vendor?.fssaiNumber || ''
+      fssaiNumber: order.vendor?.fssaiLicense || ''
     },
     deliveryPartnerDetails: resolvedPartner ? {
       _id: resolvedPartner._id,
@@ -1033,7 +992,7 @@ export async function getDeliveryFullInspection({
       dutyStatus: resolvedPartner.dutyStatus,
       currentLocation: resolvedPartner.currentLocation || null
     } : null,
-    railwayLiveStatus,
+    deliveryEtaSummary,
     customerPaymentBreakdown,
     partnerEarningsBreakdown,
     deliveryProof: {

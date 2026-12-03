@@ -10,7 +10,7 @@ import {
   Award,
   Sparkles,
   ShieldCheck,
-  Train,
+  MapPin,
   CheckCircle2,
   Calendar,
   Filter,
@@ -269,9 +269,9 @@ export default function VendorReviews() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-xl font-bold font-display text-maroon">Passenger Reviews & Food Ratings</h1>
+          <h1 className="text-xl font-bold font-display text-[#8F2638]">Customer Reviews & Food Ratings</h1>
           <p className="text-xs text-gray-500">
-            Real-time passenger feedback on taste, Satvik authenticity, temperature, packaging, and station deliveries
+            Real-time customer feedback on taste, Satvik authenticity, packaging, and doorstep deliveries
           </p>
         </div>
         <button
@@ -426,7 +426,7 @@ export default function VendorReviews() {
             <MessageSquare size={36} className="mx-auto text-gray-300 mb-2" />
             <h3 className="font-bold text-gray-800 text-sm">No reviews found for this selection</h3>
             <p className="text-xs text-gray-500 mt-1">
-              Passenger reviews will appear here once customers submit their dining feedback on train arrival.
+              Customer reviews will appear here once customers submit their dining feedback after order delivery.
             </p>
           </div>
         ) : (
@@ -445,7 +445,7 @@ export default function VendorReviews() {
                   </div>
                   <div>
                     <div className="flex items-center space-x-2 flex-wrap gap-1">
-                      <p className="font-bold text-gray-900 text-sm">{r.customer?.name || 'Train Passenger'}</p>
+                      <p className="font-bold text-gray-900 text-sm">{r.customer?.name || 'Verified Customer'}</p>
                       {r.isVerified ? (
                         <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1 border border-emerald-300">
                           <CheckCircle2 size={11} />
@@ -472,11 +472,10 @@ export default function VendorReviews() {
                       )}
                     </div>
                     <p className="text-[11px] text-gray-500 flex items-center space-x-1.5 mt-0.5">
-                      <Train size={12} className="text-maroon shrink-0" />
+                      <MapPin size={12} className="text-[#C94C5A] shrink-0" />
                       <span>
-                        {r.order?.trainNumber ? `Train ${r.order.trainNumber}` : 'Indian Railways'} • Station{' '}
-                        {r.order?.deliveryStationCode || 'En-Route'}
-                        {r.order?.coach ? ` • Coach ${r.order.coach}` : ''}
+                        {r.order?.orderNumber ? `Order #${r.order.orderNumber}` : 'Doorstep Delivery'} •{' '}
+                        {r.order?.deliveryAddress?.city || 'Local Delivery'}
                       </span>
                     </p>
                   </div>
@@ -667,14 +666,14 @@ export default function VendorReviews() {
 
               {/* Official Admin Response Display */}
               {r.adminReply && (
-                <div className="p-3.5 bg-gradient-to-r from-blue-50/80 via-white to-blue-50/40 border-l-4 border-blue-600 rounded-r-2xl space-y-1 text-xs">
+                <div className="p-3.5 bg-gradient-to-r from-[#FCE8E8]/80 via-white to-[#FFF3F3] border-l-4 border-[#8F2638] rounded-r-2xl space-y-1 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-blue-900 text-[11px] flex items-center space-x-1.5">
-                      <ShieldCheck size={13} className="text-blue-600" />
-                      <span>Official Admin Response — Pavitra Jain Meals Support:</span>
+                    <span className="font-bold text-[#8F2638] text-[11px] flex items-center space-x-1.5">
+                      <ShieldCheck size={13} className="text-[#C94C5A]" />
+                      <span>Official Admin Response — Noodle Support:</span>
                     </span>
                     {r.adminRepliedAt && (
-                      <span className="text-[10px] text-blue-500">
+                      <span className="text-[10px] text-[#94858A]">
                         {new Date(r.adminRepliedAt).toLocaleDateString()}
                       </span>
                     )}

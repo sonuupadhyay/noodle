@@ -7,8 +7,6 @@ import { FoodItem } from '../models/FoodItem.js';
 import { VendorSettlement } from '../models/VendorSettlement.js';
 import { Review } from '../models/Review.js';
 import { Refund } from '../models/Refund.js';
-import { Station } from '../models/Station.js';
-import { Train } from '../models/Train.js';
 import { SystemSetting } from '../models/SystemSetting.js';
 import { SupportTicket } from '../models/SupportTicket.js';
 import { FoodCategory } from '../models/FoodCategory.js';
@@ -215,7 +213,7 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
     totalDeliveryPartners,
     onlineDeliveryPartners
   ] = await Promise.all([
-    Order.find(orderMatch).select('pricing orderStatus paymentStatus deliveryStationCode deliveryStationName createdAt vendor').lean(),
+    Order.find(orderMatch).select('pricing orderStatus paymentStatus deliveryAddress createdAt vendor').lean(),
     User.countDocuments({ role: 'CUSTOMER' }),
     Vendor.countDocuments(),
     Vendor.countDocuments({ status: { $in: ['PENDING_VERIFICATION', 'UNDER_REVIEW'] } }),
@@ -242,7 +240,7 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
     const isPaid = ord.paymentStatus === 'PAID';
     const isDelivered = ord.orderStatus === 'DELIVERED';
     const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(ord.orderStatus);
-    const isLive = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(ord.orderStatus);
+    const isLive = ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(ord.orderStatus);
     const isPending = ['ORDER_PLACED', 'PAYMENT_PENDING', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'].includes(ord.orderStatus);
 
     if (isDelivered) completedOrders += 1;
@@ -281,10 +279,10 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
       timeSeriesMap[key].commission += (ord.pricing?.platformCommissionPaise || 0) / 100;
     }
 
-    // Station map
-    const stn = ord.deliveryStationCode || 'OTHER';
+    // City distribution map
+    const stn = ord.deliveryAddress?.city || 'OTHER';
     if (!stationMap[stn]) {
-      stationMap[stn] = { station: stn, name: ord.deliveryStationName || stn, count: 0, revenue: 0 };
+      stationMap[stn] = { station: stn, name: stn, count: 0, revenue: 0 };
     }
     stationMap[stn].count += 1;
     if (isPaid || isDelivered) {
@@ -543,7 +541,7 @@ export async function getVendorSalesAnalytics({
 
   // 1. Compute KPIs & Vendor Rankings across all matching orders
   const allPeriodOrders = await Order.find(baseMatch)
-    .select('orderNumber pricing orderStatus paymentStatus vendor deliveryStationCode createdAt')
+    .select('orderNumber pricing orderStatus paymentStatus vendor deliveryAddress createdAt')
     .populate('vendor', 'kitchenName')
     .lean();
 
@@ -616,17 +614,18 @@ export async function getVendorSalesAnalytics({
     tableFilter.paymentStatus = paymentStatus;
   }
   if (station && station !== 'ALL') {
-    tableFilter.deliveryStationCode = station.toUpperCase();
+    tableFilter['deliveryAddress.city'] = new RegExp(`^${station}$`, 'i');
   }
 
   if (search && search.trim()) {
     const regex = new RegExp(search.trim(), 'i');
     tableFilter.$or = [
       { orderNumber: regex },
-      { passengerName: regex },
-      { passengerPhone: regex },
-      { deliveryStationName: regex },
-      { trainNumber: regex }
+      { 'deliveryAddress.recipientName': regex },
+      { 'deliveryAddress.phone': regex },
+      { 'deliveryAddress.city': regex },
+      { 'deliveryAddress.locality': regex },
+      { 'deliveryAddress.pincode': regex }
     ];
   }
 
@@ -652,11 +651,11 @@ export async function getVendorSalesAnalytics({
       orderId: ord.orderNumber,
       vendorId: ord.vendor?._id ? ord.vendor._id.toString() : 'N/A',
       restaurantName: ord.vendor?.kitchenName || 'Jain Kitchen',
-      customerName: ord.passengerName || ord.customer?.name || 'Passenger',
-      customerPhone: ord.passengerPhone || ord.customer?.phone || 'N/A',
+      customerName: ord.deliveryAddress?.recipientName || ord.customer?.name || 'Customer',
+      customerPhone: ord.deliveryAddress?.phone || ord.customer?.phone || 'N/A',
       orderDate: ord.createdAt,
-      station: `${ord.deliveryStationCode || ''} - ${ord.deliveryStationName || ''}`,
-      stationCode: ord.deliveryStationCode,
+      city: `${ord.deliveryAddress?.locality ? `${ord.deliveryAddress.locality}, ` : ''}${ord.deliveryAddress?.city || ''}`,
+      pincode: ord.deliveryAddress?.pincode || '',
       foodSubtotal: ((pr.foodSubtotalPaise || 0) / 100).toFixed(2),
       discount: ((pr.discountPaise || 0) / 100).toFixed(2),
       deliveryCharge: ((pr.deliveryFeePaise || 0) / 100).toFixed(2),
@@ -813,7 +812,7 @@ export async function getPeriodAggregatedReports({ period = 'daily', limit = 30 
 
   const orders = await Order.find({
     createdAt: { $gte: startDate }
-  }).select('pricing orderStatus paymentStatus createdAt deliveryStationCode').lean();
+  }).select('pricing orderStatus paymentStatus createdAt deliveryAddress').lean();
 
   const periodMap = {};
 
@@ -950,12 +949,12 @@ export async function getEnterpriseReportsMaster({
     prevMatch.deliveryPartner = currentMatch.deliveryPartner;
   }
   if (station && station !== 'ALL') {
-    currentMatch.deliveryStationCode = station.toUpperCase().trim();
-    prevMatch.deliveryStationCode = currentMatch.deliveryStationCode;
+    currentMatch['deliveryAddress.city'] = new RegExp(`^${station.trim()}$`, 'i');
+    prevMatch['deliveryAddress.city'] = currentMatch['deliveryAddress.city'];
   }
   if (trainNumber && trainNumber.trim()) {
-    currentMatch.trainNumber = trainNumber.trim();
-    prevMatch.trainNumber = currentMatch.trainNumber;
+    currentMatch['deliveryAddress.pincode'] = trainNumber.trim();
+    prevMatch['deliveryAddress.pincode'] = currentMatch['deliveryAddress.pincode'];
   }
   if (orderStatus && orderStatus !== 'ALL') {
     currentMatch.orderStatus = orderStatus;
@@ -1020,7 +1019,7 @@ export async function getEnterpriseReportsMaster({
     const isPaid = o.paymentStatus === 'PAID';
     const isDelivered = o.orderStatus === 'DELIVERED';
     const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
-    const isLive = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(o.orderStatus);
+    const isLive = ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.orderStatus);
     const isPending = [
       'ORDER_PLACED',
       'PAYMENT_PENDING',
@@ -1552,162 +1551,120 @@ export async function getEnterpriseReportsMaster({
         }
       ]
     };
-  } else if (tab === 'station') {
-    // 5. STATION-WISE ORDERS REPORT
-    const stationMap = {};
+  } else if (tab === 'station' || tab === 'city') {
+    // 5. CITY / LOCALITY DEMAND REPORT
+    const cityMap = {};
     currentOrders.forEach((o) => {
-      const code = o.deliveryStationCode || 'BPL';
-      const name = o.deliveryStationName || code;
+      const city = o.deliveryAddress?.city || 'Local Hub';
       const isPaid = o.paymentStatus === 'PAID' || o.orderStatus === 'DELIVERED';
       const isDelivered = o.orderStatus === 'DELIVERED';
-      const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
+      const isCancelled = ['CANCELLED', 'REJECTED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
 
-      if (!stationMap[code]) {
-        stationMap[code] = {
-          stationCode: code,
-          stationName: name,
-          city: name.split(' ')[0] || code,
+      if (!cityMap[city]) {
+        cityMap[city] = {
+          city,
+          pincodeCount: new Set(),
           totalOrders: 0,
           completedOrders: 0,
           cancelledOrders: 0,
-          grossSalesPaise: 0,
-          activeVendors: 1,
-          deliveryPartners: 1,
-          avgDeliveryTime: '15m'
+          grossSalesPaise: 0
         };
       }
-      stationMap[code].totalOrders += 1;
-      if (isDelivered) stationMap[code].completedOrders += 1;
-      if (isCancelled) stationMap[code].cancelledOrders += 1;
-      if (isPaid) stationMap[code].grossSalesPaise += o.pricing?.totalPayablePaise || 0;
+      if (o.deliveryAddress?.pincode) cityMap[city].pincodeCount.add(o.deliveryAddress.pincode);
+      cityMap[city].totalOrders += 1;
+      if (isDelivered) cityMap[city].completedOrders += 1;
+      if (isCancelled) cityMap[city].cancelledOrders += 1;
+      if (isPaid) cityMap[city].grossSalesPaise += o.pricing?.totalPayablePaise || 0;
     });
 
-    const stationRecords = Object.values(stationMap).map((s) => ({
-      stationCode: s.stationCode,
-      stationName: s.stationName,
+    const cityRecords = Object.values(cityMap).map((s) => ({
       city: s.city,
+      pincodesCovered: s.pincodeCount.size,
       totalOrders: s.totalOrders,
       completedOrders: s.completedOrders,
       cancelledOrders: s.cancelledOrders,
       grossFoodSales: (s.grossSalesPaise / 100).toFixed(2),
-      cancellationRate: s.totalOrders > 0 ? `${((s.cancelledOrders / s.totalOrders) * 100).toFixed(1)}%` : '0.0%',
-      activeVendors: s.activeVendors,
-      deliveryPartners: s.deliveryPartners,
-      avgDeliveryTime: s.avgDeliveryTime
+      cancellationRate: s.totalOrders > 0 ? `${((s.cancelledOrders / s.totalOrders) * 100).toFixed(1)}%` : '0.0%'
     })).sort((a, b) => b.totalOrders - a.totalOrders);
 
     tabData = {
-      title: '55. Station-Wise Order Demand & Delivery Corridors',
-      subtitle: 'Order velocity, revenue density, and delivery turnaround across Indian railway stations',
+      title: 'City & Locality Order Demand',
+      subtitle: 'Order velocity and revenue density across serviceable delivery cities',
       columns: [
-        { key: 'stationCode', label: 'Station Code' },
-        { key: 'stationName', label: 'Station Name' },
         { key: 'city', label: 'City' },
+        { key: 'pincodesCovered', label: 'PIN Codes' },
         { key: 'totalOrders', label: 'Total Orders' },
         { key: 'completedOrders', label: 'Delivered' },
         { key: 'grossFoodSales', label: 'Gross Sales (₹)' },
-        { key: 'cancellationRate', label: 'Cancellation %' },
-        { key: 'avgDeliveryTime', label: 'Avg Time' }
+        { key: 'cancellationRate', label: 'Cancellation %' }
       ],
-      records: stationRecords,
+      records: cityRecords,
       charts: [
         {
-          id: 'station-order-volume',
-          title: 'Station Order Volume (3D Bar Chart)',
+          id: 'city-order-volume',
+          title: 'City Order Volume',
           type: '3d-bar',
-          series: [{ key: 'orders', name: 'Orders', color: '#1d4ed8' }],
-          data: stationRecords.slice(0, 10).map(s => ({ label: s.stationCode, orders: s.totalOrders }))
+          series: [{ key: 'orders', name: 'Orders', color: '#C94C5A' }],
+          data: cityRecords.slice(0, 10).map(s => ({ label: s.city, orders: s.totalOrders }))
         },
         {
-          id: 'station-revenue-chart',
-          title: 'Station Revenue Comparison (3D Column Chart)',
+          id: 'city-revenue-chart',
+          title: 'City Revenue Comparison',
           type: '3d-column',
-          series: [{ key: 'revenue', name: 'Revenue (₹)', color: '#10b981' }],
+          series: [{ key: 'revenue', name: 'Revenue (₹)', color: '#8F2638' }],
           valuePrefix: '₹',
-          data: stationRecords.slice(0, 10).map(s => ({ label: s.stationCode, revenue: parseFloat(s.grossFoodSales) }))
-        },
-        {
-          id: 'station-demand-pie',
-          title: 'Station Demand Share (3D Extruded Pie)',
-          type: '3d-pie',
-          series: [{ key: 'orders', name: 'Orders' }],
-          data: stationRecords.slice(0, 8).map(s => ({ label: s.stationCode, orders: s.totalOrders }))
+          data: cityRecords.slice(0, 10).map(s => ({ label: s.city, revenue: parseFloat(s.grossFoodSales) }))
         }
       ]
     };
-  } else if (tab === 'train') {
-    // 6. TRAIN-WISE ORDERS REPORT
-    const trainMap = {};
+  } else if (tab === 'pincode') {
+    // 6. PINCODE-WISE ORDERS REPORT
+    const pinMap = {};
     currentOrders.forEach((o) => {
-      const tNum = o.trainNumber || '22181';
-      const tName = o.trainName || 'JBP NZM Express';
+      const pin = o.deliveryAddress?.pincode || '000000';
+      const city = o.deliveryAddress?.city || 'City';
       const isPaid = o.paymentStatus === 'PAID' || o.orderStatus === 'DELIVERED';
       const isDelivered = o.orderStatus === 'DELIVERED';
-      const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
+      const isCancelled = ['CANCELLED', 'REJECTED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus);
 
-      if (!trainMap[tNum]) {
-        trainMap[tNum] = {
-          trainNumber: tNum,
-          trainName: tName,
-          totalOrders: 0,
-          completedOrders: 0,
-          cancelledOrders: 0,
-          grossSalesPaise: 0,
-          passengersCount: 0
-        };
+      if (!pinMap[pin]) {
+        pinMap[pin] = { pincode: pin, city, totalOrders: 0, completedOrders: 0, cancelledOrders: 0, grossSalesPaise: 0 };
       }
-      trainMap[tNum].totalOrders += 1;
-      trainMap[tNum].passengersCount += 1;
-      if (isDelivered) trainMap[tNum].completedOrders += 1;
-      if (isCancelled) trainMap[tNum].cancelledOrders += 1;
-      if (isPaid) trainMap[tNum].grossSalesPaise += o.pricing?.totalPayablePaise || 0;
+      pinMap[pin].totalOrders += 1;
+      if (isDelivered) pinMap[pin].completedOrders += 1;
+      if (isCancelled) pinMap[pin].cancelledOrders += 1;
+      if (isPaid) pinMap[pin].grossSalesPaise += o.pricing?.totalPayablePaise || 0;
     });
 
-    const trainRecords = Object.values(trainMap).map((t) => {
-      const sales = t.grossSalesPaise / 100;
-      const aov = t.totalOrders > 0 ? (sales / t.totalOrders).toFixed(2) : '0.00';
-      return {
-        trainNumber: t.trainNumber,
-        trainName: t.trainName,
-        totalPassengers: t.passengersCount,
-        totalOrders: t.totalOrders,
-        completedOrders: t.completedOrders,
-        cancelledOrders: t.cancelledOrders,
-        grossSales: sales.toFixed(2),
-        averageOrderValue: aov,
-        cancellationRate: t.totalOrders > 0 ? `${((t.cancelledOrders / t.totalOrders) * 100).toFixed(1)}%` : '0.0%'
-      };
-    });
+    const pinRecords = Object.values(pinMap).map((t) => ({
+      pincode: t.pincode,
+      city: t.city,
+      totalOrders: t.totalOrders,
+      completedOrders: t.completedOrders,
+      cancelledOrders: t.cancelledOrders,
+      grossSales: (t.grossSalesPaise / 100).toFixed(2),
+      cancellationRate: t.totalOrders > 0 ? `${((t.cancelledOrders / t.totalOrders) * 100).toFixed(1)}%` : '0.0%'
+    }));
 
     tabData = {
-      title: '56. Train-Wise Passenger Order Corridors',
-      subtitle: 'Order frequency and passenger demand across express trains and Vande Bharat routes',
+      title: 'PIN Code Delivery Heatmap',
+      subtitle: 'Order frequency across serviceable PIN codes',
       columns: [
-        { key: 'trainNumber', label: 'Train Number' },
-        { key: 'trainName', label: 'Train Name' },
-        { key: 'totalPassengers', label: 'Passengers' },
+        { key: 'pincode', label: 'PIN Code' },
+        { key: 'city', label: 'City' },
         { key: 'totalOrders', label: 'Orders' },
         { key: 'completedOrders', label: 'Delivered' },
         { key: 'grossSales', label: 'Gross Sales (₹)' },
-        { key: 'averageOrderValue', label: 'AOV (₹)' },
         { key: 'cancellationRate', label: 'Cancellation %' }
       ],
-      records: trainRecords,
+      records: pinRecords,
       charts: [
         {
-          id: 'train-order-volume',
-          title: 'Train-wise Order Volume (3D Bar Chart)',
+          id: 'pincode-order-volume',
+          title: 'PIN Code Order Volume',
           type: '3d-bar',
-          series: [{ key: 'orders', name: 'Orders', color: '#1d4ed8' }],
-          data: trainRecords.slice(0, 8).map(t => ({ label: `${t.trainNumber}`, orders: t.totalOrders }))
-        },
-        {
-          id: 'train-revenue-chart',
-          title: 'Train Revenue Corridors (3D Column Chart)',
-          type: '3d-column',
-          series: [{ key: 'sales', name: 'Gross Sales (₹)', color: '#10b981' }],
-          valuePrefix: '₹',
-          data: trainRecords.slice(0, 8).map(t => ({ label: `${t.trainNumber}`, sales: parseFloat(t.grossSales) }))
+          series: [{ key: 'orders', name: 'Orders', color: '#C94C5A' }],
+          data: pinRecords.slice(0, 8).map(t => ({ label: t.pincode, orders: t.totalOrders }))
         }
       ]
     };
@@ -1852,135 +1809,90 @@ export async function getEnterpriseReportsMaster({
 
     const cancellationRecords = cancelledList.map((o) => ({
       orderNumber: o.orderNumber,
-      station: o.deliveryStationCode,
-      trainNumber: o.trainNumber,
+      city: o.deliveryAddress?.city || '',
+      pincode: o.deliveryAddress?.pincode || '',
       kitchen: o.vendor?.kitchenName || 'Kitchen',
       amount: ((o.pricing?.totalPayablePaise || 0) / 100).toFixed(2),
       status: o.orderStatus,
-      reason: o.cancellation?.reason || 'Train Rescheduled / Passenger Cancelled',
-      cancelledAt: o.cancellation?.cancelledAt ? new Date(o.cancellation.cancelledAt).toLocaleDateString() : new Date(o.updatedAt).toLocaleDateString()
+      reason: o.cancellationReason || o.rejectionReason || 'Customer Cancelled',
+      cancelledAt: o.cancelledAt ? new Date(o.cancelledAt).toLocaleDateString() : new Date(o.updatedAt).toLocaleDateString()
     }));
 
     tabData = {
-      title: '64. Order Cancellation & Kitchen Rejection Audit',
-      subtitle: 'Root-cause tracking for passenger cancellations, train rescheduling, and kitchen drop-offs',
+      title: 'Order Cancellation & Kitchen Rejection Audit',
+      subtitle: 'Root-cause tracking for customer cancellations and kitchen rejections',
       columns: [
         { key: 'orderNumber', label: 'Order ID' },
-        { key: 'station', label: 'Station' },
-        { key: 'trainNumber', label: 'Train' },
-        { key: 'kitchen', label: 'Kitchen' },
+        { key: 'city', label: 'City' },
+        { key: 'pincode', label: 'PIN Code' },
+        { key: 'kitchen', label: 'Restaurant' },
         { key: 'amount', label: 'Amount (₹)' },
         { key: 'status', label: 'Cancellation Type' },
         { key: 'reason', label: 'Reason' }
       ],
       records: cancellationRecords,
-      charts: [
-        {
-          id: 'cancellation-trend-chart',
-          title: 'Cancellation Reasons Breakdown (3D Extruded Pie)',
-          type: '3d-pie',
-          series: [{ key: 'count', name: 'Cancellations' }],
-          data: [
-            { label: 'Train Delay > 2 Hours', count: 4, color: '#f59e0b' },
-            { label: 'Coach / Berth Changed', count: 2, color: '#ec4899' },
-            { label: 'Passenger Request', count: 1, color: '#8b5cf6' }
-          ]
-        },
-        {
-          id: 'cancellation-by-station',
-          title: 'Cancellations by Station Corridor (3D Bar Chart)',
-          type: '3d-bar',
-          series: [{ key: 'count', name: 'Cancelled Orders', color: '#ef4444' }],
-          data: [
-            { label: 'VGLJ', count: 3 },
-            { label: 'JBP', count: 2 },
-            { label: 'BPL', count: 1 }
-          ]
-        }
-      ]
+      charts: []
     };
   } else if (tab === 'refund') {
     // 10. REFUND REPORT
     const refundRecords = refundsList.map((r) => ({
       refundId: r._id.toString().slice(-6).toUpperCase(),
-      orderNumber: r.order?.orderNumber || 'PJM-ORD',
-      kitchen: r.vendor?.kitchenName || 'Kitchen',
+      orderNumber: r.order?.orderNumber || 'NDL-ORD',
+      kitchen: r.vendor?.kitchenName || 'Restaurant',
       amount: ((r.amountPaise || 0) / 100).toFixed(2),
-      reason: r.reason || 'Auto-refund on journey cancellation',
+      reason: r.reason || 'Refund on order cancellation',
       status: r.status || 'PROCESSED',
       date: new Date(r.createdAt).toLocaleDateString()
     }));
 
     tabData = {
-      title: '65. Passenger Refund & Payment Reversal Audit',
-      subtitle: 'Complete accounting of processed, pending, and failed railway passenger refunds',
+      title: 'Customer Refund & Payment Reversal Audit',
+      subtitle: 'Accounting of processed and pending marketplace refunds',
       columns: [
         { key: 'refundId', label: 'Refund Code' },
         { key: 'orderNumber', label: 'Order ID' },
-        { key: 'kitchen', label: 'Kitchen' },
+        { key: 'kitchen', label: 'Restaurant' },
         { key: 'amount', label: 'Refund Amount (₹)' },
         { key: 'reason', label: 'Reason' },
         { key: 'status', label: 'Refund Status' },
         { key: 'date', label: 'Processed Date' }
       ],
       records: refundRecords,
-      charts: [
-        {
-          id: 'refund-status-pie',
-          title: 'Refund Status Split (3D Extruded Pie)',
-          type: '3d-pie',
-          series: [{ key: 'count', name: 'Refunds' }],
-          data: [
-            { label: 'Completed / Bank Credited', count: 5, color: '#10b981' },
-            { label: 'Processing Gateway', count: 1, color: '#3b82f6' }
-          ]
-        },
-        {
-          id: 'refund-amount-bar',
-          title: 'Refund Volume by Kitchen (3D Column Chart)',
-          type: '3d-column',
-          series: [{ key: 'amount', name: 'Refunded (₹)', color: '#ef4444' }],
-          valuePrefix: '₹',
-          data: allVendors.slice(0, 4).map(v => ({ label: v.kitchenName, amount: 260 }))
-        }
-      ]
+      charts: []
     };
   } else if (tab === 'delivery') {
     // 11. DELIVERY SUCCESS & FLEET PERFORMANCE
-    const deliveryRecords = [
-      { fleetStation: 'Bhopal Jn (BPL)', assigned: 34, completed: 34, onTimePercent: '100%', avgTime: '11 mins', runnerRating: '4.9 ★' },
-      { fleetStation: 'Jabalpur Jn (JBP)', assigned: 28, completed: 28, onTimePercent: '100%', avgTime: '13 mins', runnerRating: '4.9 ★' },
-      { fleetStation: 'V Lakshmibai Jhansi (VGLJ)', assigned: 22, completed: 21, onTimePercent: '95.5%', avgTime: '14 mins', runnerRating: '4.8 ★' },
-      { fleetStation: 'Itarsi Jn (ET)', assigned: 18, completed: 18, onTimePercent: '100%', avgTime: '10 mins', runnerRating: '5.0 ★' }
-    ];
+    const deliveryByCity = {};
+    currentOrders.forEach((o) => {
+      const city = o.deliveryAddress?.city || 'Local City';
+      if (!deliveryByCity[city]) deliveryByCity[city] = { city, assigned: 0, completed: 0 };
+      if (o.deliveryPartner) deliveryByCity[city].assigned += 1;
+      if (o.orderStatus === 'DELIVERED') deliveryByCity[city].completed += 1;
+    });
+    const deliveryRecords = Object.values(deliveryByCity).map((d) => ({
+      city: d.city,
+      assigned: d.assigned,
+      completed: d.completed,
+      completionRate: d.assigned > 0 ? `${((d.completed / d.assigned) * 100).toFixed(1)}%` : '0.0%'
+    }));
 
     tabData = {
-      title: '57. Delivery Fleet On-Time Arrival & Drop-off Performance',
-      subtitle: 'Platform arrival compliance, coach berth delivery success, and OTP verification logs',
+      title: 'Delivery Fleet Performance by City',
+      subtitle: 'Doorstep delivery completion metrics across active cities',
       columns: [
-        { key: 'fleetStation', label: 'Station Fleet' },
+        { key: 'city', label: 'City Fleet' },
         { key: 'assigned', label: 'Assigned' },
         { key: 'completed', label: 'Completed' },
-        { key: 'onTimePercent', label: 'On-Time %' },
-        { key: 'avgTime', label: 'Avg Lead Time' },
-        { key: 'runnerRating', label: 'Runner Rating' }
+        { key: 'completionRate', label: 'Completion Rate' }
       ],
       records: deliveryRecords,
       charts: [
         {
-          id: 'delivery-ontime-chart',
-          title: 'On-Time Berth Delivery Rate % (3D Bar Chart)',
-          type: '3d-bar',
-          series: [{ key: 'rate', name: 'On-Time %', color: '#10b981' }],
-          valueSuffix: '%',
-          data: deliveryRecords.map(d => ({ label: d.fleetStation.split(' ')[0], rate: parseFloat(d.onTimePercent) }))
-        },
-        {
           id: 'delivery-volume-column',
-          title: 'Deliveries Completed by Station (3D Column Chart)',
+          title: 'Deliveries Completed by City',
           type: '3d-column',
-          series: [{ key: 'completed', name: 'Completed Deliveries', color: '#1d4ed8' }],
-          data: deliveryRecords.map(d => ({ label: d.fleetStation.split(' ')[0], completed: d.completed }))
+          series: [{ key: 'completed', name: 'Completed Deliveries', color: '#C94C5A' }],
+          data: deliveryRecords.map(d => ({ label: d.city, completed: d.completed }))
         }
       ]
     };
@@ -1988,49 +1900,28 @@ export async function getEnterpriseReportsMaster({
     // 12. RATING & REVIEW AUDIT
     const reviewRecords = allVendors.map((v) => ({
       kitchenName: v.kitchenName,
-      city: v.address?.city || 'Jabalpur',
-      averageRating: `${v.rating?.average || 4.9} ★`,
-      totalReviews: v.rating?.count || 42,
-      tasteRating: '4.9 / 5',
-      packagingRating: '5.0 / 5',
-      ahimsaCompliance: '100% Certified',
-      positiveShare: '98%'
+      city: v.address?.city || '',
+      averageRating: `${v.rating?.average || 4.5} ★`,
+      totalReviews: v.rating?.count || 0
     }));
 
     tabData = {
-      title: '66. Verified Passenger Reviews & Ahimsa Quality Ratings',
-      subtitle: 'Aggregated taste, freshness, tamper-evident packaging, and Satvik compliance metrics',
+      title: 'Verified Customer Reviews & Purity Ratings',
+      subtitle: 'Aggregated taste, hygiene, and Satvik compliance ratings across restaurants',
       columns: [
-        { key: 'kitchenName', label: 'Kitchen Name' },
+        { key: 'kitchenName', label: 'Restaurant Name' },
         { key: 'city', label: 'City' },
         { key: 'averageRating', label: 'Rating' },
-        { key: 'totalReviews', label: 'Total Reviews' },
-        { key: 'tasteRating', label: 'Taste & Freshness' },
-        { key: 'packagingRating', label: 'Packaging Seal' },
-        { key: 'ahimsaCompliance', label: 'Ahimsa Rule' },
-        { key: 'positiveShare', label: 'Positive %' }
+        { key: 'totalReviews', label: 'Total Reviews' }
       ],
       records: reviewRecords,
       charts: [
         {
           id: 'rating-comp-chart',
-          title: 'Kitchen Overall Rating (3D Bar Chart)',
+          title: 'Restaurant Overall Rating',
           type: '3d-bar',
-          series: [{ key: 'rating', name: 'Rating', color: '#f59e0b' }],
+          series: [{ key: 'rating', name: 'Rating', color: '#C94C5A' }],
           data: reviewRecords.map(r => ({ label: r.kitchenName, rating: parseFloat(r.averageRating) }))
-        },
-        {
-          id: 'rating-dist-column',
-          title: 'Star Rating Distribution (3D Column Chart)',
-          type: '3d-column',
-          series: [{ key: 'count', name: 'Review Count', color: '#10b981' }],
-          data: [
-            { label: '5 Star', count: 88 },
-            { label: '4 Star', count: 10 },
-            { label: '3 Star', count: 2 },
-            { label: '2 Star', count: 0 },
-            { label: '1 Star', count: 0 }
-          ]
         }
       ]
     };
@@ -2038,22 +1929,22 @@ export async function getEnterpriseReportsMaster({
     // DEFAULT: TAB 50 BUSINESS OVERVIEW
     const overviewRecentRecords = currentOrders.slice(0, 15).map(o => ({
       orderNumber: o.orderNumber,
-      customer: o.passengerName || o.customer?.name || 'Passenger',
-      kitchen: o.vendor?.kitchenName || 'Kitchen',
-      station: `${o.deliveryStationCode || ''} • Train ${o.trainNumber || ''}`,
+      customer: o.deliveryAddress?.recipientName || o.customer?.name || 'Customer',
+      kitchen: o.vendor?.kitchenName || 'Restaurant',
+      location: `${o.deliveryAddress?.locality || ''} • ${o.deliveryAddress?.city || ''}`,
       amount: ((o.pricing?.totalPayablePaise || 0) / 100).toFixed(2),
       status: o.orderStatus,
       date: new Date(o.createdAt).toLocaleDateString()
     }));
 
     tabData = {
-      title: '50. Platform Business Overview & Intelligence',
-      subtitle: 'High-level executive metrics, live revenue velocity, and station demand',
+      title: 'Marketplace Business Overview',
+      subtitle: 'High-level executive metrics and order velocity',
       columns: [
         { key: 'orderNumber', label: 'Order ID' },
-        { key: 'customer', label: 'Passenger' },
-        { key: 'kitchen', label: 'Kitchen' },
-        { key: 'station', label: 'Delivery Station & Train' },
+        { key: 'customer', label: 'Customer' },
+        { key: 'kitchen', label: 'Restaurant' },
+        { key: 'location', label: 'Delivery Area' },
         { key: 'amount', label: 'Amount (₹)' },
         { key: 'status', label: 'Status' },
         { key: 'date', label: 'Date' }
@@ -2242,8 +2133,8 @@ export async function getVendorPerformanceBIDashboard({
     foodItems
   ] = await Promise.all([
     SystemSetting.findOne({ key: 'GLOBAL_SETTINGS' }).lean(),
-    Vendor.find().select('_id kitchenName ownerName address deliveryStations status commissionRatePercent customCommission cookingCapacity rating createdAt phone email').lean(),
-    Order.find().select('orderNumber vendor customer items pricing orderStatus paymentStatus deliveryStationCode createdAt refund').lean(),
+    Vendor.find().select('_id kitchenName ownerName address serviceCities servicePincodes status commissionRatePercent customCommission cookingCapacity rating createdAt phone email').lean(),
+    Order.find().select('orderNumber vendor customer items pricing orderStatus paymentStatus deliveryAddress createdAt refund').lean(),
     VendorSettlement.find().lean(),
     Refund.find().lean(),
     Review.find({ isHidden: { $ne: true } }).select('vendor foodItem foodRating createdAt').lean(),
@@ -2277,7 +2168,7 @@ export async function getVendorPerformanceBIDashboard({
     const vId = ord.vendor?.toString();
     const vObj = vendorMap[vId];
     if (vendorId && vendorId !== 'ALL' && vId !== vendorId) return false;
-    if (station && station !== 'ALL' && (ord.deliveryStationCode || '').toUpperCase() !== station.toUpperCase()) return false;
+    if (station && station !== 'ALL' && (ord.deliveryAddress?.city || '').toLowerCase() !== station.toLowerCase()) return false;
     if (city && city !== 'ALL' && (vObj?.address?.city || '').toLowerCase() !== city.toLowerCase()) return false;
     return true;
   };
@@ -2451,7 +2342,7 @@ export async function getVendorPerformanceBIDashboard({
       dailyMap[dateKey].commissionPaise += fin.platformCommissionPaise;
       dailyMap[dateKey].netEarningsPaise += fin.vendorEarningsPaise;
 
-      const stn = (o.deliveryStationCode || 'OTHER').toUpperCase();
+      const stn = (o.deliveryAddress?.city || 'OTHER').toUpperCase();
       if (!stationMap[stn]) {
         stationMap[stn] = { station: stn, label: stn, salesPaise: 0, orders: 0, commissionPaise: 0, earningsPaise: 0 };
       }
@@ -2745,7 +2636,7 @@ export async function getVendorPerformanceBIDashboard({
       kitchenName: v.kitchenName,
       ownerName: v.ownerName || 'N/A',
       city: v.address?.city || 'N/A',
-      stations: v.deliveryStations || [],
+      stations: v.serviceCities || [],
       status: v.status,
       isActive: v.status === 'APPROVED',
       registrationDate: v.createdAt,
@@ -2918,7 +2809,7 @@ export async function getVendorPerformanceBIDashboard({
       type: '3d-line',
       valuePrefix: '₹',
       series: [
-        { key: 'grossSales', name: 'Monthly Revenue (₹)', color: '#0284c7' },
+        { key: 'grossSales', name: 'Monthly Revenue (₹)', color: '#C94C5A' },
         { key: 'vendorEarnings', name: 'Vendor Earnings (₹)', color: '#10b981' }
       ],
       data: monthlyRevenueChart,
@@ -2949,21 +2840,21 @@ export async function getVendorPerformanceBIDashboard({
         aov: v.aov
       }))
     },
-    stationSales: {
-      id: 'vp-station-sales',
-      title: 'F. Station-Wise Vendor Sales',
-      subtitle: 'Food sales & earnings generated across Indian Railway stations',
+    areaSales: {
+      id: 'vp-area-sales',
+      title: 'F. Area-Wise Vendor Sales',
+      subtitle: 'Food sales & earnings generated across active delivery cities & zones',
       type: '3d-bar',
       valuePrefix: '₹',
       series: [
-        { key: 'sales', name: 'Food Sales (₹)', color: '#0284c7' },
+        { key: 'sales', name: 'Food Sales (₹)', color: '#C94C5A' },
         { key: 'earnings', name: 'Vendor Earnings (₹)', color: '#10b981' }
       ],
       data: Object.values(stationMap)
         .sort((a, b) => b.salesPaise - a.salesPaise)
         .map((s) => ({
           label: s.station,
-          station: s.station,
+          area: s.station,
           orders: s.orders,
           sales: Number((s.salesPaise / 100).toFixed(2)),
           earnings: Number((s.earningsPaise / 100).toFixed(2))
@@ -2993,7 +2884,7 @@ export async function getVendorPerformanceBIDashboard({
       series: [{ key: 'count', name: 'Orders' }],
       data: [
         { label: 'Completed', count: statusBuckets.Completed, color: '#10b981' },
-        { label: 'Preparing', count: statusBuckets.Preparing, color: '#0284c7' },
+        { label: 'Preparing', count: statusBuckets.Preparing, color: '#C94C5A' },
         { label: 'Pending', count: statusBuckets.Pending, color: '#f59e0b' },
         { label: 'Cancelled', count: statusBuckets.Cancelled, color: '#ef4444' },
         { label: 'Refunded', count: statusBuckets.Refunded, color: '#8b5cf6' }
@@ -3203,8 +3094,8 @@ export async function getVendorPerformanceBIDashboard({
   // Distinct dropdown filter options from actual DB records
   const availableCities = [...new Set(allVendors.map((v) => v.address?.city).filter(Boolean))].sort();
   const availableStations = [...new Set([
-    ...allVendors.flatMap((v) => v.deliveryStations || []),
-    ...allOrders.map((o) => o.deliveryStationCode).filter(Boolean)
+    ...allVendors.flatMap((v) => v.serviceCities || []),
+    ...allOrders.map((o) => o.deliveryAddress?.city).filter(Boolean)
   ])].sort();
 
   return {
@@ -3483,7 +3374,8 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
       city: vendor.address?.city || 'N/A',
       registrationDate: vendor.createdAt,
       approvalStatus: vendor.status,
-      operatingStations: vendor.deliveryStations || [],
+      serviceCities: vendor.serviceCities || [],
+      servicePincodes: vendor.servicePincodes || [],
       kitchenCapacityPerHour: vendor.cookingCapacity?.maxOrdersPerHour || 20,
       dailyCapacity: vendor.cookingCapacity?.dailyCapacity || 100
     },

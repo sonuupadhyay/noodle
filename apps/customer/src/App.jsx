@@ -7,10 +7,11 @@ import CartDrawer from './components/CartDrawer';
 import KitchenConflictModal from './components/KitchenConflictModal';
 import CartToast from './components/CartToast';
 import { LanguageProvider } from './context/LanguageContext';
+import { LocationProvider } from './context/LocationContext';
 import { CartProvider } from './context/CartContext';
 import HomePage from './pages/HomePage';
-import ExploreFoodPage from './pages/ExploreFoodPage';
-import RailwayHubPage from './pages/RailwayHubPage';
+import RestaurantsPage from './pages/RestaurantsPage';
+import RestaurantDetailPage from './pages/RestaurantDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
@@ -43,63 +44,64 @@ function ProtectedCustomerRoute({ children }) {
 export default function App() {
   return (
     <LanguageProvider>
-      <CartProvider>
-        <BrowserRouter>
-          <LanguagePopup />
-          <CartDrawer />
-          <KitchenConflictModal />
-          <CartToast />
-          <div className="min-h-screen flex flex-col justify-between bg-[#FFFAFA] w-full max-w-full overflow-x-hidden">
-            <Header />
-            <main className="flex-1 w-full max-w-full overflow-x-hidden">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/explore" element={<ExploreFoodPage />} />
-                <Route path="/railway" element={<RailwayHubPage />} />
-                <Route path="/track" element={<RailwayHubPage />} />
-                <Route path="/pnr" element={<RailwayHubPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route
-                  path="/checkout"
-                  element={
-                    <ProtectedCustomerRoute>
-                      <CheckoutPage />
-                    </ProtectedCustomerRoute>
-                  }
-                />
-                <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
-                <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
-                <Route path="/orders/:id/track" element={<OrderTrackingPage />} />
-                <Route path="/login" element={<CustomerLoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedCustomerRoute>
-                      <CustomerDashboard />
-                    </ProtectedCustomerRoute>
-                  }
-                />
-                <Route path="/jain-promise" element={<JainPromisePage />} />
-                <Route path="/how-it-works" element={<HowItWorksPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/partners" element={<FoodPartnersPage />} />
-                <Route path="/become-vendor" element={<BecomeVendorPage />} />
-                <Route path="/become-delivery-partner" element={<BecomeDeliveryPartnerPage />} />
-                <Route path="/faq" element={<FaqPage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/cancellation-policy" element={<CancellationPolicyPage />} />
-                <Route path="/refund-policy" element={<RefundPolicyPage />} />
-                <Route path="/shipping-delivery-policy" element={<ShippingPolicyPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </main>
-            <Footer />
-          </div>
-        </BrowserRouter>
-      </CartProvider>
+      <LocationProvider>
+        <CartProvider>
+          <BrowserRouter>
+            <LanguagePopup />
+            <CartDrawer />
+            <KitchenConflictModal />
+            <CartToast />
+            <div className="min-h-screen flex flex-col justify-between bg-[#FFFAFA] w-full max-w-full overflow-x-hidden">
+              <Header />
+              <main className="flex-1 w-full max-w-full overflow-x-hidden">
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/restaurants" element={<RestaurantsPage />} />
+                  <Route path="/restaurants/:id" element={<RestaurantDetailPage />} />
+                  <Route path="/explore" element={<RestaurantsPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route
+                    path="/checkout"
+                    element={
+                      <ProtectedCustomerRoute>
+                        <CheckoutPage />
+                      </ProtectedCustomerRoute>
+                    }
+                  />
+                  <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
+                  <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
+                  <Route path="/orders/:id/track" element={<OrderTrackingPage />} />
+                  <Route path="/login" element={<CustomerLoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedCustomerRoute>
+                        <CustomerDashboard />
+                      </ProtectedCustomerRoute>
+                    }
+                  />
+                  <Route path="/jain-promise" element={<JainPromisePage />} />
+                  <Route path="/how-it-works" element={<HowItWorksPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/partners" element={<FoodPartnersPage />} />
+                  <Route path="/become-vendor" element={<BecomeVendorPage />} />
+                  <Route path="/become-delivery-partner" element={<BecomeDeliveryPartnerPage />} />
+                  <Route path="/faq" element={<FaqPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/cancellation-policy" element={<CancellationPolicyPage />} />
+                  <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                  <Route path="/shipping-delivery-policy" element={<ShippingPolicyPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </main>
+              <Footer />
+            </div>
+          </BrowserRouter>
+        </CartProvider>
+      </LocationProvider>
     </LanguageProvider>
   );
 }

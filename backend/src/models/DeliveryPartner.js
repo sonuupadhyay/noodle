@@ -43,7 +43,11 @@ const DeliveryPartnerSchema = new mongoose.Schema({
     default: '',
     index: true
   },
-  serviceStations: [{
+  servicePincodes: [{
+    type: String,
+    index: true
+  }],
+  serviceLocalities: [{
     type: String,
     index: true
   }],
@@ -72,10 +76,6 @@ const DeliveryPartnerSchema = new mongoose.Schema({
     default: false,
     index: true
   },
-  preferredStations: [{
-    type: String,
-    index: true
-  }],
   address: {
     fullAddress: { type: String, default: '' },
     city: { type: String, default: '' },

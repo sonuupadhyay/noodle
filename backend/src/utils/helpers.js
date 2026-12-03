@@ -1,15 +1,6 @@
 import crypto from 'crypto';
 
 /**
- * Mask PNR number showing only last 3 digits (e.g. *******123)
- */
-export function maskPNR(pnr) {
-  if (!pnr || typeof pnr !== 'string') return '';
-  if (pnr.length <= 4) return '***';
-  return '*'.repeat(pnr.length - 3) + pnr.slice(-3);
-}
-
-/**
  * Mask phone number (e.g. +91 98*** **345)
  */
 export function maskPhone(phone) {
@@ -53,6 +44,35 @@ export function hashString(value) {
 export function generateOrderNumber() {
   const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, '');
   const randomStr = crypto.randomBytes(3).toString('hex').toUpperCase();
-  return `PJM-${dateStr}-${randomStr}`;
+  return `NDL-${dateStr}-${randomStr}`;
 }
 
+/**
+ * Compute real Haversine distance in kilometers between two [lat, lng] pairs.
+ * Returns null if coordinates are invalid.
+ */
+export function calculateDistanceKm(lat1, lng1, lat2, lng2) {
+  if (
+    typeof lat1 !== 'number' || typeof lng1 !== 'number' ||
+    typeof lat2 !== 'number' || typeof lng2 !== 'number' ||
+    Number.isNaN(lat1) || Number.isNaN(lng1) ||
+    Number.isNaN(lat2) || Number.isNaN(lng2)
+  ) {
+    return null;
+  }
+  // Ignore unset [0, 0] default coordinates
+  if ((lat1 === 0 && lng1 === 0) || (lat2 === 0 && lng2 === 0)) {
+    return null;
+  }
+
+  const R = 6371;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 10) / 10;
+}

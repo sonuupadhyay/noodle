@@ -238,8 +238,8 @@ export class CommissionEngine {
     categoryIds = [],
     customDiscountPaise = 0,
     configuredDeliveryFeePaise = null,
-    stationCode = null,
-    trainNumber = null,
+    city = null,
+    pincode = null,
     distanceKm = null,
     orderDate = new Date(),
     mrpPaise = null,
@@ -275,16 +275,14 @@ export class CommissionEngine {
         const extraKm = Math.max(0, Number(distanceKm) - (dCfg.baseDistanceKm || 0));
         deliveryFeePaise += Math.round(extraKm * (dCfg.perKmPaise || 0));
       }
-      if (stationCode && Array.isArray(dCfg.stationCharges)) {
-        const stMatch = dCfg.stationCharges.find((s) => s.enabled && String(s.stationCode).toUpperCase() === String(stationCode).toUpperCase());
-        if (stMatch && typeof stMatch.chargePaise === 'number') {
-          deliveryFeePaise = Math.max(0, Math.round(stMatch.chargePaise));
-        }
-      }
-      if (trainNumber && Array.isArray(dCfg.trainCharges)) {
-        const trMatch = dCfg.trainCharges.find((t) => t.enabled && String(t.trainNumber) === String(trainNumber));
-        if (trMatch && typeof trMatch.surchargePaise === 'number') {
-          deliveryFeePaise += Math.max(0, Math.round(trMatch.surchargePaise));
+      if ((pincode || city) && Array.isArray(dCfg.zoneCharges)) {
+        const zMatch = dCfg.zoneCharges.find((z) =>
+          z.enabled &&
+          ((pincode && String(z.pincode) === String(pincode)) ||
+            (city && String(z.city).toLowerCase() === String(city).toLowerCase()))
+        );
+        if (zMatch && typeof zMatch.chargePaise === 'number') {
+          deliveryFeePaise = Math.max(0, Math.round(zMatch.chargePaise));
         }
       }
       if (dCfg.additionalAdjustmentsPaise) {
@@ -299,10 +297,14 @@ export class CommissionEngine {
     } else if (dCfg?.partnerShareMode === 'PERCENT') {
       deliveryPartnerPayablePaise = Math.round((deliveryFeePaise * (dCfg.partnerSharePercent ?? 100)) / 100);
     }
-    if (dCfg && stationCode && Array.isArray(dCfg.stationCharges)) {
-      const stMatch = dCfg.stationCharges.find((s) => s.enabled && String(s.stationCode).toUpperCase() === String(stationCode).toUpperCase());
-      if (stMatch?.partnerBonusPaise) {
-        deliveryPartnerPayablePaise += Math.round(stMatch.partnerBonusPaise);
+    if (dCfg && (pincode || city) && Array.isArray(dCfg.zoneCharges)) {
+      const zMatch = dCfg.zoneCharges.find((z) =>
+        z.enabled &&
+        ((pincode && String(z.pincode) === String(pincode)) ||
+          (city && String(z.city).toLowerCase() === String(city).toLowerCase()))
+      );
+      if (zMatch?.partnerBonusPaise) {
+        deliveryPartnerPayablePaise += Math.round(zMatch.partnerBonusPaise);
       }
     }
 

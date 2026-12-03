@@ -5,7 +5,6 @@ import { subscribeToDeliveryUpdates } from '../services/socket';
 import DeliveryLayout from '../components/DeliveryLayout';
 import {
   ShoppingBag,
-  Train,
   Store,
   Clock,
   MapPin,
@@ -98,7 +97,7 @@ export default function AssignmentsView() {
             <h1 className="text-base font-extrabold text-gray-900 font-display">
               Delivery Assignments
             </h1>
-            <p className="text-xs text-gray-500">Live order assignments for railway station drops</p>
+            <p className="text-xs text-gray-500">Live order assignments for doorstep delivery drops</p>
           </div>
           <button
             onClick={fetchAssignments}
@@ -137,7 +136,7 @@ export default function AssignmentsView() {
             <ShoppingBag size={40} className="mx-auto text-gray-300" />
             <p className="text-sm font-bold text-gray-700">No Assignments Found</p>
             <p className="text-xs text-gray-400 max-w-sm mx-auto">
-              When new Jain meals are ordered at your stations, requests will ring here live.
+              When new Jain meals are ordered in your service zones, requests will ring here live.
             </p>
           </div>
         ) : (
@@ -146,10 +145,11 @@ export default function AssignmentsView() {
               const ord = a.order;
               if (!ord) return null;
               const isOffered = a.status === 'OFFERED';
+              const addr = ord.deliveryAddress || {};
               return (
                 <div
                   key={a._id}
-                  className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3"
+                  className="bg-white rounded-2xl border border-[#F1D9DC] p-4 shadow-sm space-y-3"
                 >
                   <div className="flex items-start justify-between">
                     <div>
@@ -167,29 +167,29 @@ export default function AssignmentsView() {
                           {a.status}
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-railBlue mt-0.5 flex items-center space-x-1">
-                        <Train size={13} />
+                      <p className="text-xs font-semibold text-[#8F2638] mt-0.5 flex items-center space-x-1">
+                        <MapPin size={13} />
                         <span>
-                          {ord.trainNumber} - {ord.trainName}
+                          {[addr.locality, addr.city].filter(Boolean).join(', ') || 'Doorstep Drop'}
                         </span>
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <span className="px-2 py-0.5 rounded-md bg-maroon text-white font-mono font-bold text-xs">
-                        {ord.deliveryStationCode}
+                      <span className="px-2 py-0.5 rounded-md bg-[#C94C5A] text-white font-mono font-bold text-xs">
+                        {addr.pincode || 'HOME'}
                       </span>
-                      <p className="text-[10px] text-gray-500 mt-1">ETA: {ord.expectedArrival}</p>
+                      <p className="text-[10px] text-gray-500 mt-1">ETA: {ord.estimatedDeliveryMinutes || 35}m</p>
                     </div>
                   </div>
 
-                  <div className="bg-cream/40 p-2.5 rounded-xl border border-saffron/20 text-xs space-y-1">
+                  <div className="bg-[#FFF3F3] p-2.5 rounded-xl border border-[#F1D9DC] text-xs space-y-1">
                     <div className="flex items-center justify-between text-gray-700">
                       <span className="font-semibold">{ord.vendor?.kitchenName}</span>
-                      <span className="font-bold text-maroon">Coach {ord.coach} • Seat {ord.seat}</span>
+                      <span className="font-bold text-[#8F2638]">{addr.label || 'Home'} Drop</span>
                     </div>
                     <p className="text-[11px] text-gray-500 truncate">
-                      Passenger: {ord.passengerName}
+                      Customer: {addr.recipientName || ord.customerName || 'Customer'} • {addr.street || 'Address on file'}
                     </p>
                   </div>
 

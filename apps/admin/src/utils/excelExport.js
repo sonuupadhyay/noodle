@@ -127,7 +127,7 @@ export function exportMasterAnalyticsWorkbook(dataset, rangeLabel = 'All') {
     { Metric: 'Pending Kitchen Approvals', Value: overview.pendingVendors || 0 },
     { Metric: 'Total Delivery Partners', Value: overview.totalDeliveryPartners || 0 },
     { Metric: 'Online Active Delivery Runners', Value: overview.onlineDeliveryPartners || 0 },
-    { Metric: 'Registered Railway Passengers', Value: overview.totalCustomers || 0 }
+    { Metric: 'Registered Marketplace Customers', Value: overview.totalCustomers || 0 }
   ];
   const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
   summarySheet['!cols'] = [{ wch: 40 }, { wch: 45 }];
@@ -166,7 +166,7 @@ export function exportMasterAnalyticsWorkbook(dataset, rangeLabel = 'All') {
       'Restaurant Name': s.restaurantName,
       'Customer Name': s.customerName,
       'Order Date': s.orderDate ? new Date(s.orderDate).toLocaleString('en-IN') : '',
-      'Station': s.station,
+      'Delivery City / Area': s.area || s.city || s.station || 'N/A',
       'Food Subtotal (₹)': `₹${s.foodSubtotal}`,
       'Discount (₹)': `₹${s.discount}`,
       'Delivery Charge (₹)': `₹${s.deliveryCharge}`,

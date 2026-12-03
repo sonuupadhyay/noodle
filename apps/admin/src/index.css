@@ -20,7 +20,8 @@ body {
   padding: 0;
   box-sizing: border-box;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: #F8F9FA;
+  background-color: #FFFAFA;
+  color: #171219;
   -webkit-font-smoothing: antialiased;
 }
 

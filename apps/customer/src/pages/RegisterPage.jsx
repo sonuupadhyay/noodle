@@ -111,11 +111,11 @@ export default function RegisterPage() {
             alt="Noodle Logo" 
             className="h-16 w-auto object-contain mx-auto rounded-2xl bg-white p-1 shadow-xs border border-slate-200" 
           />
-          <h1 className="text-2xl font-bold font-display text-slate-900 tracking-tight">
-            Passenger Registration
+          <h1 className="text-2xl font-bold font-display text-[#24151A] tracking-tight">
+            Customer Registration
           </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Create an account to book pure Jain Satvik food across Indian Railways
+          <p className="text-xs text-[#66565A] font-medium">
+            Create an account to order pure Jain & Satvik meals delivered fresh to your doorstep
           </p>
         </div>
 
@@ -132,7 +132,7 @@ export default function RegisterPage() {
               {autoStatus === 'GENERATING_OTP' && (
                 <>
                   <Loader2 size={15} className="animate-spin text-brand-600 shrink-0" />
-                  <span>Generating Secure Passenger OTP...</span>
+                  <span>Generating Secure Customer OTP...</span>
                 </>
               )}
               {autoStatus === 'FETCHING_OTP' && (
@@ -258,7 +258,7 @@ export default function RegisterPage() {
 
         <div className="flex items-center justify-center space-x-1.5 text-[10px] text-slate-400">
           <ShieldCheck size={12} className="text-emerald-600" />
-          <span>Strict Ahimsa Guarantee • Verified Train Seat Delivery</span>
+          <span>Strict Ahimsa Guarantee • Fresh Home Delivery</span>
         </div>
       </div>
     </div>

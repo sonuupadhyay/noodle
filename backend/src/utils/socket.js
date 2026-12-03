@@ -27,7 +27,7 @@ export function notifyOrderChange(order, eventType = 'order_updated') {
       orderStatus: order.orderStatus,
       paymentStatus: order.paymentStatus,
       pricing: order.pricing,
-      deliveryStationCode: order.deliveryStationCode,
+      deliveryCity: order.deliveryAddress?.city,
       deliveryOTP: order.deliveryOTP,
       statusHistory: order.statusHistory,
       updatedAt: new Date(),

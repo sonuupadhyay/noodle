@@ -277,8 +277,8 @@ export default function FoodManagementView() {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
           <div className="p-4 bg-gray-50 border-b flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold text-gray-800">Station Kitchen Dish Availability Control</h2>
-              <p className="text-xs text-gray-500">Toggle live ordering status for any dish across Indian Railway train routes</p>
+              <h2 className="text-sm font-bold text-gray-800">Restaurant Kitchen Dish Availability Control</h2>
+              <p className="text-xs text-gray-500">Toggle live ordering status for any dish across registered kitchens</p>
             </div>
             <span className="text-xs font-mono font-bold text-gray-600">{items.length} Total Dishes</span>
           </div>

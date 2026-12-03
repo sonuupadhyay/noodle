@@ -43,7 +43,7 @@ export default function LanguagePopup() {
             <div>
               <span className="inline-flex items-center space-x-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F8D7DA]">
                 <Sparkles size={11} />
-                <span>Jain Rail Bhojan • जैन रेल भोजन</span>
+                <span>Noodle • शुद्ध जैन भोजन</span>
               </span>
               <h2 id="lang-popup-title" className="text-lg font-bold font-display leading-snug mt-0.5 text-white">
                 Choose Language / भाषा चुनें
@@ -83,7 +83,7 @@ export default function LanguagePopup() {
               <div className="font-bold text-base text-slate-900">English</div>
               <div className="text-[11px] font-semibold text-slate-500 mt-0.5">Continue in English</div>
               <div className="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-400">
-                Pure Jain Satvik Food in Train
+                Pure Jain Satvik Food Delivered Fresh
               </div>
             </button>
 

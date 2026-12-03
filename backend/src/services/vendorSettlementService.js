@@ -336,7 +336,7 @@ export class VendorSettlementService {
 
     const [orders, settlements] = await Promise.all([
       Order.find({ vendor: vendorId, orderStatus: 'DELIVERED' })
-        .select('orderNumber createdAt items pricing trainNumber deliveryStationName orderStatus vendorSettlementStatus')
+        .select('orderNumber createdAt items pricing deliveryAddress orderStatus vendorSettlementStatus')
         .sort({ createdAt: -1 })
         .lean(),
       VendorSettlement.find({ vendor: vendorId }).sort({ createdAt: -1 }).lean()
@@ -364,8 +364,8 @@ export class VendorSettlementService {
         _id: o._id,
         orderNumber: o.orderNumber,
         createdAt: o.createdAt,
-        trainNumber: o.trainNumber,
-        deliveryStationName: o.deliveryStationName,
+        deliveryLocality: o.deliveryAddress?.locality || o.deliveryAddress?.city || 'Doorstep',
+        deliveryPincode: o.deliveryAddress?.pincode || '',
         foodItems: (o.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '),
         foodSubtotalRupees: (foodPaise / 100).toFixed(2),
         commissionPercent: commPct,

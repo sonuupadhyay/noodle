@@ -467,7 +467,7 @@ export default function MarketingView() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 100% Satvik Ahimsa Bhojan On-Train"
+                  placeholder="e.g. 100% Satvik Ahimsa Bhojan Delivered Fresh"
                   value={bannerForm.title}
                   onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"

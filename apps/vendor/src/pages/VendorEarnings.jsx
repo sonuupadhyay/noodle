@@ -42,7 +42,6 @@ import {
   BadgeAlert,
   HelpCircle,
   Hash,
-  Train,
   Package
 } from 'lucide-react';
 import {
@@ -216,10 +215,9 @@ export default function VendorEarnings() {
             _id: o._id,
             orderNumber: o.orderNumber,
             createdAt: o.createdAt,
-            trainNumber: o.trainNumber,
-            trainName: o.trainName,
-            deliveryStationCode: o.deliveryStationCode,
-            deliveryStationName: o.deliveryStationName,
+            deliveryCity: o.deliveryAddress?.city || 'Local',
+            deliveryLocality: o.deliveryAddress?.locality || 'Home Delivery',
+            deliveryPincode: o.deliveryAddress?.pincode || '',
             foodSubtotalPaise: foodPaise,
             commissionPercent: commPct,
             commissionAmountPaise: commPaise,
@@ -257,7 +255,7 @@ export default function VendorEarnings() {
         netPaise: o.vendorPayablePaise,
         status: o.settlementStatus === 'SETTLED' ? 'SETTLED' : 'PENDING_CLEARANCE',
         paymentMethod: 'ONLINE_PREPAID',
-        description: `${o.trainNumber} - ${o.trainName} • ${o.deliveryStationName || o.deliveryStationCode}`,
+        description: `${o.deliveryLocality || 'Doorstep'} • ${o.deliveryCity || 'City'}${o.deliveryPincode ? ` (${o.deliveryPincode})` : ''}`,
         rawOrder: o
       });
     });
@@ -335,10 +333,9 @@ export default function VendorEarnings() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchNumber = String(o.orderNumber).toLowerCase().includes(q);
-        const matchTrain = `${o.trainNumber} ${o.trainName}`.toLowerCase().includes(q);
-        const matchStation = (o.deliveryStationName || o.deliveryStationCode || '').toLowerCase().includes(q);
+        const matchCity = `${o.deliveryCity || ''} ${o.deliveryLocality || ''} ${o.deliveryPincode || ''}`.toLowerCase().includes(q);
         const matchItems = (o.itemsSummary || '').toLowerCase().includes(q);
-        if (!matchNumber && !matchTrain && !matchStation && !matchItems) return false;
+        if (!matchNumber && !matchCity && !matchItems) return false;
       }
       return true;
     });
@@ -477,13 +474,13 @@ export default function VendorEarnings() {
       });
       filename = `Settled_Bank_Payments_${new Date().toISOString().slice(0, 10)}.csv`;
     } else if (type === 'pending') {
-      rows.push(['Order ID', 'Order Date', 'Train', 'Station', 'Food Items', 'Gross Food Value (Rs)', 'Commission %', 'Commission Deducted (Rs)', 'Net Vendor Share (Rs)', 'Expected Settlement Date', 'Status']);
+      rows.push(['Order ID', 'Order Date', 'City', 'Locality / PIN', 'Food Items', 'Gross Food Value (Rs)', 'Commission %', 'Commission Deducted (Rs)', 'Net Vendor Share (Rs)', 'Expected Settlement Date', 'Status']);
       filteredPendingOrders.forEach((o) => {
         rows.push([
           `#${o.orderNumber}`,
           new Date(o.createdAt).toLocaleString('en-IN'),
-          `"${o.trainNumber} - ${o.trainName}"`,
-          o.deliveryStationName || o.deliveryStationCode,
+          `"${o.deliveryCity || 'Local'}"`,
+          `"${o.deliveryLocality || ''}${o.deliveryPincode ? ` - ${o.deliveryPincode}` : ''}"`,
           `"${(o.itemsSummary || '').replace(/"/g, '""')}"`,
           ((o.foodSubtotalPaise || 0) / 100).toFixed(2),
           `${o.commissionPercent}%`,
@@ -629,12 +626,12 @@ export default function VendorEarnings() {
               <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                 1. Gross Food Sales
               </span>
-              <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+              <div className="p-1.5 rounded-lg bg-[#FCE8E8] text-[#8F2638]">
                 <DollarSign size={16} />
               </div>
             </div>
             <p className="text-2xl font-black text-gray-900 font-mono">₹{totalSales.toFixed(2)}</p>
-            <p className="text-[10px] text-gray-500 mt-1">{completedOrdersCount} Delivered Train Orders</p>
+            <p className="text-[10px] text-gray-500 mt-1">{completedOrdersCount} Delivered Food Orders</p>
           </div>
 
           {/* Card 2: Platform Commission */}
@@ -713,7 +710,7 @@ export default function VendorEarnings() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-2 animate-in fade-in duration-150">
               <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs shadow-2xs">
                 <span className="text-[10px] text-gray-500 font-semibold uppercase block">6. In Processing</span>
-                <span className="font-bold text-sm text-sky-700 font-mono mt-0.5 block">₹{processingPayments.toFixed(2)}</span>
+                <span className="font-bold text-sm text-[#8F2638] font-mono mt-0.5 block">₹{processingPayments.toFixed(2)}</span>
                 <span className="text-[10px] text-gray-400">Banking clearing pipeline</span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs shadow-2xs">
@@ -724,7 +721,7 @@ export default function VendorEarnings() {
               <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs shadow-2xs">
                 <span className="text-[10px] text-gray-500 font-semibold uppercase block">8. Total Order Vol</span>
                 <span className="font-bold text-sm text-gray-900 font-mono mt-0.5 block">{totalOrdersCount}</span>
-                <span className="text-[10px] text-gray-400">Cumulative train orders</span>
+                <span className="text-[10px] text-gray-400">Cumulative delivered orders</span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs shadow-2xs">
                 <span className="text-[10px] text-gray-500 font-semibold uppercase block">9. Completed Orders</span>
@@ -763,7 +760,7 @@ export default function VendorEarnings() {
                     ★ Custom Negotiated Contract
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 bg-sky-100 text-sky-800 text-[10px] font-bold rounded-full">
+                  <span className="px-2.5 py-0.5 bg-[#FCE8E8] text-[#8F2638] text-[10px] font-bold rounded-full">
                     Platform Standard Policy
                   </span>
                 )}
@@ -908,7 +905,7 @@ export default function VendorEarnings() {
             </div>
             <h3 className="font-bold text-gray-900 text-sm">Weekly Automated Bank Payouts</h3>
             <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-              Every Monday at 11:00 AM, the clearing engine computes net food earnings for completed train orders and dispatches IMPS/NEFT direct bank transfers.
+              Every Monday at 11:00 AM, the clearing engine computes net food earnings for completed orders and dispatches IMPS/NEFT direct bank transfers.
             </p>
           </div>
           <div className="pt-3 border-t border-saffron/20 mt-3 flex items-center justify-between text-[11px] font-semibold text-maroon">
@@ -952,12 +949,12 @@ export default function VendorEarnings() {
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="grossGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0284C7" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#0284C7" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#C94C5A" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#C94C5A" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="netGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#7F1D1D" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#7F1D1D" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#8F2638" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#8F2638" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
@@ -968,8 +965,8 @@ export default function VendorEarnings() {
                     contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#E5E7EB' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Area type="monotone" dataKey="gross" name="Gross Food Sales" stroke="#0284C7" fillOpacity={1} fill="url(#grossGrad)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="netEarnings" name="Net Kitchen Earnings" stroke="#7F1D1D" fillOpacity={1} fill="url(#netGrad)" strokeWidth={2.5} />
+                  <Area type="monotone" dataKey="gross" name="Gross Food Sales" stroke="#C94C5A" fillOpacity={1} fill="url(#grossGrad)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="netEarnings" name="Net Kitchen Earnings" stroke="#8F2638" fillOpacity={1} fill="url(#netGrad)" strokeWidth={2.5} />
                 </AreaChart>
               ) : (
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -981,7 +978,7 @@ export default function VendorEarnings() {
                     contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#E5E7EB' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Bar dataKey="gross" name="Gross Food Sales" fill="#0284C7" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="gross" name="Gross Food Sales" fill="#C94C5A" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="settled" name="Settled to Bank" fill="#059669" radius={[4, 4, 0, 0]} />
                 </BarChart>
               )}
@@ -1001,7 +998,7 @@ export default function VendorEarnings() {
               { id: 'pending', label: 'Pending Payments', count: pendingOrdersCount, badgeColor: 'bg-amber-100 text-amber-800' },
               { id: 'settled', label: 'Settled Payments', count: filteredSettledPayments.length, badgeColor: 'bg-emerald-100 text-emerald-800' },
               { id: 'all', label: 'All Transactions', count: filteredTransactions.length, badgeColor: 'bg-gray-200 text-gray-800' },
-              { id: 'processing', label: 'Processing', count: filteredProcessingPayments.length, badgeColor: 'bg-sky-100 text-sky-800' },
+              { id: 'processing', label: 'Processing', count: filteredProcessingPayments.length, badgeColor: 'bg-[#FCE8E8] text-[#8F2638]' },
               { id: 'failed', label: 'Failed Payments', count: filteredFailedPayments.length, badgeColor: 'bg-red-100 text-red-800' },
               { id: 'refunds', label: 'Refunds & Adjustments', count: 0, badgeColor: 'bg-gray-100 text-gray-600' },
               { id: 'commission', label: 'Commission History', count: orderDeductions.length, badgeColor: 'bg-purple-100 text-purple-800' },
@@ -1083,7 +1080,7 @@ export default function VendorEarnings() {
               <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search order, UTR, train, STL..."
+                placeholder="Search order, UTR, city, PIN, STL..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-maroon"
@@ -1144,8 +1141,8 @@ export default function VendorEarnings() {
                 <thead>
                   <tr className="bg-cream/40 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Order ID</th>
-                    <th className="py-3 px-4">Date & Station</th>
-                    <th className="py-3 px-4">Train & Food Items</th>
+                    <th className="py-3 px-4">Date & City</th>
+                    <th className="py-3 px-4">Locality & Food Items</th>
                     <th className="py-3 px-4 text-right">Gross Value</th>
                     <th className="py-3 px-4 text-center">Commission %</th>
                     <th className="py-3 px-4 text-right">Commission Deducted</th>
@@ -1181,10 +1178,10 @@ export default function VendorEarnings() {
                           <td className="py-3 px-4 font-mono font-bold text-gray-900">#{o.orderNumber}</td>
                           <td className="py-3 px-4">
                             <p className="font-semibold text-gray-800">{new Date(o.createdAt).toLocaleDateString('en-IN')}</p>
-                            <p className="text-[10px] text-gray-500">{o.deliveryStationName || o.deliveryStationCode}</p>
+                            <p className="text-[10px] text-gray-500">{o.deliveryCity}{o.deliveryPincode ? ` • ${o.deliveryPincode}` : ''}</p>
                           </td>
                           <td className="py-3 px-4 max-w-[220px]">
-                            <p className="font-bold text-gray-900">{o.trainNumber} - {o.trainName}</p>
+                            <p className="font-bold text-gray-900">{o.deliveryLocality || 'Doorstep Delivery'}</p>
                             <p className="text-[11px] text-gray-500 truncate" title={o.itemsSummary}>
                               {o.itemsSummary || 'Pure Jain Meal Box'}
                             </p>
@@ -1487,7 +1484,7 @@ export default function VendorEarnings() {
           <div className="p-8 text-center">
             {filteredProcessingPayments.length === 0 ? (
               <div className="max-w-md mx-auto space-y-2">
-                <CheckCircle2 size={36} className="mx-auto text-sky-600 opacity-80" />
+                <CheckCircle2 size={36} className="mx-auto text-[#C94C5A] opacity-80" />
                 <h4 className="font-bold text-gray-900 text-sm">No Payments in Processing</h4>
                 <p className="text-xs text-gray-500">
                   There are no in-flight bank transfers currently waiting on clearing house settlement. Disbursed payments move directly to Settled Payments once confirmed by Admin.
@@ -1514,7 +1511,7 @@ export default function VendorEarnings() {
                         <td className="p-3">{p.paymentMethod || 'IMPS'}</td>
                         <td className="p-3">{new Date(p.createdAt).toLocaleDateString()}</td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCE8E8] text-[#8F2638]">
                             PROCESSING
                           </span>
                         </td>
@@ -1611,8 +1608,8 @@ export default function VendorEarnings() {
               <thead>
                 <tr className="bg-cream/40 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4">Order No</th>
-                  <th className="py-3 px-4">Date & Station</th>
-                  <th className="py-3 px-4">Train Details</th>
+                  <th className="py-3 px-4">Date & City</th>
+                  <th className="py-3 px-4">Locality / PIN</th>
                   <th className="py-3 px-4 text-right">Food Value</th>
                   <th className="py-3 px-4 text-center">Commission %</th>
                   <th className="py-3 px-4 text-right">Commission Deducted</th>
@@ -1626,9 +1623,9 @@ export default function VendorEarnings() {
                   <tr key={o._id} className="hover:bg-gray-50 transition">
                     <td className="py-3 px-4 font-mono font-bold text-gray-900">#{o.orderNumber}</td>
                     <td className="py-3 px-4 text-gray-700">
-                      {new Date(o.createdAt).toLocaleDateString('en-IN')} • {o.deliveryStationName || o.deliveryStationCode}
+                      {new Date(o.createdAt).toLocaleDateString('en-IN')} • {o.deliveryCity || 'Local'}
                     </td>
-                    <td className="py-3 px-4 text-gray-800 font-semibold">{o.trainNumber} - {o.trainName}</td>
+                    <td className="py-3 px-4 text-gray-800 font-semibold">{o.deliveryLocality}{o.deliveryPincode ? ` (${o.deliveryPincode})` : ''}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-gray-900">
                       ₹{((o.foodSubtotalPaise || 0) / 100).toFixed(2)}
                     </td>
@@ -1987,15 +1984,15 @@ export default function VendorEarnings() {
             <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between border-b pb-3">
                 <div className="flex items-center space-x-2">
-                  <div className="p-2 bg-cream text-maroon rounded-xl font-bold">
-                    <Train size={18} />
+                  <div className="p-2 bg-[#FCE8E8] text-[#8F2638] rounded-xl font-bold">
+                    <MapPin size={18} />
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-gray-900 font-display">
                       Order #{inspectOrder.orderNumber} Financial Audit
                     </h3>
                     <p className="text-[11px] text-gray-500">
-                      {inspectOrder.trainNumber} - {inspectOrder.trainName} • {inspectOrder.deliveryStationName || inspectOrder.deliveryStationCode}
+                      {inspectOrder.deliveryLocality || 'Home Delivery'} • {inspectOrder.deliveryCity || 'City'}{inspectOrder.deliveryPincode ? ` (${inspectOrder.deliveryPincode})` : ''}
                     </p>
                   </div>
                 </div>

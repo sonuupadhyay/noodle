@@ -8,6 +8,9 @@ import { generateOrderNumber, generateNumericOTP, hashString } from '../utils/he
 
 test('Delivery Partner Management & Order Assignment Complete Workflow', async (t) => {
   await connectDB();
+  t.after(async () => {
+    await mongoose.disconnect();
+  });
 
   let vendorUser, vendor, deliveryUser, deliveryPartner, order1, order2;
 
@@ -28,7 +31,15 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
         kitchenName: 'Shree Jain Rasoi',
         ownerName: 'Shree Jain Rasoi Owner',
         status: 'APPROVED',
-        deliveryStations: ['BPL']
+        address: {
+          street: '10 Arera Colony',
+          locality: 'Arera Colony',
+          city: 'Bhopal',
+          state: 'Madhya Pradesh',
+          pincode: '462001'
+        },
+        serviceCities: ['Bhopal'],
+        servicePincodes: ['462001']
       });
     }
 
@@ -51,7 +62,9 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
         status: 'APPROVED',
         isOnline: true,
         dutyStatus: 'AVAILABLE',
-        preferredStations: ['BPL'],
+        operatingCity: 'Bhopal',
+        serviceCities: ['Bhopal'],
+        servicePincodes: ['462001'],
         vehicle: {
           vehicleType: 'Motorcycle',
           vehicleNumber: 'MP04XY1234'
@@ -94,22 +107,22 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
       orderNumber: generateOrderNumber(),
       customer: vendorUser._id,
       vendor: vendor._id,
-      trainNumber: '12952',
-      trainName: 'Tejas Rajdhani Express',
-      deliveryStationCode: 'BPL',
-      deliveryStationName: 'Bhopal Jn',
-      coach: 'B2',
-      seat: '34',
-      passengerName: 'Passenger 8326',
-      passengerPhone: '9876543210',
-      journeyDate: new Date(),
-      expectedArrival: '20:45',
+      deliveryAddress: {
+        label: 'Home',
+        recipientName: 'Customer 8326',
+        phone: '9876543210',
+        street: '42 Arera Colony',
+        locality: 'Arera Colony',
+        city: 'Bhopal',
+        pincode: '462016'
+      },
+      estimatedDeliveryMinutes: 35,
       items: [{
         foodItem: new mongoose.Types.ObjectId(),
         name: 'Special Jain Thali',
         quantity: 1,
-        pricePaise: 25000,
-        subtotalPaise: 25000
+        unitPricePaise: 25000,
+        totalPricePaise: 25000
       }],
       pricing: {
         foodSubtotalPaise: 25000,
@@ -143,7 +156,8 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
     const assignment = await DeliveryAssignment.create({
       order: order1._id,
       deliveryPartner: deliveryPartner._id,
-      stationCode: order1.deliveryStationCode,
+      city: order1.deliveryAddress.city,
+      pincode: order1.deliveryAddress.pincode,
       status: 'OFFERED',
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
     });
@@ -158,7 +172,7 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
   await t.test('4. Partner status changes to Busy; cannot assign to concurrent order', async () => {
     const activeCount = await Order.countDocuments({
       deliveryPartner: deliveryPartner._id,
-      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'] }
     });
     assert.equal(activeCount, 1, 'Partner must have 1 active assignment');
 
@@ -171,9 +185,9 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
     const pickupRes = await orderEngine.verifyPickupOTP(order1._id, '3322');
     assert.equal(pickupRes.success, true);
 
-    // In Transit & Station arrival
+    // Out for doorstep delivery
     await orderEngine.transitionStatus(order1._id, 'IN_TRANSIT', 'DELIVERY_PARTNER');
-    await orderEngine.transitionStatus(order1._id, 'ARRIVED_AT_STATION', 'DELIVERY_PARTNER');
+    await orderEngine.transitionStatus(order1._id, 'OUT_FOR_DELIVERY', 'DELIVERY_PARTNER');
 
     // Delivery OTP verified
     const delivRes = await orderEngine.verifyDeliveryOTP(order1._id, '7711', deliveryPartner._id);
@@ -197,22 +211,22 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
       orderNumber: generateOrderNumber(),
       customer: vendorUser._id,
       vendor: vendor._id,
-      trainNumber: '12952',
-      trainName: 'Tejas Rajdhani Express',
-      deliveryStationCode: 'BPL',
-      deliveryStationName: 'Bhopal Jn',
-      coach: 'B3',
-      seat: '12',
-      passengerName: 'Passenger 9999',
-      passengerPhone: '9876543211',
-      journeyDate: new Date(),
-      expectedArrival: '21:30',
+      deliveryAddress: {
+        label: 'Work',
+        recipientName: 'Customer 9999',
+        phone: '9876543211',
+        street: '18 MP Nagar',
+        locality: 'MP Nagar',
+        city: 'Bhopal',
+        pincode: '462011'
+      },
+      estimatedDeliveryMinutes: 30,
       items: [{
         foodItem: new mongoose.Types.ObjectId(),
         name: 'Dal Bati Churma',
         quantity: 1,
-        pricePaise: 22500,
-        subtotalPaise: 22500
+        unitPricePaise: 22500,
+        totalPricePaise: 22500
       }],
       pricing: {
         foodSubtotalPaise: 22500,
@@ -257,6 +271,4 @@ test('Delivery Partner Management & Order Assignment Complete Workflow', async (
     await User.deleteMany({ _id: { $in: [vendorUser._id, deliveryUser._id] } });
     await Vendor.deleteOne({ _id: vendor._id });
   });
-
-  await mongoose.disconnect();
 });

@@ -194,7 +194,7 @@ export default function ThreeDChart({
               item,
               seriesName: s.name,
               value: rawVal,
-              label: item.label || item.date || item.station || item.name || `Item ${itemIdx + 1}`,
+              label: item.label || item.date || item.city || item.area || item.name || `Item ${itemIdx + 1}`,
               originalColor: colorHex
             };
 
@@ -267,7 +267,7 @@ export default function ThreeDChart({
             seriesName: series[0]?.name || 'Share',
             value: rawVal,
             percentage: ((rawVal / totalSum) * 100).toFixed(1),
-            label: item.label || item.name || item.station || `Category ${itemIdx + 1}`,
+            label: item.label || item.name || item.city || item.area || `Category ${itemIdx + 1}`,
             originalColor: colorHex
           };
 
@@ -658,14 +658,14 @@ export default function ThreeDChart({
   return (
     <div
       className={`relative bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 transition-all duration-300 ${
-        isFullScreen ? 'fixed inset-4 z-50 overflow-y-auto bg-white/98 backdrop-blur-md border-2 border-sky-500' : ''
+        isFullScreen ? 'fixed inset-4 z-50 overflow-y-auto bg-white/98 backdrop-blur-md border-2 border-[#C94C5A]' : ''
       }`}
     >
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-50 text-sky-700 border border-sky-200/60">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#FCE8E8] text-[#8F2638] border border-[#E8A0A8]">
               3D WebGL
             </span>
             <h3 className="font-sans font-bold text-slate-900 text-sm sm:text-base tracking-tight">{title}</h3>
@@ -693,7 +693,7 @@ export default function ThreeDChart({
             type="button"
             onClick={() => setAutoRotate(!autoRotate)}
             className={`p-1.5 rounded-lg border text-xs transition ${
-              autoRotate ? 'bg-sky-50 border-sky-300 text-sky-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              autoRotate ? 'bg-[#FCE8E8] border-[#E8A0A8] text-[#8F2638]' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
             }`}
             title={autoRotate ? 'Pause 3D rotation' : 'Auto-rotate 3D view'}
           >
@@ -726,7 +726,7 @@ export default function ThreeDChart({
               type="button"
               onClick={() => setShowDataTable(!showDataTable)}
               className={`p-1.5 rounded-lg border text-xs transition ${
-                showDataTable ? 'bg-sky-50 border-sky-300 text-sky-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                showDataTable ? 'bg-[#FCE8E8] border-[#E8A0A8] text-[#8F2638]' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
               }`}
               title="Show numerical data table"
             >
@@ -811,7 +811,7 @@ export default function ThreeDChart({
                 {normalizedData.map((d, i) => (
                   <tr key={i} className="hover:bg-slate-50 font-sans">
                     <td className="py-2 px-3 font-medium text-slate-900">
-                      {d.label || d.date || d.station || d.name || `Row ${i + 1}`}
+                      {d.label || d.date || d.city || d.area || d.name || `Row ${i + 1}`}
                     </td>
                     {series.map((s) => {
                       const val = Number(d[s.key]) || 0;

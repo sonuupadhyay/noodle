@@ -141,7 +141,7 @@ export default function VendorDocuments() {
       <div className="bg-cream/60 border border-saffron/40 p-4 rounded-xl flex items-start space-x-3 text-xs text-gray-700">
         <ShieldCheck className="text-green-700 shrink-0 mt-0.5" size={18} />
         <div>
-          <p className="font-bold text-gray-900">Mandatory Railways & Food Safety Protocol</p>
+          <p className="font-bold text-gray-900">Mandatory FSSAI & Ahimsa Food Safety Protocol</p>
           <p className="mt-1 leading-relaxed">
             All partner kitchens must maintain a valid 14-digit FSSAI license and an active signed Ahimsa Declaration. Documents uploaded are reviewed by the Super Admin team within 24 hours.
           </p>

@@ -10,7 +10,6 @@ import {
   XCircle,
   PackageCheck,
   Bike,
-  Train,
   Check,
   KeyRound,
   AlertCircle,
@@ -61,17 +60,16 @@ export default function VendorOrders() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchNumber = ord.orderNumber?.toLowerCase().includes(q);
-      const matchCustomer = ord.customerName?.toLowerCase().includes(q);
-      const matchTrain = `${ord.trainNumber || ''} ${ord.trainName || ''}`.toLowerCase().includes(q);
-      const matchStation = `${ord.stationCode || ''} ${ord.stationName || ''}`.toLowerCase().includes(q);
-      const matchItems = ord.items?.some(it => (it.name || '').toLowerCase().includes(q));
-      if (!matchNumber && !matchCustomer && !matchTrain && !matchStation && !matchItems) {
+      const matchCustomer = `${ord.customerName || ''} ${ord.deliveryAddress?.recipientName || ''}`.toLowerCase().includes(q);
+      const matchAddress = `${ord.deliveryAddress?.street || ''} ${ord.deliveryAddress?.locality || ''} ${ord.deliveryAddress?.city || ''} ${ord.deliveryAddress?.pincode || ''}`.toLowerCase().includes(q);
+      const matchItems = ord.items?.some(it => (it.name || it.foodName || '').toLowerCase().includes(q));
+      if (!matchNumber && !matchCustomer && !matchAddress && !matchItems) {
         return false;
       }
     }
 
     if (dateFilter !== 'ALL') {
-      const orderDate = new Date(ord.createdAt || ord.journeyDate);
+      const orderDate = new Date(ord.createdAt);
       const now = new Date();
       if (dateFilter === 'TODAY') {
         if (orderDate.toDateString() !== now.toDateString()) return false;
@@ -100,10 +98,10 @@ export default function VendorOrders() {
       'Order Number',
       'Date & Time',
       'Status',
-      'Train Number',
-      'Train Name',
-      'Station',
-      'Coach & Seat',
+      'City',
+      'Locality',
+      'PIN Code',
+      'Delivery Address',
       'Customer Name',
       'Customer Phone',
       'Items',
@@ -111,19 +109,19 @@ export default function VendorOrders() {
       'Platform Commission 20% (Rs)',
       'Vendor Share 80% (Rs)',
       'Delivery Charge (Rs)',
-      'Runner'
+      'Delivery Partner'
     ];
     const rows = filteredOrders.map(ord => [
       ord.orderNumber || '',
       ord.createdAt ? new Date(ord.createdAt).toLocaleString() : '',
       ord.orderStatus || '',
-      ord.trainNumber || '',
-      `"${(ord.trainName || '').replace(/"/g, '""')}"`,
-      `${ord.stationCode || ''} - ${ord.stationName || ''}`,
-      `${ord.coach || ''}/${ord.seat || ''}`,
-      `"${(ord.customerName || '').replace(/"/g, '""')}"`,
-      ord.customerPhone || '',
-      `"${(ord.items || []).map(i => `${i.name} x${i.quantity}`).join('; ').replace(/"/g, '""')}"`,
+      `"${(ord.deliveryAddress?.city || '').replace(/"/g, '""')}"`,
+      `"${(ord.deliveryAddress?.locality || '').replace(/"/g, '""')}"`,
+      ord.deliveryAddress?.pincode || '',
+      `"${(ord.deliveryAddress?.street || '').replace(/"/g, '""')}"`,
+      `"${(ord.deliveryAddress?.recipientName || ord.customerName || '').replace(/"/g, '""')}"`,
+      ord.deliveryAddress?.phone || ord.customerPhone || '',
+      `"${(ord.items || []).map(i => `${i.name || i.foodName} x${i.quantity}`).join('; ').replace(/"/g, '""')}"`,
       ((ord.pricing?.foodSubtotalPaise || 0) / 100).toFixed(2),
       ((ord.pricing?.platformCommissionPaise || 0) / 100).toFixed(2),
       ((ord.pricing?.vendorPayablePaise || 0) / 100).toFixed(2),
@@ -135,14 +133,14 @@ export default function VendorOrders() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `jain_rail_orders_${statusTab}_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `noodle_vendor_orders_${statusTab}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectOrderId, setRejectOrderId] = useState(null);
-  const [rejectReason, setRejectReason] = useState('Kitchen capacity exceeded for this train window');
+  const [rejectReason, setRejectReason] = useState('Kitchen capacity exceeded for this delivery slot');
   const [showPickupModal, setShowPickupModal] = useState(false);
   const [pickupOtp, setPickupOtp] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -387,7 +385,7 @@ export default function VendorOrders() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by order #, passenger, train #, station, food item..."
+            placeholder="Search by order #, customer, locality, city, PIN, food item..."
             className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-maroon transition"
           />
           {searchQuery && (
@@ -422,7 +420,7 @@ export default function VendorOrders() {
         <div className="bg-white p-12 text-center rounded-3xl border border-gray-200">
           <ShoppingBag size={40} className="mx-auto text-gray-300 mb-2" />
           <p className="text-sm font-semibold text-gray-700">No orders found matching your filters.</p>
-          <p className="text-xs text-gray-400 mt-1">Incoming passenger food requests will appear here dynamically in real time.</p>
+          <p className="text-xs text-gray-400 mt-1">Incoming customer food orders will appear here dynamically in real time.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -432,7 +430,7 @@ export default function VendorOrders() {
             const isCooking = ord.orderStatus === 'PREPARING';
             const isPacked = ord.orderStatus === 'PACKED';
             const isReady = ord.orderStatus === 'READY_FOR_PICKUP';
-            const isPickedUp = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(ord.orderStatus);
+            const isPickedUp = ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(ord.orderStatus);
             const isDelivered = ord.orderStatus === 'DELIVERED';
             const isCancelled = ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(ord.orderStatus);
 
@@ -459,8 +457,11 @@ export default function VendorOrders() {
                         <span className="font-mono font-bold text-gray-900">{ord.orderNumber}</span>
                       </div>
                       <p className="text-[11px] text-gray-500 mt-1 flex items-center space-x-1">
-                        <Train size={13} className="text-maroon shrink-0" />
-                        <span className="font-bold text-railBlue">{ord.trainNumber} - {ord.trainName}</span>
+                        <MapPin size={13} className="text-[#C94C5A] shrink-0" />
+                        <span className="font-bold text-[#8F2638] truncate">
+                          {ord.deliveryAddress?.locality || ord.deliveryAddress?.city || 'Home Delivery'}
+                          {ord.deliveryAddress?.pincode ? ` • ${ord.deliveryAddress.pincode}` : ''}
+                        </span>
                       </p>
                     </div>
 
@@ -471,40 +472,41 @@ export default function VendorOrders() {
                       <span className="text-[10px] text-green-700 font-bold block">
                         Kitchen Net: ₹{((ord.pricing?.vendorPayablePaise || 0) / 100).toFixed(2)} (80%)
                       </span>
-                      <span className="text-[10px] text-sky-700 font-semibold block">
+                      <span className="text-[10px] text-[#8F2638] font-semibold block">
                         Delivery Charge: ₹{Number(ord.deliveryChargeTotal ?? ((ord.pricing?.deliveryFeePaise || 0) / 100)).toFixed(2)}
                       </span>
                     </div>
                   </div>
 
-                  {/* Journey & Seat Coordinates */}
+                  {/* Delivery Address & ETA Coordinates */}
                   <div className="p-4 space-y-3">
-                    <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100 grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="p-3 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] grid grid-cols-2 gap-2 text-[11px]">
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Delivery Station</span>
-                        <span className="font-bold text-maroon">{ord.deliveryStationCode}</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Recipient</span>
+                        <span className="font-bold text-[#8F2638]">{ord.deliveryAddress?.recipientName || ord.customerName || 'Customer'}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Coach & Berth</span>
-                        <span className="font-bold text-gray-900">Coach {ord.coach} • Seat {ord.seat}</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">City & PIN Code</span>
+                        <span className="font-bold text-gray-900">{ord.deliveryAddress?.city || 'Local'} • {ord.deliveryAddress?.pincode || 'N/A'}</span>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Train Running Status</span>
-                        <span className={`font-bold inline-flex items-center space-x-1 ${
-                          (ord.currentDelayMinutes || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'
-                        }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${
-                            (ord.currentDelayMinutes || 0) > 0 ? 'bg-amber-500' : 'bg-emerald-500'
-                          }`} />
-                          <span>{ord.currentDelayMinutes ? `${ord.currentDelayMinutes}m Late` : 'On Time'}</span>
+                      <div className="col-span-2">
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Full Delivery Address</span>
+                        <span className="font-semibold text-gray-800 block">
+                          {[ord.deliveryAddress?.street, ord.deliveryAddress?.landmark, ord.deliveryAddress?.locality].filter(Boolean).join(', ') || 'Address provided at checkout'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Train Arrival ETA</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Estimated Delivery ETA</span>
                         <span className="font-bold text-gray-800 flex items-center space-x-1">
-                          <Clock size={11} className="text-maroon" />
-                          <span>{ord.expectedArrival || (ord.timeline?.estimatedDeliveryTime ? new Date(ord.timeline.estimatedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'On Schedule')}</span>
+                          <Clock size={11} className="text-[#C94C5A]" />
+                          <span>
+                            {ord.estimatedDeliveryMinutes ? `${ord.estimatedDeliveryMinutes} mins` : (ord.timeline?.estimatedDeliveryTime ? new Date(ord.timeline.estimatedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '30-40 mins')}
+                          </span>
                         </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-400 uppercase font-semibold block">Contact Phone</span>
+                        <span className="font-bold text-gray-800">{ord.deliveryAddress?.phone || ord.customerPhone || 'N/A'}</span>
                       </div>
                     </div>
 
@@ -545,7 +547,7 @@ export default function VendorOrders() {
                           <span>Prep Deadline: 25 mins</span>
                         </div>
                         <p className="text-[11px] text-orange-800">
-                          Please ensure food is sealed in tamper-proof boxes at least 20 minutes before train halts.
+                          Please ensure food is sealed in tamper-proof Satvik boxes ready for delivery partner pickup.
                         </p>
                       </div>
                     )}
@@ -712,14 +714,14 @@ export default function VendorOrders() {
                     )}
 
                     {isPickedUp && (
-                      <span className="px-3 py-1 bg-blue-50 text-blue-800 rounded-lg font-bold text-[11px]">
-                        In Runner Transit to Platform
+                      <span className="px-3 py-1 bg-[#FCE8E8] text-[#8F2638] rounded-lg font-bold text-[11px]">
+                        Out for Doorstep Delivery
                       </span>
                     )}
 
                     {isDelivered && (
                       <span className="px-3 py-1 bg-green-50 text-green-800 rounded-lg font-bold text-[11px]">
-                        ✓ Delivered at Seat
+                        ✓ Delivered to Customer
                       </span>
                     )}
                   </div>
@@ -744,12 +746,10 @@ export default function VendorOrders() {
               </button>
             </div>
 
-            <div className="p-3 bg-cream/70 rounded-2xl border border-saffron/30 space-y-1">
-              <p><strong>Train:</strong> {selectedOrder.trainNumber} - {selectedOrder.trainName}</p>
-              <p><strong>Delivery Station:</strong> {selectedOrder.deliveryStationCode}</p>
-              <p><strong>Coach & Berth:</strong> Coach {selectedOrder.coach}, Seat {selectedOrder.seat}</p>
-              <p><strong>Passenger Name:</strong> {selectedOrder.passengerName || 'Passenger'}</p>
-              <p><strong>Live Train Status:</strong> <span className={selectedOrder.currentDelayMinutes > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}>{selectedOrder.currentDelayMinutes ? `${selectedOrder.currentDelayMinutes}m Delayed` : 'On Time'}</span> • Expected at Platform: <strong>{selectedOrder.expectedArrival || 'On Schedule'}</strong></p>
+            <div className="p-3 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] space-y-1">
+              <p><strong>Recipient:</strong> {selectedOrder.deliveryAddress?.recipientName || selectedOrder.customerName || 'Customer'} ({selectedOrder.deliveryAddress?.phone || selectedOrder.customerPhone || 'N/A'})</p>
+              <p><strong>Address:</strong> {[selectedOrder.deliveryAddress?.street, selectedOrder.deliveryAddress?.locality, selectedOrder.deliveryAddress?.city, selectedOrder.deliveryAddress?.pincode].filter(Boolean).join(', ') || 'Customer Address'}</p>
+              <p><strong>Estimated Delivery Window:</strong> <strong>{selectedOrder.estimatedDeliveryMinutes ? `${selectedOrder.estimatedDeliveryMinutes} mins` : '30-40 mins'}</strong></p>
             </div>
 
             <div>
@@ -811,9 +811,9 @@ export default function VendorOrders() {
                   onChange={(e) => setRejectReason(e.target.value)}
                   className="w-full border rounded-xl p-2.5 bg-white"
                 >
-                  <option value="Kitchen capacity exceeded for this train window">Kitchen capacity exceeded for this train window</option>
+                  <option value="Kitchen capacity exceeded for this delivery slot">Kitchen capacity exceeded for this delivery slot</option>
                   <option value="Specific Satvik ingredient unavailable">Specific Satvik ingredient unavailable</option>
-                  <option value="Insufficient preparation time before train arrival">Insufficient preparation time before train arrival</option>
+                  <option value="No delivery partner available for this pincode">No delivery partner available for this pincode</option>
                   <option value="Kitchen undergoing deep cleaning / sanitation">Kitchen undergoing deep cleaning / sanitation</option>
                 </select>
               </div>
@@ -901,7 +901,7 @@ export default function VendorOrders() {
                   Assign Delivery Partner
                 </h3>
                 <p className="text-[11px] text-gray-500">
-                  Select an approved and available fleet runner registered with your kitchen for platform coach delivery.
+                  Select an approved and available delivery partner registered with your kitchen for doorstep delivery.
                 </p>
               </div>
               <button
@@ -913,22 +913,22 @@ export default function VendorOrders() {
             </div>
 
             {/* Order Target Coordinates Banner */}
-            <div className="p-3 bg-cream/60 rounded-2xl border border-saffron/30 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div className="p-3 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
               <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Delivery Station</span>
-                <span className="font-bold text-maroon">{orderToAssign.deliveryStationCode}</span>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Locality</span>
+                <span className="font-bold text-[#8F2638] truncate block">{orderToAssign.deliveryAddress?.locality || 'Local Area'}</span>
               </div>
               <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Train</span>
-                <span className="font-bold text-railBlue truncate block">{orderToAssign.trainNumber}</span>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">City & PIN</span>
+                <span className="font-bold text-[#651B2B] truncate block">{orderToAssign.deliveryAddress?.city || 'City'} {orderToAssign.deliveryAddress?.pincode || ''}</span>
               </div>
               <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Coach & Seat</span>
-                <span className="font-bold text-gray-900">Coach {orderToAssign.coach} • Seat {orderToAssign.seat}</span>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Street</span>
+                <span className="font-bold text-gray-900 truncate block">{orderToAssign.deliveryAddress?.street || 'Doorstep'}</span>
               </div>
               <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Passenger</span>
-                <span className="font-medium text-gray-800 truncate block">{orderToAssign.passengerName || 'Passenger'}</span>
+                <span className="text-[9px] text-gray-400 uppercase font-bold block">Customer</span>
+                <span className="font-medium text-gray-800 truncate block">{orderToAssign.deliveryAddress?.recipientName || orderToAssign.customerName || 'Customer'}</span>
               </div>
             </div>
 
@@ -985,7 +985,7 @@ export default function VendorOrders() {
                     type="button"
                     onClick={() => setPartnerTabFilter('CITY_WIDE')}
                     className={`px-2.5 py-1 rounded-lg transition flex items-center space-x-1 ${
-                      partnerTabFilter === 'CITY_WIDE' ? 'bg-white text-railBlue shadow-sm font-bold' : 'hover:text-gray-900'
+                      partnerTabFilter === 'CITY_WIDE' ? 'bg-white text-[#8F2638] shadow-sm font-bold' : 'hover:text-gray-900'
                     }`}
                   >
                     <Globe size={12} />
@@ -1005,7 +1005,7 @@ export default function VendorOrders() {
                 <button
                   type="button"
                   onClick={() => setShowInlineRegister(!showInlineRegister)}
-                  className="px-3 py-1.5 bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200 rounded-xl font-bold text-[11px] flex items-center justify-center space-x-1"
+                  className="px-3 py-1.5 bg-[#FCE8E8] text-[#8F2638] hover:bg-[#F8D7DA] border border-[#E8A0A8] rounded-xl font-bold text-[11px] flex items-center justify-center space-x-1"
                 >
                   <UserPlus size={13} />
                   <span>{showInlineRegister ? 'Close Form' : '+ Register Delivery Partner'}</span>
@@ -1026,13 +1026,13 @@ export default function VendorOrders() {
 
             {/* Inline Registration Form */}
             {showInlineRegister && (
-              <form onSubmit={handleInlineRegisterPartner} className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 space-y-3">
+              <form onSubmit={handleInlineRegisterPartner} className="p-4 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] space-y-3">
                 <div className="flex justify-between items-center">
-                  <h4 className="font-bold text-sky-950 text-xs flex items-center space-x-1">
+                  <h4 className="font-bold text-[#651B2B] text-xs flex items-center space-x-1">
                     <UserPlus size={14} />
                     <span>Register New Delivery Partner for This Kitchen</span>
                   </h4>
-                  <span className="text-[10px] text-sky-700">Instant Approved & Online</span>
+                  <span className="text-[10px] text-[#8F2638]">Instant Approved & Online</span>
                 </div>
 
                 {registerError && (
@@ -1091,7 +1091,7 @@ export default function VendorOrders() {
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 pt-2 border-t border-sky-200/60">
+                    <div className="flex justify-end space-x-2 pt-2 border-t border-[#F1D9DC]">
                   <button
                     type="button"
                     onClick={() => setShowInlineRegister(false)}
@@ -1102,7 +1102,7 @@ export default function VendorOrders() {
                   <button
                     type="submit"
                     disabled={registeringPartner}
-                    className="px-4 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-bold shadow flex items-center space-x-1"
+                    className="px-4 py-1.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold shadow flex items-center space-x-1"
                   >
                     {registeringPartner ? <span>Registering...</span> : <span>Register & Assign</span>}
                   </button>
@@ -1207,7 +1207,7 @@ export default function VendorOrders() {
                               <span
                                 className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold border ${
                                   partner.workMode === 'CITY_WIDE'
-                                    ? 'bg-blue-50 text-railBlue border-blue-200'
+                                    ? 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]'
                                     : 'bg-amber-50 text-amber-900 border-amber-200'
                                 }`}
                               >
@@ -1253,7 +1253,7 @@ export default function VendorOrders() {
                             {/* If Busy, display current active order details */}
                             {isBusy && partner.activeOrders && partner.activeOrders.length > 0 && (
                               <div className="mt-1 p-1.5 bg-amber-50 rounded-lg border border-amber-200 text-[10px] text-amber-900">
-                                <strong>Active Delivery:</strong> Order #{partner.activeOrders[0].orderNumber} • Train {partner.activeOrders[0].trainNumber} (Coach {partner.activeOrders[0].coach}, Seat {partner.activeOrders[0].seat})
+                                <strong>Active Delivery:</strong> Order #{partner.activeOrders[0].orderNumber} • {partner.activeOrders[0].deliveryAddress?.locality || partner.activeOrders[0].deliveryAddress?.city || 'Out for delivery'}
                               </div>
                             )}
                           </div>

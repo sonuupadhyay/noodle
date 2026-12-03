@@ -14,7 +14,6 @@ import {
   XCircle,
   Truck,
   User,
-  Train,
   ArrowRight,
   Radio,
   ChefHat,
@@ -60,7 +59,7 @@ export default function OrdersView() {
 
   // Search & Filter States
   const [search, setSearch] = useState('');
-  const [stationFilter, setStationFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
   const [vendorFilter, setVendorFilter] = useState('');
   const [partnerFilter, setPartnerFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
@@ -73,22 +72,21 @@ export default function OrdersView() {
 
   // Inspector & Modal States
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [inspectorTab, setInspectorTab] = useState('dossier'); // 'dossier' | 'items' | 'vendor' | 'delivery' | 'financials' | 'timeline'
-  const [revealPnr, setRevealPnr] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState('dossier');
   const [revealPhone, setRevealPhone] = useState(false);
 
   // Reassignment & Actions States
   const [selectedPartnerId, setSelectedPartnerId] = useState('');
   const [partnerReassignReason, setPartnerReassignReason] = useState('Operational optimization');
   const [selectedVendorId, setSelectedVendorId] = useState('');
-  const [vendorReassignReason, setVendorReassignReason] = useState('Kitchen capacity / platform reassignment');
+  const [vendorReassignReason, setVendorReassignReason] = useState('Kitchen capacity / area reassignment');
   const [actionLoading, setActionLoading] = useState(false);
 
   // Modals
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [cancelReason, setCancelReason] = useState('Train delayed / Passenger cancellation');
+  const [cancelReason, setCancelReason] = useState('Customer requested cancellation / kitchen unavailable');
   const [showEscalateModal, setShowEscalateModal] = useState(false);
-  const [escalateReason, setEscalateReason] = useState('Passenger complaint / urgent delivery coordination');
+  const [escalateReason, setEscalateReason] = useState('Customer complaint / urgent delivery coordination');
 
   // Status Counts across all 20 categories
   const [statusCounts, setStatusCounts] = useState({
@@ -105,7 +103,7 @@ export default function OrdersView() {
     assigned_to_delivery_partner: 0,
     picked_up: 0,
     in_transit: 0,
-    near_station: 0,
+    out_for_delivery: 0,
     delivered: 0,
     cancelled: 0,
     refund_pending: 0,
@@ -139,7 +137,7 @@ export default function OrdersView() {
       if (activeCategoryRef.current && activeCategoryRef.current !== 'ALL') {
         queryParam += `&status=${activeCategoryRef.current}`;
       }
-      if (stationFilter) queryParam += `&stationCode=${stationFilter}`;
+      if (areaFilter) queryParam += `&city=${encodeURIComponent(areaFilter)}`;
       if (vendorFilter) queryParam += `&vendorId=${vendorFilter}`;
       if (partnerFilter) queryParam += `&deliveryPartnerId=${partnerFilter}`;
       if (paymentStatusFilter && paymentStatusFilter !== 'ALL') queryParam += `&paymentStatus=${paymentStatusFilter}`;
@@ -188,7 +186,7 @@ export default function OrdersView() {
   useEffect(() => {
     fetchOrders(false);
     fetchAuxiliaryData();
-  }, [activeCategory, stationFilter, vendorFilter, partnerFilter, paymentStatusFilter]);
+  }, [activeCategory, areaFilter, vendorFilter, partnerFilter, paymentStatusFilter]);
 
   // Dual-Layer Real-Time Mechanism:
   // Layer 1: WebSocket event subscription
@@ -228,7 +226,7 @@ export default function OrdersView() {
 
   const clearAllFilters = () => {
     setSearch('');
-    setStationFilter('');
+    setAreaFilter('');
     setVendorFilter('');
     setPartnerFilter('');
     setPaymentStatusFilter('ALL');
@@ -374,8 +372,12 @@ export default function OrdersView() {
         }
       }
 
-      // Station code filter
-      if (stationFilter && o.deliveryStationCode !== stationFilter.toUpperCase()) return false;
+      // City / PIN code filter
+      if (areaFilter) {
+        const needle = areaFilter.toLowerCase();
+        const addrText = `${o.deliveryAddress?.city || ''} ${o.deliveryAddress?.locality || ''} ${o.deliveryAddress?.pincode || ''}`.toLowerCase();
+        if (!addrText.includes(needle)) return false;
+      }
 
       // Vendor filter
       if (vendorFilter) {
@@ -394,7 +396,7 @@ export default function OrdersView() {
 
       return true;
     });
-  }, [orders, dateFilterPeriod, customStartDate, customEndDate, stationFilter, vendorFilter, partnerFilter, paymentStatusFilter]);
+  }, [orders, dateFilterPeriod, customStartDate, customEndDate, areaFilter, vendorFilter, partnerFilter, paymentStatusFilter]);
 
   // Status Badge Class Lookup
   const getStatusBadge = (status) => {
@@ -409,10 +411,10 @@ export default function OrdersView() {
       COOKING: 'bg-amber-100 text-amber-800 border-amber-300 font-bold',
       PACKED: 'bg-yellow-100 text-yellow-900 border-yellow-300 font-bold',
       READY_FOR_PICKUP: 'bg-orange-100 text-orange-800 border-orange-300 font-bold',
-      ASSIGNED_TO_DELIVERY_PARTNER: 'bg-sky-100 text-sky-800 border-sky-300 font-bold',
+      ASSIGNED_TO_DELIVERY_PARTNER: 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8] font-bold',
       PICKED_UP: 'bg-teal-50 text-teal-700 border-teal-200',
       IN_TRANSIT: 'bg-cyan-100 text-cyan-800 border-cyan-300 font-bold',
-      ARRIVED_AT_STATION: 'bg-blue-100 text-blue-900 border-blue-300 font-bold',
+      OUT_FOR_DELIVERY: 'bg-[#FFF3F3] text-[#651B2B] border-[#E8A0A8] font-bold',
       DELIVERED: 'bg-green-100 text-green-800 border-green-300 font-bold',
       CANCELLED: 'bg-red-100 text-red-800 border-red-300 font-bold',
       REFUND_INITIATED: 'bg-rose-100 text-rose-800 border-rose-300',
@@ -431,7 +433,7 @@ export default function OrdersView() {
     return new Date(d).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
   };
 
-  // Helper for masking PNR & Mobile
+  // Helper for masking sensitive identifiers & mobile
   const maskString = (str, reveal = false, visibleEnd = 3) => {
     if (!str) return '—';
     if (reveal) return str;
@@ -451,10 +453,10 @@ export default function OrdersView() {
     { id: 'COOKING', label: '8. Cooking', count: statusCounts.cooking, color: 'text-amber-800' },
     { id: 'PACKED', label: '9. Packed', count: statusCounts.packed, color: 'text-yellow-800' },
     { id: 'READY_FOR_PICKUP', label: '10. Ready for Pickup', count: statusCounts.ready_for_pickup, color: 'text-orange-700' },
-    { id: 'ASSIGNED_TO_DELIVERY_PARTNER', label: '11. Assigned Partner', count: statusCounts.assigned_to_delivery_partner, color: 'text-sky-700' },
+    { id: 'ASSIGNED_TO_DELIVERY_PARTNER', label: '11. Assigned Partner', count: statusCounts.assigned_to_delivery_partner, color: 'text-[#8F2638]' },
     { id: 'PICKED_UP', label: '12. Picked Up', count: statusCounts.picked_up, color: 'text-teal-700' },
     { id: 'IN_TRANSIT', label: '13. In Transit', count: statusCounts.in_transit, color: 'text-cyan-700' },
-    { id: 'ARRIVED_AT_STATION', label: '14. Near Station', count: statusCounts.near_station, color: 'text-blue-800' },
+    { id: 'OUT_FOR_DELIVERY', label: '14. Out for Delivery', count: statusCounts.out_for_delivery || statusCounts.near_station || 0, color: 'text-[#651B2B]' },
     { id: 'DELIVERED', label: '15. Delivered', count: statusCounts.delivered, color: 'text-green-700' },
     { id: 'CANCELLED', label: '16. Cancelled', count: statusCounts.cancelled, color: 'text-red-700' },
     { id: 'REFUND_PENDING', label: '17. Refund Pending', count: statusCounts.refund_pending, color: 'text-rose-700' },
@@ -463,14 +465,17 @@ export default function OrdersView() {
     { id: 'ESCALATED', label: '20. Escalated', count: statusCounts.escalated, color: 'text-rose-800' }
   ];
 
-  // Eligible vendors for reassignment to this order's station
+  // Eligible vendors for reassignment to this order's city/PIN
   const eligibleVendorsForOrder = useMemo(() => {
     if (!selectedOrder) return [];
-    const station = (selectedOrder.deliveryStationCode || '').toUpperCase();
+    const orderCity = (selectedOrder.deliveryAddress?.city || '').toLowerCase();
+    const orderPin = String(selectedOrder.deliveryAddress?.pincode || '').trim();
     return allVendors.filter((v) => {
       if (v.status !== 'APPROVED') return false;
-      if (!v.deliveryStations || v.deliveryStations.length === 0) return true;
-      return v.deliveryStations.some((s) => s.toUpperCase() === station);
+      const cities = (v.serviceCities || []).map((c) => c.toLowerCase());
+      const pins = (v.servicePincodes || []).map((p) => String(p).trim());
+      if (cities.length === 0 && pins.length === 0) return true;
+      return (orderCity && cities.includes(orderCity)) || (orderPin && pins.includes(orderPin));
     });
   }, [selectedOrder, allVendors]);
 
@@ -482,7 +487,7 @@ export default function OrdersView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <div className="flex items-center space-x-3 mb-1">
-            <h1 className="text-xl font-bold font-display text-maroon">Railway Food Order Operations ERP</h1>
+            <h1 className="text-xl font-bold font-display text-[#8F2638]">Food Marketplace Order Operations ERP</h1>
             <div className="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-2xs">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -495,7 +500,7 @@ export default function OrdersView() {
             </div>
           </div>
           <p className="text-xs text-gray-500">
-            Real-time multi-station order state machine, kitchen cooking timers, runner tracking & grievance resolutions
+            Real-time marketplace order state machine, kitchen cooking timers, live delivery partner dispatch & grievance resolutions
           </p>
         </div>
 
@@ -534,7 +539,7 @@ export default function OrdersView() {
             <ShoppingBag size={15} className="text-gray-500" />
           </div>
           <p className="text-xl font-black text-gray-900 font-mono mt-1">{statusCounts.all}</p>
-          <p className="text-[10px] text-gray-400 mt-0.5">All station dispatches</p>
+          <p className="text-[10px] text-gray-400 mt-0.5">All marketplace dispatches</p>
         </div>
 
         {/* CRITICAL CARD: CONFIRMED ORDERS */}
@@ -574,8 +579,8 @@ export default function OrdersView() {
             <span>Out for Delivery</span>
             <Truck size={15} className="text-cyan-700" />
           </div>
-          <p className="text-xl font-black text-cyan-900 font-mono mt-1">{statusCounts.picked_up + statusCounts.in_transit + statusCounts.near_station}</p>
-          <p className="text-[10px] text-gray-400 mt-0.5">Runner platform transit</p>
+          <p className="text-xl font-black text-cyan-900 font-mono mt-1">{statusCounts.picked_up + statusCounts.in_transit + (statusCounts.out_for_delivery || statusCounts.near_station || 0)}</p>
+          <p className="text-[10px] text-gray-400 mt-0.5">Active doorstep transit</p>
         </div>
 
         <div
@@ -657,7 +662,7 @@ export default function OrdersView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Order No, PNR, Train, Passenger, Phone, Stn..."
+              placeholder="Search Order No, Customer, Locality, City, PIN, Phone..."
               className="w-full pl-9 pr-8 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon"
             />
             {search && (
@@ -697,7 +702,7 @@ export default function OrdersView() {
               </button>
             ))}
 
-            {(search || stationFilter || vendorFilter || partnerFilter || paymentStatusFilter !== 'ALL' || dateFilterPeriod !== 'ALL' || activeCategory !== 'ALL') && (
+            {(search || areaFilter || vendorFilter || partnerFilter || paymentStatusFilter !== 'ALL' || dateFilterPeriod !== 'ALL' || activeCategory !== 'ALL') && (
               <button
                 onClick={clearAllFilters}
                 className="px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-lg border border-red-200 transition shrink-0 ml-1"
@@ -734,14 +739,14 @@ export default function OrdersView() {
           <div className="pt-3 border-t grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs animate-in fade-in duration-150">
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-                Station Code
+                City / PIN Code
               </label>
               <input
                 type="text"
-                placeholder="e.g. BPL, NDLS, KOTA..."
-                value={stationFilter}
-                onChange={(e) => setStationFilter(e.target.value.toUpperCase())}
-                className="w-full p-2 border border-gray-300 rounded-lg text-xs uppercase"
+                placeholder="e.g. Indore, 452001..."
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-lg text-xs"
               />
             </div>
 
@@ -822,8 +827,8 @@ export default function OrdersView() {
             <thead>
               <tr className="bg-cream/50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-4">Order ID & Date</th>
-                <th className="py-3 px-4">Passenger & Seat</th>
-                <th className="py-3 px-4">Train & Station</th>
+                <th className="py-3 px-4">Customer</th>
+                <th className="py-3 px-4">Delivery Address</th>
                 <th className="py-3 px-4">Assigned Kitchen</th>
                 <th className="py-3 px-4">Delivery Partner</th>
                 <th className="py-3 px-4 text-right">Amount (₹)</th>
@@ -864,29 +869,23 @@ export default function OrdersView() {
                         <p className="text-[10px] text-gray-400">{formatDate(ord.createdAt)}</p>
                       </td>
 
-                      {/* Passenger & Seat */}
+                      {/* Customer */}
                       <td className="py-3 px-4">
-                        <p className="font-bold text-gray-900">{ord.passengerName}</p>
-                        <p className="text-[11px] text-maroon font-semibold">
-                          Coach {ord.coach} • Seat {ord.seat}
+                        <p className="font-bold text-gray-900">{ord.deliveryAddress?.recipientName || ord.customerName || 'Customer'}</p>
+                        <p className="text-[11px] text-[#8F2638] font-semibold">
+                          {ord.deliveryAddress?.city || 'Local'}{ord.deliveryAddress?.pincode ? ` • ${ord.deliveryAddress.pincode}` : ''}
                         </p>
                         <p className="text-[10px] text-gray-400 font-mono">
-                          {maskString(ord.passengerPhone, false, 2)}
+                          {maskString(ord.deliveryAddress?.phone || ord.customerPhone, false, 2)}
                         </p>
                       </td>
 
-                      {/* Train & Station */}
+                      {/* Delivery Address */}
                       <td className="py-3 px-4">
-                        <p className="font-semibold text-railBlue">{ord.trainNumber} - {ord.trainName}</p>
-                        <p className="text-[11px] text-gray-700">
-                          Stn: <span className="font-bold text-gray-900">{ord.deliveryStationCode}</span>
-                          {ord.expectedArrival && ` (ETA: ${ord.expectedArrival})`}
+                        <p className="font-semibold text-[#651B2B] truncate max-w-[190px]">{ord.deliveryAddress?.locality || 'Doorstep Delivery'}</p>
+                        <p className="text-[11px] text-gray-700 truncate max-w-[190px]">
+                          {ord.deliveryAddress?.street || 'Address on file'}
                         </p>
-                        {ord.currentDelayMinutes > 0 && (
-                          <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200 inline-block mt-0.5">
-                            +{ord.currentDelayMinutes}m delay
-                          </span>
-                        )}
                       </td>
 
                       {/* Assigned Kitchen */}
@@ -949,7 +948,6 @@ export default function OrdersView() {
                             onClick={() => {
                               setSelectedOrder(ord);
                               setInspectorTab('dossier');
-                              setRevealPnr(false);
                               setRevealPhone(false);
                             }}
                             className="px-2.5 py-1 bg-maroon/10 hover:bg-maroon hover:text-white text-maroon rounded-lg text-xs font-bold transition flex items-center space-x-1"
@@ -993,7 +991,7 @@ export default function OrdersView() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    Booked on <strong>{formatDate(selectedOrder.createdAt)}</strong> • Payment: <strong className="text-green-700">{selectedOrder.paymentStatus}</strong> • Station: <strong className="text-maroon">{selectedOrder.deliveryStationCode}</strong>
+                    Booked on <strong>{formatDate(selectedOrder.createdAt)}</strong> • Payment: <strong className="text-green-700">{selectedOrder.paymentStatus}</strong> • City: <strong className="text-[#8F2638]">{selectedOrder.deliveryAddress?.city || 'Local'}</strong>
                   </p>
                 </div>
               </div>
@@ -1023,7 +1021,7 @@ export default function OrdersView() {
             {/* Navigation Tabs Bar */}
             <div className="bg-white border-b border-gray-200 px-6 py-2.5 flex items-center space-x-1 shrink-0 overflow-x-auto text-xs">
               {[
-                { id: 'dossier', label: 'Passenger & Journey', icon: User },
+                { id: 'dossier', label: 'Customer & Address', icon: User },
                 { id: 'items', label: 'Food Package Items', icon: Package },
                 { id: 'vendor', label: 'Kitchen Vendor', icon: Building2 },
                 { id: 'delivery', label: 'Delivery Runner', icon: Truck },
@@ -1051,77 +1049,63 @@ export default function OrdersView() {
             {/* Full Screen Scrollable Content Body */}
             <div className="flex-1 overflow-y-auto p-6 sm:p-8">
               <div className="max-w-6xl mx-auto space-y-6">
-                {/* TAB 1: PASSENGER & JOURNEY DOSSIER */}
+                {/* TAB 1: CUSTOMER & ADDRESS DOSSIER */}
                 {inspectorTab === 'dossier' && (
                   <div className="space-y-5 text-xs">
-                    {/* PNR & Train Header Box */}
-                    <div className="bg-cream/60 p-5 rounded-2xl border border-saffron/30 space-y-3 shadow-xs">
+                    {/* Address Header Box */}
+                    <div className="bg-[#FFF3F3] p-5 rounded-2xl border border-[#F1D9DC] space-y-3 shadow-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-maroon text-xs uppercase tracking-wider flex items-center space-x-1.5">
-                          <Train size={15} />
-                          <span>Railway Booking Intelligence</span>
+                        <span className="font-bold text-[#8F2638] text-xs uppercase tracking-wider flex items-center space-x-1.5">
+                          <MapPin size={15} />
+                          <span>Doorstep Delivery Intelligence</span>
                         </span>
-                        <div className="flex items-center space-x-2">
-                          <span className="text-gray-500 text-[11px]">PNR Number:</span>
-                          <span className="font-mono font-bold text-gray-900 bg-white px-2.5 py-1 rounded border border-saffron/30 text-xs">
-                            {maskString(selectedOrder.pnrNumber, revealPnr, 3)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setRevealPnr(!revealPnr)}
-                            className="text-[11px] font-bold text-railBlue hover:underline"
-                          >
-                            {revealPnr ? 'Mask' : 'Reveal'}
-                          </button>
-                        </div>
+                        <span className="font-mono font-bold text-gray-900 bg-white px-2.5 py-1 rounded border border-[#F1D9DC] text-xs">
+                          PIN: {selectedOrder.deliveryAddress?.pincode || 'N/A'}
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-saffron/20">
-                        <div>
-                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Train Info</span>
-                          <strong className="text-gray-900 text-sm">{selectedOrder.trainNumber} - {selectedOrder.trainName}</strong>
-                        </div>
-                        <div>
-                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Delivery Station</span>
-                          <strong className="text-maroon font-bold text-sm">
-                            {selectedOrder.deliveryStationCode} ({selectedOrder.deliveryStationName || selectedOrder.deliveryStationCode})
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-[#F1D9DC]">
+                        <div className="sm:col-span-2">
+                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Street & Landmark</span>
+                          <strong className="text-gray-900 text-sm">
+                            {[selectedOrder.deliveryAddress?.street, selectedOrder.deliveryAddress?.landmark].filter(Boolean).join(', ') || 'On file'}
                           </strong>
                         </div>
                         <div>
-                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Platform ETA</span>
-                          <strong className="text-gray-900 text-sm">{selectedOrder.expectedArrival || 'On Schedule'}</strong>
+                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Locality & City</span>
+                          <strong className="text-[#8F2638] font-bold text-sm">
+                            {[selectedOrder.deliveryAddress?.locality, selectedOrder.deliveryAddress?.city].filter(Boolean).join(', ') || 'Local Area'}
+                          </strong>
                         </div>
                         <div>
-                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Current Delay</span>
-                          <span className={`font-bold text-sm ${selectedOrder.currentDelayMinutes > 0 ? 'text-amber-700' : 'text-green-700'}`}>
-                            {selectedOrder.currentDelayMinutes > 0 ? `+${selectedOrder.currentDelayMinutes} mins late` : '0 mins (On Time)'}
-                          </span>
+                          <span className="text-gray-400 block text-[10px] uppercase font-bold">Estimated ETA</span>
+                          <strong className="text-gray-900 text-sm">{selectedOrder.estimatedDeliveryMinutes ? `${selectedOrder.estimatedDeliveryMinutes} mins` : '30-40 mins'}</strong>
                         </div>
                       </div>
                     </div>
 
-                    {/* Passenger Seat Location */}
+                    {/* Customer Contact */}
                     <div className="p-5 bg-white rounded-2xl border border-gray-200 grid grid-cols-1 sm:grid-cols-3 gap-4 shadow-xs">
                       <div>
-                        <span className="text-gray-400 block text-[10px] uppercase font-bold">Passenger Name</span>
-                        <strong className="text-gray-900 text-sm">{selectedOrder.passengerName}</strong>
+                        <span className="text-gray-400 block text-[10px] uppercase font-bold">Recipient Name</span>
+                        <strong className="text-gray-900 text-sm">{selectedOrder.deliveryAddress?.recipientName || selectedOrder.customerName || 'Customer'}</strong>
                       </div>
                       <div>
-                        <span className="text-gray-400 block text-[10px] uppercase font-bold">Berth Location</span>
+                        <span className="text-gray-400 block text-[10px] uppercase font-bold">Address Label</span>
                         <strong className="text-emerald-800 text-sm font-bold">
-                          Coach {selectedOrder.coach} • Seat {selectedOrder.seat}
+                          {selectedOrder.deliveryAddress?.label || 'Home Delivery'}
                         </strong>
                       </div>
                       <div>
                         <span className="text-gray-400 block text-[10px] uppercase font-bold">Phone Number</span>
                         <div className="flex items-center space-x-1.5 mt-0.5">
                           <strong className="text-gray-900 font-mono text-sm">
-                            {maskString(selectedOrder.passengerPhone, revealPhone, 2)}
+                            {maskString(selectedOrder.deliveryAddress?.phone || selectedOrder.customerPhone, revealPhone, 2)}
                           </strong>
                           <button
                             type="button"
                             onClick={() => setRevealPhone(!revealPhone)}
-                            className="text-[11px] font-bold text-railBlue hover:underline"
+                            className="text-[11px] font-bold text-[#8F2638] hover:underline"
                           >
                             {revealPhone ? 'Mask' : 'Reveal'}
                           </button>
@@ -1132,7 +1116,7 @@ export default function OrdersView() {
                     {/* Instructions */}
                     {selectedOrder.deliveryNotes && (
                       <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-amber-900 text-xs shadow-xs">
-                        <strong>Passenger Instructions:</strong> {selectedOrder.deliveryNotes}
+                        <strong>Customer Instructions:</strong> {selectedOrder.deliveryNotes}
                       </div>
                     )}
                   </div>
@@ -1192,10 +1176,10 @@ export default function OrdersView() {
                     <div className="p-5 bg-cream/50 rounded-2xl border border-saffron/30 shadow-xs space-y-4">
                       <h4 className="font-bold text-maroon text-xs uppercase flex items-center space-x-1.5">
                         <RotateCcw size={15} />
-                        <span>Safe Vendor Reassignment (Station: {selectedOrder.deliveryStationCode})</span>
+                        <span>Safe Vendor Reassignment (Area: {selectedOrder.deliveryAddress?.city || 'Local'})</span>
                       </h4>
                       <p className="text-xs text-gray-500">
-                        Reassignment is only permitted prior to food packaging. All eligible kitchens servicing station {selectedOrder.deliveryStationCode} are listed.
+                        Reassignment is only permitted prior to food packaging. All eligible kitchens servicing {selectedOrder.deliveryAddress?.city || 'this zone'} are listed.
                       </p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1267,8 +1251,8 @@ export default function OrdersView() {
                     {/* Reassign Runner Panel */}
                     <div className="p-5 bg-white rounded-2xl border border-gray-200 shadow-xs space-y-4">
                       <h4 className="font-bold text-gray-900 text-xs uppercase flex items-center space-x-1.5">
-                        <Truck size={15} className="text-railBlue" />
-                        <span>Reassign Railway Platform Delivery Partner</span>
+                        <Truck size={15} className="text-[#8F2638]" />
+                        <span>Reassign Delivery Partner</span>
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1308,7 +1292,7 @@ export default function OrdersView() {
                         type="button"
                         disabled={actionLoading || !selectedPartnerId}
                         onClick={handleReassignDelivery}
-                        className="px-5 py-2.5 bg-railBlue text-white font-bold rounded-xl text-xs shadow-xs hover:bg-sky-700 transition disabled:opacity-50"
+                        className="px-5 py-2.5 bg-[#C94C5A] text-white font-bold rounded-xl text-xs shadow-xs hover:bg-[#A93647] transition disabled:opacity-50"
                       >
                         {actionLoading ? 'Updating Runner...' : 'Confirm Partner Reassignment'}
                       </button>
@@ -1468,10 +1452,10 @@ export default function OrdersView() {
 
               <div className="space-y-2 text-gray-600">
                 <p>Are you sure you want to cancel Order <strong>#{selectedOrder.orderNumber}</strong>?</p>
-                <p>Train: <strong>{selectedOrder.trainNumber} - {selectedOrder.trainName}</strong></p>
-                <p>Passenger: <strong>{selectedOrder.passengerName}</strong></p>
+                <p>Address: <strong>{selectedOrder.deliveryAddress?.locality || 'Home'}, {selectedOrder.deliveryAddress?.city || ''}</strong></p>
+                <p>Customer: <strong>{selectedOrder.deliveryAddress?.recipientName || selectedOrder.customerName || 'Customer'}</strong></p>
                 <p>
-                  Refund Amount: <strong className="text-green-700 font-mono text-sm">₹{((selectedOrder.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}</strong> (100% full passenger refund)
+                  Refund Amount: <strong className="text-green-700 font-mono text-sm">₹{((selectedOrder.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}</strong> (100% full customer refund)
                 </p>
               </div>
 

@@ -13,7 +13,7 @@ export default function JainPromisePage() {
           The Noodle Jain Food Promise
         </h1>
         <p className="text-sm text-slate-500 max-w-2xl mx-auto font-medium">
-          Every train meal prepared on our platform adheres to the strictest dietary and spiritual vows of Jain dharma.
+          Every meal prepared on Noodle adheres to the strictest dietary and spiritual vows of Jain dharma.
         </p>
       </div>
 

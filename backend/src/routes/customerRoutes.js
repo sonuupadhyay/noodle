@@ -1,17 +1,21 @@
 import express from 'express';
+import { protect } from '../middleware/authMiddleware.js';
 import {
   getProfile,
   updateProfile,
+  getAddresses,
+  createAddress,
+  updateAddress,
+  deleteAddress,
+  setDefaultAddress,
   getFamily,
   addFamilyMember,
   deleteFamilyMember,
-  createJourney,
-  getJourneys,
-  getJourneyStations,
   getCart,
   addToCart,
   updateCartItem,
   removeCartItem,
+  setCartAddress,
   clearCart,
   getTickets,
   createTicket,
@@ -20,47 +24,59 @@ import {
   removeCartCoupon,
   getFavorites,
   toggleFavorite,
+  getFavoriteRestaurants,
+  toggleFavoriteRestaurant,
   getNotifications,
   getFoodPartners,
   submitPartnerInquiry
 } from '../controllers/customerController.js';
-import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Public customer & partner routes
+// Public Marketplace Partner Info & Inquiries
 router.get('/partners', getFoodPartners);
 router.post('/partner-inquiry', submitPartnerInquiry);
+router.get('/coupons', getCoupons);
 
-// Protected routes (require Customer JWT)
 router.use(protect);
 
+// Profile
 router.get('/profile', getProfile);
 router.put('/profile', updateProfile);
 
+// Delivery Addresses
+router.get('/addresses', getAddresses);
+router.post('/addresses', createAddress);
+router.put('/addresses/:id', updateAddress);
+router.delete('/addresses/:id', deleteAddress);
+router.patch('/addresses/:id/default', setDefaultAddress);
+
+// Family Profiles
 router.get('/family', getFamily);
 router.post('/family', addFamilyMember);
 router.delete('/family/:id', deleteFamilyMember);
 
-router.post('/journeys', createJourney);
-router.get('/journeys', getJourneys);
-router.get('/journeys/:id/stations', getJourneyStations);
-
+// Cart
 router.get('/cart', getCart);
-router.post('/cart/items', addToCart);
-router.put('/cart/items/:itemId', updateCartItem);
-router.delete('/cart/items/:itemId', removeCartItem);
+router.post('/cart/add', addToCart);
+router.put('/cart/item/:itemId', updateCartItem);
+router.delete('/cart/item/:itemId', removeCartItem);
+router.put('/cart/address', setCartAddress);
 router.delete('/cart', clearCart);
-router.post('/cart/coupon', applyCartCoupon);
-router.delete('/cart/coupon', removeCartCoupon);
+router.post('/cart/apply-coupon', applyCartCoupon);
+router.post('/cart/remove-coupon', removeCartCoupon);
 
+// Support Tickets
 router.get('/tickets', getTickets);
 router.post('/tickets', createTicket);
 
-router.get('/coupons', getCoupons);
+// Favorites
 router.get('/favorites', getFavorites);
-router.post('/favorites/:foodId/toggle', toggleFavorite);
+router.post('/favorites/:foodId', toggleFavorite);
+router.get('/favorites/restaurants', getFavoriteRestaurants);
+router.post('/favorites/restaurants/:vendorId', toggleFavoriteRestaurant);
+
+// Notifications
 router.get('/notifications', getNotifications);
 
 export default router;
-

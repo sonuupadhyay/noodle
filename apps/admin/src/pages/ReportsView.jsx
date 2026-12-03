@@ -18,7 +18,7 @@ import {
   Percent,
   CheckCircle2,
   XCircle,
-  Train,
+  MapPin,
   Building,
   Printer,
   FileSpreadsheet,
@@ -49,7 +49,7 @@ export default function ReportsView() {
   const [range, setRange] = useState('last30days');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
-  const [stationFilter, setStationFilter] = useState('ALL');
+  const [areaFilter, setAreaFilter] = useState('ALL');
   const [cityFilter, setCityFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,8 +72,8 @@ export default function ReportsView() {
       'vendor-reg',
       'vendor-sales',
       'vendor-perf',
-      'station',
-      'train',
+      'city',
+      'area',
       'delivery',
       'customer-growth',
       'excel-export',
@@ -121,7 +121,7 @@ export default function ReportsView() {
         if (customStart) q.append('startDate', customStart);
         if (customEnd) q.append('endDate', customEnd);
       }
-      if (stationFilter !== 'ALL') q.append('station', stationFilter);
+      if (areaFilter !== 'ALL') q.append('area', areaFilter);
       if (cityFilter !== 'ALL') q.append('city', cityFilter);
       if (statusFilter !== 'ALL') q.append('orderStatus', statusFilter);
 
@@ -139,7 +139,7 @@ export default function ReportsView() {
 
   useEffect(() => {
     fetchReports();
-  }, [range, customStart, customEnd, activeTab, stationFilter, cityFilter, statusFilter]);
+  }, [range, customStart, customEnd, activeTab, areaFilter, cityFilter, statusFilter]);
 
   // Real-time synchronization via Socket.IO
   useEffect(() => {
@@ -175,7 +175,7 @@ export default function ReportsView() {
       socketEvents.forEach(evt => socket.off(evt, handleRealtimeChange));
       if (interval) clearInterval(interval);
     };
-  }, [range, customStart, customEnd, activeTab, stationFilter, cityFilter, statusFilter, autoRefresh]);
+  }, [range, customStart, customEnd, activeTab, areaFilter, cityFilter, statusFilter, autoRefresh]);
 
   // Tab definitions
   const tabs = [
@@ -183,8 +183,8 @@ export default function ReportsView() {
     { id: 'vendor-reg', label: '51. Vendor Registration', icon: Users },
     { id: 'vendor-sales', label: '52. Vendor Sales', icon: ShoppingBag },
     { id: 'vendor-perf', label: '53. Vendor Performance', icon: TrendingUp },
-    { id: 'station', label: '55. Station Reports', icon: Building },
-    { id: 'train', label: '56. Train Reports', icon: Train },
+    { id: 'city', label: '55. City & PIN Reports', icon: MapPin },
+    { id: 'area', label: '56. Service Area Reports', icon: Building },
     { id: 'delivery', label: '57. Delivery Fleet & Success', icon: Bike },
     { id: 'customer-growth', label: '58. Customer Growth', icon: Users },
     { id: 'excel-export', label: '59. Excel Export Center', icon: Download },
@@ -218,7 +218,7 @@ export default function ReportsView() {
 
   const currentTabInfo = reports?.tabData || {
     title: 'Platform Reports & Analytical Intelligence',
-    subtitle: 'Comprehensive audit reports across all railway dining operations',
+    subtitle: 'Comprehensive audit reports across all marketplace dining & delivery operations',
     records: [],
     columns: [],
     charts: []
@@ -297,7 +297,7 @@ export default function ReportsView() {
         reportSubtitle: currentTabInfo.subtitle,
         dateRangeLabel: dateRangeOptions.find((o) => o.id === range)?.label || range,
         filters: {
-          Station: stationFilter,
+          Area: areaFilter,
           City: cityFilter,
           Status: statusFilter
         },
@@ -305,7 +305,7 @@ export default function ReportsView() {
         columns: currentTabInfo.columns,
         rows: filteredRecords,
         chartCanvasElement: canvasEl,
-        filename: `pavitra_jain_meals_${activeTab}_report.pdf`
+        filename: `noodle_${activeTab}_report.pdf`
       });
     } catch (e) {
       console.error('Failed to generate PDF', e);
@@ -343,7 +343,7 @@ export default function ReportsView() {
               </h1>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-1">
-              Downloadable audit reports: daily sales, station demand, vendor commission, cancellations and verified meal reviews
+              Downloadable audit reports: daily sales, city demand, vendor commission, cancellations and verified meal reviews
             </p>
           </div>
 
@@ -406,46 +406,32 @@ export default function ReportsView() {
             </select>
           </div>
 
-          {/* Station Filter */}
+          {/* Area / PIN Filter */}
           <div>
             <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Railway Station
+              PIN / Locality
             </label>
-            <select
-              value={stationFilter}
-              onChange={(e) => setStationFilter(e.target.value)}
-              className="w-full px-3 py-1.5 font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer text-xs"
-            >
-              <option value="ALL">All Stations (National)</option>
-              <option value="JBP">JBP • Jabalpur Jn</option>
-              <option value="BPL">BPL • Bhopal Jn</option>
-              <option value="ET">ET • Itarsi Jn</option>
-              <option value="VGLJ">VGLJ • V Lakshmibai Jhansi</option>
-              <option value="GWL">GWL • Gwalior Jn</option>
-              <option value="AGC">AGC • Agra Cantt</option>
-              <option value="NDLS">NDLS • New Delhi</option>
-              <option value="KOTA">KOTA • Kota Jn</option>
-              <option value="INDB">INDB • Indore Jn</option>
-            </select>
+            <input
+              type="text"
+              value={areaFilter === 'ALL' ? '' : areaFilter}
+              onChange={(e) => setAreaFilter(e.target.value.trim() || 'ALL')}
+              placeholder="All Localities / PINs"
+              className="w-full px-3 py-1.5 font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C94C5A] text-xs"
+            />
           </div>
 
           {/* City Filter */}
           <div>
             <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Hub City
+              City
             </label>
-            <select
-              value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-              className="w-full px-3 py-1.5 font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer text-xs"
-            >
-              <option value="ALL">All Cities</option>
-              <option value="Jabalpur">Jabalpur</option>
-              <option value="Bhopal">Bhopal</option>
-              <option value="Jhansi">Jhansi</option>
-              <option value="Itarsi">Itarsi</option>
-              <option value="Indore">Indore</option>
-            </select>
+            <input
+              type="text"
+              value={cityFilter === 'ALL' ? '' : cityFilter}
+              onChange={(e) => setCityFilter(e.target.value.trim() || 'ALL')}
+              placeholder="All Cities"
+              className="w-full px-3 py-1.5 font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C94C5A] text-xs"
+            />
           </div>
 
           {/* Order Status Filter */}

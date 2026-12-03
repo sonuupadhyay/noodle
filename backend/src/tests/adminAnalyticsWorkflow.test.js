@@ -138,4 +138,6 @@ test('Real-Time Admin Analytics & Business Intelligence Workflow Test', async (t
     assert.ok(Array.isArray(exportDataset.monthly));
     assert.ok(Array.isArray(exportDataset.yearly));
   });
+
+  await mongoose.disconnect();
 });

@@ -8,7 +8,6 @@ import {
   Ban,
   CheckCircle2,
   ShieldAlert,
-  Train,
   Star,
   AlertOctagon,
   Calendar,
@@ -47,7 +46,7 @@ export default function CustomersView() {
   const getTabFromUrl = () => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
-    if (tab === 'journeys') return 'journeys';
+    if (tab === 'addresses' || tab === 'journeys') return 'addresses';
     if (tab === 'reviews') return 'reviews';
     if (tab === 'complaints') return 'complaints';
     return 'directory';
@@ -161,7 +160,7 @@ export default function CustomersView() {
                   ...r,
                   adminReply: replyText.trim(),
                   adminRepliedAt: new Date(),
-                  adminRepliedBy: { name: 'Pavitra Jain Meals Support' }
+                  adminRepliedBy: { name: 'Noodle Support' }
                 }
               : r
           )
@@ -447,8 +446,8 @@ export default function CustomersView() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold font-display text-gray-900">Customer & Passenger Management</h1>
-          <p className="text-xs text-gray-500">Manage registered passengers, train journey histories, verified meal reviews, and customer complaints</p>
+          <h1 className="text-xl font-bold font-display text-gray-900">Customer Management & Insights</h1>
+          <p className="text-xs text-gray-500">Manage registered customers, saved delivery addresses, verified meal reviews, and complaints</p>
         </div>
       </div>
 
@@ -458,7 +457,7 @@ export default function CustomersView() {
           onClick={() => switchTab('directory')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             activeTab === 'directory' && !selectedCustomerId
-              ? 'bg-[#0284C7] text-white shadow-xs'
+              ? 'bg-[#C94C5A] text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
@@ -467,22 +466,22 @@ export default function CustomersView() {
         </button>
 
         <button
-          onClick={() => switchTab('journeys')}
+          onClick={() => switchTab('addresses')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-            activeTab === 'journeys'
-              ? 'bg-[#0284C7] text-white shadow-xs'
+            activeTab === 'addresses'
+              ? 'bg-[#C94C5A] text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <Train size={14} />
-          <span>6. Customer Journey History ({orders.length})</span>
+          <MapPin size={14} />
+          <span>6. Delivery Orders & Addresses ({orders.length})</span>
         </button>
 
         <button
           onClick={() => switchTab('reviews')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             activeTab === 'reviews'
-              ? 'bg-[#0284C7] text-white shadow-xs'
+              ? 'bg-[#C94C5A] text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
@@ -494,7 +493,7 @@ export default function CustomersView() {
           onClick={() => switchTab('complaints')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             activeTab === 'complaints'
-              ? 'bg-[#0284C7] text-white shadow-xs'
+              ? 'bg-[#C94C5A] text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
@@ -504,7 +503,7 @@ export default function CustomersView() {
       </div>
 
       {/* ============================================================== */}
-      {/* PASSENGER DETAIL PAGE (WHEN A USER IS CLICKED) */}
+      {/* CUSTOMER DETAIL PAGE (WHEN A USER IS CLICKED) */}
       {/* ============================================================== */}
       {selectedCustomerId && (
         <div className="space-y-6 animate-in fade-in duration-200">
@@ -512,34 +511,34 @@ export default function CustomersView() {
           <div className="flex items-center justify-between">
             <button
               onClick={handleBackToDirectory}
-              className="inline-flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-[#0284C7] font-bold text-xs rounded-xl shadow-xs transition"
+              className="inline-flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-200 hover:bg-[#FFF3F3] text-[#8F2638] font-bold text-xs rounded-xl shadow-xs transition"
             >
               <ArrowLeft size={14} />
-              <span>Back to Passenger Directory</span>
+              <span>Back to Customer Directory</span>
             </button>
             <span className="text-[11px] font-mono text-gray-400">
-              Passenger ID: {selectedCustomerId}
+              Customer ID: {selectedCustomerId}
             </span>
           </div>
 
           {detailLoading || !customerDetail ? (
             <div className="bg-white p-16 rounded-2xl border border-gray-200 text-center">
-              <div className="w-8 h-8 border-3 border-[#0284C7] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs text-gray-500 font-semibold">Loading Passenger Bookings & Profile...</p>
+              <div className="w-8 h-8 border-3 border-[#C94C5A] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-xs text-gray-500 font-semibold">Loading Customer Orders & Profile...</p>
             </div>
           ) : (
             <>
-              {/* Passenger Hero Profile Card */}
+              {/* Customer Hero Profile Card */}
               <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
                   <div className="flex items-center space-x-4">
-                    {/* Passenger Profile Photo */}
+                    {/* Customer Profile Photo */}
                     <div className="relative group shrink-0 w-16 h-16">
                       {customerDetail.customer?.profilePhoto ? (
                         <img
                           src={customerDetail.customer.profilePhoto}
-                          alt={customerDetail.customer.name || 'Passenger Photo'}
-                          className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-md ring-2 ring-sky-200"
+                          alt={customerDetail.customer.name || 'Customer Photo'}
+                          className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-md ring-2 ring-[#F8D7DA]"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                             const fb = document.getElementById(`avatar-fallback-${customerDetail.customer?._id}`);
@@ -551,7 +550,7 @@ export default function CustomersView() {
                       <div
                         id={`avatar-fallback-${customerDetail.customer?._id}`}
                         style={{ display: customerDetail.customer?.profilePhoto ? 'none' : 'flex' }}
-                        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0C4A6E] to-[#0284C7] text-white items-center justify-center font-black text-xl shadow-md uppercase"
+                        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#651B2B] to-[#C94C5A] text-white items-center justify-center font-black text-xl shadow-md uppercase"
                       >
                         {customerDetail.customer?.name ? customerDetail.customer.name.slice(0, 2) : 'PJ'}
                       </div>
@@ -584,16 +583,16 @@ export default function CustomersView() {
                     <div>
                       <div className="flex items-center space-x-3">
                         <h2 className="text-xl font-bold font-display text-gray-900">
-                          {customerDetail.customer?.name || 'Railway Passenger'}
+                          {customerDetail.customer?.name || 'Valued Customer'}
                         </h2>
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           customerDetail.customer?.isBlocked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
                         }`}>
-                          {customerDetail.customer?.isBlocked ? 'Blocked Account' : 'Active Passenger'}
+                          {customerDetail.customer?.isBlocked ? 'Blocked Account' : 'Active Customer'}
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Registered Member • 100% Satvik Ahimsa Train Journey Meal Subscriber
+                        Registered Member • 100% Pure Jain & Satvik Food Subscriber
                       </p>
                     </div>
                   </div>
@@ -607,7 +606,7 @@ export default function CustomersView() {
                           : 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
                       }`}
                     >
-                      {customerDetail.customer?.isBlocked ? 'Unblock Passenger' : 'Block Access'}
+                      {customerDetail.customer?.isBlocked ? 'Unblock Customer' : 'Block Access'}
                     </button>
                     <button
                       onClick={() => fetchCustomerDetail(selectedCustomerId)}
@@ -627,7 +626,7 @@ export default function CustomersView() {
                       <span className="font-mono font-bold text-gray-900">{customerDetail.customer?.phone}</span>
                       <button
                         onClick={() => copyToClipboard(customerDetail.customer?.phone, 'phone')}
-                        className="text-gray-400 hover:text-[#0284C7]"
+                        className="text-gray-400 hover:text-[#C94C5A]"
                         title="Copy Phone"
                       >
                         {copiedField === 'phone' ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
@@ -636,14 +635,14 @@ export default function CustomersView() {
                   </div>
 
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Passenger Email</span>
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Customer Email</span>
                     <div className="flex items-center justify-between mt-1">
                       <span className="font-mono font-semibold text-gray-900 truncate pr-2">
                         {customerDetail.customer?.email}
                       </span>
                       <button
                         onClick={() => copyToClipboard(customerDetail.customer?.email, 'email')}
-                        className="text-gray-400 hover:text-[#0284C7] shrink-0"
+                        className="text-gray-400 hover:text-[#C94C5A] shrink-0"
                         title="Copy Email"
                       >
                         {copiedField === 'email' ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
@@ -673,12 +672,12 @@ export default function CustomersView() {
 
                 {/* Lifetime Metrics Strip */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 text-xs">
-                  <div className="p-3.5 bg-sky-50/50 rounded-xl border border-sky-100">
-                    <span className="text-[10px] font-bold text-sky-800 uppercase">Total Train Bookings</span>
-                    <p className="text-xl font-black text-[#0284C7] mt-0.5">
+                  <div className="p-3.5 bg-[#FFF3F3] rounded-xl border border-[#F1D9DC]">
+                    <span className="text-[10px] font-bold text-[#8F2638] uppercase">Total Food Orders</span>
+                    <p className="text-xl font-black text-[#C94C5A] mt-0.5">
                       {customerDetail.metrics?.totalOrders || 0}
                     </p>
-                    <span className="text-[10px] text-gray-500">On-train food orders</span>
+                    <span className="text-[10px] text-gray-500">Marketplace orders</span>
                   </div>
 
                   <div className="p-3.5 bg-emerald-50/50 rounded-xl border border-emerald-100">
@@ -689,55 +688,55 @@ export default function CustomersView() {
                     <span className="text-[10px] text-gray-500">Gross order expenditure</span>
                   </div>
 
-                  <div className="p-3.5 bg-cream/60 rounded-xl border border-saffron/30">
-                    <span className="text-[10px] font-bold text-maroon uppercase">Completed Deliveries</span>
-                    <p className="text-xl font-black text-maroon mt-0.5">
+                  <div className="p-3.5 bg-[#FCE8E8]/60 rounded-xl border border-[#F1D9DC]">
+                    <span className="text-[10px] font-bold text-[#8F2638] uppercase">Completed Deliveries</span>
+                    <p className="text-xl font-black text-[#8F2638] mt-0.5">
                       {customerDetail.metrics?.completedCount || 0}
                     </p>
-                    <span className="text-[10px] text-gray-500">Delivered directly to berth</span>
+                    <span className="text-[10px] text-gray-500">Delivered to doorstep</span>
                   </div>
 
                   <div className="p-3.5 bg-purple-50/50 rounded-xl border border-purple-100">
-                    <span className="text-[10px] font-bold text-purple-800 uppercase">Railway Journeys</span>
+                    <span className="text-[10px] font-bold text-purple-800 uppercase">Saved Addresses</span>
                     <p className="text-xl font-black text-purple-700 mt-0.5">
-                      {customerDetail.journeys?.length || 0}
+                      {customerDetail.addresses?.length || 0}
                     </p>
-                    <span className="text-[10px] text-gray-500">Linked PNR journeys</span>
+                    <span className="text-[10px] text-gray-500">Home & work locations</span>
                   </div>
                 </div>
               </div>
 
-              {/* Sub-Tabs for Bookings, Journeys, Complaints */}
+              {/* Sub-Tabs for Orders, Addresses, Complaints */}
               <div className="flex border-b border-gray-200 text-xs font-semibold space-x-6">
                 <button
                   onClick={() => setDetailTab('bookings')}
                   className={`pb-3 border-b-2 transition flex items-center space-x-2 ${
                     detailTab === 'bookings'
-                      ? 'border-[#0284C7] text-[#0284C7] font-bold'
+                      ? 'border-[#C94C5A] text-[#8F2638] font-bold'
                       : 'border-transparent text-gray-500 hover:text-gray-900'
                   }`}
                 >
                   <ShoppingBag size={14} />
-                  <span>Train Food Bookings ({customerDetail.orders?.length || 0})</span>
+                  <span>Food Orders ({customerDetail.orders?.length || 0})</span>
                 </button>
 
                 <button
-                  onClick={() => setDetailTab('journeys')}
+                  onClick={() => setDetailTab('addresses')}
                   className={`pb-3 border-b-2 transition flex items-center space-x-2 ${
-                    detailTab === 'journeys'
-                      ? 'border-[#0284C7] text-[#0284C7] font-bold'
+                    detailTab === 'addresses'
+                      ? 'border-[#C94C5A] text-[#8F2638] font-bold'
                       : 'border-transparent text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  <Train size={14} />
-                  <span>Train Journey History ({customerDetail.journeys?.length || 0})</span>
+                  <MapPin size={14} />
+                  <span>Saved Delivery Addresses ({customerDetail.addresses?.length || 0})</span>
                 </button>
 
                 <button
                   onClick={() => setDetailTab('complaints')}
                   className={`pb-3 border-b-2 transition flex items-center space-x-2 ${
                     detailTab === 'complaints'
-                      ? 'border-[#0284C7] text-[#0284C7] font-bold'
+                      ? 'border-[#C94C5A] text-[#8F2638] font-bold'
                       : 'border-transparent text-gray-500 hover:text-gray-900'
                   }`}
                 >
@@ -746,14 +745,14 @@ export default function CustomersView() {
                 </button>
               </div>
 
-              {/* DETAIL TAB 1: BOOKINGS & ORDERS */}
+              {/* DETAIL TAB 1: ORDERS */}
               {detailTab === 'bookings' && (
                 <div className="space-y-4">
                   {(!customerDetail.orders || customerDetail.orders.length === 0) ? (
                     <div className="bg-white p-12 text-center rounded-2xl border border-dashed text-xs text-gray-400">
                       <ShoppingBag size={32} className="mx-auto text-gray-300 mb-2" />
-                      <p className="font-semibold text-gray-700">No Food Bookings Placed Yet</p>
-                      <p className="text-gray-400 mt-1">This passenger has not submitted train food orders yet.</p>
+                      <p className="font-semibold text-gray-700">No Food Orders Placed Yet</p>
+                      <p className="text-gray-400 mt-1">This customer has not placed food delivery orders yet.</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -782,7 +781,7 @@ export default function CustomersView() {
                             <div className="flex items-center space-x-2">
                               {(ord.deliveryOTP || ord.deliveryOtpCode) && (
                                 <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono font-bold text-xs">
-                                  Berth Delivery OTP: {typeof ord.deliveryOTP === 'object' ? (ord.deliveryOTP.devDisplayOtp || ord.deliveryOTP.code || 'Verified') : (ord.deliveryOTP || ord.deliveryOtpCode)}
+                                  Doorstep Delivery OTP: {typeof ord.deliveryOTP === 'object' ? (ord.deliveryOTP.devDisplayOtp || ord.deliveryOTP.code || 'Verified') : (ord.deliveryOTP || ord.deliveryOtpCode)}
                                 </span>
                               )}
                               <span className="font-bold text-gray-900 text-sm">
@@ -793,18 +792,18 @@ export default function CustomersView() {
 
                           {/* Booking Details Content */}
                           <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                            {/* Train & Seat Info */}
+                            {/* Delivery Address Info */}
                             <div className="p-3 bg-gray-50 rounded-xl space-y-1.5 border border-gray-100">
-                              <span className="text-[10px] font-bold text-gray-400 uppercase block">Train & Seat Delivery</span>
+                              <span className="text-[10px] font-bold text-gray-400 uppercase block">Doorstep Delivery Address</span>
                               <p className="font-bold text-gray-900 text-sm">
-                                {ord.trainNumber} • {ord.trainName}
+                                {ord.deliveryAddress?.locality || ord.deliveryAddress?.city || 'Home Delivery'}
                               </p>
                               <div className="flex items-center space-x-2 text-gray-600 font-medium">
-                                <MapPin size={13} className="text-[#0284C7]" />
-                                <span>Station: {ord.deliveryStationName} ({ord.deliveryStationCode})</span>
+                                <MapPin size={13} className="text-[#C94C5A]" />
+                                <span>{ord.deliveryAddress?.city || 'City'}{ord.deliveryAddress?.pincode ? ` • ${ord.deliveryAddress.pincode}` : ''}</span>
                               </div>
-                              <div className="flex items-center space-x-2 text-gray-800 font-bold">
-                                <span>Coach {ord.coach || 'N/A'}, Berth {ord.seat || ord.berth || 'N/A'}</span>
+                              <div className="text-gray-700 text-[11px]">
+                                {ord.deliveryAddress?.street || 'Address on file'}
                               </div>
                             </div>
 
@@ -815,7 +814,7 @@ export default function CustomersView() {
                                 {ord.vendor?.kitchenName || 'Verified Satvik Kitchen'}
                               </p>
                               <p className="text-[11px] text-gray-500">
-                                {ord.vendor?.address?.city || 'Station Hub'} • {ord.vendor?.phone || 'Partner Kitchen'}
+                                {ord.vendor?.address?.city || 'Local Zone'} • {ord.vendor?.phone || 'Partner Kitchen'}
                               </p>
                               <span className="inline-flex items-center space-x-1 text-green-700 text-[10px] font-bold">
                                 <ShieldCheck size={12} />
@@ -845,44 +844,34 @@ export default function CustomersView() {
                 </div>
               )}
 
-              {/* DETAIL TAB 2: JOURNEY HISTORY */}
-              {detailTab === 'journeys' && (
+              {/* DETAIL TAB 2: SAVED ADDRESSES */}
+              {detailTab === 'addresses' && (
                 <div className="space-y-4">
-                  {(!customerDetail.journeys || customerDetail.journeys.length === 0) ? (
+                  {(!customerDetail.addresses || customerDetail.addresses.length === 0) ? (
                     <div className="bg-white p-12 text-center rounded-2xl border border-dashed text-xs text-gray-400">
-                      <Train size={32} className="mx-auto text-gray-300 mb-2" />
-                      <p className="font-semibold text-gray-700">No Railway Journeys Logged</p>
+                      <MapPin size={32} className="mx-auto text-gray-300 mb-2" />
+                      <p className="font-semibold text-gray-700">No Saved Delivery Addresses</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {customerDetail.journeys.map((j) => (
-                        <div key={j._id} className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3 text-xs">
+                      {customerDetail.addresses.map((addr) => (
+                        <div key={addr._id} className="bg-white p-5 rounded-2xl border border-[#F1D9DC] shadow-xs space-y-2 text-xs">
                           <div className="flex justify-between items-start">
                             <div>
                               <span className="font-bold text-base text-gray-900">
-                                {j.trainNumber} - {j.trainName}
+                                {addr.label || 'Home'} • {addr.recipientName}
                               </span>
                               <p className="text-[11px] text-gray-500 font-mono mt-0.5">
-                                PNR: {j.pnr || 'Not Provided'}
+                                {addr.phone}
                               </p>
                             </div>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-[#0284C7]">
-                              {j.verificationStatus || 'VERIFIED'}
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FCE8E8] text-[#8F2638]">
+                              {addr.pincode}
                             </span>
                           </div>
-
-                          <div className="p-3 bg-cream/40 rounded-xl space-y-1">
-                            <div className="flex justify-between font-bold text-gray-800">
-                              <span>From: {j.boardingStation}</span>
-                              <span>To: {j.destinationStation}</span>
-                            </div>
-                            <p className="text-gray-500 text-[11px]">
-                              Travel Date: {new Date(j.journeyDate).toLocaleDateString('en-IN')}
-                            </p>
-                            <p className="text-gray-800 font-medium">
-                              Seat: Coach {j.coach}, Berth {j.seat} ({j.passengerCount || 1} Passengers)
-                            </p>
-                          </div>
+                          <p className="text-gray-700">
+                            {[addr.houseFlat, addr.street, addr.landmark, addr.locality, addr.city, addr.state].filter(Boolean).join(', ')}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -934,12 +923,12 @@ export default function CustomersView() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search passenger name, phone or email..."
-                className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-[#0284C7]"
+                placeholder="Search customer name, phone or email..."
+                className="w-full pl-9 pr-4 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-[#C94C5A]"
               />
             </form>
             <div className="text-xs text-gray-500 font-medium">
-              Click on any passenger row to view full journey bookings dossier
+              Click on any customer row to view full orders & saved addresses dossier
             </div>
           </div>
 
@@ -948,15 +937,15 @@ export default function CustomersView() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
-                    <th className="py-3 px-4">Passenger Name</th>
+                    <th className="py-3 px-4">Customer Name</th>
                     <th className="py-3 px-4">Masked Mobile</th>
                     <th className="py-3 px-4">
                       <div className="flex items-center space-x-2">
-                        <span>Passenger Email</span>
+                        <span>Customer Email</span>
                         <button
                           type="button"
                           onClick={() => setRevealAllEmails(prev => !prev)}
-                          className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 hover:bg-sky-200 text-[#0284C7] border border-sky-300 transition"
+                          className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#FCE8E8] hover:bg-[#F8D7DA] text-[#8F2638] border border-[#E8A0A8] transition"
                           title={revealAllEmails ? "Click to mask all emails" : "Click to reveal all emails"}
                         >
                           {revealAllEmails ? <EyeOff size={11} /> : <Eye size={11} />}
@@ -975,9 +964,9 @@ export default function CustomersView() {
                     <tr>
                       <td colSpan="7" className="py-12 text-center text-gray-500">
                         <Users size={36} className="mx-auto text-gray-300 mb-2" />
-                        <p className="font-semibold text-gray-700 text-sm">No Registered Passengers Found</p>
+                        <p className="font-semibold text-gray-700 text-sm">No Registered Customers Found</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                          Newly registered railway passengers will appear here with encrypted PII masks.
+                          Newly registered marketplace customers will appear here with encrypted PII masks.
                         </p>
                       </td>
                     </tr>
@@ -986,7 +975,7 @@ export default function CustomersView() {
                       <tr
                         key={c._id}
                         onClick={() => handleSelectCustomer(c._id)}
-                        className="hover:bg-sky-50/60 transition cursor-pointer group"
+                        className="hover:bg-[#FFF3F3] transition cursor-pointer group"
                       >
                         <td className="py-3 px-4">
                           <div className="flex items-center space-x-3">
@@ -994,7 +983,7 @@ export default function CustomersView() {
                               <img
                                 src={c.profilePhoto}
                                 alt={c.name}
-                                className="w-9 h-9 rounded-xl object-cover border border-sky-200 shadow-xs shrink-0"
+                                className="w-9 h-9 rounded-xl object-cover border border-[#E8A0A8] shadow-xs shrink-0"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                   const fallback = document.getElementById(`row-avatar-${c._id}`);
@@ -1005,13 +994,13 @@ export default function CustomersView() {
                             <div
                               id={`row-avatar-${c._id}`}
                               style={{ display: c.profilePhoto ? 'none' : 'flex' }}
-                              className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0C4A6E] to-[#0284C7] text-white font-bold text-xs items-center justify-center shadow-xs shrink-0 uppercase"
+                              className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#651B2B] to-[#C94C5A] text-white font-bold text-xs items-center justify-center shadow-xs shrink-0 uppercase"
                             >
-                              {c.name ? c.name.slice(0, 2) : 'PJ'}
+                              {c.name ? c.name.slice(0, 2) : 'ND'}
                             </div>
                             <div>
-                              <span className="font-bold text-gray-900 group-hover:text-[#0284C7] transition block">
-                                {c.name || 'Railway Passenger'}
+                              <span className="font-bold text-gray-900 group-hover:text-[#8F2638] transition block">
+                                {c.name || 'Marketplace Customer'}
                               </span>
                               <span className="text-[10px] text-gray-400 font-mono">ID: {c._id.slice(-6)}</span>
                             </div>
@@ -1026,7 +1015,7 @@ export default function CustomersView() {
                             <button
                               type="button"
                               onClick={() => toggleRevealEmail(c._id)}
-                              className="text-gray-400 hover:text-[#0284C7] p-1 rounded hover:bg-sky-50 transition"
+                              className="text-gray-400 hover:text-[#8F2638] p-1 rounded hover:bg-[#FFF3F3] transition"
                               title={(revealAllEmails || revealedEmails[c._id]) ? "Mask email" : "Reveal full email"}
                             >
                               {(revealAllEmails || revealedEmails[c._id]) ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -1062,9 +1051,9 @@ export default function CustomersView() {
                               e.stopPropagation();
                               handleSelectCustomer(c._id);
                             }}
-                            className="inline-flex items-center space-x-1 px-3 py-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold rounded-lg text-xs shadow-xs transition"
+                            className="inline-flex items-center space-x-1 px-3 py-1.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold rounded-lg text-xs shadow-xs transition"
                           >
-                            <span>Bookings</span>
+                            <span>Orders</span>
                             <ExternalLink size={12} />
                           </button>
                         </td>
@@ -1079,17 +1068,17 @@ export default function CustomersView() {
       )}
 
       {/* ============================================================== */}
-      {/* TAB 2: 6. CUSTOMER JOURNEY HISTORY */}
+      {/* TAB 2: 6. CUSTOMER DELIVERY ORDERS & ADDRESSES */}
       {/* ============================================================== */}
-      {activeTab === 'journeys' && (
+      {activeTab === 'addresses' && (
         <div className="space-y-4">
           <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-sm text-gray-900">Passenger Journey Records (IRCTC & RailKit Linked)</h3>
-              <p className="text-xs text-gray-500">Train schedules, coach, berth, PNR verification, and meal delivery checkpoints</p>
+              <h3 className="font-bold text-sm text-gray-900">Customer Delivery Records & Address Book</h3>
+              <p className="text-xs text-gray-500">Doorstep addresses, locality, PIN code & delivery verification status</p>
             </div>
-            <span className="text-xs font-mono font-bold bg-sky-50 text-[#0284C7] px-3 py-1 rounded-full border border-sky-200">
-              {orders.length} Verified Journeys
+            <span className="text-xs font-mono font-bold bg-[#FCE8E8] text-[#8F2638] px-3 py-1 rounded-full border border-[#F1D9DC]">
+              {orders.length} Orders Logged
             </span>
           </div>
 
@@ -1099,10 +1088,10 @@ export default function CustomersView() {
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
                     <th className="py-3 px-4">Order ID & Date</th>
-                    <th className="py-3 px-4">Passenger</th>
-                    <th className="py-3 px-4">Train & Route</th>
-                    <th className="py-3 px-4">Berth / Coach</th>
-                    <th className="py-3 px-4">Delivery Station</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Locality & Street</th>
+                    <th className="py-3 px-4">City / PIN</th>
+                    <th className="py-3 px-4">Kitchen</th>
                     <th className="py-3 px-4">Status</th>
                   </tr>
                 </thead>
@@ -1110,10 +1099,10 @@ export default function CustomersView() {
                   {orders.length === 0 ? (
                     <tr>
                       <td colSpan="6" className="py-12 text-center text-gray-500">
-                        <Train size={36} className="mx-auto text-gray-300 mb-2" />
-                        <p className="font-semibold text-gray-700 text-sm">No Journey Records Found</p>
+                        <MapPin size={36} className="mx-auto text-gray-300 mb-2" />
+                        <p className="font-semibold text-gray-700 text-sm">No Delivery Records Found</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                          Passenger journey history automatically logs when passengers order pure Jain food for their train journeys.
+                          Customer delivery history automatically logs when customers order pure Jain food from marketplace kitchens.
                         </p>
                       </td>
                     </tr>
@@ -1127,21 +1116,20 @@ export default function CustomersView() {
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <p className="font-bold text-gray-900">{o.customer?.name || 'Passenger'}</p>
-                          <p className="text-[10px] text-gray-500 font-mono">{o.customer?.phone || 'Masked'}</p>
+                          <p className="font-bold text-gray-900">{o.deliveryAddress?.recipientName || o.customer?.name || 'Customer'}</p>
+                          <p className="text-[10px] text-gray-500 font-mono">{o.deliveryAddress?.phone || o.customer?.phone || 'Masked'}</p>
                         </td>
                         <td className="py-3 px-4">
-                          <span className="font-bold text-[#0284C7]">{o.trainNumber}</span>
-                          <span className="ml-1 text-gray-700">{o.trainName || ''}</span>
-                          {o.pnr && (
-                            <span className="block text-[10px] text-gray-400 font-mono">PNR: {o.pnr}</span>
+                          <span className="font-bold text-[#8F2638]">{o.deliveryAddress?.locality || 'Home Delivery'}</span>
+                          {o.deliveryAddress?.street && (
+                            <span className="block text-[10px] text-gray-500 truncate max-w-[180px]">{o.deliveryAddress.street}</span>
                           )}
                         </td>
                         <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                          {o.coach ? `Coach ${o.coach}, Berth ${o.berth}` : 'Seat Assigned'}
+                          {[o.deliveryAddress?.city, o.deliveryAddress?.pincode].filter(Boolean).join(' • ') || 'Local'}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="font-bold text-gray-800">{o.deliveryStation || o.stationCode}</span>
+                          <span className="font-bold text-gray-800">{o.vendor?.kitchenName || 'Kitchen Partner'}</span>
                         </td>
                         <td className="py-3 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1268,13 +1256,13 @@ export default function CustomersView() {
                     <MessageSquare size={14} />
                   </span>
                 </div>
-                <div className="text-3xl font-black text-[#0284C7] mt-2">
+                <div className="text-3xl font-black text-[#8F2638] mt-2">
                   {adminReviewsStats?.withVendorReplies ??
                     adminReviews.filter((r) => r.vendorReply).length}
                 </div>
                 <p className="text-xs font-bold text-gray-800 mt-1">Official Kitchen Replies</p>
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Direct vendor engagement with train passengers
+                  Direct restaurant engagement with customers
                 </p>
               </div>
               <div className="pt-3 border-t border-gray-100 mt-2 text-[11px] flex justify-between">
@@ -1292,10 +1280,10 @@ export default function CustomersView() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search reviews by passenger name, phone, dish, kitchen or text..."
+                placeholder="Search reviews by customer name, phone, dish, restaurant or text..."
                 value={reviewSearchTerm}
                 onChange={(e) => setReviewSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-[#0284C7] text-gray-800"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-[#C94C5A] text-gray-800"
               />
             </div>
 
@@ -1314,7 +1302,7 @@ export default function CustomersView() {
                     onClick={() => setReviewsFilterStatus(st.id)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
                       reviewsFilterStatus === st.id
-                        ? 'bg-[#0284C7] text-white shadow-xs'
+                        ? 'bg-[#C94C5A] text-white shadow-xs'
                         : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
                     }`}
                   >
@@ -1354,7 +1342,7 @@ export default function CustomersView() {
           {/* Reviews Grid */}
           {reviewsLoading ? (
             <div className="bg-white p-12 rounded-xl border border-gray-200 text-center">
-              <RefreshCw size={24} className="animate-spin text-[#0284C7] mx-auto mb-2" />
+              <RefreshCw size={24} className="animate-spin text-[#C94C5A] mx-auto mb-2" />
               <p className="text-xs font-semibold text-gray-500">Loading customer reviews and ratings...</p>
             </div>
           ) : adminReviews.length === 0 ? (
@@ -1384,7 +1372,7 @@ export default function CustomersView() {
                       <div>
                         <div className="flex items-center space-x-2 flex-wrap gap-1">
                           <h4 className="font-bold text-xs text-gray-900">
-                            {rev.customer?.name || 'Train Passenger'}
+                            {rev.customer?.name || 'Marketplace Customer'}
                           </h4>
                           {rev.isVerified ? (
                             <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
@@ -1410,11 +1398,12 @@ export default function CustomersView() {
                           {rev.order && (
                             <>
                               <span>•</span>
-                              <span className="font-mono font-bold text-gray-700">Train {rev.order.trainNumber}</span>
-                              <span>•</span>
-                              <span>Station {rev.order.deliveryStationCode}</span>
-                              {rev.order.coach && (
-                                <span>(Coach {rev.order.coach}, Berth {rev.order.seat})</span>
+                              <span className="font-mono font-bold text-gray-700">Order #{rev.order.orderNumber}</span>
+                              {rev.order.deliveryAddress?.city && (
+                                <>
+                                  <span>•</span>
+                                  <span>{rev.order.deliveryAddress.locality || rev.order.deliveryAddress.city}</span>
+                                </>
                               )}
                             </>
                           )}
@@ -1582,11 +1571,11 @@ export default function CustomersView() {
 
                     {/* Official Admin Response Display */}
                     {rev.adminReply && activeAdminReplyId !== rev._id && (
-                      <div className="p-3.5 bg-blue-50/80 border-l-3 border-[#0284C7] rounded-r-xl text-xs space-y-1.5">
+                      <div className="p-3.5 bg-[#FFF3F3] border-l-3 border-[#8F2638] rounded-r-xl text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-blue-900 text-[11px] flex items-center space-x-1.5">
-                            <ShieldCheck size={13} className="text-[#0284C7]" />
-                            <span>Official Admin Response — Pavitra Jain Meals Support:</span>
+                          <span className="font-bold text-[#651B2B] text-[11px] flex items-center space-x-1.5">
+                            <ShieldCheck size={13} className="text-[#C94C5A]" />
+                            <span>Official Admin Response — Noodle Support:</span>
                           </span>
                           <div className="flex items-center space-x-2">
                             {rev.adminRepliedAt && (
@@ -1631,7 +1620,7 @@ export default function CustomersView() {
                             setActiveAdminReplyId(rev._id);
                             setAdminReplyTextMap((prev) => ({ ...prev, [rev._id]: '' }));
                           }}
-                          className="text-xs font-bold text-[#0284C7] hover:text-[#0369A1] flex items-center space-x-1 transition"
+                          className="text-xs font-bold text-[#C94C5A] hover:text-[#8F2638] flex items-center space-x-1 transition"
                         >
                           <Send size={12} />
                           <span>Post Official Admin Response</span>
@@ -1643,14 +1632,14 @@ export default function CustomersView() {
                     {activeAdminReplyId === rev._id && (
                       <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2 animate-fadeIn">
                         <label className="block text-[11px] font-bold text-gray-700">
-                          {rev.adminReply ? 'Edit Official Admin Response:' : 'Write Official Admin Response (Pavitra Jain Meals Support):'}
+                          {rev.adminReply ? 'Edit Official Admin Response:' : 'Write Official Admin Response (Noodle Support):'}
                         </label>
                         <textarea
                           rows={2}
                           value={adminReplyTextMap[rev._id] || ''}
                           onChange={(e) => setAdminReplyTextMap((prev) => ({ ...prev, [rev._id]: e.target.value }))}
-                          placeholder="Reaffirm passenger care, apologize or acknowledge feedback on behalf of Pavitra Jain Meals..."
-                          className="w-full px-3 py-1.5 bg-white rounded-lg border border-gray-300 text-xs focus:ring-1 focus:ring-[#0284C7] focus:outline-hidden text-gray-800 resize-none"
+                          placeholder="Reaffirm customer care, apologize or acknowledge feedback on behalf of Noodle..."
+                          className="w-full px-3 py-1.5 bg-white rounded-lg border border-gray-300 text-xs focus:ring-1 focus:ring-[#C94C5A] focus:outline-hidden text-gray-800 resize-none"
                         />
                         <div className="flex items-center justify-end space-x-2">
                           <button
@@ -1664,7 +1653,7 @@ export default function CustomersView() {
                             type="button"
                             onClick={() => handleAdminReply(rev._id)}
                             disabled={adminReplyingId === rev._id || !adminReplyTextMap[rev._id]?.trim()}
-                            className="px-3 py-1 bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-xs rounded-lg shadow-xs transition flex items-center space-x-1 disabled:opacity-50"
+                            className="px-3 py-1 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-lg shadow-xs transition flex items-center space-x-1 disabled:opacity-50"
                           >
                             {adminReplyingId === rev._id ? (
                               <span>Publishing...</span>
@@ -1745,8 +1734,8 @@ export default function CustomersView() {
         <div className="space-y-4">
           <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-sm text-gray-900">Passenger Grievance & Escalation Desk</h3>
-              <p className="text-xs text-gray-500">Live order complaints, missing item claims, train delay re-routes, and refund disputes</p>
+              <h3 className="font-bold text-sm text-gray-900">Customer Grievance & Escalation Desk</h3>
+              <p className="text-xs text-gray-500">Live order complaints, missing item claims, delivery delays, and refund disputes</p>
             </div>
             <div className="flex items-center space-x-2">
               <button
@@ -1768,8 +1757,8 @@ export default function CustomersView() {
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
                     <th className="py-3 px-4">Ticket ID & Date</th>
-                    <th className="py-3 px-4">Passenger</th>
-                    <th className="py-3 px-4">Train & Journey</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Order & Delivery Area</th>
                     <th className="py-3 px-4">Category & Subject</th>
                     <th className="py-3 px-4">Priority</th>
                     <th className="py-3 px-4">Status</th>
@@ -1783,7 +1772,7 @@ export default function CustomersView() {
                         <CheckCircle2 size={36} className="mx-auto text-emerald-400 mb-2" />
                         <p className="font-semibold text-gray-700 text-sm">No Pending Complaints</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                          Zero active passenger complaints. All customer journeys and food orders are running smoothly.
+                          Zero active customer complaints. All orders and deliveries are running smoothly.
                         </p>
                       </td>
                     </tr>
@@ -1811,18 +1800,18 @@ export default function CustomersView() {
                             {tItem.order ? (
                               <div className="space-y-0.5">
                                 <span className="font-semibold text-gray-800 flex items-center gap-1">
-                                  <Train size={12} className="text-[#0284C7]" />
-                                  {tItem.order.trainNumber} {tItem.order.trainName ? `• ${tItem.order.trainName}` : ''}
+                                  <MapPin size={12} className="text-[#C94C5A]" />
+                                  {tItem.order.deliveryAddress?.locality || tItem.order.deliveryAddress?.city || 'Home Delivery'}
                                 </span>
                                 <span className="text-[10px] text-gray-500 block">
-                                  Coach {tItem.order.coach || 'B2'} • Berth/Seat {tItem.order.seat || '34'}
+                                  {tItem.order.deliveryAddress?.city || 'City'}{tItem.order.deliveryAddress?.pincode ? ` • ${tItem.order.deliveryAddress.pincode}` : ''}
                                 </span>
                                 <span className="text-[10px] font-mono text-gray-400 block">
                                   Order #{tItem.order.orderNumber || tItem.order._id?.slice(-6)}
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-[10px] text-gray-400 italic">General Passenger Inquiry</span>
+                              <span className="text-[10px] text-gray-400 italic">General Customer Inquiry</span>
                             )}
                           </td>
                           <td className="py-3 px-4 max-w-xs">
@@ -1859,7 +1848,7 @@ export default function CustomersView() {
                                   setSelectedComplaint(tItem);
                                   setResolutionText(tItem.resolution?.resolutionText || '');
                                 }}
-                                className="px-2.5 py-1 bg-sky-50 text-[#0284C7] hover:bg-sky-100 rounded text-xs font-semibold transition"
+                                className="px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] hover:bg-[#F8D7DA] rounded text-xs font-semibold transition"
                               >
                                 Review
                               </button>
@@ -1942,16 +1931,16 @@ export default function CustomersView() {
             </div>
 
             {selectedComplaint.order && (
-              <div className="bg-sky-50/60 p-3 rounded-xl border border-sky-100 text-[11px] space-y-1">
-                <span className="text-[#0284C7] font-bold block flex items-center gap-1">
-                  <Train size={12} />
-                  Journey & Order Details
+              <div className="bg-[#FFF3F3] p-3 rounded-xl border border-[#F1D9DC] text-[11px] space-y-1">
+                <span className="text-[#8F2638] font-bold block flex items-center gap-1">
+                  <MapPin size={12} />
+                  Delivery & Order Details
                 </span>
                 <p className="text-gray-700">
-                  Train <strong>{selectedComplaint.order.trainNumber}</strong> - {selectedComplaint.order.trainName}
+                  Area: <strong>{selectedComplaint.order.deliveryAddress?.locality || 'Home Delivery'}</strong> ({selectedComplaint.order.deliveryAddress?.city || 'City'})
                 </p>
                 <p className="text-gray-600">
-                  Coach: <strong>{selectedComplaint.order.coach || 'B2'}</strong> • Berth/Seat: <strong>{selectedComplaint.order.seat || '34'}</strong>
+                  PIN: <strong>{selectedComplaint.order.deliveryAddress?.pincode || 'N/A'}</strong>
                 </p>
                 <p className="text-gray-500 font-mono text-[10px]">
                   Order Number: #{selectedComplaint.order.orderNumber}
@@ -1988,8 +1977,8 @@ export default function CustomersView() {
                   rows={3}
                   value={resolutionText}
                   onChange={(e) => setResolutionText(e.target.value)}
-                  placeholder="Record corrective action taken (e.g. Refund approved, re-dispatched at next station, customer compensated)..."
-                  className="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#0284C7]"
+                  placeholder="Record corrective action taken (e.g. Refund approved, replacement kitchen dispatched, customer compensated)..."
+                  className="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#C94C5A]"
                 />
                 <div className="flex justify-end space-x-2 pt-1">
                   <button
@@ -2003,7 +1992,7 @@ export default function CustomersView() {
                     type="button"
                     disabled={resolvingLoading || !resolutionText.trim()}
                     onClick={handleResolveComplaint}
-                    className="px-4 py-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl font-semibold disabled:opacity-50 transition shadow-xs"
+                    className="px-4 py-1.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-semibold disabled:opacity-50 transition shadow-xs"
                   >
                     {resolvingLoading ? 'Saving...' : 'Mark as Resolved'}
                   </button>

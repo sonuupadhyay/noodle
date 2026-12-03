@@ -5,7 +5,7 @@ import {
   ShoppingBag,
   Clock,
   Users,
-  Train,
+  MapPin,
   Star,
   AlertOctagon,
   Store,
@@ -75,7 +75,7 @@ export default function AdminLayout({ children }) {
       title: 'B. CUSTOMER MANAGEMENT',
       items: [
         { name: '5. Customers Directory', path: '/admin/customers', icon: Users },
-        { name: '6. Customer Journey History', path: '/admin/customers?tab=journeys', icon: Train },
+        { name: '6. Saved Delivery Addresses', path: '/admin/customers?tab=addresses', icon: MapPin },
         { name: '7. Customer Reviews & Ratings', path: '/admin/customers?tab=reviews', icon: Star },
         { name: '8. Customer Complaints', path: '/admin/customers?tab=complaints', icon: AlertOctagon }
       ]
@@ -102,21 +102,12 @@ export default function AdminLayout({ children }) {
       ]
     },
     {
-      id: 'railway',
-      title: 'E. RAILWAY MANAGEMENT',
+      id: 'marketplace',
+      title: 'E. JAIN PURITY & SERVICE AREAS',
       items: [
-        { name: '20. Railway Dashboard', path: '/admin/railway', icon: Compass },
-        { name: '21. Train Master', path: '/admin/trains', icon: Train },
-        { name: '22. Train Search', path: '/admin/railway/trains', icon: Search },
-        { name: '23. Train Routes & Schedules', path: '/admin/railway/timetable', icon: Clock },
-        { name: '24. Station Master', path: '/admin/stations', icon: Building2 },
-        { name: '25. Station Search', path: '/admin/railway/stations', icon: Building2 },
-        { name: '26. Station-wise Vendor Mapping', path: '/admin/railway/vendor-mapping', icon: Layers },
-        { name: '27. Live Train Tracking', path: '/admin/railway/tracking', icon: Activity },
-        { name: '28. PNR Enquiry', path: '/admin/railway/pnr', icon: ShieldCheck },
-        { name: '29. Diversions & Cancellations', path: '/admin/railway/cancelled', icon: Ban },
-        { name: '30. Station Timetable', path: '/admin/railway/timetable', icon: Calendar },
-        { name: '31. Railway API Monitoring', path: '/admin/railway/monitoring', icon: Cpu }
+        { name: '20. Jain Purity Verifications', path: '/admin/jain-verifications', icon: ShieldCheck },
+        { name: '21. City & PIN Service Areas', path: '/admin/service-areas', icon: MapPin },
+        { name: '22. Kitchen Discovery Controls', path: '/admin/vendors', icon: Store }
       ]
     },
     {
@@ -154,8 +145,8 @@ export default function AdminLayout({ children }) {
         { name: '51. Vendor Registration Reports', path: '/admin/reports?tab=vendor-reg', icon: Users },
         { name: '52. Vendor Sales Reports', path: '/admin/reports?tab=vendor-sales', icon: ShoppingBag },
         { name: '53. Vendor Performance & Growth', path: '/admin/reports?tab=vendor-perf', icon: TrendingUp },
-        { name: '55. Station-wise Reports', path: '/admin/reports?tab=station', icon: Building2 },
-        { name: '56. Train-wise Reports', path: '/admin/reports?tab=train', icon: Train },
+        { name: '55. City & PIN Code Reports', path: '/admin/reports?tab=city', icon: MapPin },
+        { name: '56. Service Area Reports', path: '/admin/reports?tab=area', icon: Building2 },
         { name: '57. Delivery Performance', path: '/admin/reports?tab=delivery', icon: Bike },
         { name: '58. Customer Growth', path: '/admin/reports?tab=customer-growth', icon: Users },
         { name: '59. Excel Export Center', path: '/admin/reports?tab=excel-export', icon: Download }
@@ -253,21 +244,21 @@ export default function AdminLayout({ children }) {
 
       {/* Fixed Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white flex flex-col transition-transform duration-300 ease-in-out shadow-xl ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#651B2B] via-[#8F2638] to-[#A93647] text-white flex flex-col transition-transform duration-300 ease-in-out shadow-xl ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-sky-400/20 bg-[#0C4A6E]/80 shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-[#E8A0A8]/20 bg-[#651B2B]/80 shrink-0">
           <div className="flex items-center space-x-3">
             <img 
               src="/logo.jpg" 
               alt="Noodle Logo" 
-              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40" 
+              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-[#E8A0A8]/40" 
             />
             <div>
-              <h1 className="font-bold text-xs tracking-wider text-white">JAIN RAIL BHOJAN</h1>
-              <p className="text-[10px] text-amber-300 tracking-wider uppercase font-semibold">SUPER ADMIN ERP</p>
+              <h1 className="font-bold text-xs tracking-wider text-white">NOODLE</h1>
+              <p className="text-[10px] text-[#F8D7DA] tracking-wider uppercase font-semibold">MARKETPLACE ADMIN</p>
             </div>
           </div>
           <button
@@ -278,22 +269,22 @@ export default function AdminLayout({ children }) {
           </button>
         </div>
 
-        {/* Quick Search across 84 modules */}
-        <div className="px-3 pt-2.5 pb-1.5 shrink-0 border-b border-sky-400/20 bg-[#0C4A6E]/40">
+        {/* Quick Search */}
+        <div className="px-3 pt-2.5 pb-1.5 shrink-0 border-b border-[#E8A0A8]/20 bg-[#651B2B]/40">
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-2.5 text-sky-200/70" />
+            <Search size={13} className="absolute left-2.5 top-2.5 text-[#F8D7DA]/80" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('Search 84 modules...')}
-              className="w-full bg-[#075985]/70 border border-sky-400/30 rounded-xl pl-7 pr-7 py-1.5 text-[11px] text-white placeholder:text-sky-200/60 focus:outline-none focus:border-amber-300 transition"
+              placeholder={t('Search admin modules...')}
+              className="w-full bg-[#651B2B]/70 border border-[#E8A0A8]/30 rounded-xl pl-7 pr-7 py-1.5 text-[11px] text-white placeholder:text-[#F8D7DA]/60 focus:outline-none focus:border-[#F8D7DA] transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-2 text-sky-200 hover:text-white"
+                className="absolute right-2 top-2 text-[#F8D7DA] hover:text-white"
               >
                 <X size={12} />
               </button>
@@ -310,13 +301,13 @@ export default function AdminLayout({ children }) {
                 <button
                   type="button"
                   onClick={() => toggleSection(sec.id)}
-                  className="w-full text-[10px] font-bold text-amber-300 uppercase tracking-wider px-2 py-1 flex items-center justify-between cursor-pointer hover:bg-white/5 rounded-lg transition"
+                  className="w-full text-[10px] font-bold text-[#F8D7DA] uppercase tracking-wider px-2 py-1 flex items-center justify-between cursor-pointer hover:bg-white/5 rounded-lg transition"
                 >
                   <span className="truncate">{t(sec.title)}</span>
                   {isCollapsed ? (
-                    <ChevronRight size={12} className="text-amber-300/80 shrink-0" />
+                    <ChevronRight size={12} className="text-[#F8D7DA]/80 shrink-0" />
                   ) : (
-                    <ChevronDown size={12} className="text-amber-300/80 shrink-0" />
+                    <ChevronDown size={12} className="text-[#F8D7DA]/80 shrink-0" />
                   )}
                 </button>
                 {!isCollapsed && (
@@ -332,11 +323,11 @@ export default function AdminLayout({ children }) {
                           title={item.name}
                           className={`flex items-center space-x-2.5 px-3 py-1.5 rounded-xl font-medium transition-all ${
                             active
-                              ? 'bg-amber-400 text-sky-950 font-bold shadow-sm'
+                              ? 'bg-[#FCE8E8] text-[#651B2B] font-bold shadow-sm'
                               : 'text-white/85 hover:bg-white/10 hover:text-white'
                           }`}
                         >
-                          <Icon size={15} className={`shrink-0 ${active ? 'text-sky-950' : 'text-amber-300'}`} />
+                          <Icon size={15} className={`shrink-0 ${active ? 'text-[#8F2638]' : 'text-[#F8D7DA]'}`} />
                           <span className="truncate">{t(item.name)}</span>
                         </Link>
                       );
@@ -349,14 +340,14 @@ export default function AdminLayout({ children }) {
         </nav>
 
         {/* Current Admin Footer */}
-        <div className="p-3 border-t border-sky-400/20 bg-[#0C4A6E]/60 shrink-0">
+        <div className="p-3 border-t border-[#E8A0A8]/20 bg-[#651B2B]/60 shrink-0">
           <div className="flex items-center space-x-2.5 mb-2 px-1">
-            <div className="w-8 h-8 rounded-full bg-amber-400 text-sky-950 flex items-center justify-center text-xs font-bold shadow">
+            <div className="w-8 h-8 rounded-full bg-[#FCE8E8] text-[#651B2B] flex items-center justify-center text-xs font-bold shadow">
               {(adminUser.name || 'A')[0].toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-white truncate">{adminUser.name || 'Master Super Admin'}</p>
-              <p className="text-[10px] text-amber-300 font-mono uppercase truncate">{adminUser.role || 'SUPER_ADMIN'}</p>
+              <p className="text-[10px] text-[#F8D7DA] font-mono uppercase truncate">{adminUser.role || 'SUPER_ADMIN'}</p>
             </div>
           </div>
           {/* Sidebar Language Switcher */}
@@ -364,17 +355,17 @@ export default function AdminLayout({ children }) {
             data-no-translate="true"
             className="flex items-center justify-between mb-2 px-1 text-[11px]"
           >
-            <span className="text-sky-200 font-medium flex items-center gap-1">
+            <span className="text-[#F8D7DA] font-medium flex items-center gap-1">
               <Globe size={12} className={isTranslating ? 'animate-spin' : ''} />
               <span>{t('Language:')}</span>
             </span>
-            <div className="inline-flex items-center bg-[#075985] rounded-full p-0.5 border border-sky-400/30">
+            <div className="inline-flex items-center bg-[#651B2B] rounded-full p-0.5 border border-[#E8A0A8]/30">
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
                   language === 'en'
-                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    ? 'bg-[#FCE8E8] text-[#651B2B] shadow-xs'
                     : 'text-white/80 hover:text-white'
                 }`}
               >
@@ -385,7 +376,7 @@ export default function AdminLayout({ children }) {
                 onClick={() => setLanguage('hi')}
                 className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
                   language === 'hi'
-                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    ? 'bg-[#FCE8E8] text-[#651B2B] shadow-xs'
                     : 'text-white/80 hover:text-white'
                 }`}
               >
@@ -396,7 +387,7 @@ export default function AdminLayout({ children }) {
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center space-x-2 py-1.5 text-xs font-medium text-red-200 hover:text-white hover:bg-red-900/40 rounded-lg transition"
+            className="w-full flex items-center justify-center space-x-2 py-1.5 text-xs font-medium text-[#F8D7DA] hover:text-white hover:bg-black/20 rounded-lg transition"
           >
             <LogOut size={13} />
             <span>{t('Sign Out ERP')}</span>
@@ -405,22 +396,22 @@ export default function AdminLayout({ children }) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 bg-[#FFFAFA]">
         {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-gray-200 sticky top-0 z-30 flex items-center justify-between px-4 lg:px-8">
+        <header className="h-16 bg-white border-b border-[#F1D9DC] sticky top-0 z-30 flex items-center justify-between px-4 lg:px-8">
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+              className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-[#FFF3F3]"
             >
               <Menu size={20} />
             </button>
 
             {/* Breadcrumb */}
-            <div className="hidden sm:flex items-center space-x-2 text-xs font-medium text-gray-500">
+            <div className="hidden sm:flex items-center space-x-2 text-xs font-medium text-[#66565A]">
               <span>{t('Admin ERP')}</span>
-              <ChevronRight size={14} className="text-gray-400" />
-              <span className="font-bold text-[#0284C7]">{t(activeTitle)}</span>
+              <ChevronRight size={14} className="text-[#94858A]" />
+              <span className="font-bold text-[#8F2638]">{t(activeTitle)}</span>
             </div>
           </div>
 
@@ -428,18 +419,18 @@ export default function AdminLayout({ children }) {
             {/* Real-Time Language Switcher (EN / हिंदी) */}
             <div
               data-no-translate="true"
-              className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
+              className="inline-flex items-center bg-[#FFF3F3] border border-[#F1D9DC] rounded-full p-0.5 shadow-2xs text-[11px] font-bold"
               role="group"
               aria-label="Language Switcher"
             >
-              <Globe size={13} className={`ml-2 mr-1 text-[#0284C7] ${isTranslating ? 'animate-spin' : ''}`} />
+              <Globe size={13} className={`ml-2 mr-1 text-[#8F2638] ${isTranslating ? 'animate-spin' : ''}`} />
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'en'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
+                    : 'text-[#66565A] hover:text-[#171219]'
                 }`}
               >
                 EN
@@ -449,21 +440,21 @@ export default function AdminLayout({ children }) {
                 onClick={() => setLanguage('hi')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'hi'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
+                    : 'text-[#66565A] hover:text-[#171219]'
                 }`}
               >
                 हिंदी
               </button>
             </div>
 
-            <div className="hidden sm:flex items-center text-xs space-x-2 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
+            <div className="hidden sm:flex items-center text-xs space-x-2 bg-[#FCE8E8] px-3 py-1 rounded-full border border-[#F1D9DC]">
               <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
-              <span className="font-semibold text-[#0284C7]">RailKit Official Railway Gateway: Online</span>
+              <span className="font-semibold text-[#8F2638]">Noodle Marketplace Engine: Online</span>
             </div>
 
-            <div className="flex items-center space-x-2 border-l pl-3 border-gray-200">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-sky-950 border border-amber-300 uppercase">
+            <div className="flex items-center space-x-2 border-l pl-3 border-[#F1D9DC]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCE8E8] text-[#8F2638] border border-[#E8A0A8] uppercase">
                 {adminUser.role || 'SUPER_ADMIN'}
               </span>
             </div>

@@ -188,7 +188,7 @@ export default function VendorSettlements() {
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowEarlyPayoutModal(true)}
-            className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-sky-950 font-bold rounded-xl shadow-xs transition"
+            className="px-3 py-1.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold rounded-xl shadow-xs transition"
           >
             Request Early Payout
           </button>
@@ -223,7 +223,7 @@ export default function VendorSettlements() {
             </div>
           </div>
           <p className="text-xl font-bold text-red-700 mt-2">-₹{totalCommission.toFixed(2)}</p>
-          <p className="text-[10px] text-gray-400 mt-0.5">Standard railway & logistics integration fee</p>
+          <p className="text-[10px] text-gray-400 mt-0.5">Standard marketplace & delivery platform fee</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs">
@@ -252,7 +252,7 @@ export default function VendorSettlements() {
       {/* Linked Bank Account Card */}
       <div className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="p-2.5 bg-sky-50 text-sky-700 rounded-2xl">
+          <div className="p-2.5 bg-[#FCE8E8] text-[#8F2638] rounded-2xl">
             <Building size={20} />
           </div>
           <div>

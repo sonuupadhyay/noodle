@@ -26,12 +26,6 @@ const FamilyMemberSchema = new mongoose.Schema({
   foodPreference: {
     type: String,
     default: 'Pure Satvik'
-  },
-  preferredCoach: {
-    type: String
-  },
-  preferredSeat: {
-    type: String
   }
 }, {
   timestamps: true

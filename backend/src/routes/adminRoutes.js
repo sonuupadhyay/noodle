@@ -12,12 +12,12 @@ import {
   getVendors,
   getVendorDocuments,
   updateVendorStatus,
+  toggleVendorFeatured,
+  getJainVerifications,
+  updateVendorJainCertification,
+  getMarketplaceServiceAreas,
   getDeliveryPartners,
   updateDeliveryPartnerStatus,
-  getTrainsMaster,
-  createTrainMaster,
-  getStationsMaster,
-  createStationMaster,
   getAllOrders,
   getOrderCountsAdmin,
   updateOrderStatusAdmin,
@@ -35,7 +35,6 @@ import {
   getSystemSettings,
   updateSystemSettings,
   getAuditLogs,
-  getRailwayApiLogs,
   getSupportTickets,
   resolveSupportTicket,
   getCmsPages,
@@ -67,18 +66,6 @@ import {
   reverseDeliverySettlementController,
   getDeliverySettlementReceiptAdminController
 } from '../controllers/adminController.js';
-import {
-  getRailwayDashboardAdmin,
-  adminPnrEnquiryController,
-  adminSearchTrainsController,
-  adminStationProfileController,
-  adminCancelledBulletinController,
-  adminVendorMappingListController,
-  adminVendorMappingUpdateController,
-  adminTestConnectionController,
-  getRailwayMonitoring,
-  resetRailwayQuota
-} from '../controllers/railwayController.js';
 import {
   getFinanceDashboardController,
   getPaymentsDirectoryController,
@@ -129,7 +116,6 @@ router.use(authorizeRoles(
   'DELIVERY_MANAGER',
   'CUSTOMER_SUPPORT',
   'FINANCE_MANAGER',
-  'RAILWAY_OPERATIONS_MANAGER',
   'MARKETING_MANAGER'
 ));
 
@@ -144,22 +130,20 @@ router.put('/customers/:id/profile-photo', updateCustomerProfilePhoto);
 router.get('/reviews', getAdminReviews);
 router.put('/reviews/:id/moderate', moderateReview);
 
-// Vendors
+// Vendors & Marketplace Jain Verifications
 router.get('/vendors', getVendors);
 router.get('/vendors/:id/documents', getVendorDocuments);
 router.put('/vendors/:id/status', updateVendorStatus);
+router.patch('/vendors/:id/featured', toggleVendorFeatured);
+router.get('/jain-verifications', getJainVerifications);
+router.put('/vendors/:id/jain-certification', updateVendorJainCertification);
+router.get('/service-areas', getMarketplaceServiceAreas);
 
 // Delivery Partners
 router.get('/delivery-partners', getDeliveryPartners);
 router.get('/delivery-partners/directory', getEnrichedDeliveryPartnersDirectoryAdmin);
 router.get('/delivery-partners/:partnerId/profile', getDeliveryPartnerProfileAdmin);
 router.put('/delivery-partners/:id/status', updateDeliveryPartnerStatus);
-
-// Trains & Stations
-router.get('/trains', getTrainsMaster);
-router.post('/trains', createTrainMaster);
-router.get('/stations', getStationsMaster);
-router.post('/stations', createStationMaster);
 
 // Orders & Deliveries
 router.get('/orders', getAllOrders);
@@ -231,19 +215,8 @@ router.get('/delivery-settlements/:settlementId/receipt', getDeliverySettlementR
 router.get('/settings', getSystemSettings);
 router.put('/settings', updateSystemSettings);
 
-// Logs & Railway Intelligence Admin ERP
+// Audit Logs
 router.get('/audit-logs', getAuditLogs);
-router.get('/railway/logs', getRailwayApiLogs);
-router.get('/railway/dashboard', getRailwayDashboardAdmin);
-router.post('/railway/pnr', adminPnrEnquiryController);
-router.get('/railway/trains/search', adminSearchTrainsController);
-router.get('/railway/stations/:query', adminStationProfileController);
-router.get('/railway/cancelled', adminCancelledBulletinController);
-router.get('/railway/vendor-mapping', adminVendorMappingListController);
-router.post('/railway/vendor-mapping', adminVendorMappingUpdateController);
-router.get('/railway/monitoring', getRailwayMonitoring);
-router.post('/railway/reset-quota', resetRailwayQuota);
-router.post('/railway/test-connection', adminTestConnectionController);
 
 // Support & CMS
 router.get('/support/tickets', getSupportTickets);

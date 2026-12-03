@@ -9,7 +9,7 @@ import { ENV } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
-import railwayRoutes from './routes/railwayRoutes.js';
+import restaurantRoutes from './routes/restaurantRoutes.js';
 import foodRoutes from './routes/foodRoutes.js';
 import customerRoutes from './routes/customerRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
@@ -89,7 +89,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/customer/auth', authRoutes); // Customer API group alias
 app.use('/api/vendor/auth', authRoutes); // Vendor API group alias
-app.use('/api/railway', railwayRoutes);
+app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/food', foodRoutes);
 app.use('/api/customer', customerRoutes);
 app.use('/api/orders', orderRoutes);

@@ -8,12 +8,9 @@ import OrdersView from './pages/OrdersView';
 import CustomersView from './pages/CustomersView';
 import VendorsView from './pages/VendorsView';
 import DeliveryPartnersView from './pages/DeliveryPartnersView';
-import TrainsView from './pages/TrainsView';
-import StationsView from './pages/StationsView';
+import JainVerificationView from './pages/JainVerificationView';
 import FoodManagementView from './pages/FoodManagementView';
 import FinanceView from './pages/FinanceView';
-import RailwayApiView from './pages/RailwayApiView';
-import RailwayIntelligenceView from './pages/RailwayIntelligenceView';
 import SupportTicketsView from './pages/SupportTicketsView';
 import SettingsView from './pages/SettingsView';
 import AuditLogsView from './pages/AuditLogsView';
@@ -75,18 +72,18 @@ export default function App() {
           }
         />
         <Route
-          path="/admin/trains"
+          path="/admin/jain-verifications"
           element={
             <ProtectedRoute>
-              <TrainsView />
+              <JainVerificationView defaultTab="verifications" />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/stations"
+          path="/admin/service-areas"
           element={
             <ProtectedRoute>
-              <StationsView />
+              <JainVerificationView defaultTab="service-areas" />
             </ProtectedRoute>
           }
         />
@@ -119,30 +116,6 @@ export default function App() {
           element={
             <ProtectedRoute>
               <MarketingView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/railway-api"
-          element={
-            <ProtectedRoute>
-              <RailwayIntelligenceView defaultSection="monitoring" />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/railway/:sub"
-          element={
-            <ProtectedRoute>
-              <RailwayIntelligenceView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/railway"
-          element={
-            <ProtectedRoute>
-              <RailwayIntelligenceView defaultSection="dashboard" />
             </ProtectedRoute>
           }
         />

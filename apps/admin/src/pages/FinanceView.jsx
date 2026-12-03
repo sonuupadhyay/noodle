@@ -420,7 +420,7 @@ export default function FinanceView() {
       { key: 'vendorId', label: 'Vendor ID' },
       { key: 'kitchenName', label: 'Kitchen Name' },
       { key: 'ownerName', label: 'Owner Name' },
-      { key: 'city', label: 'Station City' },
+      { key: 'city', label: 'City' },
       { key: 'registeredDate', label: 'Registration Date' },
       { key: 'totalOrders', label: 'Total Orders' },
       { key: 'completedOrders', label: 'Completed Orders' },
@@ -805,16 +805,16 @@ export default function FinanceView() {
                     <span className="text-[10px] text-green-700">Kitchen payable</span>
                   </div>
 
-                  <div className="p-3 bg-sky-50 rounded-xl border border-sky-200">
-                    <span className="text-[10px] text-sky-800 font-bold uppercase block">Platform Fee</span>
-                    <span className="text-base font-bold text-sky-700 mt-1 block">₹{tech.toFixed(2)}</span>
-                    <span className="text-[10px] text-sky-600">Tech & coordination</span>
+                  <div className="p-3 bg-[#FCE8E8] rounded-xl border border-[#F1D9DC]">
+                    <span className="text-[10px] text-[#8F2638] font-bold uppercase block">Platform Fee</span>
+                    <span className="text-base font-bold text-[#651B2B] mt-1 block">₹{tech.toFixed(2)}</span>
+                    <span className="text-[10px] text-[#8F2638]">Tech & marketplace</span>
                   </div>
 
                   <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
                     <span className="text-[10px] text-amber-900 font-bold uppercase block">Delivery Fee</span>
                     <span className="text-base font-bold text-amber-700 mt-1 block">₹{delivery.toFixed(2)}</span>
-                    <span className="text-[10px] text-amber-700">100% to runner</span>
+                    <span className="text-[10px] text-amber-700">100% to delivery partner</span>
                   </div>
 
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
@@ -824,7 +824,7 @@ export default function FinanceView() {
                   </div>
 
                   <div className="p-3 bg-maroon/10 rounded-xl border border-maroon/30">
-                    <span className="text-[10px] text-maroon font-bold uppercase block">Total Passenger Pay</span>
+                    <span className="text-[10px] text-maroon font-bold uppercase block">Total Customer Pay</span>
                     <span className="text-base font-bold text-maroon mt-1 block">₹{total.toFixed(2)}</span>
                     <span className="text-[10px] text-gray-500">Gross checkout</span>
                   </div>
@@ -910,7 +910,7 @@ export default function FinanceView() {
                 <button
                   type="submit"
                   disabled={savingOverride}
-                  className="w-full py-2 px-3 bg-[#0C4A6E] text-white font-bold rounded-lg hover:bg-sky-900 transition flex items-center justify-center space-x-1"
+                  className="w-full py-2 px-3 bg-[#8F2638] text-white font-bold rounded-lg hover:bg-[#651B2B] transition flex items-center justify-center space-x-1"
                 >
                   <Plus size={14} />
                   <span>{savingOverride ? 'Applying...' : 'Save Override'}</span>
@@ -1225,9 +1225,9 @@ export default function FinanceView() {
             <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs hover:border-gray-300 transition">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Previously Settled</span>
-                <span className="p-1.5 rounded-lg bg-sky-50 text-railBlue"><CheckCircle2 size={14} /></span>
+                <span className="p-1.5 rounded-lg bg-[#FCE8E8] text-[#8F2638]"><CheckCircle2 size={14} /></span>
               </div>
-              <p className="text-xl font-black text-railBlue mt-2 font-display">
+              <p className="text-xl font-black text-[#8F2638] mt-2 font-display">
                 ₹{Number(settlementDashboard.kpis?.totalSettledRupees || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </p>
               <span className="text-[10px] text-gray-500 font-medium">Disbursed via bank transfer</span>
@@ -1407,8 +1407,8 @@ export default function FinanceView() {
                     <AreaChart data={settlementDashboard.charts.salesTrend}>
                       <defs>
                         <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0C4A6E" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="#0C4A6E" stopOpacity={0} />
+                          <stop offset="5%" stopColor="#C94C5A" stopOpacity={0.25} />
+                          <stop offset="95%" stopColor="#C94C5A" stopOpacity={0} />
                         </linearGradient>
                         <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#16A34A" stopOpacity={0.3} />
@@ -1420,7 +1420,7 @@ export default function FinanceView() {
                       <YAxis tick={{ fontSize: 10 }} stroke="#9CA3AF" tickFormatter={(v) => `₹${v}`} />
                       <Tooltip formatter={(value) => [`₹${Number(value).toFixed(2)}`, '']} />
                       <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                      <Area type="monotone" dataKey="grossSales" name="Gross Food Sales" stroke="#0C4A6E" fillOpacity={1} fill="url(#colorSales)" />
+                      <Area type="monotone" dataKey="grossSales" name="Gross Food Sales" stroke="#C94C5A" fillOpacity={1} fill="url(#colorSales)" />
                       <Area type="monotone" dataKey="netEarnings" name="Net Vendor Payout" stroke="#16A34A" fillOpacity={1} fill="url(#colorNet)" />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -1554,7 +1554,7 @@ export default function FinanceView() {
                             ₹{Number(v.netVendorEarningsRupees || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                           </td>
 
-                          <td className="py-3 px-3 text-right font-mono font-bold text-railBlue">
+                          <td className="py-3 px-3 text-right font-mono font-bold text-[#8F2638]">
                             ₹{Number(v.previouslyPaidRupees || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                           </td>
 
@@ -1854,7 +1854,7 @@ export default function FinanceView() {
                       <strong className="text-gray-900">{settlingVendor.ownerName}</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Station / City:</span>
+                      <span className="text-gray-500">City:</span>
                       <strong className="text-gray-900">📍 {settlingVendor.city || 'Central'}</strong>
                     </div>
                     <div className="flex justify-between">
@@ -1871,10 +1871,10 @@ export default function FinanceView() {
                 </div>
 
                 {/* Verified Payout Bank Card */}
-                <div className="bg-white p-5 rounded-3xl border border-sky-200 shadow-xs space-y-3">
+                <div className="bg-white p-5 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-3">
                   <div className="flex items-center justify-between border-b pb-2.5">
-                    <span className="text-xs font-bold text-sky-800 uppercase tracking-wider flex items-center space-x-1">
-                      <ShieldCheck size={14} className="text-sky-700" />
+                    <span className="text-xs font-bold text-[#8F2638] uppercase tracking-wider flex items-center space-x-1">
+                      <ShieldCheck size={14} className="text-[#C94C5A]" />
                       <span>Verified Beneficiary Bank</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">
@@ -2189,7 +2189,7 @@ export default function FinanceView() {
                   </span>
                 </div>
                 <p className="text-xs text-gray-500">
-                  Owner: <strong>{vendorDetailData?.vendor?.ownerName}</strong> • Station: <strong>{vendorDetailData?.vendor?.city}</strong> • Contact: <strong>{vendorDetailData?.vendor?.phone || 'N/A'}</strong>
+                  Owner: <strong>{vendorDetailData?.vendor?.ownerName}</strong> • City: <strong>{vendorDetailData?.vendor?.city}</strong> • Contact: <strong>{vendorDetailData?.vendor?.phone || 'N/A'}</strong>
                 </p>
               </div>
             </div>
@@ -2223,10 +2223,10 @@ export default function FinanceView() {
                   {/* Top 3 Financial Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Bank Info */}
-                    <div className="p-4 bg-sky-50/70 rounded-3xl border border-sky-200 space-y-2">
+                    <div className="p-4 bg-[#FFF3F3] rounded-3xl border border-[#F1D9DC] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-sky-800 uppercase tracking-wider flex items-center space-x-1">
-                          <ShieldCheck size={14} className="text-sky-700" />
+                        <span className="text-[11px] font-bold text-[#8F2638] uppercase tracking-wider flex items-center space-x-1">
+                          <ShieldCheck size={14} className="text-[#C94C5A]" />
                           <span>Verified Beneficiary Bank</span>
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">
@@ -2263,7 +2263,7 @@ export default function FinanceView() {
                       <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">Current Settlement Position</span>
                       <div className="flex justify-between text-xs">
                         <span className="text-gray-600">Already Settled to Bank:</span>
-                        <strong className="text-railBlue font-mono text-sm">₹{vendorDetailData.settlementSummary?.alreadySettledRupees}</strong>
+                        <strong className="text-[#8F2638] font-mono text-sm">₹{vendorDetailData.settlementSummary?.alreadySettledRupees}</strong>
                       </div>
                       <div className="flex justify-between text-xs">
                         <span className="text-gray-600">Past Vouchers Count:</span>
@@ -2309,7 +2309,7 @@ export default function FinanceView() {
                             <tr>
                               <th className="py-3 px-4">Order #</th>
                               <th className="py-3 px-4">Date & Time</th>
-                              <th className="py-3 px-4">Train / Station</th>
+                              <th className="py-3 px-4">Delivery Area</th>
                               <th className="py-3 px-4">Food Items</th>
                               <th className="py-3 px-4 text-right">Food Value</th>
                               <th className="py-3 px-4 text-right">Commission</th>
@@ -2332,8 +2332,8 @@ export default function FinanceView() {
                                     {new Date(o.createdAt).toLocaleString()}
                                   </td>
                                   <td className="py-3 px-4">
-                                    <span className="font-bold text-gray-800 block">Train {o.trainNumber}</span>
-                                    <span className="text-[11px] text-gray-500">{o.deliveryStationName || 'Station Platform'}</span>
+                                    <span className="font-bold text-gray-800 block">{o.deliveryAddress?.locality || o.deliveryAddress?.city || 'Doorstep Delivery'}</span>
+                                    <span className="text-[11px] text-gray-500">{o.deliveryAddress?.pincode || ''}</span>
                                   </td>
                                   <td className="py-3 px-4 text-gray-700 max-w-sm truncate" title={o.foodItems}>
                                     {o.foodItems || 'Pure Jain Satvik Meals'}
@@ -2529,7 +2529,7 @@ export default function FinanceView() {
                     href={viewingReceiptModal.paymentProofUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center space-x-1 text-xs text-railBlue hover:underline font-bold"
+                    className="inline-flex items-center space-x-1 text-xs text-[#8F2638] hover:underline font-bold"
                   >
                     <span>Open Original Document</span>
                     <ExternalLink size={12} />

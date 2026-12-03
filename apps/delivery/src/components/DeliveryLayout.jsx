@@ -123,21 +123,21 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
           <Link to="/delivery" className="flex items-center space-x-3 shrink-0">
             <img
               src="/logo.jpg"
-              alt="Jain Rail Bhojan"
-              className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl p-0.5 border border-amber-300/40 bg-white shadow-xs"
+              alt="Noodle"
+              className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl p-0.5 border border-[#F1D9DC] bg-white shadow-xs"
             />
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-xs md:text-sm font-display text-[#0284C7] tracking-tight">
-                  JAIN RAIL BHOJAN
+                <span className="font-extrabold text-xs md:text-sm font-display text-[#8F2638] tracking-tight">
+                  NOODLE
                 </span>
-                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded font-bold bg-sky-100 text-[#0284C7]">
+                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded font-bold bg-[#FCE8E8] text-[#8F2638]">
                   FLEET
                 </span>
               </div>
-              <div className="flex items-center space-x-1.5 text-[10px] md:text-xs text-gray-500 font-medium">
+              <div className="flex items-center space-x-1.5 text-[10px] md:text-xs text-[#66565A] font-medium">
                 <span className="truncate max-w-[120px] md:max-w-[200px]">
-                  {partner?.fullName || 'Station Delivery Partner'}
+                  {partner?.fullName || 'Doorstep Delivery Partner'}
                 </span>
                 {isApproved && (
                   <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded text-[9px] font-bold hidden sm:inline">
@@ -164,8 +164,8 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   to={item.path}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                     isActive
-                      ? 'bg-[#0284C7] text-white shadow-xs'
-                      : 'text-gray-600 hover:text-[#0284C7] hover:bg-gray-100 font-semibold'
+                      ? 'bg-[#C94C5A] text-white shadow-xs'
+                      : 'text-[#66565A] hover:text-[#8F2638] hover:bg-[#FCE8E8]/60 font-semibold'
                   }`}
                 >
                   <Icon size={15} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
@@ -184,14 +184,14 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
               role="group"
               aria-label="Language Switcher"
             >
-              <Globe size={13} className={`ml-2 mr-1 text-[#0284C7] ${isTranslating ? 'animate-spin' : ''}`} />
+              <Globe size={13} className={`ml-2 mr-1 text-[#C94C5A] ${isTranslating ? 'animate-spin' : ''}`} />
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'en'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
+                    : 'text-[#66565A] hover:text-[#171219]'
                 }`}
               >
                 EN
@@ -201,8 +201,8 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                 onClick={() => setLanguage('hi')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'hi'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
+                    : 'text-[#66565A] hover:text-[#171219]'
                 }`}
               >
                 हिंदी
@@ -242,17 +242,17 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
             {/* Notification Bell */}
             <Link
               to="/delivery/notifications"
-              className="p-2 text-gray-600 hover:text-[#0284C7] hover:bg-gray-100 rounded-full transition relative"
+              className="p-2 text-[#66565A] hover:text-[#8F2638] hover:bg-[#FCE8E8]/60 rounded-full transition relative"
               title="Notifications"
             >
               <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#0284C7] rounded-full"></span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C94C5A] rounded-full"></span>
             </Link>
 
             {/* Delivery Partner Profile Photo & Quick Access (Right-hand side of screen) */}
             <Link
               to="/delivery/profile"
-              className="flex items-center space-x-2 py-1 px-1.5 sm:px-2 rounded-full hover:bg-slate-100 transition border border-slate-200/80 shadow-2xs group shrink-0"
+              className="flex items-center space-x-2 py-1 px-1.5 sm:px-2 rounded-full hover:bg-[#FFF3F3] transition border border-[#F1D9DC] shadow-2xs group shrink-0"
               title="View Fleet Partner Profile & Settings"
             >
               <div className="relative">
@@ -260,7 +260,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                   <img
                     src={partnerPhoto}
                     alt={partner?.fullName || 'Profile Photo'}
-                    className="w-8 h-8 rounded-full object-cover border-2 border-sky-500 shadow-2xs group-hover:scale-105 transition"
+                    className="w-8 h-8 rounded-full object-cover border-2 border-[#E8A0A8] shadow-2xs group-hover:scale-105 transition"
                     onError={(e) => {
                       e.target.style.display = 'none';
                       if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex';
@@ -269,7 +269,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
                 ) : null}
                 <div
                   style={{ display: partnerPhoto ? 'none' : 'flex' }}
-                  className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0284C7] to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-2xs border-2 border-white"
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-[#C94C5A] to-[#8F2638] text-white flex items-center justify-center font-bold text-xs shadow-2xs border-2 border-white"
                 >
                   {partner?.fullName?.charAt(0)?.toUpperCase() || 'D'}
                 </div>
@@ -284,7 +284,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
 
               {/* Partner Name on larger screens */}
               <div className="hidden xl:block text-left leading-none pr-1">
-                <div className="text-[11px] font-bold text-gray-800 truncate max-w-[95px] group-hover:text-[#0284C7] transition">
+                <div className="text-[11px] font-bold text-gray-800 truncate max-w-[95px] group-hover:text-[#8F2638] transition">
                   {partner?.fullName?.split(' ')[0] || 'Partner'}
                 </div>
                 <span className="text-[9px] text-gray-400 font-medium truncate max-w-[95px] block mt-0.5">
@@ -332,7 +332,7 @@ export default function DeliveryLayout({ children, partnerInfo, onToggleStatus, 
               to={item.path}
               className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
                 isActive
-                  ? 'text-[#0284C7] font-bold scale-105'
+                  ? 'text-[#C94C5A] font-bold scale-105'
                   : 'text-gray-400 hover:text-gray-700 font-medium'
               }`}
             >

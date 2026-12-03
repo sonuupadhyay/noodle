@@ -8,11 +8,18 @@ import { generateOrderNumber, hashString } from '../utils/helpers.js';
 
 test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => {
   await connectDB();
+  t.after(async () => {
+    await mongoose.disconnect();
+  });
 
   let restAOwner, restA, restBOwner, restB;
   let restAPartnerUser, restAPartner;
   let cityWidePartnerUser, cityWidePartner;
   let orderA, orderB;
+
+  await User.deleteMany({ phone: { $in: ['9900000101', '9900000102', '9900000103', '9900000104'] } });
+  await Vendor.deleteMany({ kitchenName: { $in: ['Satvik Rasoi A', 'Jain Bhojanalaya B'] } });
+  await DeliveryPartner.deleteMany({ fullName: { $in: ['Dedicated Runner A', 'City-Wide Runner CW'] } });
 
   await t.test('1. Setup two distinct restaurants in Bhopal (Rest A and Rest B)', async () => {
     // Restaurant A
@@ -26,8 +33,15 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       kitchenName: 'Satvik Rasoi A',
       ownerName: 'Owner Kitchen A',
       status: 'APPROVED',
-      deliveryStations: ['BPL'],
-      address: { city: 'Bhopal', street: 'Platform 1 Road' },
+      serviceCities: ['Bhopal'],
+      servicePincodes: ['462001'],
+      address: {
+        city: 'Bhopal',
+        state: 'Madhya Pradesh',
+        street: 'Arera Colony Road',
+        locality: 'Arera Colony',
+        pincode: '462001'
+      },
       operatingHours: { isOpen: true }
     });
 
@@ -42,8 +56,15 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       kitchenName: 'Jain Bhojanalaya B',
       ownerName: 'Owner Kitchen B',
       status: 'APPROVED',
-      deliveryStations: ['BPL'],
-      address: { city: 'Bhopal', street: 'Platform 4 Road' },
+      serviceCities: ['Bhopal'],
+      servicePincodes: ['462001', '462011'],
+      address: {
+        city: 'Bhopal',
+        state: 'Madhya Pradesh',
+        street: 'MP Nagar Road',
+        locality: 'MP Nagar',
+        pincode: '462011'
+      },
       operatingHours: { isOpen: true }
     });
 
@@ -68,8 +89,8 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       restaurantAgreementAccepted: true,
       operatingCity: 'Bhopal',
       operatingState: 'Madhya Pradesh',
-      serviceStations: ['BPL'],
-      preferredStations: ['BPL'],
+      serviceCities: ['Bhopal'],
+      servicePincodes: ['462001'],
       workingHoursType: 'FULL_TIME',
       status: 'APPROVED',
       isOnline: true,
@@ -98,8 +119,8 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       selectedRestaurantIds: [],
       operatingCity: 'Bhopal',
       operatingState: 'Madhya Pradesh',
-      serviceStations: ['BPL', 'HBJ'],
-      preferredStations: ['BPL', 'HBJ'],
+      serviceCities: ['Bhopal'],
+      servicePincodes: ['462001', '462011'],
       workingHoursType: 'Flexible',
       status: 'APPROVED',
       isOnline: true,
@@ -117,16 +138,17 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       orderNumber: generateOrderNumber(),
       customer: restBOwner._id,
       vendor: restB._id,
-      trainNumber: '12952',
-      trainName: 'Tejas Rajdhani',
-      deliveryStationCode: 'BPL',
-      deliveryStationName: 'Bhopal Junction',
-      coach: 'B1',
-      seat: '20',
-      passengerName: 'Passenger 1',
-      passengerPhone: '9876543210',
-      journeyDate: new Date(),
-      items: [{ foodItem: new mongoose.Types.ObjectId(), name: 'Jain Poha', quantity: 2, pricePaise: 12000, subtotalPaise: 24000 }],
+      deliveryAddress: {
+        label: 'Home',
+        recipientName: 'Customer 1',
+        phone: '9876543210',
+        street: '10 MP Nagar Zone 1',
+        locality: 'MP Nagar',
+        city: 'Bhopal',
+        pincode: '462011'
+      },
+      estimatedDeliveryMinutes: 30,
+      items: [{ foodItem: new mongoose.Types.ObjectId(), name: 'Jain Poha', quantity: 2, unitPricePaise: 12000, totalPricePaise: 24000 }],
       pricing: {
         foodSubtotalPaise: 24000,
         platformCommissionPercent: 20,
@@ -160,7 +182,7 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
     const partner = await DeliveryPartner.findById(cityWidePartner._id);
     const isEligibleCityWide = partner.workMode === 'CITY_WIDE' && (
       partner.operatingCity.toLowerCase() === restB.address.city.toLowerCase() ||
-      partner.serviceStations.includes(orderB.deliveryStationCode)
+      partner.servicePincodes.includes(orderB.deliveryAddress.pincode)
     );
 
     assert.equal(isEligibleCityWide, true, 'City-Wide runner must be eligible for booking by Rest B');
@@ -172,7 +194,8 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
     await DeliveryAssignment.create({
       order: orderB._id,
       deliveryPartner: cityWidePartner._id,
-      stationCode: orderB.deliveryStationCode,
+      city: orderB.deliveryAddress.city,
+      pincode: orderB.deliveryAddress.pincode,
       status: 'OFFERED',
       payoutPaise: 3500,
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
@@ -188,7 +211,7 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
   await t.test('6. Mutual exclusion: City-Wide Runner is now BUSY and cannot be assigned concurrently', async () => {
     const activeCount = await Order.countDocuments({
       deliveryPartner: cityWidePartner._id,
-      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'] }
     });
     assert.equal(activeCount, 1, 'City-wide partner has 1 active delivery');
     assert.equal(cityWidePartner.dutyStatus, 'BUSY');
@@ -197,7 +220,7 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
   await t.test('7. Order completion frees City-Wide Runner back to AVAILABLE', async () => {
     await orderEngine.verifyPickupOTP(orderB._id, '5555');
     await orderEngine.transitionStatus(orderB._id, 'IN_TRANSIT', 'DELIVERY_PARTNER');
-    await orderEngine.transitionStatus(orderB._id, 'ARRIVED_AT_STATION', 'DELIVERY_PARTNER');
+    await orderEngine.transitionStatus(orderB._id, 'OUT_FOR_DELIVERY', 'DELIVERY_PARTNER');
     await orderEngine.verifyDeliveryOTP(orderB._id, '4444', cityWidePartner._id);
 
     const refreshedCW = await DeliveryPartner.findById(cityWidePartner._id);
@@ -210,16 +233,17 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
       orderNumber: generateOrderNumber(),
       customer: restAOwner._id,
       vendor: restA._id,
-      trainNumber: '12952',
-      trainName: 'Tejas Rajdhani',
-      deliveryStationCode: 'BPL',
-      deliveryStationName: 'Bhopal Junction',
-      coach: 'A1',
-      seat: '10',
-      passengerName: 'Passenger 2',
-      passengerPhone: '9876543212',
-      journeyDate: new Date(),
-      items: [{ foodItem: new mongoose.Types.ObjectId(), name: 'Jain Deluxe Thali', quantity: 1, pricePaise: 29000, subtotalPaise: 29000 }],
+      deliveryAddress: {
+        label: 'Home',
+        recipientName: 'Customer 2',
+        phone: '9876543212',
+        street: '25 Arera Colony',
+        locality: 'Arera Colony',
+        city: 'Bhopal',
+        pincode: '462001'
+      },
+      estimatedDeliveryMinutes: 30,
+      items: [{ foodItem: new mongoose.Types.ObjectId(), name: 'Jain Deluxe Thali', quantity: 1, unitPricePaise: 29000, totalPricePaise: 29000 }],
       pricing: {
         foodSubtotalPaise: 29000,
         platformCommissionPercent: 20,
@@ -242,7 +266,8 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
     await DeliveryAssignment.create({
       order: orderA._id,
       deliveryPartner: restAPartner._id,
-      stationCode: orderA.deliveryStationCode,
+      city: orderA.deliveryAddress.city,
+      pincode: orderA.deliveryAddress.pincode,
       status: 'OFFERED',
       payoutPaise: 3500,
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
@@ -257,7 +282,7 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
     // Complete delivery
     await orderEngine.verifyPickupOTP(orderA._id, '9999');
     await orderEngine.transitionStatus(orderA._id, 'IN_TRANSIT', 'DELIVERY_PARTNER');
-    await orderEngine.transitionStatus(orderA._id, 'ARRIVED_AT_STATION', 'DELIVERY_PARTNER');
+    await orderEngine.transitionStatus(orderA._id, 'OUT_FOR_DELIVERY', 'DELIVERY_PARTNER');
     await orderEngine.verifyDeliveryOTP(orderA._id, '8888', restAPartner._id);
 
     const refreshedA = await DeliveryPartner.findById(restAPartner._id);
@@ -268,8 +293,6 @@ test('Dual-Mode Delivery Partner & City-Wide Fleet Workflow Test', async (t) => 
   await Order.deleteMany({ _id: { $in: [orderA?._id, orderB?._id].filter(Boolean) } });
   await DeliveryAssignment.deleteMany({ deliveryPartner: { $in: [restAPartner._id, cityWidePartner._id] } });
   await DeliveryPartner.deleteMany({ _id: { $in: [restAPartner._id, cityWidePartner._id] } });
-  await User.deleteMany({ _id: { $in: [restAOwner._id, restBOwner._id, restAPartnerUser._id, cityWidePartnerUser._id] } });
-  await Vendor.deleteMany({ _id: { $in: [restA._id, restB._id] } });
-
-  await mongoose.disconnect();
+  await User.deleteMany({ _id: { $in: [restAOwner?._id, restBOwner?._id, restAPartnerUser?._id, cityWidePartnerUser?._id].filter(Boolean) } });
+  await Vendor.deleteMany({ _id: { $in: [restA?._id, restB?._id].filter(Boolean) } });
 });

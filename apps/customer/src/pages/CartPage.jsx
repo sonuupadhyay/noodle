@@ -1,224 +1,124 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import {
-  ShoppingBag,
-  Trash2,
-  Plus,
-  Minus,
-  ArrowRight,
-  Train,
-  Store,
-  Tag,
-  ShieldCheck,
-  CheckCircle2,
-  ArrowLeft,
-  Sparkles
-} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, Store, Tag, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import CartRecommendations from '../components/CartRecommendations';
-import FullScreenReviewModal from '../components/FullScreenReviewModal';
 import OrderPriceSummary from '../components/OrderPriceSummary';
+import CartRecommendations from '../components/CartRecommendations';
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const [reviewModalItem, setReviewModalItem] = useState(null);
-  const {
-    cart,
-    priceSummary,
-    itemCount,
-    subtotalPaise,
-    mrpTotalPaise,
-    savingsPaise,
-    couponDiscountPaise,
-    deliveryFeePaise,
-    platformFeePaise,
-    taxPaise,
-    grandTotalPaise,
-    updateQuantity,
-    removeFromCart,
-    clearCart,
-    applyCoupon,
-    removeCoupon
-  } = useCart();
-
+  const { cart, itemCount, updateQuantity, removeFromCart, clearCart, applyCoupon, removeCoupon, couponDiscountPaise } = useCart();
   const [couponInput, setCouponInput] = useState('');
   const [applying, setApplying] = useState(false);
 
-  const handleApplyCoupon = async (codeToApply) => {
-    const code = codeToApply || couponInput;
-    if (!code) return;
+  const handleApplyCoupon = async (code) => {
+    const c = (code || couponInput).trim();
+    if (!c) return;
     setApplying(true);
-    await applyCoupon(code);
+    await applyCoupon(c);
     setApplying(false);
     setCouponInput('');
   };
 
-  return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Title & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <span className="px-3 py-1 bg-brand-50 text-brand-700 border border-brand-200/70 rounded-full text-[11px] font-bold uppercase tracking-wider inline-block mb-2">
-            Train Order Summary
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black font-display text-slate-900 tracking-tight">
-            Your Train Food Cart
-          </h1>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Fresh, pure Satvik meals prepared by certified Jain kitchens and delivered to your train seat.
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3">
+  if (!cart.items || cart.items.length === 0) {
+    return (
+      <div className="min-h-[70vh] bg-[#FFFAFA] flex items-center justify-center p-6">
+        <div className="bg-white p-12 rounded-3xl border border-[#F1D9DC] shadow-sm text-center max-w-md space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-3xl bg-[#FCE8E8] text-[#8F2638] flex items-center justify-center">
+            <ShoppingBag size={30} />
+          </div>
+          <h1 className="font-display font-black text-2xl text-[#24151A]">Your Cart is Empty</h1>
+          <p className="text-xs text-[#66565A]">Explore verified Pure Jain & Satvik restaurants nearby and add your favourite dishes.</p>
           <Link
-            to="/explore"
-            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+            to="/restaurants"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-sm transition"
           >
-            <ArrowLeft size={14} />
-            <span>Continue Shopping</span>
+            <span>Explore Restaurants</span>
+            <ArrowRight size={16} />
           </Link>
-          {cart.items.length > 0 && (
-            <button
-              onClick={clearCart}
-              className="px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-full transition"
-            >
-              Clear Cart
-            </button>
-          )}
         </div>
       </div>
+    );
+  }
 
-      {cart.items.length === 0 ? (
-        <div className="bg-white p-12 sm:p-16 text-center rounded-3xl border border-[#F1D9DC] shadow-card space-y-4 max-w-lg mx-auto">
-          <div className="w-16 h-16 mx-auto rounded-3xl bg-slate-100 flex items-center justify-center text-slate-400">
-            <ShoppingBag size={32} />
+  return (
+    <div className="bg-[#FFFAFA] min-h-screen py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="font-display font-black text-2xl sm:text-3xl text-[#24151A]">Your Food Cart ({itemCount})</h1>
+            <p className="text-xs text-[#66565A]">Freshly cooked Satvik food delivered to your doorstep</p>
           </div>
-          <h3 className="text-lg font-bold text-slate-800">Your cart is currently empty</h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            You haven't added any train meals yet. Explore authentic Jain thalis, poha, parathas, and sweets prepared without onion, garlic, or root vegetables.
-          </p>
-          <Link
-            to="/explore"
-            className="inline-flex items-center space-x-2 px-6 py-3 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-card hover:-translate-y-0.5 active:scale-95 transition-all"
+          <button
+            type="button"
+            onClick={clearCart}
+            className="px-4 py-2 rounded-xl border border-[#F1D9DC] bg-white hover:bg-[#FCE8E8] text-xs font-bold text-[#8F2638]"
           >
-            <span>Explore Food Menu</span>
-            <ArrowRight size={14} />
-          </Link>
+            Clear Cart
+          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Items Column */}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-5">
-            {/* Active Kitchen & Station Banner */}
             {cart.vendor && (
-              <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center space-x-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                    <Store size={16} />
+              <div className="p-4 rounded-2xl bg-[#FFF3F3] border border-[#F1D9DC] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#FCE8E8] text-[#8F2638] flex items-center justify-center">
+                    <Store size={18} />
                   </div>
                   <div>
-                    <span className="font-bold text-emerald-950 block text-sm">
-                      {cart.vendor.kitchenName || 'Verified Jain Kitchen'}
-                    </span>
-                    <span className="text-[11px] text-emerald-700 flex items-center space-x-1">
-                      <ShieldCheck size={12} />
-                      <span>100% Satvik Ahimsa Verified • Strict Segregated Cooking</span>
-                    </span>
+                    <p className="font-bold text-sm text-[#24151A]">{cart.vendor.kitchenName}</p>
+                    <p className="text-xs text-[#66565A] flex items-center gap-1">
+                      <ShieldCheck size={12} className="text-[#C94C5A]" />
+                      <span>100% Pure Jain & Segregated Cookware</span>
+                    </p>
                   </div>
                 </div>
-
-                {cart.deliveryStation && (
-                  <span className="font-mono font-bold text-emerald-800 bg-emerald-100/90 border border-emerald-300/60 px-3 py-1 rounded-full text-xs">
-                    Station: {cart.deliveryStation}
-                  </span>
-                )}
+                <Link to={`/restaurants/${cart.vendor._id || cart.vendor}`} className="text-xs font-bold text-[#8F2638] hover:underline">
+                  Add More Items
+                </Link>
               </div>
             )}
 
-            {/* Dishes Card */}
-            <div className="bg-white rounded-3xl border border-[#F1D9DC] shadow-card divide-y divide-[#F1D9DC]/60 overflow-hidden">
+            <div className="bg-white rounded-3xl border border-[#F1D9DC] divide-y divide-[#F1D9DC] overflow-hidden">
               {cart.items.map((item) => {
-                const food = item.foodItem || {};
-                const img = food.imageUrl || '/logo.jpg';
-                const hasDiscount = item.mrpPaise > item.pricePaise;
-
+                const foodId = item.foodItemId || item.foodItem?._id;
+                const key = item._id || foodId;
+                const price = item.pricePaise || item.foodItem?.discountPricePaise || item.foodItem?.pricePaise || 0;
                 return (
-                  <div
-                    key={item._id || item.foodItemId}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition hover:bg-slate-50/50"
-                  >
-                    <div className="flex items-center space-x-4 flex-1 min-w-0">
-                      <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-                        <img
-                          src={img}
-                          alt={food.name || 'Jain Dish'}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.target.src = '/logo.jpg';
-                          }}
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <h4 className="font-bold text-slate-900 text-sm truncate" title={food.name}>
-                          {food.name || 'Jain Meal'}
-                        </h4>
-                        <div className="flex items-baseline space-x-2 font-mono">
-                          <span className="font-bold text-slate-900 text-xs">
-                            ₹{(item.pricePaise / 100).toFixed(2)}
-                          </span>
-                          {hasDiscount && (
-                            <span className="text-[11px] text-slate-400 line-through">
-                              ₹{(item.mrpPaise / 100).toFixed(2)}
-                            </span>
-                          )}
-                          <span className="text-[10px] text-slate-400 font-sans">per plate</span>
-                        </div>
-                        <div className="text-[11px] text-slate-600 font-medium">
-                          Delivery: ₹{item.deliveryCharge !== undefined ? Number(item.deliveryCharge).toFixed(2) : ((item.deliveryChargePaise || 0) / 100).toFixed(2)} / order
-                        </div>
-                        {item.specialInstructions && (
-                          <p className="text-[11px] text-slate-500 italic">
-                            Note: "{item.specialInstructions}"
+                  <div key={key} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <img
+                        src={item.image || item.foodItem?.images?.[0] || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&q=80'}
+                        alt={item.name || item.foodItem?.name}
+                        className="w-16 h-16 rounded-2xl object-cover border border-[#F1D9DC] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-sm text-[#24151A] truncate">{item.name || item.foodItem?.name}</h3>
+                        <p className="text-xs font-semibold text-[#8F2638]">₹{(price / 100).toFixed(0)} each</p>
+                        {item.customizations?.length > 0 && (
+                          <p className="text-[11px] text-[#66565A] truncate">
+                            {item.customizations.map((c) => c.optionName).join(', ')}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Stepper & Total */}
-                    <div className="flex items-center justify-between sm:justify-end sm:space-x-5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                      <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1 space-x-2 shadow-2xs">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.foodItemId || item._id, -1)}
-                          className="p-1 text-slate-600 hover:text-slate-900 transition rounded-lg hover:bg-white"
-                          title="Decrease quantity"
-                        >
-                          <Minus size={13} />
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center rounded-xl border border-[#EBD0D4] bg-[#FFFAFA]">
+                        <button type="button" onClick={() => updateQuantity(key, item.quantity - 1)} className="p-2 text-[#8F2638]">
+                          <Minus size={14} />
                         </button>
-                        <span className="font-mono font-bold text-xs w-5 text-center text-slate-900">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.foodItemId || item._id, 1)}
-                          className="p-1 text-slate-600 hover:text-slate-900 transition rounded-lg hover:bg-white"
-                          title="Increase quantity"
-                        >
-                          <Plus size={13} />
+                        <span className="px-2.5 text-xs font-bold">{item.quantity}</span>
+                        <button type="button" onClick={() => updateQuantity(key, item.quantity + 1)} className="p-2 text-[#8F2638]">
+                          <Plus size={14} />
                         </button>
                       </div>
-
-                      <div className="font-mono font-bold text-sm text-slate-900 min-w-[80px] text-right">
-                        ₹{((item.pricePaise * item.quantity) / 100).toFixed(2)}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(item.foodItemId || item._id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                        title="Remove dish"
-                      >
-                        <Trash2 size={16} />
+                      <span className="font-bold text-sm text-[#24151A] w-16 text-right">
+                        ₹{((price * item.quantity) / 100).toFixed(0)}
+                      </span>
+                      <button type="button" onClick={() => removeFromCart(key)} className="p-2 text-[#94858A] hover:text-[#C94C5A]">
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </div>
@@ -226,85 +126,51 @@ export default function CartPage() {
               })}
             </div>
 
-            {/* Ahimsa Assurance Note */}
-            <div className="p-4 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] flex items-start space-x-3 text-xs text-[#66565A]">
-              <ShieldCheck size={18} className="text-[#8F2638] shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold text-slate-900 block">
-                  Tamper-Evident Packaging & Delivery Assurance
-                </span>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Your meals are sealed with an intact Ahimsa seal at the certified kitchen. Only you receive the 4-digit verification OTP to share with the delivery runner at your train coach berth.
-                </p>
-              </div>
-            </div>
-
-            {/* Dynamic Food Recommendations Section */}
-            <CartRecommendations onOpenReviews={(food) => setReviewModalItem(food)} />
+            <CartRecommendations />
           </div>
 
-          {/* Pricing & Checkout Column */}
           <div className="space-y-5">
-            {/* Coupon Card */}
-            <div className="bg-white p-5 rounded-3xl border border-[#F1D9DC] shadow-card space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#24151A] flex items-center space-x-1.5">
-                  <Tag size={14} className="text-[#C94C5A]" />
-                  <span>Promo & Coupon Discount</span>
-                </span>
-                {cart.appliedCoupon && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    Applied ✓
-                  </span>
-                )}
-              </div>
-
+            <div className="bg-white p-5 rounded-3xl border border-[#F1D9DC] space-y-3">
+              <p className="text-xs font-bold text-[#24151A] flex items-center gap-1.5">
+                <Tag size={14} className="text-[#C94C5A]" />
+                <span>Promo & Coupon</span>
+              </p>
               {cart.appliedCoupon ? (
-                <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-between text-xs">
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
                   <div>
-                    <span className="font-mono font-bold text-emerald-950 block">{cart.appliedCoupon.code}</span>
-                    <span className="text-[11px] text-emerald-700 font-medium">
-                      Saved ₹{(couponDiscountPaise / 100).toFixed(2)} on food total
-                    </span>
+                    <p className="font-mono font-bold text-emerald-900">{cart.appliedCoupon.code}</p>
+                    <p className="text-emerald-700">Saved ₹{(couponDiscountPaise / 100).toFixed(0)}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={removeCoupon}
-                    className="text-xs font-bold text-red-600 hover:underline"
-                  >
-                    Remove
-                  </button>
+                  <button type="button" onClick={removeCoupon} className="font-bold text-[#C94C5A]">Remove</button>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="flex space-x-2">
+                  <div className="flex gap-2">
                     <input
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Coupon (e.g. JAIN10)"
-                      className="flex-1 px-3.5 py-2 text-xs bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl font-mono uppercase focus:outline-none focus:border-[#C94C5A] focus:bg-white"
+                      placeholder="Enter code (e.g. JAIN10)"
+                      className="flex-1 px-3 py-2 rounded-xl border border-[#EBD0D4] text-xs font-mono uppercase"
                     />
                     <button
                       type="button"
-                      disabled={applying || !couponInput.trim()}
+                      disabled={applying}
                       onClick={() => handleApplyCoupon()}
-                      className="px-4 py-2 bg-[#C94C5A] hover:bg-[#A93647] text-white text-xs font-bold rounded-xl transition disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl bg-[#C94C5A] text-white text-xs font-bold"
                     >
                       Apply
                     </button>
                   </div>
-
-                  {/* Suggestion Pills */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {['JAIN10', 'SATVIK50', 'FIRSTTRAIN'].map((code) => (
+                  <div className="flex flex-wrap gap-1.5">
+                    {['JAIN10', 'SATVIK50', 'NOODLEFIRST'].map((c) => (
                       <button
-                        key={code}
+                        key={c}
                         type="button"
-                        onClick={() => handleApplyCoupon(code)}
-                        className="px-2.5 py-1 text-[10px] font-mono font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg border border-slate-200 transition"
+                        onClick={() => handleApplyCoupon(c)}
+                        className="px-2.5 py-1 rounded-lg bg-[#FFF3F3] border border-[#F1D9DC] text-[10px] font-mono font-bold text-[#8F2638]"
                       >
-                        +{code}
+                        +{c}
                       </button>
                     ))}
                   </div>
@@ -312,31 +178,25 @@ export default function CartPage() {
               )}
             </div>
 
-            {/* Bill Summary */}
-            <OrderPriceSummary
-              pricing={priceSummary}
-              title="ORDER PRICE SUMMARY"
-            >
+            <OrderPriceSummary items={cart.items} appliedCoupon={cart.appliedCoupon} title="BILL DETAILS">
               <button
                 type="button"
                 onClick={() => navigate('/checkout')}
-                className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-card hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center space-x-2"
+                className="w-full py-3.5 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-sm flex items-center justify-center gap-2"
               >
-                <span>Proceed to Seat Delivery Details</span>
-                <ArrowRight size={15} />
+                <span>Proceed to Checkout</span>
+                <ArrowRight size={16} />
               </button>
             </OrderPriceSummary>
+
+            <div className="p-4 rounded-2xl bg-white border border-[#F1D9DC] text-xs text-[#66565A] space-y-1.5">
+              <p className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                <CheckCircle2 size={14} /> 100% Satvik Pure Veg • Sealed Packaging
+              </p>
+            </div>
           </div>
         </div>
-      )}
-
-      {/* Full-Screen Product Reviews & Rating Modal */}
-      {reviewModalItem && (
-        <FullScreenReviewModal
-          foodItem={reviewModalItem}
-          onClose={() => setReviewModalItem(null)}
-        />
-      )}
+      </div>
     </div>
   );
 }

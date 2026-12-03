@@ -33,7 +33,6 @@ const UserSchema = new mongoose.Schema({
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER',
       'CUSTOMER',
       'VENDOR',

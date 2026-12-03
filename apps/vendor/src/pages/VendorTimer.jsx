@@ -3,7 +3,7 @@ import api from '../services/api';
 import {
   Hourglass,
   Clock,
-  Train,
+  MapPin,
   CheckCircle2,
   PackageCheck,
   AlertCircle,
@@ -52,7 +52,7 @@ export default function VendorTimer() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Active Cooking Timers & KOT Countdown</h1>
-          <p className="text-xs text-gray-500">Live countdown synchronized with Indian Railways train arrival times</p>
+          <p className="text-xs text-gray-500">Live kitchen countdown for active home delivery orders</p>
         </div>
       </div>
 
@@ -82,15 +82,15 @@ export default function VendorTimer() {
                     <h3 className="font-bold text-base text-gray-900 mt-1">{ord.orderNumber}</h3>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-maroon text-sm">Station: {ord.deliveryStationCode}</span>
-                    <span className="text-[10px] text-gray-500 block">Coach {ord.coach} • Seat {ord.seat}</span>
+                    <span className="font-bold text-[#8F2638] text-sm">{ord.deliveryAddress?.city || 'Delivery'}</span>
+                    <span className="text-[10px] text-gray-500 block">{ord.deliveryAddress?.locality} • {ord.deliveryAddress?.pincode}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-cream/70 rounded-2xl border border-saffron/30 space-y-1 text-[11px]">
-                  <p className="font-bold text-railBlue">{ord.trainNumber} - {ord.trainName}</p>
+                <div className="p-3 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] space-y-1 text-[11px]">
+                  <p className="font-bold text-[#8F2638] flex items-center gap-1"><MapPin size={12} /> {ord.deliveryAddress?.recipientName || 'Customer'}</p>
                   <p className="text-gray-600">
-                    Expected Halt ETA: <strong className="text-gray-900">{ord.timeline?.estimatedDeliveryTime ? new Date(ord.timeline.estimatedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'On Schedule'}</strong>
+                    Estimated Delivery: <strong className="text-gray-900">{ord.estimatedDeliveryAt ? new Date(ord.estimatedDeliveryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : `${ord.estimatedDeliveryMinutes || 35} mins`}</strong>
                   </p>
                 </div>
 
@@ -99,7 +99,7 @@ export default function VendorTimer() {
                   <div className="space-y-1">
                     {ord.items?.map((item, i) => (
                       <div key={i} className="flex justify-between items-center py-0.5 text-gray-800 font-semibold">
-                        <span>{item.quantity}x {item.foodName}</span>
+                        <span>{item.quantity}x {item.name || item.foodName}</span>
                       </div>
                     ))}
                   </div>

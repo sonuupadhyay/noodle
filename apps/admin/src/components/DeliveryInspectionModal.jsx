@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { exportTableToCSV, exportTableToExcel } from '../utils/excelExport';
 import {
-  X, Clock, ShieldCheck, ShieldAlert, Eye, EyeOff, Train, MapPin, User, Store,
+  X, Clock, ShieldCheck, ShieldAlert, Eye, EyeOff, MapPin, User, Store,
   Bike, IndianRupee, CheckCircle2, CircleDashed, AlertTriangle, RefreshCw,
   FileDown, FileSpreadsheet, KeyRound, Navigation, AlertOctagon, Send, History
 } from 'lucide-react';
@@ -30,9 +30,9 @@ const STATUS_BADGES = {
   VENDOR_REJECTED: 'bg-red-50 text-red-700 border-red-200',
   REFUNDED: 'bg-purple-50 text-purple-700 border-purple-200',
   ESCALATED: 'bg-amber-50 text-amber-800 border-amber-300',
-  PICKED_UP: 'bg-sky-50 text-sky-700 border-sky-200',
+  PICKED_UP: 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]',
   IN_TRANSIT: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  ARRIVED_AT_STATION: 'bg-blue-50 text-blue-700 border-blue-200'
+  OUT_FOR_DELIVERY: 'bg-[#FFF3F3] text-[#651B2B] border-[#E8A0A8]'
 };
 
 export default function DeliveryInspectionModal({ orderId, onClose, availablePartners = [], onUpdated }) {
@@ -96,14 +96,14 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
       fetchInspection(false);
       return;
     }
-    const purpose = window.prompt('Enter operational reason to reveal masked PNR & passenger contact (will be immutably audit-logged):', 'Customer & train verification');
+    const purpose = window.prompt('Enter operational reason to reveal masked customer contact (will be immutably audit-logged):', 'Customer & address verification');
     if (!purpose) return;
     setRevealLoading(true);
     try {
       const res = await api.post(`/admin/deliveries/${orderId}/reveal-sensitive`, { purpose });
       setData(res?.data ?? res);
       setIsRevealed(true);
-      notify('Sensitive passenger & PNR fields revealed and logged to Audit Trail.');
+      notify('Sensitive customer & address fields revealed and logged to Audit Trail.');
     } catch (err) {
       notify(err?.message || err?.response?.data?.message || 'Unable to reveal sensitive fields.', 'error');
     } finally {
@@ -135,7 +135,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
   };
 
   const handleEscalate = async () => {
-    const reason = window.prompt('Enter priority escalation reason:', 'Station halt approaching — urgent coordination required');
+    const reason = window.prompt('Enter priority escalation reason:', 'Delivery SLA approaching — urgent coordination required');
     if (!reason) return;
     setActionBusy(true);
     try {
@@ -175,11 +175,11 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
     if (!data) return;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
     doc.setFontSize(15);
-    doc.text(`Jain Rail Bhojan — Delivery Audit Report`, 40, 42);
+    doc.text(`Noodle — Delivery Audit Report`, 40, 42);
     doc.setFontSize(10);
     doc.text(`Order: ${data.order.orderNumber} (${data.order.deliveryId})   |   Status: ${data.order.orderStatus}`, 40, 60);
-    doc.text(`Train: ${data.customerAndJourney.trainNumber} (${data.customerAndJourney.trainName}) • Station: ${data.customerAndJourney.deliveryStationCode}`, 40, 75);
-    doc.text(`Passenger: ${data.customerAndJourney.passengerName} (Coach ${data.customerAndJourney.coach}, Seat ${data.customerAndJourney.seat}) • PNR: ${data.customerAndJourney.pnrNumber}`, 40, 90);
+    doc.text(`City: ${data.order.deliveryAddress?.city || 'Local'} • Locality: ${data.order.deliveryAddress?.locality || 'Home Delivery'} (${data.order.deliveryAddress?.pincode || ''})`, 40, 75);
+    doc.text(`Customer: ${data.customerAndJourney?.customerName || data.order.deliveryAddress?.recipientName || 'Customer'} • ${data.order.deliveryAddress?.street || 'Address on file'}`, 40, 90);
     doc.text(`Partner: ${data.partnerEarningsBreakdown.partnerName} (${data.partnerEarningsBreakdown.partnerCode})`, 40, 105);
 
     autoTable(doc, {
@@ -243,7 +243,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
     );
   };
 
-  const isPostPickup = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(data?.order?.orderStatus);
+  const isPostPickup = ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(data?.order?.orderStatus);
 
   return (
     <div className="fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
@@ -251,8 +251,8 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
         {/* Top Header Bar */}
         <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700">
-              <Train className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-[#FCE8E8] border border-[#F1D9DC] flex items-center justify-center text-[#8F2638]">
+              <MapPin className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -272,10 +272,9 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
               </div>
               {data && (
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Train {data.customerAndJourney.trainNumber} ({data.customerAndJourney.trainName}) • Station{' '}
-                  <span className="font-semibold text-slate-700">{data.customerAndJourney.deliveryStationCode}</span> • Coach{' '}
-                  <span className="font-semibold text-slate-700">{data.customerAndJourney.coach}</span> Seat{' '}
-                  <span className="font-semibold text-slate-700">{data.customerAndJourney.seat}</span>
+                  {data.order.deliveryAddress?.locality || 'Home Delivery'} • City{' '}
+                  <span className="font-semibold text-slate-700">{data.order.deliveryAddress?.city || 'Local'}</span> • PIN{' '}
+                  <span className="font-semibold text-slate-700">{data.order.deliveryAddress?.pincode || 'N/A'}</span>
                 </p>
               )}
             </div>
@@ -292,7 +291,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
               }`}
             >
               {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              {isRevealed ? 'Hide Sensitive Data' : 'Reveal PNR & Contact (Audited)'}
+              {isRevealed ? 'Hide Sensitive Data' : 'Reveal Contact & Address (Audited)'}
             </button>
             <button
               onClick={handleExportTimelineCSV}
@@ -311,7 +310,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
             <button
               onClick={handleExportPDF}
               disabled={!data}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#C94C5A] text-white hover:bg-[#A93647] flex items-center gap-1"
             >
               <FileDown className="w-3.5 h-3.5" /> PDF Report
             </button>
@@ -342,7 +341,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
         <div className="flex-1 overflow-y-auto p-5">
           {loading && !data ? (
             <div className="h-64 flex flex-col items-center justify-center text-slate-500">
-              <RefreshCw className="w-7 h-7 animate-spin text-sky-600 mb-2" />
+              <RefreshCw className="w-7 h-7 animate-spin text-[#C94C5A] mb-2" />
               <p className="text-sm font-medium">Loading end-to-end delivery trace...</p>
             </div>
           ) : error ? (
@@ -352,30 +351,30 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
             </div>
           ) : data && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-              {/* Left 7 Cols: Timeline, Items, Railway, GPS */}
+              {/* Left 7 Cols: Timeline, Items, Delivery Area, GPS */}
               <div className="xl:col-span-7 space-y-5">
                 {/* Timeline & 30-Step Milestones */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 bg-slate-50/70">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-sky-600" />
+                      <Clock className="w-4 h-4 text-[#C94C5A]" />
                       <h3 className="font-sans text-sm font-bold text-slate-900">
-                        Complete Chronological Delivery Journey Timeline
+                        Complete Chronological Delivery Timeline
                       </h3>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-semibold border border-sky-200">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#FCE8E8] text-[#8F2638] font-semibold border border-[#F1D9DC]">
                         {data.chronologicalTimeline?.length || 0} Recorded Events
                       </span>
                     </div>
                     <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
                       <button
                         onClick={() => setTimelineTab('chronological')}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition ${timelineTab === 'chronological' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition ${timelineTab === 'chronological' ? 'bg-[#C94C5A] text-white' : 'text-slate-600 hover:bg-slate-100'}`}
                       >
                         Recorded Sequence
                       </button>
                       <button
                         onClick={() => setTimelineTab('milestones')}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition ${timelineTab === 'milestones' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition ${timelineTab === 'milestones' ? 'bg-[#C94C5A] text-white' : 'text-slate-600 hover:bg-slate-100'}`}
                       >
                         Lifecycle Checklist ({data.milestoneChecklist?.filter((m) => m.completed).length}/{data.milestoneChecklist?.length})
                       </button>
@@ -394,7 +393,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                                     ? 'bg-red-100 border-red-500'
                                     : ev.isLegacyDerived
                                       ? 'bg-slate-100 border-slate-400'
-                                      : 'bg-sky-100 border-sky-600'
+                                      : 'bg-[#FCE8E8] border-[#C94C5A]'
                                 }`}
                               />
                               <div className={`p-3 rounded-lg border ${ev.isException ? 'bg-red-50/60 border-red-200' : 'bg-slate-50/70 border-slate-200'}`}>
@@ -406,7 +405,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                                         {ev.actor || ev.actorType}
                                       </span>
                                       {ev.newStatus && (
-                                        <span className="text-[11px] font-mono text-sky-700 font-semibold">
+                                        <span className="text-[11px] font-mono text-[#8F2638] font-semibold">
                                           {ev.previousStatus ? `${ev.previousStatus} → ${ev.newStatus}` : ev.newStatus}
                                         </span>
                                       )}
@@ -465,43 +464,32 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                   </div>
                 </div>
 
-                {/* Live Railway Tracking & Train Status Card */}
+                {/* Doorstep Address & SLA Card */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <Train className="w-4 h-4 text-indigo-600" />
-                      <h3 className="font-sans text-sm font-bold text-slate-900">Railway Integration & Train Halt Tracking</h3>
+                      <MapPin className="w-4 h-4 text-[#C94C5A]" />
+                      <h3 className="font-sans text-sm font-bold text-slate-900">Delivery Address & ETA Overview</h3>
                     </div>
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
-                      data.railwayLiveStatus?.available && !data.railwayLiveStatus?.isFallback
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}>
-                      {data.railwayLiveStatus?.available && !data.railwayLiveStatus?.isFallback ? 'Live Railway Feed' : 'Cached / Stored Schedule'}
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
+                      {data.order.estimatedDeliveryMinutes ? `${data.order.estimatedDeliveryMinutes} min SLA` : 'Live Delivery'}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">Train</p>
-                      <p className="font-bold text-slate-900 mt-0.5">{data.customerAndJourney.trainNumber}</p>
-                      <p className="text-slate-600 truncate">{data.customerAndJourney.trainName}</p>
+                      <p className="text-slate-500">Recipient</p>
+                      <p className="font-bold text-slate-900 mt-0.5">{data.order.deliveryAddress?.recipientName || data.customerAndJourney?.customerName || 'Customer'}</p>
+                      <p className="text-slate-600 truncate">{data.order.deliveryAddress?.phone || ''}</p>
                     </div>
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">Delivery Station</p>
-                      <p className="font-bold text-slate-900 mt-0.5">{data.customerAndJourney.deliveryStationCode}</p>
-                      <p className="text-slate-600 truncate">{data.customerAndJourney.deliveryStationName}</p>
+                      <p className="text-slate-500">Locality & PIN</p>
+                      <p className="font-bold text-slate-900 mt-0.5">{data.order.deliveryAddress?.locality || 'Local Area'}</p>
+                      <p className="text-slate-600 truncate">{data.order.deliveryAddress?.city || ''} • {data.order.deliveryAddress?.pincode || ''}</p>
                     </div>
-                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">Scheduled / ETA</p>
-                      <p className="font-bold text-slate-900 mt-0.5">{data.railwayLiveStatus?.expectedPlatformArrival || 'N/A'}</p>
-                      <p className="text-slate-600">Sched: {data.railwayLiveStatus?.scheduledArrival || 'N/A'}</p>
-                    </div>
-                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">Delay / Platform</p>
-                      <p className={`font-bold mt-0.5 ${(data.railwayLiveStatus?.delayMinutes || 0) > 10 ? 'text-red-600' : 'text-emerald-700'}`}>
-                        {data.railwayLiveStatus?.delayMinutes ? `+${data.railwayLiveStatus.delayMinutes} min` : 'On Time'}
-                      </p>
-                      <p className="text-slate-600">PF: {data.railwayLiveStatus?.platformNumber || 'TBD'}</p>
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 col-span-2">
+                      <p className="text-slate-500">Street Address & Landmark</p>
+                      <p className="font-bold text-slate-900 mt-0.5 truncate">{data.order.deliveryAddress?.street || 'On file'}</p>
+                      <p className="text-slate-600 truncate">{data.order.deliveryAddress?.landmark || 'Standard Doorstep Handover'}</p>
                     </div>
                   </div>
                 </div>
@@ -543,7 +531,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <Navigation className="w-4 h-4 text-sky-600" />
+                      <Navigation className="w-4 h-4 text-[#C94C5A]" />
                       <h3 className="font-sans text-sm font-bold text-slate-900">GPS Telemetry & Route Trail</h3>
                     </div>
                     <span className="text-xs text-slate-500">{data.gpsTrackingTrail?.length || 0} Pings</span>
@@ -567,11 +555,11 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
 
               {/* Right 5 Cols: Customer/Kitchen, Financial Split, Proof, Admin Actions, Audit Trail */}
               <div className="xl:col-span-5 space-y-5">
-                {/* Customer, Journey Seat & Vendor Card */}
+                {/* Customer, Doorstep Address & Vendor Card */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-sans text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-sky-600" /> Passenger & Kitchen Info
+                      <User className="w-4 h-4 text-[#C94C5A]" /> Customer & Kitchen Info
                     </h3>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isRevealed ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
                       {isRevealed ? 'AUDITED REVEAL' : 'PII MASKED'}
@@ -579,20 +567,20 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
                     <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">Passenger</p>
-                      <p className="font-bold text-slate-900">{data.customerAndJourney.passengerName}</p>
-                      <p className="font-mono text-slate-600 mt-0.5">{data.customerAndJourney.passengerPhone}</p>
+                      <p className="text-slate-500">Customer</p>
+                      <p className="font-bold text-slate-900">{data.order.deliveryAddress?.recipientName || data.customerAndJourney?.customerName || 'Customer'}</p>
+                      <p className="font-mono text-slate-600 mt-0.5">{data.order.deliveryAddress?.phone || data.customerAndJourney?.customerPhone}</p>
                     </div>
                     <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                      <p className="text-slate-500">PNR & Berth</p>
-                      <p className="font-mono font-bold text-slate-900">{data.customerAndJourney.pnrNumber}</p>
-                      <p className="text-slate-600 mt-0.5">Coach {data.customerAndJourney.coach} • Seat {data.customerAndJourney.seat}</p>
+                      <p className="text-slate-500">Delivery Address</p>
+                      <p className="font-bold text-slate-900">{data.order.deliveryAddress?.locality || data.order.deliveryAddress?.city || 'Verified Address'}</p>
+                      <p className="text-slate-600 mt-0.5">{data.order.deliveryAddress?.street || 'Doorstep Delivery'} {data.order.deliveryAddress?.pincode ? `(${data.order.deliveryAddress.pincode})` : ''}</p>
                     </div>
                     <div className="col-span-2 p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-start justify-between gap-2">
                       <div>
                         <p className="text-slate-500 flex items-center gap-1"><Store className="w-3.5 h-3.5 text-emerald-600" /> Pickup Kitchen</p>
                         <p className="font-bold text-slate-900 mt-0.5">{data.vendorDetails.kitchenName}</p>
-                        <p className="text-slate-600">{data.vendorDetails.address || 'Address on station record'}</p>
+                        <p className="text-slate-600">{data.vendorDetails.address || data.vendorDetails.city || 'Kitchen address on record'}</p>
                       </div>
                       <span className="font-mono text-slate-600">{data.vendorDetails.phone}</span>
                     </div>
@@ -604,7 +592,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                   {/* Customer Payment Card */}
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5">
                     <h4 className="font-sans text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5 mb-2.5">
-                      <IndianRupee className="w-3.5 h-3.5 text-sky-600" /> Customer Payment
+                      <IndianRupee className="w-3.5 h-3.5 text-[#C94C5A]" /> Customer Payment
                     </h4>
                     <div className="space-y-1.5 text-xs">
                       <div className="flex justify-between"><span className="text-slate-500">Food Subtotal</span><span className="font-semibold">{formatRupees(data.customerPaymentBreakdown.foodSubtotalPaise)}</span></div>
@@ -612,7 +600,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                       <div className="flex justify-between"><span className="text-slate-500">Delivery Charge</span><span className="font-semibold">{formatRupees(data.customerPaymentBreakdown.deliveryFeePaise)}</span></div>
                       <div className="pt-1.5 border-t border-slate-200 flex justify-between font-bold text-slate-900">
                         <span>Total Paid</span>
-                        <span className="text-sky-700">{formatRupees(data.customerPaymentBreakdown.totalPayablePaise)}</span>
+                        <span className="text-[#8F2638]">{formatRupees(data.customerPaymentBreakdown.totalPayablePaise)}</span>
                       </div>
                       <div className="pt-1 text-[11px] text-slate-500">
                         {data.customerPaymentBreakdown.paymentMethod} • <span className="font-semibold text-slate-700">{data.customerPaymentBreakdown.paymentStatus}</span>
@@ -643,7 +631,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                 {/* OTP & Delivery Proof Card */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
                   <h3 className="font-sans text-sm font-bold text-slate-900 flex items-center gap-1.5 mb-3">
-                    <KeyRound className="w-4 h-4 text-sky-600" /> Handover Proof & OTP Verification
+                    <KeyRound className="w-4 h-4 text-[#C94C5A]" /> Handover Proof & OTP Verification
                   </h3>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className={`p-2.5 rounded-lg border ${data.deliveryProof.vendorPickupOtpVerified ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
@@ -654,7 +642,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                       <p className="text-[11px] text-slate-500 mt-0.5">{formatDateTime(data.deliveryProof.vendorPickupVerifiedAt)}</p>
                     </div>
                     <div className={`p-2.5 rounded-lg border ${data.deliveryProof.customerDeliveryOtpVerified ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
-                      <p className="font-semibold text-slate-700">Passenger Delivery OTP</p>
+                      <p className="font-semibold text-slate-700">Customer Delivery OTP</p>
                       <p className="font-bold mt-0.5 text-slate-900">
                         {data.deliveryProof.customerDeliveryOtpVerified ? 'Verified ✓' : 'Not Verified'}
                       </p>
@@ -666,13 +654,13 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                 {/* Operational Admin Controls */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
                   <h3 className="font-sans text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-sky-600" /> Admin Operational Controls
+                    <ShieldCheck className="w-4 h-4 text-[#C94C5A]" /> Admin Operational Controls
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {!['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(data.order.orderStatus) && (
                       <button
                         onClick={() => setShowReassign((v) => !v)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C94C5A] text-white hover:bg-[#A93647]"
                       >
                         Reassign Partner
                       </button>
@@ -709,7 +697,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                         <option value="">Select approved partner...</option>
                         {availablePartners.filter((p) => p.status === 'APPROVED').map((p) => (
                           <option key={p._id} value={p._id}>
-                            {p.fullName} ({p.isOnline ? 'Online' : 'Offline'}) • {(p.assignedStations || p.preferredStations || []).join(', ')}
+                            {p.fullName} ({p.isOnline ? 'Online' : 'Offline'}) • {(p.servicePincodes || p.serviceCities || []).join(', ') || 'Local'}
                           </option>
                         ))}
                       </select>

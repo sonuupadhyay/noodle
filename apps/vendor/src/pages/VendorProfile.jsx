@@ -14,7 +14,6 @@ import {
   Save,
   X,
   FileText,
-  Train,
   Check,
   Landmark,
   Search,
@@ -38,7 +37,15 @@ export default function VendorProfile() {
     city: '',
     state: '',
     pincode: '',
-    deliveryStations: '',
+    serviceCities: '',
+    serviceLocalities: '',
+    servicePincodes: '',
+    deliveryRadiusKm: 8,
+    estimatedDeliveryMinutes: 35,
+    deliveryFeeRupees: 0,
+    minOrderRupees: 99,
+    cuisines: '',
+    description: '',
     dailyCapacity: 100,
     maxOrdersPerHour: 15,
     // Bank Details
@@ -82,7 +89,15 @@ export default function VendorProfile() {
           city: res.data.address?.city || '',
           state: res.data.address?.state || '',
           pincode: res.data.address?.pincode || '',
-          deliveryStations: (res.data.deliveryStations || []).join(', '),
+          serviceCities: (res.data.serviceCities || []).join(', '),
+          serviceLocalities: (res.data.serviceLocalities || []).join(', '),
+          servicePincodes: (res.data.servicePincodes || []).join(', '),
+          deliveryRadiusKm: res.data.deliveryRadiusKm ?? 8,
+          estimatedDeliveryMinutes: res.data.estimatedDeliveryMinutes ?? 35,
+          deliveryFeeRupees: Math.round((res.data.deliveryFeePaise || 0) / 100),
+          minOrderRupees: Math.round((res.data.minOrderPaise ?? 9900) / 100),
+          cuisines: (res.data.cuisines || []).join(', '),
+          description: res.data.description || '',
           dailyCapacity: res.data.cookingCapacity?.dailyCapacity || 100,
           maxOrdersPerHour: res.data.cookingCapacity?.maxOrdersPerHour || 15,
           accountHolder: b.accountHolder || '',
@@ -170,21 +185,30 @@ export default function VendorProfile() {
 
     setSaving(true);
     try {
-      const stations = formData.deliveryStations
-        .split(',')
-        .map((s) => s.trim().toUpperCase())
-        .filter(Boolean);
+      const parseCsv = (val, upper = false) =>
+        (val || '')
+          .split(',')
+          .map((s) => (upper ? s.trim().toUpperCase() : s.trim()))
+          .filter(Boolean);
 
       const payload = {
         kitchenName: formData.kitchenName,
         ownerName: formData.ownerName,
+        description: formData.description,
+        cuisines: parseCsv(formData.cuisines),
         address: {
           street: formData.street,
           city: formData.city,
           state: formData.state,
           pincode: formData.pincode
         },
-        deliveryStations: stations,
+        serviceCities: parseCsv(formData.serviceCities),
+        serviceLocalities: parseCsv(formData.serviceLocalities),
+        servicePincodes: parseCsv(formData.servicePincodes),
+        deliveryRadiusKm: Number(formData.deliveryRadiusKm) || 8,
+        estimatedDeliveryMinutes: Number(formData.estimatedDeliveryMinutes) || 35,
+        deliveryFeePaise: Math.round((Number(formData.deliveryFeeRupees) || 0) * 100),
+        minOrderPaise: Math.round((Number(formData.minOrderRupees) || 0) * 100),
         cookingCapacity: {
           dailyCapacity: Number(formData.dailyCapacity),
           maxOrdersPerHour: Number(formData.maxOrdersPerHour)
@@ -225,7 +249,7 @@ export default function VendorProfile() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Kitchen Profile & Operational Settings</h1>
           <p className="text-xs text-gray-500">
-            Official business identity, verified address, delivery station assignments & Ahimsa compliance details
+            Official business identity, verified address, delivery service areas, pricing & Ahimsa compliance details
           </p>
         </div>
         {!editing ? (
@@ -347,13 +371,91 @@ export default function VendorProfile() {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Serving Railway Stations (comma separated)</label>
+              <label className="block font-semibold text-gray-700 mb-1">Serviceable Cities (comma separated)</label>
               <input
                 type="text"
-                placeholder="e.g. NDLS, BRC, ST, MMCT"
-                value={formData.deliveryStations}
-                onChange={(e) => setFormData({ ...formData, deliveryStations: e.target.value })}
+                placeholder="e.g. Indore, Bhopal, Ahmedabad"
+                value={formData.serviceCities}
+                onChange={(e) => setFormData({ ...formData, serviceCities: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-gray-700 mb-1">Serviceable Localities</label>
+              <input
+                type="text"
+                placeholder="e.g. Vijay Nagar, Palasia, Navrangpura"
+                value={formData.serviceLocalities}
+                onChange={(e) => setFormData({ ...formData, serviceLocalities: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-gray-700 mb-1">Serviceable PIN Codes</label>
+              <input
+                type="text"
+                placeholder="e.g. 452001, 452010"
+                value={formData.servicePincodes}
+                onChange={(e) => setFormData({ ...formData, servicePincodes: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-gray-700 mb-1">Cuisines (comma separated)</label>
+              <input
+                type="text"
+                placeholder="e.g. Pure Jain, Satvik Thali, North Indian, Sweets"
+                value={formData.cuisines}
+                onChange={(e) => setFormData({ ...formData, cuisines: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-gray-700 mb-1">Delivery Radius (km) & ETA (mins)</label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={formData.deliveryRadiusKm}
+                  onChange={(e) => setFormData({ ...formData, deliveryRadiusKm: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+                  placeholder="Radius km"
+                />
+                <input
+                  type="number"
+                  value={formData.estimatedDeliveryMinutes}
+                  onChange={(e) => setFormData({ ...formData, estimatedDeliveryMinutes: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+                  placeholder="ETA mins"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-gray-700 mb-1">Delivery Fee (₹) & Min Order (₹)</label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={formData.deliveryFeeRupees}
+                  onChange={(e) => setFormData({ ...formData, deliveryFeeRupees: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+                  placeholder="Delivery ₹"
+                />
+                <input
+                  type="number"
+                  value={formData.minOrderRupees}
+                  onChange={(e) => setFormData({ ...formData, minOrderRupees: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
+                  placeholder="Min order ₹"
+                />
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-gray-700 mb-1">Restaurant Description</label>
+              <textarea
+                rows={2}
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Tell customers about your pure Jain & Satvik culinary heritage..."
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
               />
             </div>
 
@@ -628,7 +730,7 @@ export default function VendorProfile() {
 
             <div className="text-xs space-y-2 text-gray-700">
               <p className="font-semibold text-gray-900 text-sm">
-                {vendor?.address?.street || 'Shop 12, Station Road'}
+                {vendor?.address?.street || 'Kitchen Address Not Set'}
               </p>
               <p>{vendor?.address?.city || 'New Delhi'}, {vendor?.address?.state || 'Delhi'} - {vendor?.address?.pincode || '110001'}</p>
               <p className="text-[11px] text-gray-400 pt-2">
@@ -637,17 +739,24 @@ export default function VendorProfile() {
             </div>
 
             <div className="pt-3 border-t">
-              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Connected Railway Stations:</p>
+              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Serviceable Cities & PIN Codes ({vendor?.deliveryRadiusKm || 8} km radius):</p>
               <div className="flex flex-wrap gap-1.5">
-                {(vendor?.deliveryStations && vendor.deliveryStations.length > 0) ? (
-                  vendor.deliveryStations.map((code) => (
-                    <span key={code} className="px-2.5 py-1 bg-cream text-maroon font-bold text-xs rounded-lg border border-saffron/40 flex items-center space-x-1">
-                      <Train size={12} />
-                      <span>{code}</span>
-                    </span>
-                  ))
+                {((vendor?.serviceCities?.length || vendor?.servicePincodes?.length)) ? (
+                  <>
+                    {(vendor?.serviceCities || []).map((city) => (
+                      <span key={city} className="px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] font-bold text-xs rounded-lg border border-[#F1D9DC] flex items-center space-x-1">
+                        <MapPin size={12} />
+                        <span>{city}</span>
+                      </span>
+                    ))}
+                    {(vendor?.servicePincodes || []).map((pin) => (
+                      <span key={pin} className="px-2.5 py-1 bg-[#FFF3F3] text-[#651B2B] font-mono font-bold text-xs rounded-lg border border-[#F1D9DC]">
+                        {pin}
+                      </span>
+                    ))}
+                  </>
                 ) : (
-                  <span className="text-xs text-gray-400">No specific station assigned. Click Edit to add.</span>
+                  <span className="text-xs text-gray-400">No service areas configured yet. Click Edit Profile or go to Service Areas.</span>
                 )}
               </div>
             </div>
@@ -700,7 +809,7 @@ export default function VendorProfile() {
 
             <div className="pt-2 text-[11px] text-gray-500 flex items-center space-x-1.5">
               <CheckCircle2 size={13} className="text-green-600" />
-              <span>Smart auto-throttle protects kitchen from train rush overload</span>
+              <span>Smart auto-throttle protects kitchen from peak meal rush overload</span>
             </div>
           </div>
 

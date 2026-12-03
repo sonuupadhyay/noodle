@@ -10,6 +10,9 @@ import { generateOrderNumber, generateNumericOTP, hashString } from '../utils/he
 
 test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
   await connectDB();
+  t.after(async () => {
+    await mongoose.disconnect();
+  });
 
   let customerUser, vendor, deliveryPartner, foodItem, order;
 
@@ -23,7 +26,7 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
     if (!customerUser) {
       customerUser = await User.create({
         phone: '9900000001',
-        name: 'Test Passenger',
+        name: 'Test Customer',
         role: 'CUSTOMER'
       });
       createdCustomer = true;
@@ -45,7 +48,15 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
         kitchenName: 'Test Ahimsa Rasoi',
         ownerName: 'Test Kitchen Owner',
         status: 'APPROVED',
-        deliveryStations: ['BPL']
+        address: {
+          street: '12 Kolar Road',
+          locality: 'Kolar Road',
+          city: 'Bhopal',
+          state: 'Madhya Pradesh',
+          pincode: '462001'
+        },
+        serviceCities: ['Bhopal'],
+        servicePincodes: ['462001']
       });
       createdVendor = true;
     }
@@ -77,7 +88,9 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
       deliveryPartner = await DeliveryPartner.create({
         user: dUser._id,
         fullName: 'Test Delivery Rider',
-        preferredStations: ['BPL'],
+        operatingCity: 'Bhopal',
+        serviceCities: ['Bhopal'],
+        servicePincodes: ['462001'],
         status: 'APPROVED',
         isOnline: true
       });
@@ -103,22 +116,22 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
       orderNumber: generateOrderNumber(),
       customer: customerUser._id,
       vendor: vendor._id,
-      trainNumber: '12952',
-      trainName: 'Tejas Rajdhani Express',
-      deliveryStationCode: vendor.deliveryStations[0],
-      deliveryStationName: 'Station Hub',
-      coach: 'B3',
-      seat: '24',
-      passengerName: customerUser.name || 'Praveen Jain',
-      passengerPhone: customerUser.phone,
-      journeyDate: new Date(),
-      expectedArrival: '21:30',
+      deliveryAddress: {
+        label: 'Home',
+        recipientName: customerUser.name || 'Praveen Jain',
+        phone: customerUser.phone,
+        street: '12 Kolar Road',
+        locality: 'Kolar Road',
+        city: 'Bhopal',
+        pincode: '462042'
+      },
+      estimatedDeliveryMinutes: 35,
       items: [{
         foodItem: foodItem._id,
         name: foodItem.name,
         quantity: 1,
-        pricePaise: foodItem.pricePaise,
-        subtotalPaise: foodItem.pricePaise
+        unitPricePaise: foodItem.pricePaise,
+        totalPricePaise: foodItem.pricePaise
       }],
       pricing,
       orderStatus: 'ORDER_PLACED',
@@ -166,14 +179,14 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
     assert.equal(pickedUpOrder.orderStatus, 'PICKED_UP');
   });
 
-  await t.test('5. Delivery Partner transit & station platform arrival', async () => {
+  await t.test('5. Delivery Partner transit & out for doorstep delivery', async () => {
     await orderEngine.transitionStatus(order._id, 'IN_TRANSIT', 'DELIVERY_PARTNER');
-    const arrivedOrder = await orderEngine.transitionStatus(order._id, 'ARRIVED_AT_STATION', 'DELIVERY_PARTNER');
-    assert.equal(arrivedOrder.orderStatus, 'ARRIVED_AT_STATION');
+    const outOrder = await orderEngine.transitionStatus(order._id, 'OUT_FOR_DELIVERY', 'DELIVERY_PARTNER');
+    assert.equal(outOrder.orderStatus, 'OUT_FOR_DELIVERY');
   });
 
   await t.test('6. Delivery Partner verifies customer Delivery OTP -> DELIVERED!', async () => {
-    // Partner enters OTP '8821' given by passenger
+    // Partner enters OTP '8821' given by customer
     const verifyDeliv = await orderEngine.verifyDeliveryOTP(order._id, '8821', deliveryPartner._id);
     assert.equal(verifyDeliv.success, true);
 
@@ -195,7 +208,5 @@ test('Full Multi-Portal Cross-Lifecycle E2E Test', async (t) => {
       await DeliveryPartner.deleteOne({ _id: deliveryPartner._id });
     }
   });
-
-  await mongoose.disconnect();
 });
 

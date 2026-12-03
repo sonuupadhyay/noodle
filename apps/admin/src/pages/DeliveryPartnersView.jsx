@@ -38,13 +38,13 @@ export default function DeliveryPartnersView() {
   const location = useLocation();
   const [partners, setPartners] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [filterOptions, setFilterOptions] = useState({ cities: [], stations: [], vehicleTypes: [] });
+  const [filterOptions, setFilterOptions] = useState({ cities: [], pincodes: [], vehicleTypes: [] });
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [workModeFilter, setWorkModeFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('ALL');
-  const [stationFilter, setStationFilter] = useState('ALL');
+  const [pincodeFilter, setPincodeFilter] = useState('ALL');
   const [vehicleFilter, setVehicleFilter] = useState('ALL');
   const [onlineFilter, setOnlineFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -99,7 +99,7 @@ export default function DeliveryPartnersView() {
       if (res.success && res.data?.partners) {
         setPartners(res.data.partners);
         setSummary(res.data.summary || null);
-        setFilterOptions(res.data.filterOptions || { cities: [], stations: [], vehicleTypes: [] });
+        setFilterOptions(res.data.filterOptions || { cities: [], pincodes: [], vehicleTypes: [] });
         if (selectedPartner) {
           const fresh = res.data.partners.find((p) => p._id === selectedPartner._id);
           if (fresh) setSelectedPartner(fresh);
@@ -178,11 +178,11 @@ export default function DeliveryPartnersView() {
     }
   };
 
-  // Client-side search and work mode / city / station / vehicle / online filters
+  // Client-side search and work mode / city / pincode / vehicle / online filters
   const filteredPartners = partners.filter((p) => {
     if (workModeFilter && p.workMode !== workModeFilter) return false;
     if (cityFilter !== 'ALL' && (p.city || p.operatingCity || p.address?.city || '').toLowerCase() !== cityFilter.toLowerCase()) return false;
-    if (stationFilter !== 'ALL' && !(p.assignedStations || p.preferredStations || []).includes(stationFilter)) return false;
+    if (pincodeFilter !== 'ALL' && !(p.servicePincodes || p.serviceCities || []).includes(pincodeFilter)) return false;
     if (vehicleFilter !== 'ALL' && (p.vehicleType || p.vehicle?.vehicleType || '').toLowerCase() !== vehicleFilter.toLowerCase()) return false;
     if (onlineFilter === 'ONLINE' && !p.isOnline) return false;
     if (onlineFilter === 'OFFLINE' && p.isOnline) return false;
@@ -193,9 +193,9 @@ export default function DeliveryPartnersView() {
     const nameMatch = (p.fullName || '').toLowerCase().includes(q);
     const phoneMatch = (p.user?.phone || p.phone || p.maskedPhone || '').toLowerCase().includes(q);
     const vehicleMatch = (p.vehicle?.vehicleNumber || p.vehicleNumber || '').toLowerCase().includes(q);
-    const stationMatch = (p.assignedStations || p.preferredStations || []).some((stn) => (stn || '').toLowerCase().includes(q));
+    const areaMatch = [...(p.servicePincodes || []), ...(p.serviceCities || []), ...(p.serviceLocalities || [])].some((a) => (a || '').toLowerCase().includes(q));
     const cityMatch = (p.city || p.operatingCity || '').toLowerCase().includes(q);
-    return idMatch || nameMatch || phoneMatch || vehicleMatch || stationMatch || cityMatch;
+    return idMatch || nameMatch || phoneMatch || vehicleMatch || areaMatch || cityMatch;
   });
 
   const handleExportDirectoryCSV = () => {
@@ -206,7 +206,7 @@ export default function DeliveryPartnersView() {
         phone: p.maskedPhone || p.user?.phone || '',
         email: p.maskedEmail || p.user?.email || '',
         city: p.city || p.operatingCity || '',
-        stations: (p.assignedStations || p.preferredStations || []).join(', '),
+        serviceAreas: [...(p.servicePincodes || []), ...(p.serviceCities || [])].join(', '),
         vehicle: `${p.vehicleType || p.vehicle?.vehicleType || ''} (${p.vehicleNumber || p.vehicle?.vehicleNumber || ''})`,
         onlineStatus: p.isOnline ? 'Online' : 'Offline',
         dutyStatus: p.dutyStatus || '',
@@ -231,7 +231,7 @@ export default function DeliveryPartnersView() {
         fullName: p.fullName,
         phone: p.maskedPhone || p.user?.phone || '',
         city: p.city || p.operatingCity || '',
-        stations: (p.assignedStations || p.preferredStations || []).join(', '),
+        serviceAreas: [...(p.servicePincodes || []), ...(p.serviceCities || [])].join(', '),
         vehicle: `${p.vehicleType || p.vehicle?.vehicleType || ''} (${p.vehicleNumber || p.vehicle?.vehicleNumber || ''})`,
         onlineStatus: p.isOnline ? 'Online' : 'Offline',
         totalAssigned: p.stats?.totalAssigned ?? p.totalDeliveries ?? 0,
@@ -263,8 +263,8 @@ export default function DeliveryPartnersView() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold font-display text-maroon">Railway Delivery Fleet Operations & History</h1>
-          <p className="text-xs text-gray-500">Click any delivery partner to inspect complete delivery history, customer & train details, chronological timelines, financial ledgers, and 3D analytics</p>
+          <h1 className="text-xl font-bold font-display text-[#8F2638]">Marketplace Delivery Fleet Operations & History</h1>
+          <p className="text-xs text-gray-500">Click any delivery partner to inspect complete delivery history, customer & address details, chronological timelines, financial ledgers, and 3D analytics</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
@@ -308,7 +308,7 @@ export default function DeliveryPartnersView() {
           <div className="bg-white rounded-xl border border-gray-200 p-3.5 shadow-xs">
             <p className="text-[11px] font-medium text-gray-500">Completed Deliveries</p>
             <p className="text-lg font-extrabold text-gray-900 mt-0.5">{summary.totalDeliveriesAll}</p>
-            <p className="text-[10px] text-sky-700 font-semibold">{summary.activeDeliveriesNow} Active now</p>
+            <p className="text-[10px] text-[#8F2638] font-semibold">{summary.activeDeliveriesNow} Active now</p>
           </div>
           <div className="bg-white rounded-xl border border-gray-200 p-3.5 shadow-xs">
             <p className="text-[11px] font-medium text-gray-500">Pending KYC Reviews</p>
@@ -337,7 +337,7 @@ export default function DeliveryPartnersView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Partner Name, ID, mobile, city, vehicle, station..."
+              placeholder="Search Partner Name, ID, mobile, city, vehicle, PIN code..."
               className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-maroon focus:ring-1 focus:ring-maroon"
             />
           </div>
@@ -387,12 +387,12 @@ export default function DeliveryPartnersView() {
             </select>
 
             <select
-              value={stationFilter}
-              onChange={(e) => setStationFilter(e.target.value)}
+              value={pincodeFilter}
+              onChange={(e) => setPincodeFilter(e.target.value)}
               className="text-xs border border-gray-300 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:border-maroon font-medium"
             >
-              <option value="ALL">All Stations</option>
-              {filterOptions.stations.map((s) => <option key={s} value={s}>{s}</option>)}
+              <option value="ALL">All PIN Codes</option>
+              {(filterOptions.pincodes || []).map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
 
             <select
@@ -415,7 +415,7 @@ export default function DeliveryPartnersView() {
               <tr className="bg-cream/60 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">Partner & Contact</th>
                 <th className="py-3 px-4">Fleet Mode, City & Area</th>
-                <th className="py-3 px-4">Assigned Stations</th>
+                <th className="py-3 px-4">Service PIN Codes</th>
                 <th className="py-3 px-4">Vehicle Details</th>
                 <th className="py-3 px-4">Delivery Metrics</th>
                 <th className="py-3 px-4">Earnings & Payouts</th>
@@ -435,14 +435,14 @@ export default function DeliveryPartnersView() {
                   <tr
                     key={p._id}
                     onClick={() => { setProfileInitialTab(isSettlementsTab ? 'earnings' : 'overview'); setProfilePartnerId(p._id); }}
-                    className="hover:bg-sky-50/50 cursor-pointer transition"
+                    className="hover:bg-[#FFF3F3] cursor-pointer transition"
                   >
                     <td className="py-3 px-4">
                       <div className="flex items-center space-x-2.5">
                         {p.profilePhotoUrl ? (
                           <img src={p.profilePhotoUrl} alt={p.fullName} className="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0" />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-[#FCE8E8] text-[#8F2638] font-bold flex items-center justify-center shrink-0">
                             {p.fullName?.charAt(0) || 'P'}
                           </div>
                         )}
@@ -464,23 +464,23 @@ export default function DeliveryPartnersView() {
                     <td className="py-3 px-4">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         p.workMode === 'CITY_WIDE'
-                          ? 'bg-blue-50 text-railBlue border-blue-200'
+                          ? 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]'
                           : 'bg-amber-50 text-amber-900 border-amber-200'
                       }`}>
-                        {p.workMode === 'CITY_WIDE' ? 'City-Wide Runner' : 'Dedicated Kitchen Fleet'}
+                        {p.workMode === 'CITY_WIDE' ? 'City-Wide Partner' : 'Dedicated Kitchen Fleet'}
                       </span>
                       <p className="text-[11px] font-semibold text-gray-700 mt-1">
-                        {p.city || p.operatingCity || p.address?.city || 'Train Platform'}
+                        {p.city || p.operatingCity || p.address?.city || 'Local Zone'}
                       </p>
                       <p className="text-[10px] text-gray-400 truncate max-w-[150px]">
-                        {(p.serviceAreas || []).join(', ')}
+                        {(p.serviceAreas || p.serviceLocalities || []).join(', ')}
                       </p>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1 max-w-[160px]">
-                        {(p.assignedStations || p.preferredStations || []).map((stn) => (
-                          <span key={stn} className="px-1.5 py-0.5 bg-blue-100 text-railBlue text-[10px] font-bold rounded">
-                            {stn}
+                        {(p.servicePincodes?.length ? p.servicePincodes : p.serviceCities || []).map((area) => (
+                          <span key={area} className="px-1.5 py-0.5 bg-[#FCE8E8] text-[#8F2638] text-[10px] font-bold rounded font-mono">
+                            {area}
                           </span>
                         ))}
                       </div>
@@ -517,7 +517,7 @@ export default function DeliveryPartnersView() {
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-1.5">
                         <button
                           onClick={() => { setProfileInitialTab(isSettlementsTab ? 'earnings' : 'history'); setProfilePartnerId(p._id); }}
-                          className="px-2.5 py-1 bg-sky-600 text-white rounded-lg text-[11px] font-semibold hover:bg-sky-700 transition inline-flex items-center space-x-1"
+                          className="px-2.5 py-1 bg-[#8F2638] text-white rounded-lg text-[11px] font-semibold hover:bg-[#651B2B] transition inline-flex items-center space-x-1"
                         >
                           <History size={12} />
                           <span>Operations & History</span>
@@ -562,7 +562,7 @@ export default function DeliveryPartnersView() {
                   <th className="py-2.5 px-4">Partner</th>
                   <th className="py-2.5 px-4">Live Beneficiary Bank Details</th>
                   <th className="py-2.5 px-4">Delivery ID & Order #</th>
-                  <th className="py-2.5 px-4">Train & Station</th>
+                  <th className="py-2.5 px-4">Locality & PIN</th>
                   <th className="py-2.5 px-4">Delivery Date</th>
                   <th className="py-2.5 px-4 text-right">Partner Earning</th>
                   <th className="py-2.5 px-4 text-right">Remaining Payable</th>
@@ -580,16 +580,16 @@ export default function DeliveryPartnersView() {
                     <td className="py-2.5 px-4">
                       <span className="font-bold text-slate-800 block">{ud.bankDetails?.accountHolder || ud.partnerName} • {ud.bankDetails?.bankName || 'Not Provided'}</span>
                       <span className="font-mono text-[10px] text-slate-700 select-all">
-                        A/C: <b>{ud.bankDetails?.accountNumber || ud.bankDetails?.maskedAccountNumber || 'Not Provided'}</b> | IFSC: <b className="text-sky-700">{ud.bankDetails?.ifsc || 'N/A'}</b>
+                        A/C: <b>{ud.bankDetails?.accountNumber || ud.bankDetails?.maskedAccountNumber || 'Not Provided'}</b> | IFSC: <b className="text-[#8F2638]">{ud.bankDetails?.ifsc || 'N/A'}</b>
                       </span>
                     </td>
                     <td className="py-2.5 px-4">
                       <span className="font-mono font-bold text-slate-900">{ud.deliveryId}</span>
-                      <span className="block font-mono text-[10px] text-sky-700">{ud.orderNumber}</span>
+                      <span className="block font-mono text-[10px] text-[#8F2638]">{ud.orderNumber}</span>
                     </td>
                     <td className="py-2.5 px-4">
-                      <span>{ud.trainNumber} ({ud.stationCode})</span>
-                      <span className="block text-[10px] text-slate-500">Coach {ud.coach} • Seat {ud.seat}</span>
+                      <span>{ud.locality || ud.city || 'Local Delivery'}</span>
+                      <span className="block text-[10px] text-slate-500">{ud.pincode || ''}</span>
                     </td>
                     <td className="py-2.5 px-4 text-slate-600">
                       {ud.deliveryDate ? new Date(ud.deliveryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
@@ -742,7 +742,7 @@ export default function DeliveryPartnersView() {
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-gray-900">Step 2: Vehicle & Driving License</h3>
-                    <p className="text-[11px] text-gray-500">Railway Platform Transit Clearance</p>
+                    <p className="text-[11px] text-gray-500">Neighborhood Fleet Transit Clearance</p>
                   </div>
                 </div>
 
@@ -766,7 +766,7 @@ export default function DeliveryPartnersView() {
 
                   <div className="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-center space-x-2">
                     <CheckCircle size={15} className="text-emerald-600 shrink-0" />
-                    <span>Railway Police Clearance: {selectedPartner.documents?.policeVerificationStatus || 'DECLARED_CLEAN'}</span>
+                    <span>Background Police Clearance: {selectedPartner.documents?.policeVerificationStatus || 'DECLARED_CLEAN'}</span>
                   </div>
                 </div>
               </div>
@@ -778,8 +778,8 @@ export default function DeliveryPartnersView() {
                     <CreditCard size={18} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-gray-900">Steps 3 & 4: Payout & Railway Stations</h3>
-                    <p className="text-[11px] text-gray-500">₹35/Delivery + Station Coverage</p>
+                    <h3 className="font-bold text-sm text-gray-900">Steps 3 & 4: Payout & Service Coverage</h3>
+                    <p className="text-[11px] text-gray-500">Per-Delivery Payout + PIN / City Zones</p>
                   </div>
                 </div>
 
@@ -829,11 +829,11 @@ export default function DeliveryPartnersView() {
                   </div>
 
                   <div className="pt-2 border-t">
-                    <span className="text-gray-400 text-[11px] block font-medium mb-1">Station Platform Clearance</span>
+                    <span className="text-gray-400 text-[11px] block font-medium mb-1">Assigned Service PINs & Cities</span>
                     <div className="flex flex-wrap gap-1">
-                      {selectedPartner.preferredStations?.map((stn) => (
-                        <span key={stn} className="px-2.5 py-1 bg-maroon text-white font-bold text-xs rounded-lg shadow-xs">
-                          {stn}
+                      {[...(selectedPartner.servicePincodes || []), ...(selectedPartner.serviceCities || [])].map((area) => (
+                        <span key={area} className="px-2.5 py-1 bg-[#C94C5A] text-white font-bold text-xs rounded-lg shadow-xs">
+                          {area}
                         </span>
                       ))}
                     </div>

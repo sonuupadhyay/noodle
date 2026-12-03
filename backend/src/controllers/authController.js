@@ -28,7 +28,6 @@ export async function sendOtp(req, res, next) {
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER',
       'ADMIN'
     ];
@@ -139,7 +138,6 @@ export async function verifyOtp(req, res, next) {
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER',
       'ADMIN'
     ];

@@ -176,11 +176,11 @@ export default function CmsView() {
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-500 block uppercase">SEO Title</label>
-                    <p className="font-medium text-gray-800">{p.seoTitle || `${p.title} | Pavitra Jain Meals`}</p>
+                    <p className="font-medium text-gray-800">{p.seoTitle || `${p.title} | Noodle`}</p>
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-500 block uppercase">Meta Description</label>
-                    <p className="text-gray-600 text-[11px] line-clamp-2">{p.metaDescription || '100% Satvik Pure Jain food delivery directly to your train seat.'}</p>
+                    <p className="text-gray-600 text-[11px] line-clamp-2">{p.metaDescription || '100% Satvik Pure Jain food delivery directly to your doorstep.'}</p>
                   </div>
                   <button
                     onClick={() => {

@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Package,
-  Train,
+  MapPin,
   Check,
   AlertCircle
 } from 'lucide-react';
@@ -63,7 +63,7 @@ export default function VendorPickup() {
     <div className="space-y-6 text-xs">
       <div className="border-b pb-4">
         <h1 className="text-xl font-bold font-display text-maroon">Delivery Partner Pickup & Handover</h1>
-        <p className="text-xs text-gray-500">Verify station delivery runners via 4-digit pickup OTP before releasing sealed food boxes</p>
+        <p className="text-xs text-gray-500">Verify delivery riders via 4-digit pickup OTP before releasing sealed food boxes</p>
       </div>
 
       {loading ? (
@@ -89,15 +89,15 @@ export default function VendorPickup() {
                     <h3 className="font-bold text-base text-gray-900 mt-1">{ord.orderNumber}</h3>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-maroon text-sm">{ord.deliveryStationCode}</span>
-                    <span className="text-[10px] text-gray-500 block">Coach {ord.coach} • Seat {ord.seat}</span>
+                    <span className="font-bold text-[#8F2638] text-sm">{ord.deliveryAddress?.city || 'Local'}</span>
+                    <span className="text-[10px] text-gray-500 block">{ord.deliveryAddress?.locality} • {ord.deliveryAddress?.pincode}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-cream/70 rounded-2xl border border-saffron/30 space-y-1">
-                  <p className="font-bold text-railBlue">{ord.trainNumber} - {ord.trainName}</p>
+                <div className="p-3 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] space-y-1">
+                  <p className="font-bold text-[#8F2638] flex items-center gap-1"><MapPin size={12} /> {ord.deliveryAddress?.recipientName || 'Customer'} ({ord.deliveryAddress?.street})</p>
                   <p className="text-gray-600">
-                    Items Sealed: {ord.items?.map(i => `${i.quantity}x ${i.foodName}`).join(', ')}
+                    Items Sealed: {ord.items?.map(i => `${i.quantity}x ${i.name || i.foodName}`).join(', ')}
                   </p>
                 </div>
 
@@ -107,7 +107,7 @@ export default function VendorPickup() {
                     <div>
                       <span className="text-[10px] text-purple-900 font-bold block uppercase">Assigned Delivery Runner</span>
                       <p className="font-bold text-gray-900 text-sm">{ord.deliveryPartner.fullName}</p>
-                      <p className="text-[10px] text-gray-500">Vehicle: {ord.deliveryPartner.vehicle?.model || 'Platform Runner'}</p>
+                      <p className="text-[10px] text-gray-500">Vehicle: {ord.deliveryPartner.vehicle?.vehicleType || 'City Rider'}</p>
                     </div>
                     <span className="px-2 py-1 bg-white text-purple-900 rounded-lg font-bold text-xs border border-purple-200">
                       4.9 ★

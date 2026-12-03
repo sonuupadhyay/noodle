@@ -94,7 +94,7 @@ export default function FinanceDashboard3D({ onNavigateTab, legacySummary = {}, 
     { label: 'Total Platform Revenue', value: fmtPaise(k.totalPlatformRevenuePaise), sub: `Commission (${dashboard?.activeCommissionPercent ?? 20}%) + Fees`, color: 'text-maroon', icon: TrendingUp, bg: 'bg-red-50' },
     { label: 'Total Vendor Payables', value: fmtPaise(k.totalVendorPayablesPaise), sub: 'Delivered kitchen share earned', color: 'text-emerald-700', icon: ArrowUpRight, bg: 'bg-emerald-50' },
     { label: 'Total Fleet Payables', value: fmtPaise(k.totalFleetPayablesPaise), sub: 'Delivered partner share earned', color: 'text-blue-700', icon: Bike, bg: 'bg-blue-50' },
-    { label: 'Total Delivery Charges', value: fmtPaise(k.totalDeliveryChargesPaise), sub: 'Collected coach delivery fees', color: 'text-indigo-700', icon: ArrowDownLeft, bg: 'bg-indigo-50' },
+    { label: 'Total Delivery Charges', value: fmtPaise(k.totalDeliveryChargesPaise), sub: 'Collected doorstep delivery fees', color: 'text-[#8F2638]', icon: ArrowDownLeft, bg: 'bg-[#FCE8E8]' },
     { label: 'Total Platform Fees', value: fmtPaise(k.totalPlatformFeesPaise), sub: 'Platform technology fees', color: 'text-violet-700', icon: Layers, bg: 'bg-violet-50' },
     { label: 'Total Commission Revenue', value: fmtPaise(k.totalCommissionRevenuePaise), sub: 'Platform cut from kitchens', color: 'text-amber-700', icon: Percent, bg: 'bg-amber-50' },
     { label: 'Total Customer Refunds', value: fmtPaise(k.totalCustomerRefundsPaise), sub: 'Approved & processed refunds', color: 'text-rose-700', icon: RotateCcw, bg: 'bg-rose-50' },
@@ -104,7 +104,7 @@ export default function FinanceDashboard3D({ onNavigateTab, legacySummary = {}, 
     { label: 'Total Transactions', value: String(k.totalTransactions ?? 0), sub: 'All payment gateway & order txns', color: 'text-slate-900', icon: CreditCard, bg: 'bg-slate-100' },
     { label: 'Failed Transactions', value: String(k.failedTransactions ?? 0), sub: 'Gateway declined or failed', color: 'text-rose-700', icon: AlertTriangle, bg: 'bg-rose-50' },
     { label: "Today's Revenue", value: fmtPaise(k.todaysRevenuePaise), sub: 'Platform earnings today', color: 'text-teal-700', icon: Activity, bg: 'bg-teal-50' },
-    { label: 'Monthly Revenue', value: fmtPaise(k.monthlyRevenuePaise), sub: 'Current calendar month revenue', color: 'text-sky-700', icon: Calendar, bg: 'bg-sky-50' },
+    { label: 'Monthly Revenue', value: fmtPaise(k.monthlyRevenuePaise), sub: 'Current calendar month revenue', color: 'text-[#8F2638]', icon: Calendar, bg: 'bg-[#FCE8E8]' },
     { label: 'Net Profit & Loss', value: fmtPaise(k.netProfitAndLossPaise), sub: 'Revenue minus refunds & subsidies', color: (k.netProfitAndLossPaise || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700', icon: BarChart3, bg: 'bg-slate-100' }
   ];
 
@@ -237,7 +237,7 @@ export default function FinanceDashboard3D({ onNavigateTab, legacySummary = {}, 
             subtitle="Kitchen-wise gross food sales vs net vendor earnings"
             data={ch.vendorEarnings || []}
             series={[
-              { key: 'grossSales', name: 'Gross Sales (₹)', color: '#0284c7' },
+              { key: 'grossSales', name: 'Gross Sales (₹)', color: '#C94C5A' },
               { key: 'vendorEarnings', name: 'Vendor Net Earnings (₹)', color: '#10b981' }
             ]}
             valuePrefix="₹"

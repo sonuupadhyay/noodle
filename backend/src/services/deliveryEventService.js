@@ -12,9 +12,10 @@ const STATUS_TO_EVENT_MAP = {
   PACKED: { eventType: 'FOOD_PACKED', title: 'Cooking Completed & Food Packed' },
   READY_FOR_PICKUP: { eventType: 'READY_FOR_PICKUP', title: 'Order Marked Ready for Pickup' },
   PICKED_UP: { eventType: 'ORDER_PICKED_UP', title: 'Order Picked Up by Delivery Partner' },
-  IN_TRANSIT: { eventType: 'TRAVELLING_TO_STATION', title: 'Partner Travelling to Railway Station' },
-  ARRIVED_AT_STATION: { eventType: 'ARRIVED_AT_STATION', title: 'Partner Reached Railway Station Platform' },
-  DELIVERED: { eventType: 'DELIVERY_COMPLETED', title: 'Delivery Completed & Handed Over at Seat' },
+  OUT_FOR_DELIVERY: { eventType: 'OUT_FOR_DELIVERY', title: 'Order is Out for Delivery' },
+  IN_TRANSIT: { eventType: 'OUT_FOR_DELIVERY', title: 'Delivery Partner En Route to Address' },
+  DELIVERED: { eventType: 'DELIVERY_COMPLETED', title: 'Order Delivered Fresh at Doorstep' },
+  REJECTED: { eventType: 'VENDOR_REJECTED', title: 'Restaurant Declined Order', isException: true },
   CANCELLED: { eventType: 'CUSTOMER_CANCELLED', title: 'Order Cancelled', isException: true },
   VENDOR_REJECTED: { eventType: 'ADMIN_INTERVENTION', title: 'Vendor Rejected Order', isException: true },
   DELIVERY_FAILED: { eventType: 'DELIVERY_FAILED', title: 'Delivery Failed', isException: true },
@@ -204,7 +205,7 @@ export function buildChronologicalTimeline({
         newStatus: 'OFFERED',
         actorType: 'SYSTEM',
         actorName: 'Dispatch Engine',
-        notes: `Station ${assignment.stationCode} dispatch assigned (${assignment.status})`,
+        notes: `Delivery dispatch in ${assignment.city || assignment.pincode || 'zone'} (${assignment.status})`,
         isException: false,
         source: 'ASSIGNMENT'
       });
@@ -261,13 +262,13 @@ export function buildChronologicalTimeline({
     pushEntry({
       eventId: `OTP-DEL-${order._id.toString().slice(-6)}`,
       eventType: 'DELIVERY_OTP_VERIFIED',
-      title: 'Delivery OTP Verified & Food Handed Over at Seat',
+      title: 'Delivery OTP Verified & Food Handed Over at Doorstep',
       timestamp: order.deliveryOTP.verifiedAt,
-      previousStatus: 'ARRIVED_AT_STATION',
+      previousStatus: 'OUT_FOR_DELIVERY',
       newStatus: 'DELIVERED',
       actorType: 'DELIVERY_PARTNER',
-      actorName: 'Passenger & Delivery Partner',
-      notes: `Passenger verified 4-digit delivery OTP at Coach ${order.coach}, Seat ${order.seat}`,
+      actorName: 'Customer & Delivery Partner',
+      notes: `Customer verified 4-digit delivery OTP at ${order.deliveryAddress?.locality || ''}, ${order.deliveryAddress?.city || ''}`,
       isException: false,
       source: 'OTP_VERIFICATION'
     });
@@ -291,7 +292,6 @@ export function buildChronologicalTimeline({
   });
 
   (auditLogs || []).forEach((a) => {
-    if (a.action === 'REVEAL_SENSITIVE_PNR_CUSTOMER_DATA') return; // Access log, not delivery milestone
     pushEntry({
       eventId: `AUD-${a._id.toString().slice(-6)}`,
       eventType: 'ADMIN_INTERVENTION',
@@ -317,8 +317,8 @@ export function buildChronologicalTimeline({
       previousStatus: '',
       newStatus: 'ORDER_PLACED',
       actorType: 'CUSTOMER',
-      actorName: order.passengerName || 'Passenger',
-      notes: `Order ${order.orderNumber} created for Train ${order.trainNumber}, Coach ${order.coach}, Seat ${order.seat}`,
+      actorName: order.deliveryAddress?.recipientName || 'Customer',
+      notes: `Order ${order.orderNumber} placed for delivery to ${order.deliveryAddress?.locality || ''}, ${order.deliveryAddress?.city || ''}`,
       isException: false,
       source: 'ORDER_RECORD'
     });
@@ -338,7 +338,7 @@ export function buildChronologicalTimeline({
     { key: 'PARTNER_ACCEPTED', label: 'Partner Accepted Assignment' },
     { key: 'PICKUP_OTP_VERIFIED', label: 'Pickup OTP Verified' },
     { key: 'ORDER_PICKED_UP', label: 'Order Picked Up' },
-    { key: 'ARRIVED_AT_STATION', label: 'Partner Reached Railway Station' },
+    { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery' },
     { key: 'DELIVERY_OTP_VERIFIED', label: 'Delivery OTP Verified' },
     { key: 'DELIVERY_COMPLETED', label: 'Delivery Completed' }
   ];

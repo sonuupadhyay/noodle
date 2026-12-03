@@ -80,7 +80,7 @@ export default function VendorRegister() {
     homemade: true,
     foodPrepPractices: 'Cooked fresh daily with pure cold-pressed groundnut oil, desi ghee and freshly grounded spices without any root extracts.',
     ingredientHandling: 'Ingredients stored in dedicated Satvik containers; zero entry of root vegetables or non-Jain produce into the premises.',
-    contaminationPrevention: 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa train meals.',
+    contaminationPrevention: 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa Satvik meals.',
     signedDeclaration: false,
 
     // Step 4: Legal Documents & Uploads
@@ -105,7 +105,8 @@ export default function VendorRegister() {
     maxOrdersPerHour: 20,
     defaultPrepTimeMinutes: 25,
     minOrderValueRupees: 150,
-    deliveryStations: 'BPL, ET',
+    serviceCities: 'Indore, Bhopal',
+    servicePincodes: '452001, 462001',
     openTime: '06:00',
     closeTime: '23:00',
     breakfastAvailable: true,
@@ -259,7 +260,7 @@ export default function VendorRegister() {
       }
     } else if (currentStep === 4) {
       if (!formData.fssaiNumber) {
-        setError('FSSAI License or Registration number is required for railway passenger food delivery.');
+        setError('FSSAI License or Registration number is required for home food marketplace partner onboarding.');
         return;
       }
       if (!formData.profilePhoto) {
@@ -358,7 +359,8 @@ export default function VendorRegister() {
         accountNumber: formData.accountNumber,
         ifsc: formData.ifsc
       },
-      deliveryStations: formData.deliveryStations.split(',').map(s => s.trim().toUpperCase()).filter(Boolean),
+      serviceCities: formData.serviceCities.split(',').map(s => s.trim()).filter(Boolean),
+      servicePincodes: formData.servicePincodes.split(',').map(s => s.trim()).filter(Boolean),
       jainDeclaration: {
         noOnionGarlic: formData.noOnionGarlic,
         noRootVegetables: formData.noRootVegetables,
@@ -422,14 +424,14 @@ export default function VendorRegister() {
         <div className="text-center space-y-2">
           <img 
             src="/logo.jpg" 
-            alt="Jain Rail Bhojan Logo" 
-            className="h-16 w-auto object-contain mx-auto rounded-2xl bg-white p-1 shadow-md border border-saffron/40" 
+            alt="Noodle Logo" 
+            className="h-16 w-auto object-contain mx-auto rounded-2xl bg-white p-1 shadow-md border border-[#F1D9DC]" 
           />
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-maroon">
-            Jain Kitchen Partner Registration
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-[#8F2638]">
+            Noodle Kitchen Partner Registration
           </h1>
           <p className="text-xs text-gray-600 max-w-lg mx-auto">
-            Deliver pure Jain Satvik food to train passengers across Indian Railway stations. Fast onboarding, dedicated coach dispatch & guaranteed settlements.
+            Deliver pure Jain Satvik food to customers across your city. Fast onboarding, neighborhood delivery zones & guaranteed weekly settlements.
           </p>
         </div>
 
@@ -491,7 +493,7 @@ export default function VendorRegister() {
               Status: PENDING_VERIFICATION {success.phone && `• Registered Phone: +91 ${success.phone}`}
             </div>
             <p className="text-xs text-gray-500">
-              Our regional railway station auditor will visit your kitchen for the Ahimsa hygiene check within 24 to 48 hours.
+              Our city quality auditor will visit your kitchen for the Ahimsa hygiene check within 24 to 48 hours.
             </p>
             <div className="pt-2 flex justify-center space-x-3">
               <Link
@@ -671,7 +673,7 @@ export default function VendorRegister() {
                       required
                       value={formData.street}
                       onChange={(e) => updateField('street', e.target.value)}
-                      placeholder="Near Railway Station Platform 1, Station Road"
+                      placeholder="Shop 12, Main Market Road, Near Landmark"
                       className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
@@ -699,7 +701,7 @@ export default function VendorRegister() {
 
                 <div className="bg-cream/60 p-4 rounded-2xl border border-saffron/30 space-y-3">
                   <p className="text-gray-700 text-[11px] leading-relaxed">
-                    By submitting this registration, you affirm under legal and spiritual obligation that all meals cooked for train passengers will comply with the following vows:
+                    By submitting this registration, you affirm under legal and spiritual obligation that all meals cooked for customers will comply with the following vows:
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1510,7 +1512,7 @@ export default function VendorRegister() {
             {/* STEP 6: BUSINESS CAPACITY & SLOTS */}
             {currentStep === 6 && (
               <div className="space-y-4">
-                <h3 className="text-base font-bold text-maroon font-display border-b pb-2">Step 6: Cooking Capacity & Railway Station Coverage</h3>
+                <h3 className="text-base font-bold text-[#8F2638] font-display border-b pb-2">Step 6: Cooking Capacity & Serviceable Areas</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-gray-700 font-semibold mb-1">Maximum Daily Meals Capacity</label>
@@ -1540,13 +1542,23 @@ export default function VendorRegister() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 font-semibold mb-1">Delivery Stations (Comma separated)</label>
+                    <label className="block text-gray-700 font-semibold mb-1">Serviceable Cities (Comma separated)</label>
                     <input
                       type="text"
-                      value={formData.deliveryStations}
-                      onChange={(e) => updateField('deliveryStations', e.target.value.toUpperCase())}
-                      placeholder="BPL, ET, NGP"
-                      className="w-full p-2.5 border rounded-xl uppercase font-mono"
+                      value={formData.serviceCities}
+                      onChange={(e) => updateField('serviceCities', e.target.value)}
+                      placeholder="Indore, Bhopal, Ujjain"
+                      className="w-full p-2.5 border rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-1">Serviceable PIN Codes (Comma separated)</label>
+                    <input
+                      type="text"
+                      value={formData.servicePincodes}
+                      onChange={(e) => updateField('servicePincodes', e.target.value)}
+                      placeholder="452001, 452010"
+                      className="w-full p-2.5 border rounded-xl font-mono"
                     />
                   </div>
                   <div>

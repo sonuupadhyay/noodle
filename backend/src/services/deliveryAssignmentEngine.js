@@ -6,23 +6,37 @@ import { recordDeliveryEvent } from './deliveryEventService.js';
 
 export class DeliveryAssignmentEngine {
   /**
-   * Find available online delivery partners serving a station and dispatch assignment offer
+   * Find available online delivery partners serving the customer's city/pincode or restaurant
    */
   async assignDeliveryPartner(orderId) {
     const order = await Order.findById(orderId);
     if (!order) return null;
 
-    const stationCode = order.deliveryStationCode.toUpperCase();
+    const city = String(order.deliveryAddress?.city || '').trim();
+    const pincode = String(order.deliveryAddress?.pincode || '').trim();
 
-    // Find online approved delivery partners for this station
-    const partners = await DeliveryPartner.find({
-      preferredStations: stationCode,
+    const ors = [];
+    if (pincode) ors.push({ servicePincodes: pincode });
+    if (city) ors.push({ operatingCity: new RegExp(`^${city}$`, 'i') });
+    if (order.vendor) {
+      ors.push({ vendor: order.vendor }, { registeredVendors: order.vendor }, { selectedRestaurantIds: order.vendor });
+    }
+
+    let partners = await DeliveryPartner.find({
+      ...(ors.length > 0 ? { $or: ors } : {}),
       status: 'APPROVED',
       isOnline: true
     }).populate('user', 'name phone');
 
     if (!partners || partners.length === 0) {
-      logger.warn(`No online delivery partners found for station ${stationCode} (Order: ${order.orderNumber})`);
+      partners = await DeliveryPartner.find({
+        status: 'APPROVED',
+        isOnline: true
+      }).populate('user', 'name phone').limit(10);
+    }
+
+    if (!partners || partners.length === 0) {
+      logger.warn(`No online delivery partners found for ${city || pincode || 'area'} (Order: ${order.orderNumber})`);
       return null;
     }
 
@@ -33,7 +47,7 @@ export class DeliveryAssignmentEngine {
     for (const partner of partners) {
       const activeCount = await Order.countDocuments({
         deliveryPartner: partner._id,
-        orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT'] }
+        orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] }
       });
       if (activeCount < minAssignments) {
         minAssignments = activeCount;
@@ -41,18 +55,17 @@ export class DeliveryAssignmentEngine {
       }
     }
 
-    // Create assignment record with 15-minute expiry
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     const assignment = await DeliveryAssignment.create({
       order: order._id,
       deliveryPartner: selectedPartner._id,
-      stationCode,
+      city: city || 'Local',
+      pincode: pincode || '',
       status: 'OFFERED',
       payoutPaise: order.pricing.deliveryPartnerPayablePaise || 3500,
       expiresAt
     });
 
-    // Also assign partner tentatively to order
     order.deliveryPartner = selectedPartner._id;
     await order.save();
 
@@ -66,8 +79,8 @@ export class DeliveryAssignmentEngine {
       newStatus: 'OFFERED',
       actorType: 'SYSTEM',
       actorName: 'Delivery Assignment Engine',
-      notes: `Assigned to ${selectedPartner.fullName} at station ${stationCode}`,
-      metadata: { stationCode, payoutPaise: assignment.payoutPaise }
+      notes: `Assigned to ${selectedPartner.fullName} for delivery in ${city || pincode}`,
+      metadata: { city, pincode, payoutPaise: assignment.payoutPaise }
     });
 
     logger.info(`Assigned Order ${order.orderNumber} to Delivery Partner ${selectedPartner.fullName} (${selectedPartner._id})`);
@@ -79,4 +92,3 @@ export class DeliveryAssignmentEngine {
 }
 
 export const deliveryAssignmentEngine = new DeliveryAssignmentEngine();
-

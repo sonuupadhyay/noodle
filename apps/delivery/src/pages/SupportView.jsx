@@ -13,7 +13,7 @@ import {
 
 export default function SupportView() {
   const [subject, setSubject] = useState('');
-  const [category, setCategory] = useState('PLATFORM_ISSUE');
+  const [category, setCategory] = useState('DELIVERY_DELAY');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -48,56 +48,56 @@ export default function SupportView() {
           <h1 className="text-lg md:text-xl font-extrabold text-gray-900 font-display">
             Fleet Support & SOS Helpline
           </h1>
-          <p className="text-xs text-gray-500">24x7 Operations dispatch, RPF contacts & exception reporting</p>
+          <p className="text-xs text-gray-500">24x7 Operations dispatch, emergency contacts & exception reporting</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
           {/* LEFT COLUMN: Emergency Helplines & Dispatch Desk */}
           <div className="space-y-5">
             {/* Emergency Helpline Numbers */}
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-5 space-y-3.5 shadow-xs">
-              <div className="flex items-center space-x-2 text-red-800 font-bold text-xs uppercase tracking-wider">
+            <div className="bg-[#FFF3F3] border border-[#F1D9DC] rounded-2xl p-5 space-y-3.5 shadow-xs">
+              <div className="flex items-center space-x-2 text-[#8F2638] font-bold text-xs uppercase tracking-wider">
                 <ShieldAlert size={18} />
-                <span>Emergency Railway Helplines</span>
+                <span>Emergency Helplines</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <a
-                  href="tel:139"
-                  className="p-3.5 bg-white rounded-xl border border-red-200 flex items-center justify-between shadow-2xs hover:shadow-xs transition"
+                  href="tel:112"
+                  className="p-3.5 bg-white rounded-xl border border-[#F1D9DC] flex items-center justify-between shadow-2xs hover:shadow-xs transition"
                 >
                   <div>
-                    <span className="font-bold text-gray-900 text-sm">Rail Madad</span>
-                    <p className="text-[11px] text-gray-400">Railway Security & Medical</p>
+                    <span className="font-bold text-gray-900 text-sm">National Emergency</span>
+                    <p className="text-[11px] text-gray-400">Police, Fire &amp; Medical</p>
                   </div>
-                  <span className="font-bold text-red-700 font-mono text-base">139</span>
+                  <span className="font-bold text-[#C94C5A] font-mono text-base">112</span>
                 </a>
 
                 <a
-                  href="tel:182"
-                  className="p-3.5 bg-white rounded-xl border border-red-200 flex items-center justify-between shadow-2xs hover:shadow-xs transition"
+                  href="tel:108"
+                  className="p-3.5 bg-white rounded-xl border border-[#F1D9DC] flex items-center justify-between shadow-2xs hover:shadow-xs transition"
                 >
                   <div>
-                    <span className="font-bold text-gray-900 text-sm">RPF Security</span>
-                    <p className="text-[11px] text-gray-400">Platform Police</p>
+                    <span className="font-bold text-gray-900 text-sm">Road Ambulance</span>
+                    <p className="text-[11px] text-gray-400">Medical Assistance</p>
                   </div>
-                  <span className="font-bold text-red-700 font-mono text-base">182</span>
+                  <span className="font-bold text-[#C94C5A] font-mono text-base">108</span>
                 </a>
               </div>
             </div>
 
             {/* Direct Super Admin Dispatch Desk */}
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
-              <div className="flex items-center space-x-2 text-maroon font-bold text-xs uppercase tracking-wider border-b border-gray-100 pb-2">
+              <div className="flex items-center space-x-2 text-[#C94C5A] font-bold text-xs uppercase tracking-wider border-b border-gray-100 pb-2">
                 <PhoneCall size={16} />
                 <span>Central Operations Desk</span>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                If a train departs before you reach the coach, or if passenger phone is unreachable, submit an incident ticket on the right. Operations will verify train departure logs and update the order state.
+                If a delivery address is unreachable, building access is restricted, or the customer phone is switched off, submit an incident ticket on the right. Operations will verify and update the order state.
               </p>
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center space-x-2 font-medium">
-                <CheckCircle2 size={16} className="text-amber-700 shrink-0" />
-                <span>Station Duty Desk Active 24x7 across all major train routes.</span>
+              <div className="p-3 bg-[#FCE8E8]/60 rounded-xl border border-[#F1D9DC] text-[#651B2B] text-xs flex items-center space-x-2 font-medium">
+                <CheckCircle2 size={16} className="text-[#C94C5A] shrink-0" />
+                <span>Dispatch Desk Active 24x7 across all serviceable city zones.</span>
               </div>
             </div>
           </div>
@@ -121,11 +121,11 @@ export default function SupportView() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full p-2.5 border border-gray-300 rounded-xl text-xs bg-white font-medium focus:border-maroon focus:outline-none"
+                  className="w-full p-2.5 border border-gray-300 rounded-xl text-xs bg-white font-medium focus:border-[#C94C5A] focus:outline-none"
                 >
-                  <option value="PLATFORM_ISSUE">Platform / Train Delayed</option>
+                  <option value="DELIVERY_DELAY">Traffic / Road Delay</option>
                   <option value="VENDOR_ISSUE">Kitchen Delay / Packaging Defect</option>
-                  <option value="PASSENGER_UNREACHABLE">Passenger Unreachable at Seat</option>
+                  <option value="CUSTOMER_UNREACHABLE">Customer Unreachable at Address</option>
                   <option value="PAYOUT_QUERY">Wallet / Settlement Discrepancy</option>
                   <option value="OTHER">Other Operational Assistance</option>
                 </select>
@@ -150,7 +150,7 @@ export default function SupportView() {
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Describe what occurred, station name, train number..."
+                  placeholder="Describe what occurred, locality, order ID..."
                   className="w-full p-2.5 border border-gray-300 rounded-xl text-xs focus:border-maroon focus:outline-none"
                 />
               </div>

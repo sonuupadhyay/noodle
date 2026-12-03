@@ -32,16 +32,16 @@ const PaymentSchema = new mongoose.Schema({
   },
   gateway: {
     type: String,
-    enum: ['RAZORPAY', 'CASHFREE', 'PHONEPE', 'RAZORPAY_MOCK'],
-    default: 'RAZORPAY_MOCK'
+    enum: ['COD', 'RAZORPAY', 'CASHFREE', 'PHONEPE', 'STRIPE'],
+    default: 'COD'
   },
   gatewayOrderId: String,
   gatewayPaymentId: String,
   signature: String,
   method: {
     type: String,
-    enum: ['UPI', 'CARD', 'NETBANKING', 'WALLET', 'MOCK'],
-    default: 'UPI'
+    enum: ['COD', 'UPI', 'CARD', 'NETBANKING', 'WALLET'],
+    default: 'COD'
   },
   status: {
     type: String,

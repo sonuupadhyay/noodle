@@ -875,22 +875,21 @@ export class FinanceService {
         .lean(),
       DeliveryAssignment.find()
         .populate('deliveryPartner', 'fullName partnerId')
-        .populate('order', 'orderNumber deliveryStationCode trainNumber pricing orderStatus deliverySettlementStatus')
+        .populate('order', 'orderNumber deliveryAddress pricing orderStatus deliverySettlementStatus')
         .sort({ createdAt: -1 })
         .limit(100)
         .lean()
     ]);
 
     const cfg = settings.financial?.deliveryChargeConfig || {
-      mode: 'FIXED',
-      defaultFixedPaise: settings.financial?.deliveryFeePaise ?? 5000,
-      baseDistanceKm: 2,
-      perKmPaise: 1000,
+      mode: 'DISTANCE_BASED',
+      defaultFixedPaise: settings.financial?.deliveryFeePaise ?? 3500,
+      baseDistanceKm: 3,
+      perKmPaise: 800,
       partnerShareMode: 'FULL_FEE',
       partnerFixedPaise: settings.financial?.deliveryPartnerSharePaise ?? 3500,
       partnerSharePercent: 100,
-      stationCharges: [],
-      trainCharges: [],
+      zoneCharges: [],
       additionalAdjustmentsPaise: 0,
       history: []
     };
@@ -912,8 +911,8 @@ export class FinanceService {
       orders: orders.map((o) => ({
         orderId: o._id,
         orderNumber: o.orderNumber,
-        stationCode: o.deliveryStationCode,
-        trainNumber: o.trainNumber,
+        city: o.deliveryAddress?.city || '',
+        pincode: o.deliveryAddress?.pincode || '',
         vendorName: o.vendor?.kitchenName || 'Kitchen',
         partnerName: o.deliveryPartner?.fullName || 'Unassigned',
         orderStatus: o.orderStatus,
@@ -927,16 +926,15 @@ export class FinanceService {
   }
 
   async updateDeliveryChargeConfig({
-    mode = 'FIXED',
-    defaultFixedRupees = 50,
-    baseDistanceKm = 2,
-    perKmRupees = 10,
+    mode = 'DISTANCE_BASED',
+    defaultFixedRupees = 35,
+    baseDistanceKm = 3,
+    perKmRupees = 8,
     partnerShareMode = 'FULL_FEE',
-    partnerFixedRupees = 50,
+    partnerFixedRupees = 35,
     partnerSharePercent = 100,
     additionalAdjustmentsRupees = 0,
-    stationCharges = null,
-    trainCharges = null,
+    zoneCharges = null,
     reason = '',
     adminUser
   }) {
@@ -963,14 +961,13 @@ export class FinanceService {
       ...prev,
       mode,
       defaultFixedPaise,
-      baseDistanceKm: Number(baseDistanceKm ?? 2),
+      baseDistanceKm: Number(baseDistanceKm ?? 3),
       perKmPaise,
       partnerShareMode,
       partnerFixedPaise,
       partnerSharePercent: Math.max(0, Math.min(100, Number(partnerSharePercent ?? 100))),
       additionalAdjustmentsPaise: Math.round(Number(additionalAdjustmentsRupees || 0) * 100),
-      stationCharges: Array.isArray(stationCharges) ? stationCharges : (prev.stationCharges || []),
-      trainCharges: Array.isArray(trainCharges) ? trainCharges : (prev.trainCharges || []),
+      zoneCharges: Array.isArray(zoneCharges) ? zoneCharges : (prev.zoneCharges || []),
       history: history.slice(0, 50)
     };
     settings.markModified('financial.deliveryChargeConfig');
@@ -996,7 +993,7 @@ export class FinanceService {
   async getRefundsDashboard({ search = '', status = 'ALL', startDate = '', endDate = '' } = {}) {
     const [refunds, orders, payments] = await Promise.all([
       Refund.find()
-        .populate('order', 'orderNumber orderStatus paymentStatus pricing trainNumber deliveryStationCode')
+        .populate('order', 'orderNumber orderStatus paymentStatus pricing deliveryAddress')
         .populate('customer', 'name phone email')
         .populate('processedBy', 'name role')
         .sort({ createdAt: -1 })

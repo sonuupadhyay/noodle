@@ -14,7 +14,6 @@ import {
   Send,
   ShieldAlert,
   Headphones,
-  Train,
   AlertOctagon,
   Star,
   MapPin,
@@ -133,8 +132,8 @@ export default function VendorSupport() {
           </h1>
           <p className="text-xs text-gray-500">
             {isComplaintsMode
-              ? 'Review passenger meal complaints, delivery runner delays, and post official kitchen explanations'
-              : 'Direct operations escalation for runner pickup issues, train delays, payouts & platform queries'}
+              ? 'Review customer meal complaints, delivery delays, and post official kitchen explanations'
+              : 'Direct operations escalation for delivery partner pickup issues, order delays, payouts & platform queries'}
           </p>
         </div>
 
@@ -161,7 +160,7 @@ export default function VendorSupport() {
             to="/vendor/support"
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 ${
               !isComplaintsMode
-                ? 'bg-[#0284C7] text-white shadow-xs'
+                ? 'bg-[#C94C5A] text-white shadow-xs'
                 : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
             }`}
           >
@@ -189,8 +188,8 @@ export default function VendorSupport() {
               <Phone size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 text-xs">Station Runner & Train Departure Helpline</h3>
-              <p className="text-[11px] text-gray-600">Urgent delivery runner coordination or train delay escalation</p>
+              <h3 className="font-bold text-gray-900 text-xs">Delivery Dispatch & Order Support Helpline</h3>
+              <p className="text-[11px] text-gray-600">Urgent delivery partner coordination or order dispatch escalation</p>
             </div>
           </div>
           <a
@@ -270,12 +269,12 @@ export default function VendorSupport() {
           <div className="bg-white p-12 rounded-2xl border border-dashed border-gray-300 text-center">
             <FileQuestion size={36} className="mx-auto text-gray-300 mb-2" />
             <h3 className="font-bold text-gray-800 text-sm">
-              {isComplaintsMode ? 'Zero Passenger Complaints' : 'No Support Tickets Found'}
+              {isComplaintsMode ? 'Zero Customer Complaints' : 'No Support Tickets Found'}
             </h3>
             <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
               {isComplaintsMode
-                ? 'Your kitchen maintains a spotless Ahimsa Satvik delivery record with zero unresolved passenger complaints.'
-                : 'Need assistance from the railway operations or finance team? Click "Raise Ticket" above.'}
+                ? 'Your kitchen maintains a spotless Ahimsa Satvik delivery record with zero unresolved customer complaints.'
+                : 'Need assistance from the marketplace operations or finance team? Click "Raise Ticket" above.'}
             </p>
           </div>
         ) : (
@@ -292,7 +291,7 @@ export default function VendorSupport() {
                   {t.order && (
                     <span className="text-[11px] text-gray-600 font-medium">
                       Order: #{t.order.orderNumber}
-                      {t.order.trainNumber && ` (${t.order.trainNumber} • Coach ${t.order.coach || 'B2'})`}
+                      {t.order.deliveryAddress?.city && ` (${t.order.deliveryAddress.locality || t.order.deliveryAddress.city})`}
                     </span>
                   )}
                 </div>
@@ -335,7 +334,7 @@ export default function VendorSupport() {
                       key={idx}
                       className={`p-3 rounded-xl text-xs space-y-1 ${
                         m.senderRole === 'VENDOR'
-                          ? 'bg-sky-50 border border-sky-100 ml-4'
+                          ? 'bg-[#FCE8E8] border border-[#F1D9DC] ml-4'
                           : 'bg-gray-50 border border-gray-100 mr-4'
                       }`}
                     >
@@ -369,7 +368,7 @@ export default function VendorSupport() {
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
                       placeholder="Type your official kitchen explanation or operational response..."
-                      className="w-full p-2.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-[#0284C7]"
+                      className="w-full p-2.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-[#C94C5A]"
                     />
                     <div className="flex justify-end space-x-2">
                       <button
@@ -394,7 +393,7 @@ export default function VendorSupport() {
                   <button
                     type="button"
                     onClick={() => { setReplyTicketId(t._id); setReplyText(''); }}
-                    className="self-end text-xs font-bold text-[#0284C7] hover:underline flex items-center space-x-1"
+                    className="self-end text-xs font-bold text-[#C94C5A] hover:underline flex items-center space-x-1"
                   >
                     <MessageSquare size={13} />
                     <span>Post Response →</span>
@@ -429,8 +428,8 @@ export default function VendorSupport() {
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                 >
                   <option value="Payment Issue">Payment & Settlement Issue</option>
-                  <option value="Order Issue">Order Dispute / Passenger Cancellation</option>
-                  <option value="Delivery Delay">Delivery Runner Delay / No-Show</option>
+                  <option value="Order Issue">Order Dispute / Customer Cancellation</option>
+                  <option value="Delivery Delay">Delivery Partner Delay / No-Show</option>
                   <option value="Food Listing Issue">Food Menu Listing & Verification</option>
                   <option value="Customer Complaint">Customer Feedback Review</option>
                   <option value="Settlement Issue">Bank Transfer & Commission Discrepancy</option>
@@ -442,7 +441,7 @@ export default function VendorSupport() {
                 <label className="block font-semibold text-gray-700 mb-1">Subject</label>
                 <input
                   type="text"
-                  placeholder="e.g. Delivery runner delayed for train 12952 halt"
+                  placeholder="e.g. Delivery partner delayed for Order #NDL-1024"
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                   required
@@ -454,7 +453,7 @@ export default function VendorSupport() {
                 <label className="block font-semibold text-gray-700 mb-1">Description</label>
                 <textarea
                   rows={4}
-                  placeholder="Provide precise details, train number, and operational difficulty experienced..."
+                  placeholder="Provide precise details, order number, and operational difficulty experienced..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   required

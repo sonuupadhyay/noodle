@@ -5,7 +5,7 @@ import DeliveryLayout from '../components/DeliveryLayout';
 import {
   DollarSign, TrendingUp, Download, Calendar, CheckCircle2, Clock, CreditCard,
   Building, RefreshCw, ShoppingBag, MapPin, ShieldCheck, Eye, FileText,
-  ExternalLink, X, Search, Train, AlertTriangle, Image as ImageIcon, Check
+  ExternalLink, X, Search, AlertTriangle, Image as ImageIcon, Check
 } from 'lucide-react';
 
 const formatRupees = (paise) => `₹${((Number(paise) || 0) / 100).toFixed(2)}`;
@@ -39,7 +39,7 @@ const DATE_PRESETS = [
 const PAY_BADGES = {
   PAID: 'bg-emerald-100 text-emerald-800 border-emerald-300',
   SETTLED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  PARTIALLY_PAID: 'bg-sky-100 text-sky-800 border-sky-300',
+  PARTIALLY_PAID: 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]',
   PENDING: 'bg-amber-100 text-amber-800 border-amber-300',
   PROCESSING: 'bg-blue-100 text-blue-800 border-blue-300',
   FAILED: 'bg-red-100 text-red-800 border-red-300',
@@ -130,10 +130,8 @@ export default function EarningsView() {
       delivery: {
         deliveryId: item.deliveryId,
         orderNumber: item.orderNumber,
-        trainNumber: item.trainNumber,
-        stationCode: item.deliveryStationCode,
-        coach: item.coach,
-        seat: item.seat,
+        locality: item.deliveryAddress?.locality || item.deliveryAddress?.city || '',
+        pincode: item.deliveryAddress?.pincode || '',
         deliveryDate: item.deliveryDate
       },
       financials: {
@@ -168,20 +166,20 @@ export default function EarningsView() {
 <meta charset="utf-8" />
 <title>Receipt ${rec.receiptNumber || rec.settlementId}</title>
 <style>
-  body { font-family: Arial, sans-serif; color: #0f172a; padding: 32px; max-width: 720px; margin: 0 auto; }
-  .header { border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-  h1 { font-size: 20px; margin: 0; color: #0369a1; }
+  body { font-family: Arial, sans-serif; color: #171219; padding: 32px; max-width: 720px; margin: 0 auto; }
+  .header { border-bottom: 2px solid #C94C5A; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; margin: 0; color: #8F2638; }
   .badge { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 99px; font-weight: bold; font-size: 12px; }
   table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
-  td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
-  td:first-child { font-weight: bold; color: #475569; width: 42%; }
-  .footer { margin-top: 24px; font-size: 11px; color: #64748b; }
+  td { padding: 8px 10px; border-bottom: 1px solid #F1D9DC; }
+  td:first-child { font-weight: bold; color: #66565A; width: 42%; }
+  .footer { margin-top: 24px; font-size: 11px; color: #94858A; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <h1>Jain Rail Bhojan — Official Settlement Receipt</h1>
+      <h1>Noodle — Official Settlement Receipt</h1>
       <div>Receipt No: <b>${rec.receiptNumber || 'N/A'}</b> • Settlement ID: <b>${rec.settlementId || 'N/A'}</b></div>
     </div>
     <span class="badge">${rec.status || 'PAID'}</span>
@@ -191,7 +189,7 @@ export default function EarningsView() {
     <tr><td>Delivery Partner</td><td>${rec.deliveryPartner?.fullName || data?.partnerInfo?.fullName || ''} (${rec.deliveryPartner?.partnerId || data?.partnerInfo?.partnerId || ''})</td></tr>
     <tr><td>Beneficiary Bank</td><td>${rec.deliveryPartner?.bankName || data?.partnerInfo?.bankDetails?.bankName || 'N/A'} (${rec.deliveryPartner?.maskedAccountNumber || data?.partnerInfo?.bankDetails?.maskedAccountNumber || ''})</td></tr>
     <tr><td>Delivery ID / Order #</td><td>${rec.delivery?.deliveryId || ''} / ${rec.delivery?.orderNumber || ''}</td></tr>
-    <tr><td>Train / Station</td><td>${rec.delivery?.trainNumber || ''} (${rec.delivery?.stationCode || ''})</td></tr>
+    <tr><td>Delivery Zone</td><td>${rec.delivery?.locality || ''} ${rec.delivery?.pincode ? `(${rec.delivery.pincode})` : ''}</td></tr>
     <tr><td>Original Delivery Earning</td><td>${formatRupees(rec.financials?.originalPayablePaise)}</td></tr>
     <tr><td>Amount Paid</td><td><b>${formatRupees(rec.financials?.paidAmountPaise)}</b></td></tr>
     <tr><td>Remaining Balance</td><td>${formatRupees(rec.financials?.remainingBalancePaise)}</td></tr>
@@ -200,7 +198,7 @@ export default function EarningsView() {
     <tr><td>Payment Date</td><td>${formatDateTime(rec.financials?.paymentDate)} ${rec.financials?.paymentTime || ''}</td></tr>
     <tr><td>Admin Remarks</td><td>${rec.adminNotes || '—'}</td></tr>
   </table>
-  <p class="footer">Generated digitally by Jain Rail Bhojan Financial Reconciliation System. Read-only immutable settlement record.</p>
+  <p class="footer">Generated digitally by Noodle Financial Reconciliation System. Read-only immutable settlement record.</p>
 </body>
 </html>`;
 
@@ -356,7 +354,7 @@ export default function EarningsView() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Delivery ID, Order ID, Train #, Station, UTR..."
+                placeholder="Search Delivery ID, Order ID, Locality, City, UTR..."
                 className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-xl"
               />
             </div>
@@ -402,7 +400,7 @@ export default function EarningsView() {
                     <th className="py-3 px-3">Payment / Settlement ID</th>
                     <th className="py-3 px-3">Delivery ID & Order ID</th>
                     <th className="py-3 px-3">Delivery Date</th>
-                    <th className="py-3 px-3">Train & Station</th>
+                    <th className="py-3 px-3">Delivery Locality</th>
                     <th className="py-3 px-3 text-right">Delivery Earning</th>
                     <th className="py-3 px-3">Payment Method</th>
                     <th className="py-3 px-3">Transaction ID / UTR</th>
@@ -424,8 +422,8 @@ export default function EarningsView() {
                         </td>
                         <td className="py-3 px-3 text-gray-600">{formatDate(ord.deliveryDate)}</td>
                         <td className="py-3 px-3">
-                          <span className="font-semibold text-gray-800 block"><Train size={11} className="inline mr-1" />{ord.trainNumber}</span>
-                          <span className="text-[10px] text-gray-500"><MapPin size={10} className="inline mr-0.5" />{ord.deliveryStationCode || ord.deliveryStation}</span>
+                          <span className="font-semibold text-gray-800 block"><MapPin size={11} className="inline mr-1 text-[#C94C5A]" />{ord.deliveryAddress?.locality || ord.deliveryAddress?.city || 'Doorstep Drop'}</span>
+                          <span className="text-[10px] text-gray-500">{ord.deliveryAddress?.pincode || ''}</span>
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-emerald-700">
                           {formatRupees(ord.partnerEarningsPaise)}
@@ -455,7 +453,7 @@ export default function EarningsView() {
                             {ord.paymentProofUrl && (
                               <button
                                 onClick={() => setProofPreviewUrl(ord.paymentProofUrl)}
-                                className="px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 font-semibold hover:bg-sky-100 inline-flex items-center gap-1"
+                                className="px-2 py-1 rounded-lg border border-[#F1D9DC] bg-[#FFF3F3] text-[#8F2638] font-semibold hover:bg-[#FCE8E8] inline-flex items-center gap-1"
                               >
                                 <ImageIcon size={12} /> Proof
                               </button>
@@ -515,7 +513,7 @@ export default function EarningsView() {
                     {s.paymentProofUrl && (
                       <button
                         onClick={() => setProofPreviewUrl(s.paymentProofUrl)}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 font-semibold hover:bg-sky-50"
+                        className="px-2.5 py-1 rounded-lg bg-white border border-[#F1D9DC] text-[#8F2638] font-semibold hover:bg-[#FFF3F3]"
                       >
                         View Proof
                       </button>
@@ -563,7 +561,7 @@ export default function EarningsView() {
                 <div className="border border-gray-200 rounded-xl p-3">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-gray-800">Payment Screenshot / Evidence</span>
-                    <a href={detailModal.paymentProofUrl} target="_blank" rel="noreferrer" className="text-sky-600 font-semibold flex items-center gap-1 hover:underline">
+                    <a href={detailModal.paymentProofUrl} target="_blank" rel="noreferrer" className="text-[#C94C5A] font-semibold flex items-center gap-1 hover:underline">
                       Open Full Size <ExternalLink size={12} />
                     </a>
                   </div>

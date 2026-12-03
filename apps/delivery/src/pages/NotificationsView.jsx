@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import DeliveryLayout from '../components/DeliveryLayout';
-import { Bell, ShoppingBag, Train, DollarSign, AlertTriangle } from 'lucide-react';
+import { Bell, ShoppingBag, MapPin, DollarSign, AlertTriangle } from 'lucide-react';
 
 export default function NotificationsView() {
   const [notifications, setNotifications] = useState([]);
@@ -23,17 +23,17 @@ export default function NotificationsView() {
           <h1 className="text-base font-extrabold text-gray-900 font-display">
             Fleet Notifications
           </h1>
-          <p className="text-xs text-gray-500">Live order assignments, train delay alerts & payout receipts</p>
+          <p className="text-xs text-gray-500">Live order assignments, doorstep dispatch alerts &amp; payout receipts</p>
         </div>
 
         {loading ? (
           <div className="py-16 text-center text-xs text-gray-400">Loading alerts...</div>
         ) : notifications.length === 0 ? (
-          <div className="bg-white p-8 rounded-2xl border border-dashed border-gray-200 text-center space-y-2">
+          <div className="bg-white p-8 rounded-2xl border border-dashed border-[#F1D9DC] text-center space-y-2">
             <Bell size={32} className="mx-auto text-gray-300" />
             <p className="text-xs font-bold text-gray-700">No New Notifications</p>
             <p className="text-[11px] text-gray-400 max-w-xs mx-auto">
-              Real-time railway logistics updates and order announcements will arrive here.
+              Real-time delivery dispatch updates and order announcements will arrive here.
             </p>
           </div>
         ) : (

@@ -27,7 +27,6 @@ import {
   Menu,
   X,
   ShieldCheck,
-  Train,
   Globe,
   ChevronDown,
   ChevronRight,
@@ -144,11 +143,11 @@ export default function VendorLayout({ children }) {
       title: 'A. OPERATIONS & ORDERS',
       items: [
         { name: '1. Dashboard', path: '/vendor', icon: LayoutDashboard },
-        { name: '2. New Orders', path: '/vendor/orders?tab=new', icon: ShoppingBag, badgeKey: 'newOrders', badgeColor: 'bg-amber-400 text-sky-950' },
-        { name: '3. Upcoming Orders', path: '/vendor/orders?tab=upcoming', icon: Clock, badgeKey: 'upcomingOrders', badgeColor: 'bg-sky-400 text-sky-950' },
-        { name: '4. Active Orders', path: '/vendor/orders?tab=active', icon: ChefHat, badgeKey: 'activeOrders', badgeColor: 'bg-orange-500 text-white' },
-        { name: '5. Cooking Orders', path: '/vendor/orders?tab=cooking', icon: Hourglass, badgeKey: 'cookingOrders', badgeColor: 'bg-red-500 text-white' },
-        { name: '6. Packed Orders', path: '/vendor/orders?tab=packed', icon: PackageCheck, badgeKey: 'packedOrders', badgeColor: 'bg-blue-400 text-sky-950' },
+        { name: '2. New Orders', path: '/vendor/orders?tab=new', icon: ShoppingBag, badgeKey: 'newOrders', badgeColor: 'bg-[#FCE8E8] text-[#8F2638]' },
+        { name: '3. Upcoming Orders', path: '/vendor/orders?tab=upcoming', icon: Clock, badgeKey: 'upcomingOrders', badgeColor: 'bg-[#F8D7DA] text-[#651B2B]' },
+        { name: '4. Active Orders', path: '/vendor/orders?tab=active', icon: ChefHat, badgeKey: 'activeOrders', badgeColor: 'bg-[#C94C5A] text-white' },
+        { name: '5. Cooking Orders', path: '/vendor/orders?tab=cooking', icon: Hourglass, badgeKey: 'cookingOrders', badgeColor: 'bg-[#A93647] text-white' },
+        { name: '6. Packed Orders', path: '/vendor/orders?tab=packed', icon: PackageCheck, badgeKey: 'packedOrders', badgeColor: 'bg-[#FCE8E8] text-[#8F2638]' },
         { name: '7. Completed Orders', path: '/vendor/orders?tab=completed', icon: CheckCircle2 },
         { name: '8. Cancelled Orders', path: '/vendor/orders?tab=cancelled', icon: XCircle }
       ]
@@ -160,7 +159,7 @@ export default function VendorLayout({ children }) {
         { name: '9. Food Menu', path: '/vendor/menu', icon: UtensilsCrossed },
         { name: '10. Categories', path: '/vendor/categories', icon: Layers },
         { name: '11. Inventory', path: '/vendor/inventory', icon: Boxes },
-        { name: '12. Kitchen Availability', path: '/vendor/availability', icon: ToggleRight },
+        { name: '12. Kitchen & Service Areas', path: '/vendor/availability', icon: ToggleRight },
         { name: '13. Cooking Timer', path: '/vendor/timer', icon: Hourglass }
       ]
     },
@@ -168,7 +167,7 @@ export default function VendorLayout({ children }) {
       key: 'C',
       title: 'C. DELIVERY MANAGEMENT',
       items: [
-        { name: '14. Delivery Pickup', path: '/vendor/pickup', icon: Bike, badgeKey: 'readyOrders', badgeColor: 'bg-purple-400 text-sky-950' },
+        { name: '14. Delivery Pickup', path: '/vendor/pickup', icon: Bike, badgeKey: 'readyOrders', badgeColor: 'bg-[#FCE8E8] text-[#8F2638]' },
         { name: 'Delivery Partner Fleet', path: '/vendor/delivery-partners', icon: Bike }
       ]
     },
@@ -193,7 +192,7 @@ export default function VendorLayout({ children }) {
       key: 'F',
       title: 'F. COMMUNICATION & ACCOUNT',
       items: [
-        { name: '20. Notifications', path: '/vendor/notifications', icon: Bell, badgeKey: 'unreadNotifications', badgeColor: 'bg-amber-400 text-sky-950' },
+        { name: '20. Notifications', path: '/vendor/notifications', icon: Bell, badgeKey: 'unreadNotifications', badgeColor: 'bg-[#FCE8E8] text-[#8F2638]' },
         { name: '21. Support', path: '/vendor/support', icon: LifeBuoy },
         { name: '22. Profile', path: '/vendor/profile', icon: UserCheck },
         { name: '23. Documents', path: '/vendor/documents', icon: FileText },
@@ -205,7 +204,7 @@ export default function VendorLayout({ children }) {
   const currentFullUrl = location.pathname + location.search;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#FFFAFA] flex flex-col lg:flex-row font-sans w-full max-w-full overflow-x-hidden">
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -215,21 +214,21 @@ export default function VendorLayout({ children }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white flex flex-col transition-transform duration-300 shadow-xl ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#651B2B] via-[#8F2638] to-[#A93647] text-white flex flex-col transition-transform duration-300 shadow-xl ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Sidebar Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-sky-400/20 bg-[#0C4A6E]/90 shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-white/15 bg-[#651B2B]/90 shrink-0">
           <div className="flex items-center space-x-3">
             <img
               src="/logo.jpg"
               alt="Noodle"
-              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-amber-300/40"
+              className="h-10 w-auto object-contain rounded-lg bg-white p-0.5 shadow border border-[#E8A0A8]/50"
             />
             <div>
-              <h1 className="font-bold text-xs tracking-wider text-white">{t('Jain Rail Bhojan')}</h1>
-              <p className="text-[10px] text-amber-300 uppercase font-semibold">{t('Kitchen ERP Panel')}</p>
+              <h1 className="font-bold text-xs tracking-wider text-white">{t('Noodle Kitchen')}</h1>
+              <p className="text-[10px] text-[#F8D7DA] uppercase font-semibold">{t('Restaurant Partner ERP')}</p>
             </div>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/80">
@@ -238,15 +237,15 @@ export default function VendorLayout({ children }) {
         </div>
 
         {/* Quick Module Filter */}
-        <div className="p-3 pb-1 border-b border-sky-400/20 bg-[#0C4A6E]/50 shrink-0">
+        <div className="p-3 pb-1 border-b border-white/15 bg-[#651B2B]/50 shrink-0">
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-2.5 text-sky-200" />
+            <Search size={13} className="absolute left-2.5 top-2.5 text-[#F8D7DA]" />
             <input
               type="text"
               value={moduleSearch}
               onChange={(e) => setModuleSearch(e.target.value)}
-              placeholder="Search 24 modules..."
-              className="w-full pl-8 pr-2.5 py-1.5 bg-sky-950/40 border border-sky-400/30 rounded-lg text-[11px] text-white placeholder-sky-300/60 focus:outline-none focus:border-amber-400 transition"
+              placeholder="Search modules..."
+              className="w-full pl-8 pr-2.5 py-1.5 bg-[#651B2B]/60 border border-[#E8A0A8]/30 rounded-lg text-[11px] text-white placeholder-[#F8D7DA]/60 focus:outline-none focus:border-[#FCE8E8] transition"
             />
           </div>
         </div>
@@ -269,7 +268,7 @@ export default function VendorLayout({ children }) {
                 <button
                   type="button"
                   onClick={() => toggleSection(section.title)}
-                  className="w-full flex items-center justify-between text-[10px] font-bold text-amber-300/90 hover:text-amber-200 uppercase tracking-wider px-2 py-1 rounded transition text-left"
+                  className="w-full flex items-center justify-between text-[10px] font-bold text-[#F8D7DA] hover:text-white uppercase tracking-wider px-2 py-1 rounded transition text-left"
                 >
                   <span className="truncate">{t(section.title)}</span>
                   {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
@@ -322,7 +321,7 @@ export default function VendorLayout({ children }) {
                           onClick={() => setSidebarOpen(false)}
                           className={`flex items-center justify-between px-3 py-2 rounded-xl font-medium transition ${
                             isActive
-                              ? 'bg-amber-400 text-sky-950 font-bold shadow'
+                              ? 'bg-[#FCE8E8] text-[#8F2638] font-bold shadow'
                               : 'text-white/85 hover:bg-white/10 hover:text-white'
                           }`}
                         >
@@ -333,7 +332,7 @@ export default function VendorLayout({ children }) {
 
                           {count > 0 && (
                             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                              item.badgeColor || 'bg-amber-400 text-sky-950'
+                              item.badgeColor || 'bg-[#FCE8E8] text-[#8F2638]'
                             }`}>
                               {count}
                             </span>
@@ -349,14 +348,14 @@ export default function VendorLayout({ children }) {
         </nav>
 
         {/* Footer User Info & Logout (Item 24) */}
-        <div className="p-3 border-t border-sky-400/20 bg-[#0C4A6E]/80 shrink-0">
+        <div className="p-3 border-t border-white/15 bg-[#651B2B]/80 shrink-0">
           <div className="flex items-center space-x-2.5 mb-2.5 px-1 text-xs">
-            <div className="w-8 h-8 rounded-full bg-amber-400 text-sky-950 font-bold flex items-center justify-center text-xs shadow">
-              {(vendorUser.name || 'J')[0].toUpperCase()}
+            <div className="w-8 h-8 rounded-full bg-[#FCE8E8] text-[#8F2638] font-bold flex items-center justify-center text-xs shadow">
+              {(vendorUser.name || 'N')[0].toUpperCase()}
             </div>
             <div className="truncate flex-1">
               <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Verified Jain Kitchen'}</p>
-              <p className="text-[10px] text-sky-200 flex items-center space-x-1">
+              <p className="text-[10px] text-[#F8D7DA] flex items-center space-x-1">
                 <ShieldCheck size={11} />
                 <span>{t('100% Ahimsa Satvik')}</span>
               </p>
@@ -368,17 +367,17 @@ export default function VendorLayout({ children }) {
             data-no-translate="true"
             className="flex items-center justify-between mb-2 px-1 text-[11px]"
           >
-            <span className="text-sky-200 font-medium flex items-center gap-1">
+            <span className="text-[#F8D7DA] font-medium flex items-center gap-1">
               <Globe size={12} className={isTranslating ? 'animate-spin' : ''} />
               <span>{t('Language:')}</span>
             </span>
-            <div className="inline-flex items-center bg-[#075985] rounded-full p-0.5 border border-sky-400/30">
+            <div className="inline-flex items-center bg-[#8F2638] rounded-full p-0.5 border border-[#E8A0A8]/30">
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
                   language === 'en'
-                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    ? 'bg-[#FCE8E8] text-[#8F2638] shadow-xs'
                     : 'text-white/80 hover:text-white'
                 }`}
               >
@@ -389,7 +388,7 @@ export default function VendorLayout({ children }) {
                 onClick={() => setLanguage('hi')}
                 className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] transition ${
                   language === 'hi'
-                    ? 'bg-amber-400 text-sky-950 shadow-xs'
+                    ? 'bg-[#FCE8E8] text-[#8F2638] shadow-xs'
                     : 'text-white/80 hover:text-white'
                 }`}
               >
@@ -417,9 +416,9 @@ export default function VendorLayout({ children }) {
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-gray-600">
               <Menu size={20} />
             </button>
-            <span className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-semibold text-gray-700 bg-cream px-3 py-1 rounded-full border border-saffron/40">
+            <span className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-semibold text-[#8F2638] bg-[#FCE8E8] px-3 py-1 rounded-full border border-[#F1D9DC]">
               <span>🌿</span>
-              <span>{t('Shuddh Jain Bhojan • No Onion • No Garlic • Zero Root Veg')}</span>
+              <span>{t('Pure Jain & Satvik Kitchen • No Onion • No Garlic • Zero Root Veg')}</span>
             </span>
           </div>
 
@@ -431,13 +430,13 @@ export default function VendorLayout({ children }) {
               role="group"
               aria-label="Language Switcher"
             >
-              <Globe size={13} className={`ml-2 mr-1 text-[#0284C7] ${isTranslating ? 'animate-spin' : ''}`} />
+              <Globe size={13} className={`ml-2 mr-1 text-[#C94C5A] ${isTranslating ? 'animate-spin' : ''}`} />
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'en'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -448,7 +447,7 @@ export default function VendorLayout({ children }) {
                 onClick={() => setLanguage('hi')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 ${
                   language === 'hi'
-                    ? 'bg-[#0284C7] text-white shadow-2xs'
+                    ? 'bg-[#C94C5A] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -473,7 +472,7 @@ export default function VendorLayout({ children }) {
             {/* Notifications shortcut with unread badge */}
             <Link
               to="/vendor/notifications"
-              className="p-2 text-gray-600 hover:text-[#0284C7] hover:bg-sky-50 rounded-full transition relative"
+              className="p-2 text-gray-600 hover:text-[#8F2638] hover:bg-[#FCE8E8] rounded-full transition relative"
               title="Notifications & Alerts"
             >
               <Bell size={18} />

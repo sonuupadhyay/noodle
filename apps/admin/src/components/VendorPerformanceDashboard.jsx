@@ -27,7 +27,6 @@ import {
   Filter,
   Calendar,
   MapPin,
-  Train,
   Users,
   Eye,
   X,
@@ -119,7 +118,7 @@ export default function VendorPerformanceDashboard({
   const [customEnd, setCustomEnd] = useState('');
   const [vendorFilter, setVendorFilter] = useState('ALL');
   const [cityFilter, setCityFilter] = useState('ALL');
-  const [stationFilter, setStationFilter] = useState('ALL');
+  const [areaFilter, setAreaFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [performanceFilter, setPerformanceFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -149,7 +148,7 @@ export default function VendorPerformanceDashboard({
       }
       if (vendorFilter !== 'ALL') q.append('vendorId', vendorFilter);
       if (cityFilter !== 'ALL') q.append('city', cityFilter);
-      if (stationFilter !== 'ALL') q.append('station', stationFilter);
+      if (areaFilter !== 'ALL') q.append('area', areaFilter);
       if (statusFilter !== 'ALL') q.append('status', statusFilter);
       if (performanceFilter !== 'ALL') q.append('performance', performanceFilter);
       if (search.trim()) q.append('search', search.trim());
@@ -178,7 +177,7 @@ export default function VendorPerformanceDashboard({
     customEnd,
     vendorFilter,
     cityFilter,
-    stationFilter,
+    areaFilter,
     statusFilter,
     performanceFilter,
     search,
@@ -331,9 +330,9 @@ export default function VendorPerformanceDashboard({
     const monthlySheet = XLSX.utils.json_to_sheet(data.charts?.monthlyRevenue?.data || []);
     XLSX.utils.book_append_sheet(wb, monthlySheet, 'Monthly Sales');
 
-    // 5. Station-Wise Sales
-    const stationSheet = XLSX.utils.json_to_sheet(data.charts?.stationSales?.data || []);
-    XLSX.utils.book_append_sheet(wb, stationSheet, 'Station Wise Sales');
+    // 5. Area-Wise Sales
+    const areaSheet = XLSX.utils.json_to_sheet(data.charts?.areaSales?.data || data.charts?.stationSales?.data || []);
+    XLSX.utils.book_append_sheet(wb, areaSheet, 'Area Wise Sales');
 
     // 6. Food Category Performance
     const catSheet = XLSX.utils.json_to_sheet(data.charts?.categoryPerformance?.data || []);
@@ -371,11 +370,11 @@ export default function VendorPerformanceDashboard({
 
     exportReportToPDF({
       title: 'Vendor Sales Performance & Analytics Report',
-      subtitle: `Jain Rail Bhojan • Period: ${DATE_PRESETS.find((d) => d.id === range)?.label || range}`,
+      subtitle: `Noodle Marketplace • Period: ${DATE_PRESETS.find((d) => d.id === range)?.label || range}`,
       filename: `Vendor_Performance_BI_${range}.pdf`,
       filters: {
         dateRange: DATE_PRESETS.find((d) => d.id === range)?.label || range,
-        station: stationFilter,
+        area: areaFilter,
         city: cityFilter,
         status: statusFilter
       },
@@ -410,7 +409,7 @@ export default function VendorPerformanceDashboard({
       {/* ------------------------------------------------------------------ */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-start space-x-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0C4A6E] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-sm">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#651B2B] to-[#C94C5A] text-white flex items-center justify-center shrink-0 shadow-sm">
             <BarChart3 size={22} />
           </div>
           <div>
@@ -422,7 +421,7 @@ export default function VendorPerformanceDashboard({
                 className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                   isLiveConnected
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-sky-50 text-sky-700 border-sky-200'
+                    : 'bg-[#FCE8E8] text-[#8F2638] border-[#F1D9DC]'
                 }`}
               >
                 <span className="relative flex h-2 w-2">
@@ -436,7 +435,7 @@ export default function VendorPerformanceDashboard({
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Monitor real-time kitchen sales, revenue growth, order trends, vendor earnings and business performance across all railway stations.
+              Monitor real-time restaurant sales, revenue growth, order trends, vendor earnings and business performance across all serviceable cities.
             </p>
           </div>
         </div>
@@ -447,7 +446,7 @@ export default function VendorPerformanceDashboard({
             <button
               type="button"
               onClick={onSwitchToDirectory}
-              className="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5 cursor-pointer"
+              className="px-3 py-2 bg-[#FCE8E8] hover:bg-[#F8D7DA] text-[#8F2638] border border-[#E8A0A8] rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5 cursor-pointer"
             >
               <ShieldCheck size={14} />
               <span>Kitchen Approvals & KYC</span>
@@ -459,7 +458,7 @@ export default function VendorPerformanceDashboard({
             disabled={refreshing}
             className="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5 cursor-pointer"
           >
-            <RefreshCw size={13} className={refreshing ? 'animate-spin text-sky-600' : ''} />
+            <RefreshCw size={13} className={refreshing ? 'animate-spin text-[#C94C5A]' : ''} />
             <span>Refresh</span>
           </button>
           <button
@@ -513,7 +512,7 @@ export default function VendorPerformanceDashboard({
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 print:hidden">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 inline-flex items-center">
-            <Calendar size={13} className="mr-1 text-sky-600" /> Period:
+            <Calendar size={13} className="mr-1 text-[#C94C5A]" /> Period:
           </span>
           {DATE_PRESETS.map((preset) => (
             <button
@@ -525,7 +524,7 @@ export default function VendorPerformanceDashboard({
               }}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
                 range === preset.id
-                  ? 'bg-[#0284C7] text-white font-bold shadow-2xs'
+                  ? 'bg-[#C94C5A] text-white font-bold shadow-2xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
               }`}
             >
@@ -564,7 +563,7 @@ export default function VendorPerformanceDashboard({
                 setPage(1);
               }}
               placeholder="Search vendor, owner, ID..."
-              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:border-sky-500 text-xs"
+              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#C94C5A] text-xs"
             />
           </div>
 
@@ -599,15 +598,15 @@ export default function VendorPerformanceDashboard({
           </select>
 
           <select
-            value={stationFilter}
+            value={areaFilter}
             onChange={(e) => {
-              setStationFilter(e.target.value);
+              setAreaFilter(e.target.value);
               setPage(1);
             }}
             className="px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 font-medium text-xs"
           >
-            <option value="ALL">All Railway Stations</option>
-            {(data?.filtersMeta?.stations || []).map((s) => (
+            <option value="ALL">All Service Areas</option>
+            {(data?.filtersMeta?.areas || data?.filtersMeta?.cities || []).map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
@@ -652,7 +651,7 @@ export default function VendorPerformanceDashboard({
 
       {loading && !data ? (
         <div className="bg-white p-16 rounded-2xl border border-slate-200 text-center space-y-3">
-          <RefreshCw size={32} className="mx-auto text-sky-600 animate-spin" />
+          <RefreshCw size={32} className="mx-auto text-[#C94C5A] animate-spin" />
           <p className="text-sm font-bold text-slate-800">Compiling Vendor Sales Performance & 3D Models...</p>
         </div>
       ) : (
@@ -664,7 +663,7 @@ export default function VendorPerformanceDashboard({
             {kpisList.map(([key, item]) => (
               <div
                 key={key}
-                className="bg-white p-3.5 rounded-2xl border border-slate-200/80 hover:border-sky-300 shadow-2xs transition flex flex-col justify-between"
+                className="bg-white p-3.5 rounded-2xl border border-slate-200/80 hover:border-[#E8A0A8] shadow-2xs transition flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between gap-1">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider line-clamp-2">
@@ -704,11 +703,11 @@ export default function VendorPerformanceDashboard({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl border border-slate-200/80">
               <div>
                 <h2 className="font-sans text-sm font-extrabold text-slate-900 flex items-center space-x-2">
-                  <Sparkles size={15} className="text-sky-600" />
+                  <Sparkles size={15} className="text-[#C94C5A]" />
                   <span>Interactive 3D Vendor Sales Visualizations (WebGL)</span>
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Rotate 360°, Shift/Right-drag to pan, scroll to zoom, or click any vendor/station mesh to drill down
+                  Rotate 360°, Shift/Right-drag to pan, scroll to zoom, or click any vendor/area mesh to drill down
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold bg-slate-100 p-1 rounded-xl">
@@ -716,14 +715,14 @@ export default function VendorPerformanceDashboard({
                   { id: 'ALL', label: 'All 10 Charts' },
                   { id: 'TRENDS', label: 'Sales Trends (A-D)' },
                   { id: 'VENDORS', label: 'Vendor Share (E,I,J)' },
-                  { id: 'BREAKDOWN', label: 'Stations & Mix (F-H)' }
+                  { id: 'BREAKDOWN', label: 'Areas & Mix (F-H)' }
                 ].map((grp) => (
                   <button
                     key={grp.id}
                     type="button"
                     onClick={() => setChartGroup(grp.id)}
                     className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                      chartGroup === grp.id ? 'bg-white text-sky-700 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                      chartGroup === grp.id ? 'bg-white text-[#8F2638] font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {grp.label}
@@ -779,11 +778,11 @@ export default function VendorPerformanceDashboard({
 
             {(chartGroup === 'ALL' || chartGroup === 'BREAKDOWN') && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {charts.stationSales && (
+                {(charts.areaSales || charts.stationSales) && (
                   <ThreeDChart
-                    {...charts.stationSales}
+                    {...(charts.areaSales || charts.stationSales)}
                     height={330}
-                    onItemClick={(item) => item?.station && setStationFilter(item.station)}
+                    onItemClick={(item) => (item?.area || item?.city) && setAreaFilter(item.area || item.city)}
                   />
                 )}
                 {charts.categoryPerformance && (
@@ -942,7 +941,7 @@ export default function VendorPerformanceDashboard({
                     type="button"
                     onClick={() => setTimePeriodTab(tb.id)}
                     className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                      timePeriodTab === tb.id ? 'bg-white text-sky-700 font-bold shadow-2xs' : 'text-slate-600'
+                      timePeriodTab === tb.id ? 'bg-white text-[#8F2638] font-bold shadow-2xs' : 'text-slate-600'
                     }`}
                   >
                     {tb.label}
@@ -969,10 +968,10 @@ export default function VendorPerformanceDashboard({
                     </tr>
                   ) : (
                     timeTabData.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-sky-50/30">
+                      <tr key={idx} className="hover:bg-[#FFF3F3]">
                         <td className="py-2 px-4 font-semibold text-slate-800">{row.fullLabel || row.label || row.date}</td>
                         <td className="py-2 px-4 text-right font-mono font-bold text-slate-700">{row.orders}</td>
-                        <td className="py-2 px-4 text-right font-mono font-bold text-sky-700">
+                        <td className="py-2 px-4 text-right font-mono font-bold text-[#8F2638]">
                           {formatRupees(row.grossFoodSales ?? row.grossSales ?? row.sales ?? 0)}
                         </td>
                       </tr>
@@ -1043,7 +1042,7 @@ export default function VendorPerformanceDashboard({
                     </tr>
                   ) : (
                     records.map((r) => (
-                      <tr key={r.vendorId} className="hover:bg-sky-50/35 transition">
+                      <tr key={r.vendorId} className="hover:bg-[#FFF3F3] transition">
                         <td className="py-3 px-3 font-mono text-[11px] font-bold text-slate-500 whitespace-nowrap">{r.vendorCode}</td>
                         <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
                           <div>{r.kitchenName}</div>
@@ -1059,7 +1058,7 @@ export default function VendorPerformanceDashboard({
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">{formatRupees(r.grossFoodSales)}</td>
                         <td className="py-3 px-3 text-right font-mono text-emerald-700 whitespace-nowrap">{formatRupees(r.discounts)}</td>
                         <td className="py-3 px-3 text-right font-mono text-amber-700 whitespace-nowrap">{formatRupees(r.platformCommission)}</td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-sky-700 whitespace-nowrap">{formatRupees(r.vendorNetEarnings)}</td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-[#8F2638] whitespace-nowrap">{formatRupees(r.vendorNetEarnings)}</td>
                         <td className="py-3 px-3 text-right font-mono font-semibold text-amber-700 whitespace-nowrap">{formatRupees(r.pendingSettlement)}</td>
                         <td className="py-3 px-3 text-right font-mono text-emerald-700 whitespace-nowrap">{formatRupees(r.settledAmount)}</td>
                         <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -1076,7 +1075,7 @@ export default function VendorPerformanceDashboard({
                           <button
                             type="button"
                             onClick={() => openVendorProfile(r.vendorId)}
-                            className="px-2.5 py-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center space-x-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center space-x-1 cursor-pointer"
                           >
                             <Eye size={12} />
                             <span>View Details</span>
@@ -1122,7 +1121,7 @@ export default function VendorPerformanceDashboard({
       {/* ------------------------------------------------------------------ */}
       {profileVendorId && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex flex-col overflow-hidden animate-fadeIn">
-          <header className="bg-gradient-to-r from-[#0C4A6E] via-[#075985] to-[#0284C7] text-white px-6 py-3.5 border-b border-amber-300/30 shadow-xl flex items-center justify-between shrink-0">
+          <header className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white px-6 py-3.5 border-b border-[#E8A0A8]/30 shadow-xl flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-3.5">
               <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
                 <ChefHat size={21} className="text-amber-300" />
@@ -1185,7 +1184,7 @@ export default function VendorPerformanceDashboard({
           <main className="flex-1 overflow-y-auto p-5 sm:p-6 bg-slate-100 space-y-5">
             {profileLoading || !profileData ? (
               <div className="bg-white p-16 rounded-2xl text-center">
-                <RefreshCw size={30} className="mx-auto text-sky-600 animate-spin mb-2" />
+                <RefreshCw size={30} className="mx-auto text-[#C94C5A] animate-spin mb-2" />
                 <p className="text-xs font-bold text-slate-600">Loading deep kitchen analytics...</p>
               </div>
             ) : (
@@ -1216,17 +1215,14 @@ export default function VendorPerformanceDashboard({
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Active Comm.</span>
-                    <span className="font-bold text-sky-700">{profileData.financialAnalytics.commissionRatePercent}% ({profileData.financialAnalytics.commissionSource})</span>
+                    <span className="font-bold text-[#8F2638]">{profileData.financialAnalytics.commissionRatePercent}% ({profileData.financialAnalytics.commissionSource})</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Operating Stations</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Service Cities & PINs</span>
                     <div className="flex flex-wrap gap-1 mt-0.5">
-                      {profileData.overview.operatingStations.slice(0, 6).map((s) => (
-                        <span key={s} className="px-1.5 py-0.5 bg-sky-50 text-sky-800 rounded text-[10px] font-mono font-bold">{s}</span>
+                      {(profileData.overview.serviceAreas || profileData.overview.serviceCities || []).slice(0, 6).map((s) => (
+                        <span key={s} className="px-1.5 py-0.5 bg-[#FCE8E8] text-[#8F2638] rounded text-[10px] font-mono font-bold">{s}</span>
                       ))}
-                      {profileData.overview.operatingStations.length > 6 && (
-                        <span className="text-[10px] text-slate-500">+{profileData.overview.operatingStations.length - 6}</span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1269,7 +1265,7 @@ export default function VendorPerformanceDashboard({
                     <div className="flex justify-between"><span className="text-slate-600">Discounts</span><span className="font-mono font-bold text-emerald-700">-{formatRupees(profileData.financialAnalytics.totalDiscountsPaise, true)}</span></div>
                     <div className="flex justify-between"><span className="text-slate-600">Commission Deducted</span><span className="font-mono font-bold text-amber-700">-{formatRupees(profileData.financialAnalytics.commissionDeductedPaise, true)}</span></div>
                     <div className="flex justify-between"><span className="text-slate-600">Refund Adjustments</span><span className="font-mono font-bold text-red-600">-{formatRupees(profileData.financialAnalytics.refundAdjustmentsPaise, true)}</span></div>
-                    <div className="flex justify-between border-t pt-1.5"><span className="font-bold text-slate-900">Vendor Net Earnings</span><span className="font-mono font-extrabold text-sky-700">{formatRupees(profileData.financialAnalytics.vendorNetEarningsPaise, true)}</span></div>
+                    <div className="flex justify-between border-t pt-1.5"><span className="font-bold text-slate-900">Vendor Net Earnings</span><span className="font-mono font-extrabold text-[#8F2638]">{formatRupees(profileData.financialAnalytics.vendorNetEarningsPaise, true)}</span></div>
                     <div className="flex justify-between"><span className="text-slate-600">Pending / Completed Sett.</span><span className="font-mono font-bold">{formatRupees(profileData.financialAnalytics.pendingSettlementsPaise, true)} / {formatRupees(profileData.financialAnalytics.completedSettlementsPaise, true)}</span></div>
                   </div>
                 </div>

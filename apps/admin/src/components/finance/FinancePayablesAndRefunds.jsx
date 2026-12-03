@@ -120,7 +120,7 @@ export function FleetPayablesPanel({ onUpdated }) {
               <tr>
                 <th className="py-2.5 px-4">Delivery / Order</th>
                 <th className="py-2.5 px-4">Delivery Partner</th>
-                <th className="py-2.5 px-4">Station</th>
+                <th className="py-2.5 px-4">City / PIN</th>
                 <th className="py-2.5 px-4 text-right">Earned</th>
                 <th className="py-2.5 px-4 text-right">Already Paid</th>
                 <th className="py-2.5 px-4 text-right">Remaining Payable</th>
@@ -137,7 +137,7 @@ export function FleetPayablesPanel({ onUpdated }) {
                     <div className="text-[10px] text-maroon font-semibold">Order #{d.orderNumber}</div>
                   </td>
                   <td className="py-2.5 px-4 font-bold">{d.partnerName} <span className="text-[10px] text-slate-500">({d.partnerId})</span></td>
-                  <td className="py-2.5 px-4 font-mono">{d.stationCode}</td>
+                  <td className="py-2.5 px-4 font-mono">{d.city || d.pincode || d.locality || 'Local'}</td>
                   <td className="py-2.5 px-4 text-right font-mono">{fmt(d.partnerEarningPaise)}</td>
                   <td className="py-2.5 px-4 text-right font-mono text-emerald-700">{fmt(d.paidAmountPaise)}</td>
                   <td className="py-2.5 px-4 text-right font-mono font-black text-amber-700">{fmt(d.remainingPayablePaise)}</td>
@@ -385,7 +385,7 @@ export function RefundManagementPanel({ onUpdated }) {
           )}
           <div className={newReq.refundType === 'PARTIAL' ? 'md:col-span-1' : 'md:col-span-2'}>
             <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Reason</label>
-            <input type="text" value={newReq.reason} onChange={(e) => setNewReq({ ...newReq, reason: e.target.value })} placeholder="Train missed / order issue" className="w-full px-3 py-2 rounded-xl border border-slate-300" required />
+            <input type="text" value={newReq.reason} onChange={(e) => setNewReq({ ...newReq, reason: e.target.value })} placeholder="Order delayed / item quality issue" className="w-full px-3 py-2 rounded-xl border border-slate-300" required />
           </div>
           <button type="submit" disabled={submittingReq} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center justify-center gap-1.5">
             <Plus className="w-3.5 h-3.5" /> Create Request

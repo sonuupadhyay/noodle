@@ -1,5 +1,17 @@
 import mongoose from 'mongoose';
 
+const VendorOfferSchema = new mongoose.Schema({
+  code: { type: String, trim: true, uppercase: true, required: true },
+  title: { type: String, trim: true, required: true },
+  description: { type: String, trim: true, default: '' },
+  discountType: { type: String, enum: ['PERCENTAGE', 'FLAT'], default: 'PERCENTAGE' },
+  discountValue: { type: Number, required: true },
+  maxDiscountPaise: { type: Number, default: 10000 },
+  minOrderPaise: { type: Number, default: 19900 },
+  validUntil: { type: Date },
+  isActive: { type: Boolean, default: true }
+}, { _id: true });
+
 const VendorSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -19,122 +31,143 @@ const VendorSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
-  kitchenType: {
+  description: {
     type: String,
-    default: 'Home Kitchen'
+    trim: true,
+    default: 'Pure Jain & Satvik Kitchen preparing fresh home-style meals without onion, garlic, or root vegetables.'
   },
-  kitchenDescription: {
-    type: String,
-    default: ''
-  },
-  dob: {
+  logoUrl: {
     type: String,
     default: ''
   },
-  aadhaarNumber: {
+  bannerUrl: {
     type: String,
     default: ''
   },
-  profilePhoto: {
+  cuisines: [{
     type: String,
-    default: ''
-  },
-  kitchenVideo: {
-    type: String,
-    default: ''
-  },
+    trim: true
+  }],
   status: {
     type: String,
-    enum: ['PENDING_VERIFICATION', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'SUSPENDED'],
-    default: 'PENDING_VERIFICATION',
+    enum: ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'SUSPENDED'],
+    default: 'PENDING',
     index: true
   },
-  statusReason: {
+  fssaiLicense: {
     type: String,
-    default: ''
-  },
-  fssaiNumber: {
-    type: String,
-    trim: true
-  },
-  fssaiExpiry: {
-    type: Date
-  },
-  fssaiPhoto: {
-    type: String,
-    default: ''
-  },
-  panNumber: {
-    type: String,
-    trim: true
-  },
-  panPhoto: {
-    type: String,
+    trim: true,
     default: ''
   },
   gstNumber: {
     type: String,
     trim: true
   },
-  gstPhoto: {
+  panNumber: {
     type: String,
-    default: ''
-  },
-  bankDetails: {
-    accountHolder: String,
-    bankName: String,
-    accountNumber: String,
-    ifsc: String,
-    verified: { type: Boolean, default: false }
+    trim: true
   },
   address: {
-    street: String,
-    city: String,
-    state: String,
-    pincode: String,
+    street: { type: String, default: '' },
+    landmark: { type: String, default: '' },
+    locality: { type: String, default: '', index: true },
+    city: { type: String, required: true, trim: true, index: true },
+    state: { type: String, required: true, trim: true },
+    pincode: { type: String, required: true, trim: true, index: true },
     location: {
       type: { type: String, default: 'Point' },
-      coordinates: { type: [Number], default: [0, 0] } // [longitude, latitude]
+      coordinates: { type: [Number], default: [75.8577, 22.7196] } // [lng, lat]
     }
   },
-  deliveryStations: [{
+  // Marketplace service coverage for home delivery
+  serviceCities: [{
     type: String,
+    trim: true,
     index: true
   }],
-  deliveryPartners: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'DeliveryPartner'
+  serviceLocalities: [{
+    type: String,
+    trim: true,
+    index: true
   }],
-  jainDeclaration: {
-    noOnionGarlic: { type: Boolean, default: true },
+  servicePincodes: [{
+    type: String,
+    trim: true,
+    index: true
+  }],
+  deliveryRadiusKm: {
+    type: Number,
+    default: 10
+  },
+  estimatedDeliveryMinutes: {
+    type: Number,
+    default: 35
+  },
+  deliveryFeePaise: {
+    type: Number,
+    default: 3500
+  },
+  freeDeliveryAbovePaise: {
+    type: Number,
+    default: 49900
+  },
+  minOrderPaise: {
+    type: Number,
+    default: 14900
+  },
+  isFeatured: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
+  isRecommended: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
+  offers: [VendorOfferSchema],
+  jainFoodDeclaration: {
+    noOnionNoGarlic: { type: Boolean, default: true },
     noRootVegetables: { type: Boolean, default: true },
-    pureSatvik: { type: Boolean, default: true },
     separateUtensils: { type: Boolean, default: true },
-    templeStyle: { type: Boolean, default: true },
-    swamivatsalya: { type: Boolean, default: false },
-    homemade: { type: Boolean, default: true },
-    foodPrepPractices: { type: String, default: '' },
-    ingredientHandling: { type: String, default: '' },
-    contaminationPrevention: { type: String, default: '' },
-    signedByOwner: { type: Boolean, default: true },
-    verifiedByAdmin: { type: Boolean, default: false }
+    certifiedPureJain: { type: Boolean, default: false },
+    satvikVerified: { type: Boolean, default: true },
+    declarationAcceptedAt: Date
+  },
+  jainClassification: {
+    type: String,
+    enum: ['PURE_JAIN', 'SATVIK', 'NO_ONION_NO_GARLIC', 'NO_ROOT_VEGETABLES'],
+    default: 'PURE_JAIN',
+    index: true
   },
   cookingCapacity: {
-    maxOrdersPerHour: { type: Number, default: 20 },
-    dailyCapacity: { type: Number, default: 100 },
-    defaultPrepTimeMinutes: { type: Number, default: 25 },
-    minOrderValueRupees: { type: Number, default: 150 },
+    maxOrdersPerHour: { type: Number, default: 25 },
+    defaultPrepTimeMinutes: { type: Number, default: 20 },
     defaultPackingTimeMinutes: { type: Number, default: 5 },
-    stationTravelBufferMinutes: { type: Number, default: 20 }
+    deliveryBufferMinutes: { type: Number, default: 15 }
   },
   operatingHours: {
-    isOpen: { type: Boolean, default: true },
-    openTime: { type: String, default: '06:00' },
-    closeTime: { type: String, default: '23:00' },
-    breakfastAvailable: { type: Boolean, default: true },
-    lunchAvailable: { type: Boolean, default: true },
-    dinnerAvailable: { type: Boolean, default: true },
-    weeklyOff: { type: String, default: 'None (Open 7 Days)' }
+    openTime: { type: String, default: '07:00' },
+    closeTime: { type: String, default: '22:30' },
+    isOpen: { type: Boolean, default: true, index: true }
+  },
+  bankDetails: {
+    accountHolderName: String,
+    accountNumber: String,
+    ifscCode: String,
+    bankName: String,
+    upiId: String
+  },
+  documents: {
+    ownerPhotoUrl: String,
+    fssaiDocUrl: String,
+    panDocUrl: String,
+    aadhaarDocUrl: String,
+    gstDocUrl: String,
+    bankDocUrl: String,
+    kitchenPhotos: [String],
+    kitchenVideoUrl: String,
+    jainAffidavitUrl: String
   },
   commissionRatePercent: {
     type: Number,
@@ -150,17 +183,19 @@ const VendorSchema = new mongoose.Schema({
     updatedAt: { type: Date }
   },
   rating: {
-    average: { type: Number, default: 4.8 },
+    average: { type: Number, default: 4.5 },
     count: { type: Number, default: 0 }
   },
-  kitchenPhotos: [{
-    type: String
-  }]
+  totalOrdersCompleted: {
+    type: Number,
+    default: 0
+  },
+  rejectionReason: String
 }, {
   timestamps: true
 });
 
 VendorSchema.index({ 'address.location': '2dsphere' });
+VendorSchema.index({ kitchenName: 'text', cuisines: 'text', 'address.city': 'text', 'address.locality': 'text' });
 
 export const Vendor = mongoose.model('Vendor', VendorSchema);
-

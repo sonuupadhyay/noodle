@@ -1,76 +1,74 @@
 import React from 'react';
-import { Train, Search, ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { MapPin, Search, ShieldCheck, CheckCircle2, ArrowRight, UtensilsCrossed } from 'lucide-react';
 
 export default function HowItWorksPage() {
   const steps = [
     {
       num: '01',
-      title: 'Enter PNR or Train Details',
-      desc: 'Provide your 10-digit Indian Railways PNR or search by train number. Our system connects with railway services to identify your journey route.'
+      title: 'Set Your Delivery Location',
+      desc: 'Detect your current location with GPS or choose your city, locality, and PIN code to find nearby Jain restaurants.',
+      icon: MapPin
     },
     {
       num: '02',
-      title: 'Select Your Delivery Station',
-      desc: 'Browse eligible upcoming railway stops along your route. You can compare menus and estimated arrival times for each station.'
+      title: 'Discover Pure Jain Kitchens',
+      desc: 'Filter restaurants by Pure Jain Certification, Zero Onion & Garlic, Satvik classification, ratings, and delivery time.',
+      icon: Search
     },
     {
       num: '03',
-      title: 'Choose Pure Jain Satvik Dishes',
-      desc: 'Pick pure Satvik thalis, khichdi, fasting food or snacks from audited and certified Jain home kitchens.'
+      title: 'Customize & Order Fresh',
+      desc: 'Browse full menus, customize Thalis or combos, add to cart, and check out seamlessly to any saved home or work address.',
+      icon: UtensilsCrossed
     },
     {
       num: '04',
-      title: 'Pay Securely Online',
-      desc: 'Pay instantly via UPI, Card or Netbanking. You will receive an immediate order confirmation and receipt.'
-    },
-    {
-      num: '05',
-      title: 'Fresh Preparation Synchronized with Train ETA',
-      desc: 'The kitchen cooks your meal fresh, tracking live train delay updates so that the food is warm upon the train’s arrival.'
-    },
-    {
-      num: '06',
-      title: 'Direct Seat Delivery with Secure OTP',
-      desc: 'Our delivery partner boards the platform, reaches your coach berth, and hands over your sealed package upon verifying your 4-digit Delivery OTP.'
+      title: 'Sealed Ahimsa Doorstep Delivery',
+      desc: 'Kitchens prepare your meal in segregated Satvik cookware, seal it safely, and deliver straight to your doorstep with OTP verification.',
+      icon: ShieldCheck
     }
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-12">
-      <div className="text-center space-y-3">
-        <span className="px-3.5 py-1 bg-brand-50 text-brand-700 border border-brand-200/70 font-bold text-xs rounded-full uppercase tracking-wider inline-block">
-          Seamless Train Logistics
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <div className="text-center max-w-2xl mx-auto space-y-4">
+        <span className="inline-block px-3.5 py-1 rounded-full bg-[#FCE8E8] text-[#8F2638] text-xs font-bold uppercase tracking-wider">
+          Seamless Doorstep Delivery
         </span>
-        <h1 className="text-3xl sm:text-4xl font-black font-display text-slate-900 tracking-tight">
+        <h1 className="font-display font-black text-3xl sm:text-4xl text-[#24151A]">
           How Noodle Works
         </h1>
-        <p className="text-sm text-slate-500 max-w-2xl mx-auto font-medium">
-          Six simple steps to fresh, pure Jain food delivered right at your train seat across Indian Railways.
+        <p className="text-sm text-[#66565A]">
+          Four simple steps to fresh, pure Jain Satvik food delivered right to your home.
         </p>
       </div>
 
-      <div className="space-y-4">
-        {steps.map((s) => (
-          <div key={s.num} className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 flex items-start space-x-4">
-            <div className="w-11 h-11 rounded-2xl bg-brand-50 border border-brand-200/60 text-brand-700 font-mono font-black text-base flex items-center justify-center shrink-0">
-              {s.num}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {steps.map((s) => {
+          const Icon = s.icon;
+          return (
+            <div key={s.num} className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="w-11 h-11 rounded-2xl bg-[#FCE8E8] text-[#8F2638] flex items-center justify-center">
+                  <Icon size={20} />
+                </div>
+                <span className="font-mono font-black text-2xl text-[#E8A0A8]">{s.num}</span>
+              </div>
+              <h3 className="font-bold text-base text-[#24151A]">{s.title}</h3>
+              <p className="text-xs text-[#66565A] leading-relaxed">{s.desc}</p>
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 mb-1">{s.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed font-normal">{s.desc}</p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="text-center pt-4">
+      <div className="text-center">
         <Link
-          to="/"
-          className="inline-flex items-center space-x-2 px-7 py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all"
+          to="/restaurants"
+          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-sm shadow-sm transition"
         >
-          <span>Find Food for My Train Now</span>
-          <ArrowRight size={14} />
+          <span>Explore Jain Restaurants Now</span>
+          <ArrowRight size={16} />
         </Link>
       </div>
     </div>

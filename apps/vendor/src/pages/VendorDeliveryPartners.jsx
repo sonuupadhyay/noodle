@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
-  Train,
   MapPin,
   ShieldCheck,
   ChevronRight,
@@ -59,7 +58,7 @@ export default function VendorDeliveryPartners() {
     vehicleNumber: '',
     drivingLicenseNumber: '',
     aadhaarNumber: '',
-    preferredStations: []
+    servicePincodes: []
   });
   const [registering, setRegistering] = useState(false);
   const [regError, setRegError] = useState('');
@@ -150,7 +149,7 @@ export default function VendorDeliveryPartners() {
           vehicleNumber: '',
           drivingLicenseNumber: '',
           aadhaarNumber: '',
-          preferredStations: []
+          servicePincodes: []
         });
         fetchPartners(false);
       }
@@ -387,7 +386,7 @@ export default function VendorDeliveryPartners() {
           </p>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
             {fleetSection === 'REGISTERED'
-              ? 'Register your local platform runners to enable instant order assignment and coach dispatch.'
+              ? 'Register your dedicated delivery partners to enable instant order assignment and doorstep dispatch.'
               : 'Approved city-wide runners operating in your city will automatically appear here when online.'}
           </p>
           {fleetSection === 'REGISTERED' && (
@@ -487,7 +486,7 @@ export default function VendorDeliveryPartners() {
 
                   {/* Details Body */}
                   <div className="p-4 space-y-3">
-                    {/* Vehicle & Stations */}
+                    {/* Vehicle & Service Pincodes */}
                     <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100 space-y-1.5 text-[11px]">
                       <div className="flex justify-between items-center">
                         <span className="text-gray-400 text-[10px] uppercase font-bold">Vehicle</span>
@@ -496,9 +495,9 @@ export default function VendorDeliveryPartners() {
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-gray-400 text-[10px] uppercase font-bold">Serving Stations</span>
-                        <span className="font-mono font-bold text-maroon">
-                          {(partner.serviceStations?.length ? partner.serviceStations : partner.preferredStations)?.join(', ') || 'BPL'}
+                        <span className="text-gray-400 text-[10px] uppercase font-bold">Serving Areas / PINs</span>
+                        <span className="font-mono font-bold text-[#8F2638]">
+                          {(partner.servicePincodes?.length ? partner.servicePincodes : partner.serviceCities)?.join(', ') || 'Local Zone'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
@@ -522,7 +521,7 @@ export default function VendorDeliveryPartners() {
                           </span>
                         </div>
                         <p className="text-[10px] text-amber-800">
-                          Train {partner.activeOrders[0].trainNumber} • Coach {partner.activeOrders[0].coach}, Seat {partner.activeOrders[0].seat}
+                          {partner.activeOrders[0].deliveryAddress?.locality || partner.activeOrders[0].deliveryAddress?.city || 'Doorstep delivery'} • {partner.activeOrders[0].deliveryAddress?.pincode || ''}
                         </p>
                       </div>
                     )}
@@ -735,14 +734,14 @@ export default function VendorDeliveryPartners() {
                 <p><strong>Rating:</strong> {selectedPartner.rating} ★ ({selectedPartner.ratingCount || 0} reviews)</p>
                 <p><strong>Completed Deliveries:</strong> {selectedPartner.completedDeliveries || 0}</p>
                 <p><strong>Vehicle:</strong> {selectedPartner.vehicle?.vehicleType} ({selectedPartner.vehicle?.vehicleNumber || 'No plate recorded'})</p>
-                <p><strong>Station Coverage:</strong> {(selectedPartner.serviceStations || selectedPartner.preferredStations)?.join(', ')}</p>
+                <p><strong>Area / PIN Coverage:</strong> {(selectedPartner.servicePincodes?.length ? selectedPartner.servicePincodes : selectedPartner.serviceCities)?.join(', ') || 'City-wide'}</p>
               </div>
 
               {selectedPartner.activeOrders && selectedPartner.activeOrders.length > 0 && (
                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 space-y-1">
                   <strong>Current Active Task:</strong>
                   <p>Order #{selectedPartner.activeOrders[0].orderNumber}</p>
-                  <p>Train {selectedPartner.activeOrders[0].trainNumber} • Coach {selectedPartner.activeOrders[0].coach}, Seat {selectedPartner.activeOrders[0].seat}</p>
+                  <p>{selectedPartner.activeOrders[0].deliveryAddress?.street || 'Home Delivery'} • {selectedPartner.activeOrders[0].deliveryAddress?.city || ''}</p>
                   <p>Status: {selectedPartner.activeOrders[0].orderStatus}</p>
                 </div>
               )}

@@ -1,12 +1,11 @@
 import { User } from '../models/User.js';
 import { CustomerProfile } from '../models/CustomerProfile.js';
+import { DeliveryAddress } from '../models/DeliveryAddress.js';
 import { Vendor } from '../models/Vendor.js';
+import { JainCertification } from '../models/JainCertification.js';
 import { VendorDocument } from '../models/VendorDocument.js';
 import { DeliveryPartner } from '../models/DeliveryPartner.js';
 import { Order } from '../models/Order.js';
-import { Train } from '../models/Train.js';
-import { Station } from '../models/Station.js';
-import { TrainRoute } from '../models/TrainRoute.js';
 import { FoodCategory } from '../models/FoodCategory.js';
 import { FoodItem } from '../models/FoodItem.js';
 import { Payment } from '../models/Payment.js';
@@ -19,11 +18,9 @@ import { Ledger } from '../models/Ledger.js';
 import { SupportTicket } from '../models/SupportTicket.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { SystemSetting } from '../models/SystemSetting.js';
-import { RailwayApiLog } from '../models/RailwayApiLog.js';
 import { CmsPage } from '../models/CmsPage.js';
 import { Banner } from '../models/Banner.js';
 import { Coupon } from '../models/Coupon.js';
-import { Journey } from '../models/Journey.js';
 import { Review } from '../models/Review.js';
 import { Notification } from '../models/Notification.js';
 import { auditService } from '../services/auditService.js';
@@ -92,7 +89,7 @@ export async function getDashboardStats(req, res, next) {
       Order.countDocuments({ orderStatus: { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'] } }),
       Order.countDocuments({ orderStatus: 'DELIVERED' }),
       Order.countDocuments({ orderStatus: { $in: ['CANCELLED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'] } }),
-      Order.countDocuments({ orderStatus: { $in: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] } }),
+      Order.countDocuments({ orderStatus: { $in: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] } }),
       Order.find(orderQuery)
     ]);
 
@@ -132,13 +129,13 @@ export async function getDashboardStats(req, res, next) {
     }
     const dailyOrdersChart = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
 
-    // Station-wise distribution
-    const stationMap = {};
+    // City-wise distribution
+    const cityMap = {};
     for (const ord of allOrdersInRange) {
-      const stn = ord.deliveryStationCode || 'OTHER';
-      stationMap[stn] = (stationMap[stn] || 0) + 1;
+      const city = ord.deliveryAddress?.city || 'OTHER';
+      cityMap[city] = (cityMap[city] || 0) + 1;
     }
-    const stationWiseOrders = Object.entries(stationMap).map(([station, count]) => ({ station, count }));
+    const cityWiseOrders = Object.entries(cityMap).map(([city, count]) => ({ city, count }));
 
     return sendSuccess(res, {
       kpis: {
@@ -163,7 +160,7 @@ export async function getDashboardStats(req, res, next) {
       },
       charts: {
         dailyOrders: dailyOrdersChart,
-        stationWiseOrders: stationWiseOrders.slice(0, 10)
+        cityWiseOrders: cityWiseOrders.slice(0, 10)
       }
     });
   } catch (err) {
@@ -202,7 +199,7 @@ export async function getCustomers(req, res, next) {
 
       return {
         _id: c._id,
-        name: c.name || 'Railway Passenger',
+        name: c.name || 'Customer',
         phone: maskedPhone,
         rawPhone: c.phone,
         email: email,
@@ -252,13 +249,13 @@ export async function getCustomerDetail(req, res, next) {
     const customer = await User.findById(req.params.id);
     if (!customer) return sendError(res, 'Customer not found', 404);
 
-    const [profile, orders, journeys, tickets, reviews] = await Promise.all([
+    const [profile, orders, addresses, tickets, reviews] = await Promise.all([
       CustomerProfile.findOne({ user: customer._id }).catch(() => null),
       Order.find({ customer: customer._id })
         .populate('vendor', 'kitchenName ownerName phone address')
         .sort({ createdAt: -1 })
         .catch(() => []),
-      Journey.find({ customer: customer._id }).sort({ journeyDate: -1 }).catch(() => []),
+      DeliveryAddress.find({ customer: customer._id }).sort({ isDefault: -1, createdAt: -1 }).catch(() => []),
       SupportTicket.find({ raisedBy: customer._id }).sort({ createdAt: -1 }).catch(() => []),
       Review.find({ customer: customer._id }).sort({ createdAt: -1 }).catch(() => [])
     ]);
@@ -326,7 +323,7 @@ export async function getCustomerDetail(req, res, next) {
       },
       profile,
       orders: sanitizedOrders,
-      journeys,
+      addresses,
       tickets,
       reviews,
       metrics: {
@@ -399,7 +396,7 @@ export async function getVendors(req, res, next) {
         { kitchenName: { $regex: s, $options: 'i' } },
         { ownerName: { $regex: s, $options: 'i' } },
         { 'address.city': { $regex: s, $options: 'i' } },
-        { deliveryStations: s.toUpperCase() }
+        { servicePincodes: s }
       ];
     }
 
@@ -447,10 +444,25 @@ export async function updateVendorStatus(req, res, next) {
     vendor.statusReason = reason;
 
     if (status === 'APPROVED') {
-      vendor.jainDeclaration.verifiedByAdmin = true;
+      if (!vendor.jainFoodDeclaration) vendor.jainFoodDeclaration = {};
+      vendor.jainFoodDeclaration.certifiedPureJain = true;
     }
 
     await vendor.save();
+
+    if (status === 'APPROVED') {
+      await JainCertification.findOneAndUpdate(
+        { vendor: vendor._id },
+        {
+          vendor: vendor._id,
+          status: 'VERIFIED',
+          verifiedBy: req.user._id,
+          verifiedAt: new Date(),
+          certificateNumber: `NDL-JAIN-${String(vendor._id).slice(-6).toUpperCase()}`
+        },
+        { upsert: true, new: true }
+      );
+    }
 
     await auditService.logAction({
       adminId: req.user._id,
@@ -496,7 +508,7 @@ export async function getDeliveryPartners(req, res, next) {
     const partners = await DeliveryPartner.find(query)
       .populate('user', 'name phone email')
       .populate('vendor', 'kitchenName address')
-      .populate('selectedRestaurantIds', 'kitchenName address deliveryStations')
+      .populate('selectedRestaurantIds', 'kitchenName address serviceCities servicePincodes')
       .sort({ createdAt: -1 });
     return sendSuccess(res, partners);
   } catch (err) {
@@ -557,77 +569,119 @@ export async function updateDeliveryPartnerStatus(req, res, next) {
 }
 
 // ==========================================
-// 5. TRAINS & STATIONS MANAGEMENT
+// 5. MARKETPLACE JAIN VERIFICATION & SERVICE AREAS
 // ==========================================
-export async function getTrainsMaster(req, res, next) {
+export async function toggleVendorFeatured(req, res, next) {
   try {
-    const trains = await Train.find().sort({ trainNumber: 1 });
-    return sendSuccess(res, trains);
+    const vendor = await Vendor.findById(req.params.id);
+    if (!vendor) return sendError(res, 'Restaurant not found', 404);
+    const { isFeatured, isRecommended } = req.body;
+    if (isFeatured !== undefined) vendor.isFeatured = Boolean(isFeatured);
+    if (isRecommended !== undefined) vendor.isRecommended = Boolean(isRecommended);
+    await vendor.save();
+    return sendSuccess(res, vendor, 'Restaurant spotlight settings updated.');
   } catch (err) {
     next(err);
   }
 }
 
-export async function createTrainMaster(req, res, next) {
+export async function getJainVerifications(req, res, next) {
   try {
-    const { trainNumber, trainName, trainType, sourceStation, destinationStation, operatingDays } = req.body;
-    const train = await Train.create({
-      trainNumber,
-      trainName,
-      trainType,
-      sourceStation,
-      destinationStation,
-      operatingDays
-    });
+    const [vendors, certs] = await Promise.all([
+      Vendor.find().select('kitchenName ownerName fssaiLicense address jainFoodDeclaration jainClassification status isFeatured isRecommended logoUrl').sort({ createdAt: -1 }).lean(),
+      JainCertification.find().lean()
+    ]);
+    const certMap = new Map(certs.map((c) => [String(c.vendor), c]));
+    const rows = vendors.map((v) => ({
+      ...v,
+      certification: certMap.get(String(v._id)) || null
+    }));
+    return sendSuccess(res, rows);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateVendorJainCertification(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { status = 'VERIFIED', purityLevel = 'PURE_JAIN', checklist = {}, inspectionNotes = '' } = req.body;
+    const vendor = await Vendor.findById(id);
+    if (!vendor) return sendError(res, 'Restaurant not found', 404);
+
+    const cert = await JainCertification.findOneAndUpdate(
+      { vendor: vendor._id },
+      {
+        vendor: vendor._id,
+        status,
+        purityLevel,
+        checklist: {
+          zeroOnionGarlic: checklist.zeroOnionGarlic ?? true,
+          zeroRootVegetables: checklist.zeroRootVegetables ?? true,
+          separateSatvikUtensils: checklist.separateSatvikUtensils ?? true,
+          pureGheeAndColdPressedOil: checklist.pureGheeAndColdPressedOil ?? true,
+          filteredWaterUsed: checklist.filteredWaterUsed ?? true,
+          affidavitSubmitted: checklist.affidavitSubmitted ?? true
+        },
+        inspectionNotes,
+        verifiedBy: req.user._id,
+        verifiedAt: status === 'VERIFIED' ? new Date() : undefined,
+        certificateNumber: `NDL-JAIN-${String(vendor._id).slice(-6).toUpperCase()}`
+      },
+      { upsert: true, new: true }
+    );
+
+    vendor.jainClassification = purityLevel;
+    vendor.jainFoodDeclaration = {
+      ...(vendor.jainFoodDeclaration || {}),
+      noOnionNoGarlic: Boolean(cert.checklist?.zeroOnionGarlic),
+      noRootVegetables: Boolean(cert.checklist?.zeroRootVegetables),
+      separateUtensils: Boolean(cert.checklist?.separateSatvikUtensils),
+      certifiedPureJain: status === 'VERIFIED' && purityLevel === 'PURE_JAIN',
+      satvikVerified: status === 'VERIFIED'
+    };
+    await vendor.save();
 
     await auditService.logAction({
       adminId: req.user._id,
       adminName: req.user.name,
       role: req.user.role,
-      action: 'CREATE_TRAIN_MASTER',
-      entity: 'Train',
-      entityId: train._id,
-      newValue: train
+      action: `JAIN_CERTIFICATION_${status}`,
+      entity: 'Vendor',
+      entityId: vendor._id,
+      newValue: { status, purityLevel }
     });
 
-    return sendSuccess(res, train, 'Train added to Master.', 201);
+    return sendSuccess(res, { vendor, certification: cert }, `Jain certification updated to ${status}.`);
   } catch (err) {
     next(err);
   }
 }
 
-export async function getStationsMaster(req, res, next) {
+export async function getMarketplaceServiceAreas(req, res, next) {
   try {
-    const stations = await Station.find().sort({ stationCode: 1 });
-    return sendSuccess(res, stations);
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function createStationMaster(req, res, next) {
-  try {
-    const { stationCode, stationName, city, state, coordinates, platforms } = req.body;
-    const station = await Station.create({
-      stationCode: stationCode.toUpperCase(),
-      stationName,
-      city,
-      state,
-      location: coordinates ? { type: 'Point', coordinates } : undefined,
-      platforms
-    });
-
-    await auditService.logAction({
-      adminId: req.user._id,
-      adminName: req.user.name,
-      role: req.user.role,
-      action: 'CREATE_STATION_MASTER',
-      entity: 'Station',
-      entityId: station._id,
-      newValue: station
-    });
-
-    return sendSuccess(res, station, 'Station added to Master.', 201);
+    const vendors = await Vendor.find({ status: 'APPROVED' })
+      .select('kitchenName address serviceCities serviceLocalities servicePincodes deliveryRadiusKm')
+      .lean();
+    const cityMap = new Map();
+    for (const v of vendors) {
+      const city = v.address?.city || 'Unspecified';
+      if (!cityMap.has(city)) {
+        cityMap.set(city, { city, state: v.address?.state || '', pincodes: new Set(), localities: new Set(), restaurantCount: 0 });
+      }
+      const entry = cityMap.get(city);
+      entry.restaurantCount += 1;
+      if (v.address?.pincode) entry.pincodes.add(v.address.pincode);
+      (v.servicePincodes || []).forEach((p) => entry.pincodes.add(p));
+      if (v.address?.locality) entry.localities.add(v.address.locality);
+      (v.serviceLocalities || []).forEach((l) => entry.localities.add(l));
+    }
+    const areas = Array.from(cityMap.values()).map((a) => ({
+      ...a,
+      pincodes: Array.from(a.pincodes),
+      localities: Array.from(a.localities)
+    }));
+    return sendSuccess(res, areas);
   } catch (err) {
     next(err);
   }
@@ -642,14 +696,13 @@ export async function getAllOrders(req, res, next) {
       status,
       vendorId,
       deliveryPartnerId,
-      stationCode,
-      stationName,
+      city,
+      pincode,
       paymentStatus,
       paymentMethod,
       search,
       startDate,
       endDate,
-      journeyDate,
       sort = '-createdAt',
       page,
       limit,
@@ -658,13 +711,12 @@ export async function getAllOrders(req, res, next) {
 
     const query = {};
 
-    // Map 20 order status categories requested
     if (status && status !== 'ALL') {
       const s = status.toUpperCase();
       if (s === 'NEW' || s === 'NEW_ORDERS') {
-        query.orderStatus = { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED'] };
+        query.orderStatus = { $in: ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'CONFIRMED'] };
       } else if (s === 'CONFIRMED' || s === 'CONFIRMED_ORDERS') {
-        query.orderStatus = 'PAYMENT_CONFIRMED';
+        query.orderStatus = { $in: ['PAYMENT_CONFIRMED', 'CONFIRMED'] };
       } else if (s === 'COOKING') {
         query.orderStatus = { $in: ['COOKING', 'PREPARING'] };
       } else if (s === 'ASSIGNED_TO_DELIVERY_PARTNER' || s === 'ASSIGNED') {
@@ -672,8 +724,8 @@ export async function getAllOrders(req, res, next) {
           { orderStatus: 'ASSIGNED_TO_DELIVERY_PARTNER' },
           { deliveryPartner: { $ne: null }, orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP'] } }
         ];
-      } else if (s === 'NEAR_STATION') {
-        query.orderStatus = 'ARRIVED_AT_STATION';
+      } else if (s === 'OUT_FOR_DELIVERY') {
+        query.orderStatus = { $in: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PICKED_UP'] };
       } else if (s === 'REFUND_PENDING') {
         query.orderStatus = { $in: ['REFUND_INITIATED', 'REFUND_PENDING'] };
       } else if (s === 'FAILED') {
@@ -686,17 +738,10 @@ export async function getAllOrders(req, res, next) {
     if (vendorId) query.vendor = vendorId;
     if (deliveryPartnerId) query.deliveryPartner = deliveryPartnerId;
     if (paymentStatus && paymentStatus !== 'ALL') query.paymentStatus = paymentStatus.toUpperCase();
-    if (paymentMethod) query['payment.gateway'] = paymentMethod;
+    if (paymentMethod) query.paymentMethod = paymentMethod;
 
-    if (stationCode) query.deliveryStationCode = stationCode.toUpperCase();
-    if (stationName) query.deliveryStationName = { $regex: stationName, $options: 'i' };
-
-    if (journeyDate) {
-      const jd = new Date(journeyDate);
-      const jdNext = new Date(jd);
-      jdNext.setDate(jdNext.getDate() + 1);
-      query.journeyDate = { $gte: jd, $lt: jdNext };
-    }
+    if (city) query['deliveryAddress.city'] = { $regex: city, $options: 'i' };
+    if (pincode) query['deliveryAddress.pincode'] = String(pincode).trim();
 
     if (startDate || endDate) {
       query.createdAt = {};
@@ -708,13 +753,11 @@ export async function getAllOrders(req, res, next) {
       const q = search.trim();
       query.$or = [
         { orderNumber: { $regex: q, $options: 'i' } },
-        { pnrNumber: { $regex: q, $options: 'i' } },
-        { trainNumber: { $regex: q, $options: 'i' } },
-        { trainName: { $regex: q, $options: 'i' } },
-        { passengerName: { $regex: q, $options: 'i' } },
-        { passengerPhone: { $regex: q, $options: 'i' } },
-        { deliveryStationCode: { $regex: q, $options: 'i' } },
-        { deliveryStationName: { $regex: q, $options: 'i' } }
+        { 'deliveryAddress.recipientName': { $regex: q, $options: 'i' } },
+        { 'deliveryAddress.phone': { $regex: q, $options: 'i' } },
+        { 'deliveryAddress.city': { $regex: q, $options: 'i' } },
+        { 'deliveryAddress.locality': { $regex: q, $options: 'i' } },
+        { 'deliveryAddress.pincode': { $regex: q, $options: 'i' } }
       ];
     }
 
@@ -722,7 +765,7 @@ export async function getAllOrders(req, res, next) {
       .populate('customer', 'name phone email profilePhoto')
       .populate({
         path: 'vendor',
-        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status user',
+        select: 'kitchenName ownerName phone address serviceCities servicePincodes logoUrl fssaiLicense status user',
         populate: { path: 'user', select: 'phone email' }
       })
       .populate({
@@ -756,7 +799,7 @@ export async function getAllOrders(req, res, next) {
       assigned_to_delivery_partner: allDbOrders.filter(o => o.deliveryPartner || o.orderStatus === 'ASSIGNED_TO_DELIVERY_PARTNER').length,
       picked_up: allDbOrders.filter(o => o.orderStatus === 'PICKED_UP').length,
       in_transit: allDbOrders.filter(o => o.orderStatus === 'IN_TRANSIT').length,
-      near_station: allDbOrders.filter(o => o.orderStatus === 'ARRIVED_AT_STATION').length,
+      out_for_delivery: allDbOrders.filter(o => ['OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.orderStatus)).length,
       delivered: allDbOrders.filter(o => o.orderStatus === 'DELIVERED').length,
       cancelled: allDbOrders.filter(o => o.orderStatus === 'CANCELLED').length,
       refund_pending: allDbOrders.filter(o => ['REFUND_INITIATED', 'REFUND_PENDING'].includes(o.orderStatus)).length,
@@ -797,7 +840,7 @@ export async function getOrderCountsAdmin(req, res, next) {
       assigned_to_delivery_partner: allDbOrders.filter(o => o.deliveryPartner || o.orderStatus === 'ASSIGNED_TO_DELIVERY_PARTNER').length,
       picked_up: allDbOrders.filter(o => o.orderStatus === 'PICKED_UP').length,
       in_transit: allDbOrders.filter(o => o.orderStatus === 'IN_TRANSIT').length,
-      near_station: allDbOrders.filter(o => o.orderStatus === 'ARRIVED_AT_STATION').length,
+      out_for_delivery: allDbOrders.filter(o => ['OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.orderStatus)).length,
       delivered: allDbOrders.filter(o => o.orderStatus === 'DELIVERED').length,
       cancelled: allDbOrders.filter(o => o.orderStatus === 'CANCELLED').length,
       refund_pending: allDbOrders.filter(o => ['REFUND_INITIATED', 'REFUND_PENDING'].includes(o.orderStatus)).length,
@@ -817,7 +860,7 @@ export async function getVendorOrdersAdmin(req, res, next) {
     const { status, search } = req.query;
 
     const vendor = await Vendor.findById(vendorId)
-      .select('kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status');
+      .select('kitchenName ownerName phone address serviceCities servicePincodes logoUrl fssaiLicense status');
     if (!vendor) return sendError(res, 'Vendor not found', 404);
 
     const query = { vendor: vendorId };
@@ -825,10 +868,9 @@ export async function getVendorOrdersAdmin(req, res, next) {
     if (search) {
       query.$or = [
         { orderNumber: { $regex: search, $options: 'i' } },
-        { trainNumber: { $regex: search, $options: 'i' } },
-        { trainName: { $regex: search, $options: 'i' } },
-        { passengerName: { $regex: search, $options: 'i' } },
-        { passengerPhone: { $regex: search, $options: 'i' } }
+        { 'deliveryAddress.recipientName': { $regex: search, $options: 'i' } },
+        { 'deliveryAddress.phone': { $regex: search, $options: 'i' } },
+        { 'deliveryAddress.city': { $regex: search, $options: 'i' } }
       ];
     }
 
@@ -836,7 +878,7 @@ export async function getVendorOrdersAdmin(req, res, next) {
       .populate('customer', 'name phone email profilePhoto')
       .populate({
         path: 'vendor',
-        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status user',
+        select: 'kitchenName ownerName phone address serviceCities servicePincodes logoUrl fssaiLicense status user',
         populate: { path: 'user', select: 'phone email' }
       })
       .populate({
@@ -849,7 +891,7 @@ export async function getVendorOrdersAdmin(req, res, next) {
     const stats = {
       total: orders.length,
       activePrep: orders.filter(o => ['VENDOR_ACCEPTED', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP'].includes(o.orderStatus)).length,
-      outForDelivery: orders.filter(o => ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(o.orderStatus)).length,
+      outForDelivery: orders.filter(o => ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.orderStatus)).length,
       delivered: orders.filter(o => o.orderStatus === 'DELIVERED').length,
       cancelled: orders.filter(o => ['CANCELLED', 'REFUNDED', 'VENDOR_REJECTED', 'DELIVERY_FAILED'].includes(o.orderStatus)).length,
       totalRevenuePaise: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + (o.pricing?.totalPayablePaise || 0), 0),
@@ -873,7 +915,7 @@ export async function getOrderDetailAdmin(req, res, next) {
       .populate('customer', 'name phone email profilePhoto')
       .populate({
         path: 'vendor',
-        select: 'kitchenName ownerName phone address deliveryStations profilePhoto fssaiNumber status jainDeclaration user',
+        select: 'kitchenName ownerName phone address serviceCities servicePincodes logoUrl fssaiLicense status jainFoodDeclaration user',
         populate: { path: 'user', select: 'phone email' }
       })
       .populate({
@@ -917,7 +959,7 @@ export async function reassignDeliveryPartner(req, res, next) {
       return sendError(res, `Cannot reassign partner for an order that is already ${order.orderStatus}`, 400);
     }
 
-    const postPickupStatuses = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'];
+    const postPickupStatuses = ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'];
     if (postPickupStatuses.includes(order.orderStatus) && !forceOperationalOverride) {
       return sendError(
         res,
@@ -955,7 +997,8 @@ export async function reassignDeliveryPartner(req, res, next) {
     await DeliveryAssignment.create({
       order: order._id,
       deliveryPartner: newPartnerId,
-      stationCode: order.deliveryStationCode || 'BPL',
+      city: order.deliveryAddress?.city || '',
+      pincode: order.deliveryAddress?.pincode || '',
       status: 'ACCEPTED',
       payoutPaise: order.pricing?.deliveryPartnerPayablePaise || order.pricing?.deliveryFeePaise || 2000,
       deliveryCharge: (order.pricing?.deliveryFeePaise || 0) / 100,
@@ -1025,12 +1068,12 @@ export async function reassignVendorAdmin(req, res, next) {
       return sendError(res, 'Target vendor is not approved yet', 400);
     }
 
-    if (newVendor.deliveryStations && newVendor.deliveryStations.length > 0) {
-      const servesStation = newVendor.deliveryStations.some(
-        s => s.toUpperCase() === order.deliveryStationCode.toUpperCase()
-      );
-      if (!servesStation) {
-        return sendError(res, `Vendor does not service station ${order.deliveryStationCode}`, 400);
+    if (newVendor.servicePincodes && newVendor.servicePincodes.length > 0 && order.deliveryAddress?.pincode) {
+      const servesArea =
+        newVendor.servicePincodes.includes(order.deliveryAddress.pincode) ||
+        (newVendor.serviceCities || []).some(c => c.toLowerCase() === (order.deliveryAddress?.city || '').toLowerCase());
+      if (!servesArea) {
+        return sendError(res, `Restaurant does not service ${order.deliveryAddress.city} (${order.deliveryAddress.pincode})`, 400);
       }
     }
 
@@ -1183,7 +1226,7 @@ export async function escalateOrderAdmin(req, res, next) {
 export async function getLiveDeliveriesMap(req, res, next) {
   try {
     const activeOrders = await Order.find({
-      orderStatus: { $in: ['READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+      orderStatus: { $in: ['READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] }
     })
       .populate('vendor', 'kitchenName address')
       .populate('deliveryPartner', 'fullName currentLocation vehicle');
@@ -1240,7 +1283,8 @@ export async function getFinancialSummary(req, res, next) {
           orderNumber: o.orderNumber,
           restaurantName: o.vendor?.kitchenName || 'Kitchen Partner',
           deliveryPartnerName: o.deliveryPartner?.fullName || 'Assigned Partner',
-          deliveryStation: o.deliveryStationName || o.deliveryStationCode,
+          deliveryCity: o.deliveryAddress?.city || '',
+          deliveryPincode: o.deliveryAddress?.pincode || '',
           deliveryCharge: (o.pricing?.deliveryFeePaise || 0) / 100,
           partnerEarnings: (o.pricing?.deliveryPartnerPayablePaise || o.deliveryEarningPaise || 0) / 100,
           settlementStatus: o.deliverySettlementStatus || 'PENDING',
@@ -1338,7 +1382,6 @@ export async function updateSystemSettings(req, res, next) {
     if (req.body.general) settings.general = { ...settings.general, ...req.body.general };
     if (req.body.financial) settings.financial = { ...settings.financial, ...req.body.financial };
     if (req.body.bookingRules) settings.bookingRules = { ...settings.bookingRules, ...req.body.bookingRules };
-    if (req.body.roundpay) settings.roundpay = { ...settings.roundpay, ...req.body.roundpay };
 
     await settings.save();
 
@@ -1368,21 +1411,12 @@ export async function getAuditLogs(req, res, next) {
   }
 }
 
-export async function getRailwayApiLogs(req, res, next) {
-  try {
-    const logs = await RailwayApiLog.find().sort({ timestamp: -1 }).limit(100);
-    return sendSuccess(res, logs);
-  } catch (err) {
-    next(err);
-  }
-}
-
 // Support Tickets
 export async function getSupportTickets(req, res, next) {
   try {
     const tickets = await SupportTicket.find()
       .populate('raisedBy', 'name phone email role profilePhoto')
-      .populate('order', 'orderNumber trainNumber trainName deliveryStation coach seat')
+      .populate('order', 'orderNumber deliveryAddress orderStatus')
       .sort({ createdAt: -1 });
     return sendSuccess(res, tickets);
   } catch (err) {
@@ -1456,10 +1490,9 @@ export async function getAdminReports(req, res, next) {
       startDate,
       endDate,
       city,
-      station,
+      pincode,
       vendorId,
       deliveryPartnerId,
-      trainNumber,
       category,
       orderStatus,
       paymentStatus
@@ -1471,10 +1504,9 @@ export async function getAdminReports(req, res, next) {
       customEnd: endDate,
       tab,
       city,
-      station,
+      pincode,
       vendorId,
       deliveryPartnerId,
-      trainNumber,
       category,
       orderStatus,
       paymentStatus
@@ -1499,7 +1531,7 @@ export async function getAdminReports(req, res, next) {
         .lean()
     ]);
 
-    const stationAggregation = {};
+    const areaAggregation = {};
     const dailySalesMap = {};
     const categoryCountMap = {};
 
@@ -1507,13 +1539,13 @@ export async function getAdminReports(req, res, next) {
       const subtotal = o.pricing?.foodSubtotalPaise || 0;
       const comm = o.pricing?.platformCommissionPaise || 0;
 
-      // Station aggregation
-      const stn = o.deliveryStationCode || 'UNKNOWN';
-      if (!stationAggregation[stn]) {
-        stationAggregation[stn] = { stationCode: stn, orders: 0, salesPaise: 0 };
+      // City/Locality aggregation
+      const areaKey = o.deliveryAddress?.city || 'UNKNOWN';
+      if (!areaAggregation[areaKey]) {
+        areaAggregation[areaKey] = { city: areaKey, orders: 0, salesPaise: 0 };
       }
-      stationAggregation[stn].orders++;
-      stationAggregation[stn].salesPaise += subtotal;
+      areaAggregation[areaKey].orders++;
+      areaAggregation[areaKey].salesPaise += subtotal;
 
       // Daily trend
       const dayKey = o.createdAt.toISOString().slice(0, 10);
@@ -1531,7 +1563,7 @@ export async function getAdminReports(req, res, next) {
       }
     }
 
-    const stationReports = Object.values(stationAggregation).sort((a, b) => b.orders - a.orders);
+    const areaReports = Object.values(areaAggregation).sort((a, b) => b.orders - a.orders);
     const dailyReports = Object.values(dailySalesMap).sort((a, b) => a.date.localeCompare(b.date));
     const topDishes = Object.entries(categoryCountMap)
       .map(([name, count]) => ({ name, count }))
@@ -1544,7 +1576,7 @@ export async function getAdminReports(req, res, next) {
       kpis: masterReports.kpis,
       tabData: masterReports.tabData,
       dailyReports,
-      stationReports,
+      areaReports,
       topDishes,
       settlements
     });
@@ -2176,7 +2208,6 @@ export async function getAdminTeam(req, res, next) {
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER'
     ];
     const team = await User.find({ role: { $in: adminRoles } }).select('name email phone role isActive lastLoginAt createdAt');
@@ -2198,7 +2229,6 @@ export async function updateAdminUserRole(req, res, next) {
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER'
     ];
 
@@ -2288,7 +2318,7 @@ export async function revealDeliverySensitiveAdmin(req, res, next) {
       ipAddress: req.ip || '',
       purpose
     });
-    return sendSuccess(res, data, 'Sensitive customer & PNR details revealed and audit-logged.');
+    return sendSuccess(res, data, 'Sensitive customer & delivery details revealed and audit-logged.');
   } catch (err) {
     if (err.statusCode) return sendError(res, err.message, err.statusCode);
     next(err);

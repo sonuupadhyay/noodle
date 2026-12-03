@@ -485,9 +485,9 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     additionalAdjustmentsRupees: 0,
     reason: ''
   });
-  const [stationCode, setStationCode] = useState('');
+  const [areaZone, setAreaZone] = useState('');
   const [stationCharge, setStationCharge] = useState(50);
-  const [trainNo, setTrainNo] = useState('');
+  const [peakWindow, setPeakWindow] = useState('');
   const [trainSurcharge, setTrainSurcharge] = useState(20);
 
   const loadDelivery = async () => {
@@ -520,8 +520,8 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     try {
       await api.put('/admin/finance/delivery-charges', {
         ...form,
-        stationCharges: data?.config?.stationCharges || [],
-        trainCharges: data?.config?.trainCharges || []
+        areaCharges: data?.config?.areaCharges || [],
+        peakCharges: data?.config?.peakCharges || []
       });
       loadDelivery();
       onConfigSaved?.();
@@ -531,32 +531,32 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     }
   };
 
-  const addStationRule = async () => {
-    if (!stationCode.trim()) return;
+  const addAreaRule = async () => {
+    if (!areaZone.trim()) return;
     const next = [
-      ...(data?.config?.stationCharges || []).filter((s) => s.stationCode !== stationCode.trim().toUpperCase()),
-      { stationCode: stationCode.trim().toUpperCase(), chargePaise: Math.round(Number(stationCharge) * 100), enabled: true }
+      ...(data?.config?.areaCharges || []).filter((s) => s.area !== areaZone.trim()),
+      { area: areaZone.trim(), chargePaise: Math.round(Number(stationCharge) * 100), enabled: true }
     ];
-    await api.put('/admin/finance/delivery-charges', { ...form, stationCharges: next, reason: `Station charge added for ${stationCode.toUpperCase()}` });
-    setStationCode('');
+    await api.put('/admin/finance/delivery-charges', { ...form, areaCharges: next, reason: `Zone charge added for ${areaZone}` });
+    setAreaZone('');
     loadDelivery();
   };
 
-  const addTrainRule = async () => {
-    if (!trainNo.trim()) return;
+  const addPeakRule = async () => {
+    if (!peakWindow.trim()) return;
     const next = [
-      ...(data?.config?.trainCharges || []).filter((t) => t.trainNumber !== trainNo.trim()),
-      { trainNumber: trainNo.trim(), surchargePaise: Math.round(Number(trainSurcharge) * 100), enabled: true }
+      ...(data?.config?.peakCharges || []).filter((t) => t.window !== peakWindow.trim()),
+      { window: peakWindow.trim(), surchargePaise: Math.round(Number(trainSurcharge) * 100), enabled: true }
     ];
-    await api.put('/admin/finance/delivery-charges', { ...form, trainCharges: next, reason: `Train surcharge added for ${trainNo}` });
-    setTrainNo('');
+    await api.put('/admin/finance/delivery-charges', { ...form, peakCharges: next, reason: `Peak surcharge added for ${peakWindow}` });
+    setPeakWindow('');
     loadDelivery();
   };
 
   const orderCols = [
     { key: 'orderNumber', label: 'Order #' },
-    { key: 'stationCode', label: 'Station' },
-    { key: 'trainNumber', label: 'Train' },
+    { key: 'city', label: 'City' },
+    { key: 'pincode', label: 'PIN Code' },
     { key: 'vendorName', label: 'Vendor' },
     { key: 'partnerName', label: 'Delivery Partner' },
     { key: 'deliveryChargeRupees', label: 'Customer Charge' },
@@ -601,8 +601,8 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
             <select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
               <option value="FIXED">Fixed Per Order</option>
               <option value="DISTANCE_BASED">Distance-Based (Base +/km)</option>
-              <option value="STATION_BASED">Station-Specific Overrides</option>
-              <option value="TRAIN_BASED">Train-Specific Surcharges</option>
+              <option value="ZONE_BASED">City / Locality Overrides</option>
+              <option value="PEAK_BASED">Peak-Hour Surcharges</option>
             </select>
           </div>
           <div>
@@ -643,32 +643,32 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t text-xs">
           <div className="space-y-2">
-            <p className="font-bold text-slate-700">Station-Specific Delivery Charges</p>
+            <p className="font-bold text-slate-700">Locality / PIN Delivery Overrides</p>
             <div className="flex gap-2">
-              <input type="text" value={stationCode} onChange={(e) => setStationCode(e.target.value.toUpperCase())} placeholder="Station Code (e.g. BPL)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono uppercase w-40" />
+              <input type="text" value={areaZone} onChange={(e) => setAreaZone(e.target.value)} placeholder="City / PIN (e.g. 452001)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono w-40" />
               <input type="number" min="0" value={stationCharge} onChange={(e) => setStationCharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
-              <button type="button" onClick={addStationRule} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">Set Station Fee</button>
+              <button type="button" onClick={addAreaRule} className="px-3 py-1.5 rounded-lg bg-[#8F2638] text-white font-bold">Set Zone Fee</button>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {(data?.config?.stationCharges || []).map((s, idx) => (
+              {(data?.config?.areaCharges || []).map((s, idx) => (
                 <span key={idx} className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-mono text-[11px]">
-                  {s.stationCode}: {fmt(s.chargePaise)}
+                  {s.area}: {fmt(s.chargePaise)}
                 </span>
               ))}
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold text-slate-700">Train-Specific Surcharges</p>
+            <p className="font-bold text-slate-700">Peak-Hour Surcharges</p>
             <div className="flex gap-2">
-              <input type="text" value={trainNo} onChange={(e) => setTrainNo(e.target.value)} placeholder="Train No (e.g. 12952)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono w-40" />
+              <input type="text" value={peakWindow} onChange={(e) => setPeakWindow(e.target.value)} placeholder="Window (e.g. 19:00-21:00)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono w-40" />
               <input type="number" min="0" value={trainSurcharge} onChange={(e) => setTrainSurcharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
-              <button type="button" onClick={addTrainRule} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">Add Train Surcharge</button>
+              <button type="button" onClick={addPeakRule} className="px-3 py-1.5 rounded-lg bg-[#8F2638] text-white font-bold">Add Peak Fee</button>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {(data?.config?.trainCharges || []).map((t, idx) => (
+              {(data?.config?.peakCharges || []).map((t, idx) => (
                 <span key={idx} className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[11px]">
-                  {t.trainNumber}: +{fmt(t.surchargePaise)}
+                  {t.window}: +{fmt(t.surchargePaise)}
                 </span>
               ))}
             </div>
@@ -689,7 +689,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
             <thead className="bg-cream/50 border-b text-[10px] font-bold uppercase text-slate-700">
               <tr>
                 <th className="py-2.5 px-4">Order #</th>
-                <th className="py-2.5 px-4">Station / Train</th>
+                <th className="py-2.5 px-4">City / PIN</th>
                 <th className="py-2.5 px-4">Vendor</th>
                 <th className="py-2.5 px-4">Delivery Partner</th>
                 <th className="py-2.5 px-4 text-right">Customer Fee</th>
@@ -701,7 +701,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
               {(data?.orders || []).map((o) => (
                 <tr key={o.orderId}>
                   <td className="py-2.5 px-4 font-mono font-bold text-maroon">#{o.orderNumber}</td>
-                  <td className="py-2.5 px-4 font-mono">{o.stationCode} • {o.trainNumber}</td>
+                  <td className="py-2.5 px-4 font-mono">{o.city || o.locality || 'Local'} • {o.pincode || '—'}</td>
                   <td className="py-2.5 px-4 font-semibold">{o.vendorName}</td>
                   <td className="py-2.5 px-4 text-blue-700 font-semibold">{o.partnerName}</td>
                   <td className="py-2.5 px-4 text-right font-mono font-bold">{fmt(o.deliveryChargePaise)}</td>

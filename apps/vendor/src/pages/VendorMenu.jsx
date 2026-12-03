@@ -16,10 +16,10 @@ import {
   Tag,
   Layers,
   MapPin,
-  Train,
   Search,
   Truck,
-  Star
+  Star,
+  Flame
 } from 'lucide-react';
 
 export default function VendorMenu({ defaultTab }) {
@@ -55,29 +55,6 @@ export default function VendorMenu({ defaultTab }) {
   const [uploadingInlineCategory, setUploadingInlineCategory] = useState(false);
   const [savingInlineCategory, setSavingInlineCategory] = useState(false);
 
-  const DEFAULT_POPULAR_STATIONS = [
-    { stationCode: 'NDLS', stationName: 'New Delhi', city: 'Delhi' },
-    { stationCode: 'BPL', stationName: 'Bhopal Junction', city: 'Bhopal' },
-    { stationCode: 'RKMP', stationName: 'Rani Kamalapati', city: 'Bhopal' },
-    { stationCode: 'KOTA', stationName: 'Kota Junction', city: 'Kota' },
-    { stationCode: 'RTM', stationName: 'Ratlam Junction', city: 'Ratlam' },
-    { stationCode: 'BRC', stationName: 'Vadodara Junction', city: 'Vadodara' },
-    { stationCode: 'ST', stationName: 'Surat', city: 'Surat' },
-    { stationCode: 'MMCT', stationName: 'Mumbai Central', city: 'Mumbai' },
-    { stationCode: 'BVI', stationName: 'Borivali', city: 'Mumbai' },
-    { stationCode: 'ADI', stationName: 'Ahmedabad Junction', city: 'Ahmedabad' },
-    { stationCode: 'ET', stationName: 'Itarsi Junction', city: 'Itarsi' },
-    { stationCode: 'NGP', stationName: 'Nagpur Junction', city: 'Nagpur' },
-    { stationCode: 'CNB', stationName: 'Kanpur Central', city: 'Kanpur' },
-    { stationCode: 'PRYJ', stationName: 'Prayagraj Junction', city: 'Prayagraj' },
-    { stationCode: 'DDU', stationName: 'Pt. Deen Dayal Upadhyaya', city: 'Mughalsarai' },
-    { stationCode: 'PNBE', stationName: 'Patna Junction', city: 'Patna' },
-    { stationCode: 'HWH', stationName: 'Howrah Junction', city: 'Kolkata' },
-    { stationCode: 'JP', stationName: 'Jaipur Junction', city: 'Jaipur' },
-    { stationCode: 'BSB', stationName: 'Varanasi Junction', city: 'Varanasi' },
-    { stationCode: 'LKO', stationName: 'Lucknow Charbagh', city: 'Lucknow' }
-  ];
-
   const initialFormState = {
     name: '',
     description: '',
@@ -89,17 +66,24 @@ export default function VendorMenu({ defaultTab }) {
     deliveryChargeRupees: '0',
     prepTimeMinutes: 20,
     portionSize: '1 Serving Box',
+    servesCount: 1,
     imageUrl: '',
     ingredients: '',
-    deliveryStations: [],
+    mealTypes: ['Lunch', 'Dinner'],
+    isBestseller: false,
     jainTags: ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables']
   };
 
   const [formData, setFormData] = useState(initialFormState);
-  const [stationList, setStationList] = useState(DEFAULT_POPULAR_STATIONS);
-  const [vendorStations, setVendorStations] = useState([]);
-  const [stationInput, setStationInput] = useState('');
-  const [showStationDropdown, setShowStationDropdown] = useState(false);
+
+  const availableMealTypes = [
+    'Breakfast',
+    'Lunch',
+    'Dinner',
+    'Snacks',
+    'Jain Thali',
+    'Sweets'
+  ];
 
   const availableJainTags = [
     'Pure Satvik',
@@ -117,11 +101,9 @@ export default function VendorMenu({ defaultTab }) {
   const fetchMenu = async () => {
     setLoading(true);
     try {
-      const [menuRes, catRes, stnRes, profileRes] = await Promise.all([
+      const [menuRes, catRes] = await Promise.all([
         api.get('/vendor/menu'),
-        api.get('/food/categories'),
-        api.get('/railway/stations').catch(() => ({ success: false })),
-        api.get('/vendor/profile').catch(() => ({ success: false }))
+        api.get('/food/categories')
       ]);
       if (menuRes.success) setMenu(menuRes.data || []);
       if (catRes.success) {
@@ -130,12 +112,6 @@ export default function VendorMenu({ defaultTab }) {
           setFormData((prev) => ({ ...prev, categoryId: catRes.data[0]._id }));
         }
       }
-      if (stnRes.success && Array.isArray(stnRes.data) && stnRes.data.length > 0) {
-        setStationList(stnRes.data);
-      }
-      if (profileRes.success && profileRes.data?.deliveryStations) {
-        setVendorStations(profileRes.data.deliveryStations);
-      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -143,63 +119,17 @@ export default function VendorMenu({ defaultTab }) {
     }
   };
 
-  const handleSelectSuggestedStation = (code) => {
-    if (!code) return;
-    const cleanCode = code.trim().toUpperCase();
-    setFormData(prev => {
-      const existing = prev.deliveryStations || [];
-      if (existing.includes(cleanCode)) return prev;
-      return { ...prev, deliveryStations: [...existing, cleanCode] };
-    });
-    setStationInput('');
-    setShowStationDropdown(false);
-  };
-
-  const handleAddCustomStation = () => {
-    const raw = stationInput.trim();
-    if (!raw) return;
-    // Extract code or sanitize
-    let code = raw.toUpperCase();
-    if (code.includes('-')) {
-      code = code.split('-')[0].trim();
-    }
-    setFormData(prev => {
-      const existing = prev.deliveryStations || [];
-      if (existing.includes(code)) return prev;
-      return { ...prev, deliveryStations: [...existing, code] };
-    });
-    setStationInput('');
-    setShowStationDropdown(false);
-  };
-
-  const handleRemoveStation = (code) => {
-    setFormData(prev => ({
-      ...prev,
-      deliveryStations: (prev.deliveryStations || []).filter(s => s !== code)
-    }));
-  };
-
-  const handleAddAllVendorStations = () => {
-    if (!vendorStations || vendorStations.length === 0) {
-      alert('No delivery stations registered in your kitchen profile yet.');
-      return;
-    }
-    setFormData(prev => {
-      const existing = new Set(prev.deliveryStations || []);
-      vendorStations.forEach(s => existing.add(s.toUpperCase()));
-      return { ...prev, deliveryStations: Array.from(existing) };
+  const toggleMealType = (mt) => {
+    setFormData((prev) => {
+      const exists = prev.mealTypes?.includes(mt);
+      return {
+        ...prev,
+        mealTypes: exists
+          ? prev.mealTypes.filter((item) => item !== mt)
+          : [...(prev.mealTypes || []), mt]
+      };
     });
   };
-
-  const filteredStationSuggestions = stationList.filter(s => {
-    const q = stationInput.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      s.stationCode.toLowerCase().includes(q) ||
-      (s.stationName && s.stationName.toLowerCase().includes(q)) ||
-      (s.city && s.city.toLowerCase().includes(q))
-    );
-  }).slice(0, 8);
 
   useEffect(() => {
     fetchMenu();
@@ -548,9 +478,11 @@ export default function VendorMenu({ defaultTab }) {
         deliveryCharge: delCharge,
         prepTimeMinutes: parseInt(formData.prepTimeMinutes, 10) || 20,
         portionSize: formData.portionSize || '1 Serving Box',
+        servesCount: parseInt(formData.servesCount, 10) || 1,
         imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
         ingredients: formData.ingredients ? formData.ingredients.split(',').map(s => s.trim()).filter(Boolean) : [],
-        deliveryStations: formData.deliveryStations || [],
+        mealTypes: formData.mealTypes || ['Lunch', 'Dinner'],
+        isBestseller: Boolean(formData.isBestseller),
         jainTags: formData.jainTags
       };
 
@@ -599,9 +531,11 @@ export default function VendorMenu({ defaultTab }) {
       deliveryChargeRupees: delCharge,
       prepTimeMinutes: item.prepTimeMinutes || 20,
       portionSize: item.portionSize || '1 Serving Box',
+      servesCount: item.servesCount || 1,
       imageUrl: item.imageUrl || '',
       ingredients: item.ingredients?.join(', ') || '',
-      deliveryStations: item.deliveryStations || [],
+      mealTypes: item.mealTypes?.length ? item.mealTypes : ['Lunch', 'Dinner'],
+      isBestseller: Boolean(item.isBestseller),
       jainTags: item.jainTags || ['Pure Satvik', 'No Onion', 'No Garlic']
     });
     setShowAddModal(true);
@@ -940,8 +874,8 @@ export default function VendorMenu({ defaultTab }) {
                       <span>Portion: {item.portionSize}</span>
                     </div>
 
-                    <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                      <Truck size={11} className="text-sky-600" />
+                    <div className="inline-flex items-center space-x-1 text-[10px] font-bold text-[#8F2638] bg-[#FCE8E8] px-2 py-0.5 rounded border border-[#F1D9DC]">
+                      <Truck size={11} className="text-[#C94C5A]" />
                       <span>Delivery Charge: ₹{Number(item.deliveryCharge ?? ((item.deliveryChargePaise || 0) / 100)).toFixed(2)}</span>
                     </div>
 
@@ -961,26 +895,18 @@ export default function VendorMenu({ defaultTab }) {
                       ))}
                     </div>
 
-                    {/* Delivery Stations Info on Card */}
-                    <div className="pt-1.5 flex items-center gap-1.5 text-[10px] text-gray-600 border-t border-gray-100">
-                      <MapPin size={11} className="text-maroon shrink-0" />
-                      <span className="font-semibold text-gray-500">Stations:</span>
-                      {item.deliveryStations && item.deliveryStations.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {item.deliveryStations.slice(0, 4).map((stn) => (
-                            <span key={stn} className="px-1.5 py-0.2 bg-red-50 text-maroon font-bold rounded border border-red-200 text-[9px]">
-                              {stn}
-                            </span>
-                          ))}
-                          {item.deliveryStations.length > 4 && (
-                            <span className="text-[9px] text-gray-500 font-semibold">
-                              +{item.deliveryStations.length - 4} more
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 text-[9px]">
-                          All Kitchen Stations
+                    {/* Meal Slots & Bestseller Info on Card */}
+                    <div className="pt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-600 border-t border-gray-100">
+                      <Clock size={11} className="text-[#C94C5A] shrink-0" />
+                      <span className="font-semibold text-gray-500">Slots:</span>
+                      {(item.mealTypes && item.mealTypes.length > 0 ? item.mealTypes : ['Lunch', 'Dinner']).slice(0, 3).map((mt) => (
+                        <span key={mt} className="px-1.5 py-0.2 bg-[#FFF3F3] text-[#8F2638] font-bold rounded border border-[#F1D9DC] text-[9px]">
+                          {mt}
+                        </span>
+                      ))}
+                      {item.isBestseller && (
+                        <span className="ml-auto px-1.5 py-0.2 bg-amber-50 text-amber-800 font-bold rounded border border-amber-200 text-[9px] flex items-center gap-0.5">
+                          <Flame size={10} /> Bestseller
                         </span>
                       )}
                     </div>
@@ -1112,7 +1038,7 @@ export default function VendorMenu({ defaultTab }) {
                       />
                     </div>
                     <p className="text-[10px] text-gray-500 mt-1">
-                      Configured delivery fee paid directly to the delivery partner upon coach handover. Default: ₹0.
+                      Configured delivery fee charged per dish if overriding kitchen flat fee. Default: ₹0.
                     </p>
                   </div>
                 </div>
@@ -1223,7 +1149,7 @@ export default function VendorMenu({ defaultTab }) {
               </div>
 
               {/* Pricing & Discount Configuration */}
-              <div className="bg-sky-50/50 p-3.5 rounded-2xl border border-sky-200 space-y-3">
+              <div className="bg-[#FFF3F3] p-3.5 rounded-2xl border border-[#F1D9DC] space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-maroon flex items-center space-x-1.5">
                     <Tag size={13} className="text-maroon" />
@@ -1376,170 +1302,69 @@ export default function VendorMenu({ defaultTab }) {
                 />
               </div>
 
-              {/* Delivery Stations Multi-Selector */}
-              <div className="bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200/80 space-y-3">
+              {/* Meal Slots, Serves & Bestseller Configuration */}
+              <div className="bg-[#FFF3F3] p-3.5 rounded-2xl border border-[#F1D9DC] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-1.5">
-                    <MapPin size={14} className="text-maroon" />
-                    <label className="text-xs font-bold text-maroon">
-                      Available Delivery Stations *
+                    <Clock size={14} className="text-[#8F2638]" />
+                    <label className="text-xs font-bold text-[#8F2638]">
+                      Meal Slots & Highlights
                     </label>
                   </div>
-                  {formData.deliveryStations?.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, deliveryStations: [] }))}
-                      className="text-[10px] text-red-600 hover:text-red-800 font-bold hover:underline"
-                    >
-                      Clear All Stations
-                    </button>
-                  )}
+                  <label className="inline-flex items-center space-x-1.5 cursor-pointer text-[11px] font-bold text-[#651B2B]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.isBestseller)}
+                      onChange={(e) => setFormData({ ...formData, isBestseller: e.target.checked })}
+                      className="rounded accent-[#C94C5A]"
+                    />
+                    <span>Mark as Bestseller Dish</span>
+                  </label>
                 </div>
 
-                <p className="text-[11px] text-gray-500 leading-snug">
-                  Select or type multiple railway stations where your kitchen delivers this dish. Passengers searching these stations will see this dish in real time.
-                </p>
-
-                {/* Selected Stations Chips */}
-                <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 bg-white rounded-xl border border-gray-200">
-                  {(!formData.deliveryStations || formData.deliveryStations.length === 0) ? (
-                    <span className="text-[11px] text-gray-400 italic flex items-center gap-1.5 py-0.5">
-                      <span>🚆</span>
-                      <span>No specific stations selected (Available at all your registered kitchen stations)</span>
-                    </span>
-                  ) : (
-                    formData.deliveryStations.map((stn) => (
-                      <span
-                        key={stn}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-maroon border border-red-200 rounded-lg text-xs font-bold shadow-2xs group"
-                      >
-                        <Train size={12} className="text-maroon" />
-                        <span>{stn}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveStation(stn)}
-                          className="text-red-400 hover:text-red-700 ml-1 rounded p-0.5 hover:bg-red-100 transition"
-                          title={`Remove ${stn}`}
-                        >
-                          <X size={12} />
-                        </button>
-                      </span>
-                    ))
-                  )}
-                </div>
-
-                {/* Input & Autocomplete Dropdown */}
-                <div className="relative">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
-                      <input
-                        type="text"
-                        value={stationInput}
-                        onChange={(e) => {
-                          setStationInput(e.target.value);
-                          setShowStationDropdown(true);
-                        }}
-                        onFocus={() => setShowStationDropdown(true)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddCustomStation();
-                          }
-                        }}
-                        placeholder="Type station name or code (e.g. NDLS, Bhopal, KOTA)..."
-                        className="w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white focus:outline-none focus:border-maroon font-medium text-gray-900"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddCustomStation}
-                      className="px-3.5 py-2 bg-maroon hover:bg-maroon-dark text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1 shrink-0"
-                    >
-                      <Plus size={13} />
-                      <span>Add Station</span>
-                    </button>
-                  </div>
-
-                  {/* Autocomplete Dropdown */}
-                  {showStationDropdown && (
-                    <div
-                      className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto text-xs"
-                    >
-                      <div className="p-1.5 bg-gray-50 border-b border-gray-100 flex justify-between items-center text-[10px] text-gray-500 font-bold px-3">
-                        <span>Select a Station or Press Enter to Add</span>
-                        <button
-                          type="button"
-                          onClick={() => setShowStationDropdown(false)}
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          Close
-                        </button>
-                      </div>
-                      {filteredStationSuggestions.length === 0 ? (
-                        <div className="p-3 text-center text-gray-400 text-[11px]">
-                          Press "Add Station" to add "{stationInput.trim().toUpperCase()}"
-                        </div>
-                      ) : (
-                        filteredStationSuggestions.map((stn) => {
-                          const isAlreadySelected = formData.deliveryStations?.includes(stn.stationCode);
-                          return (
-                            <button
-                              key={stn.stationCode}
-                              type="button"
-                              onClick={() => handleSelectSuggestedStation(stn.stationCode)}
-                              className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-cream/60 transition border-b border-gray-50 last:border-b-0 ${
-                                isAlreadySelected ? 'bg-gray-50 text-gray-400 cursor-not-allowed' : 'text-gray-800'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="font-extrabold text-maroon font-mono">{stn.stationCode}</span>
-                                <span className="text-gray-600 font-medium">{stn.stationName}</span>
-                                {stn.city && <span className="text-gray-400 text-[10px]">({stn.city})</span>}
-                              </div>
-                              {isAlreadySelected ? (
-                                <span className="text-[10px] text-green-700 font-bold">✓ Added</span>
-                              ) : (
-                                <span className="text-[10px] text-maroon font-bold">+ Add</span>
-                              )}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Quick Presets & Vendor Stations Shortcut */}
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] pt-1">
-                  <span className="text-gray-500 font-bold">Popular Stations:</span>
-                  {['NDLS', 'BPL', 'KOTA', 'BRC', 'ST', 'MMCT', 'ET', 'NGP', 'CNB', 'PRYJ'].map((code) => {
-                    const isAdded = formData.deliveryStations?.includes(code);
+                <div className="flex flex-wrap gap-1.5">
+                  {availableMealTypes.map((mt) => {
+                    const selected = formData.mealTypes?.includes(mt);
                     return (
                       <button
-                        key={code}
+                        key={mt}
                         type="button"
-                        onClick={() => isAdded ? handleRemoveStation(code) : handleSelectSuggestedStation(code)}
-                        className={`px-2 py-0.5 rounded-md font-bold transition border ${
-                          isAdded
-                            ? 'bg-maroon text-white border-maroon'
-                            : 'bg-white hover:bg-amber-50 text-gray-700 border-gray-200'
+                        onClick={() => toggleMealType(mt)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition border ${
+                          selected
+                            ? 'bg-[#C94C5A] text-white border-[#C94C5A]'
+                            : 'bg-white text-gray-700 border-[#EBD0D4] hover:border-[#C94C5A]'
                         }`}
                       >
-                        {isAdded ? '✓ ' : '+ '}{code}
+                        {selected ? '✓ ' : '+ '}{mt}
                       </button>
                     );
                   })}
+                </div>
 
-                  {vendorStations && vendorStations.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleAddAllVendorStations}
-                      className="ml-auto px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-md font-bold transition flex items-center gap-1"
-                    >
-                      <span>⚡ Add All My Kitchen Stations ({vendorStations.length})</span>
-                    </button>
-                  )}
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">Serves (People)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={formData.servesCount}
+                      onChange={(e) => setFormData({ ...formData, servesCount: e.target.value })}
+                      className="w-full p-2 border rounded-xl bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">Prep Time (mins)</label>
+                    <input
+                      type="number"
+                      min="5"
+                      max="120"
+                      value={formData.prepTimeMinutes}
+                      onChange={(e) => setFormData({ ...formData, prepTimeMinutes: e.target.value })}
+                      className="w-full p-2 border rounded-xl bg-white text-xs"
+                    />
+                  </div>
                 </div>
               </div>
 

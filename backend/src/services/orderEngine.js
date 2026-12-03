@@ -10,17 +10,20 @@ import { recordDeliveryEvent, mapStatusToEventMeta } from './deliveryEventServic
 
 // Enforced state transition table
 const ALLOWED_TRANSITIONS = {
-  ORDER_PLACED: ['PAYMENT_PENDING', 'PAYMENT_CONFIRMED', 'CANCELLED'],
-  PAYMENT_PENDING: ['PAYMENT_CONFIRMED', 'CANCELLED'],
-  PAYMENT_CONFIRMED: ['VENDOR_ACCEPTED', 'VENDOR_REJECTED', 'CANCELLED', 'REFUND_INITIATED'],
+  PENDING: ['ORDER_PLACED', 'PAYMENT_PENDING', 'PAYMENT_CONFIRMED', 'CONFIRMED', 'VENDOR_ACCEPTED', 'CANCELLED'],
+  ORDER_PLACED: ['PAYMENT_PENDING', 'PAYMENT_CONFIRMED', 'CONFIRMED', 'VENDOR_ACCEPTED', 'VENDOR_REJECTED', 'REJECTED', 'CANCELLED'],
+  PAYMENT_PENDING: ['PAYMENT_CONFIRMED', 'CONFIRMED', 'CANCELLED'],
+  PAYMENT_CONFIRMED: ['CONFIRMED', 'VENDOR_ACCEPTED', 'VENDOR_REJECTED', 'REJECTED', 'CANCELLED', 'REFUND_INITIATED'],
+  CONFIRMED: ['VENDOR_ACCEPTED', 'PREPARING', 'VENDOR_REJECTED', 'REJECTED', 'CANCELLED', 'REFUND_INITIATED'],
   VENDOR_ACCEPTED: ['PREPARING', 'CANCELLED', 'REFUND_INITIATED'],
-  PREPARING: ['PACKED', 'CANCELLED'],
-  PACKED: ['READY_FOR_PICKUP', 'PICKED_UP', 'CANCELLED'],
-  READY_FOR_PICKUP: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION', 'CANCELLED', 'DELIVERY_FAILED'],
-  PICKED_UP: ['IN_TRANSIT', 'ARRIVED_AT_STATION', 'DELIVERED', 'DELIVERY_FAILED'],
-  IN_TRANSIT: ['ARRIVED_AT_STATION', 'DELIVERED', 'DELIVERY_FAILED'],
-  ARRIVED_AT_STATION: ['DELIVERED', 'DELIVERY_FAILED'],
+  PREPARING: ['PACKED', 'READY_FOR_PICKUP', 'CANCELLED'],
+  PACKED: ['READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'CANCELLED'],
+  READY_FOR_PICKUP: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED', 'DELIVERY_FAILED'],
+  PICKED_UP: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED', 'DELIVERY_FAILED'],
+  OUT_FOR_DELIVERY: ['IN_TRANSIT', 'DELIVERED', 'DELIVERY_FAILED'],
+  IN_TRANSIT: ['OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_FAILED'],
   DELIVERED: [],
+  REJECTED: ['REFUND_INITIATED'],
   VENDOR_REJECTED: ['REFUND_INITIATED'],
   CANCELLED: ['REFUND_INITIATED'],
   DELIVERY_FAILED: ['REFUND_INITIATED'],
@@ -53,8 +56,8 @@ export class OrderEngine {
       note
     });
 
-    // Generate Delivery OTP when food is packed, ready, picked up, or arriving at platform
-    if (['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'].includes(newStatus) && (!order.deliveryOTP || !order.deliveryOTP.code)) {
+    // Generate Delivery OTP when food is packed, ready, picked up, or out for delivery
+    if (['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(newStatus) && (!order.deliveryOTP || !order.deliveryOTP.code)) {
       const rawDeliveryOtp = generateNumericOTP(4);
       order.deliveryOTP = {
         code: hashString(rawDeliveryOtp),
@@ -91,7 +94,7 @@ export class OrderEngine {
         const remainingActive = await Order.countDocuments({
           deliveryPartner: order.deliveryPartner,
           _id: { $ne: order._id },
-          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] }
         });
 
         const partner = await DeliveryPartner.findById(order.deliveryPartner);
@@ -124,7 +127,7 @@ export class OrderEngine {
         const remainingActive = await Order.countDocuments({
           deliveryPartner: order.deliveryPartner,
           _id: { $ne: order._id },
-          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION'] }
+          orderStatus: { $in: ['PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] }
         });
 
         if (remainingActive === 0) {
@@ -172,24 +175,17 @@ export class OrderEngine {
       isException: Boolean(evtMeta.isException),
       metadata: {
         orderNumber: order.orderNumber,
-        stationCode: order.deliveryStationCode,
-        trainNumber: order.trainNumber
+        city: order.deliveryAddress?.city,
+        pincode: order.deliveryAddress?.pincode
       }
     });
 
-    if (newStatus === 'ARRIVED_AT_STATION') {
-      broadcastEvent('order_arrived_station', {
-        orderId: order._id,
-        orderNumber: order.orderNumber,
-        status: newStatus,
-        station: order.deliveryStationCode,
-        timestamp: new Date()
-      });
+    if (newStatus === 'OUT_FOR_DELIVERY' || newStatus === 'IN_TRANSIT') {
       broadcastEvent('delivery_location_updated', {
         orderId: order._id,
         orderNumber: order.orderNumber,
         status: newStatus,
-        station: order.deliveryStationCode,
+        city: order.deliveryAddress?.city,
         timestamp: new Date()
       });
     }
@@ -257,7 +253,7 @@ export class OrderEngine {
       return { success: false, message: 'Unauthorized delivery partner for this order.' };
     }
 
-    if (order.orderStatus !== 'ARRIVED_AT_STATION' && order.orderStatus !== 'IN_TRANSIT' && order.orderStatus !== 'PICKED_UP') {
+    if (!['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PICKED_UP'].includes(order.orderStatus)) {
       return { success: false, message: `Cannot complete delivery for order in ${order.orderStatus} status.` };
     }
 
@@ -303,10 +299,10 @@ export class OrderEngine {
       actorType: 'DELIVERY_PARTNER',
       actorId: deliveryPartnerId || null,
       actorName: 'Delivery Partner',
-      notes: 'Passenger verified 4-digit OTP at train seat'
+      notes: 'Customer verified 4-digit OTP at doorstep delivery'
     });
 
-    await this.transitionStatus(orderId, 'DELIVERED', 'DELIVERY_PARTNER', 'Verified with Passenger Delivery OTP');
+    await this.transitionStatus(orderId, 'DELIVERED', 'DELIVERY_PARTNER', 'Verified with Customer Delivery OTP');
     return { success: true, message: 'Delivery OTP verified! Order DELIVERED successfully.' };
   }
 }

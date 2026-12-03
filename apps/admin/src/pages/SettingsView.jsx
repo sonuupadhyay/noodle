@@ -119,7 +119,7 @@ export default function SettingsView({ defaultTab }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Platform Governance & Configuration ERP</h1>
-          <p className="text-xs text-gray-500">Configure brand identity, railway feasibility safety buffers, roles & API gateways</p>
+          <p className="text-xs text-gray-500">Configure brand identity, delivery feasibility settings, roles & API gateways</p>
         </div>
       </div>
 
@@ -244,7 +244,7 @@ export default function SettingsView({ defaultTab }) {
               <Users size={16} className="text-maroon" />
               <span>79. Admin Roles & Access Control List (RBAC)</span>
             </h3>
-            <p className="text-gray-600">Access to passenger PNRs, financial settlements, and audit logs is strictly role-permission controlled.</p>
+            <p className="text-gray-600">Access to customer records, financial settlements, and audit logs is strictly role-permission controlled.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 border rounded-xl bg-gray-50 space-y-2">
                 <span className="font-bold text-gray-900 text-sm">Super Administrator</span>
@@ -253,7 +253,7 @@ export default function SettingsView({ defaultTab }) {
               </div>
               <div className="p-4 border rounded-xl bg-gray-50 space-y-2">
                 <span className="font-bold text-gray-900 text-sm">Operations Manager</span>
-                <p className="text-gray-500 text-[11px]">Manage live orders, runner assignments, station timetables & train tracking.</p>
+                <p className="text-gray-500 text-[11px]">Manage live orders, delivery partner assignments, city zones & dispatch workflows.</p>
                 <span className="text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full inline-block">Configured</span>
               </div>
               <div className="p-4 border rounded-xl bg-gray-50 space-y-2">
@@ -262,8 +262,8 @@ export default function SettingsView({ defaultTab }) {
                 <span className="text-xs font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full inline-block">Configured</span>
               </div>
               <div className="p-4 border rounded-xl bg-gray-50 space-y-2">
-                <span className="font-bold text-gray-900 text-sm">Station Delivery Dispatcher</span>
-                <p className="text-gray-500 text-[11px]">Platform runner coordination, train arrival monitoring & delivery OTP checks.</p>
+                <span className="font-bold text-gray-900 text-sm">City Delivery Dispatcher</span>
+                <p className="text-gray-500 text-[11px]">Local delivery partner coordination, ETA monitoring & delivery OTP checks.</p>
                 <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full inline-block">Configured</span>
               </div>
             </div>
@@ -281,11 +281,11 @@ export default function SettingsView({ defaultTab }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 border rounded-xl space-y-2 bg-gray-50">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-900">RailKit Railway Data Gateway</span>
-                    <span className="px-2 py-0.5 bg-green-100 text-green-800 font-bold text-[10px] rounded-full">ACTIVE SDK</span>
+                    <span className="font-bold text-gray-900">Marketplace Geolocation & Routing Engine</span>
+                    <span className="px-2 py-0.5 bg-green-100 text-green-800 font-bold text-[10px] rounded-full">ACTIVE</span>
                   </div>
-                  <p className="text-gray-500 text-[11px]">Official SDK configured on backend. Live train tracking, PNR audits & station timetables.</p>
-                  <span className="font-mono text-[10px] text-gray-600 block">Endpoint: https://railkit.in/v1</span>
+                  <p className="text-gray-500 text-[11px]">Real-time city, locality, PIN code & Haversine radius matching across registered kitchens.</p>
+                  <span className="font-mono text-[10px] text-gray-600 block">Endpoint: /api/restaurants/home</span>
                 </div>
 
                 <div className="p-4 border rounded-xl space-y-2 bg-gray-50">
@@ -354,16 +354,16 @@ export default function SettingsView({ defaultTab }) {
               <Bell size={16} className="text-maroon" />
               <span>81. SMS, WhatsApp & Push Gateway Dispatch</span>
             </h3>
-            <p className="text-gray-600">Configure messaging providers for instant passenger journey alerts and order tracking.</p>
+            <p className="text-gray-600">Configure messaging providers for instant customer order alerts and live delivery tracking.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 border rounded-xl space-y-2">
                 <span className="font-bold text-gray-900">Twilio / Fast2SMS Gateway</span>
-                <p className="text-[11px] text-gray-500">Transactional OTP dispatch for passenger login and runner delivery handshakes.</p>
+                <p className="text-[11px] text-gray-500">Transactional OTP dispatch for customer login and delivery partner handshakes.</p>
                 <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded-full">ENABLED</span>
               </div>
               <div className="p-4 border rounded-xl space-y-2">
                 <span className="font-bold text-gray-900">WhatsApp Business API</span>
-                <p className="text-[11px] text-gray-500">Live order confirmation with train berth delivery receipt and pure Jain certificate PDF.</p>
+                <p className="text-[11px] text-gray-500">Live order confirmation with doorstep delivery receipt and pure Jain certificate PDF.</p>
                 <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded-full">ENABLED</span>
               </div>
             </div>
@@ -423,7 +423,7 @@ export default function SettingsView({ defaultTab }) {
                 <span className="text-[10px] text-green-700">Pool: Active</span>
               </div>
               <div className="p-3 bg-green-50 border border-green-200 rounded-xl">
-                <span className="text-[10px] font-bold text-green-900 uppercase">RailKit Upstream API</span>
+                <span className="text-[10px] font-bold text-green-900 uppercase">Maps & Geocoding Adapter</span>
                 <p className="text-base font-bold text-green-800 mt-1">LATENCY 85ms</p>
                 <span className="text-[10px] text-green-700">Official SDK v1.2</span>
               </div>

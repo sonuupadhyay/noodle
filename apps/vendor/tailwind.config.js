@@ -8,30 +8,29 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#0284C7', // Sky Blue 600
-          dark: '#0369A1',    // Sky Blue 700
-          deep: '#0C4A6E',    // Sky Blue 900
-          light: '#38BDF8',   // Sky Blue 400
+          DEFAULT: '#C94C5A',
+          dark: '#A93647',
+          deep: '#651B2B',
+          light: '#E8A0A8',
         },
         saffron: {
-          DEFAULT: '#E6A23C',
-          gold: '#F2B84B',
-          light: '#FDF6EC',
-          dark: '#B88230',
+          DEFAULT: '#8F2638',
+          gold: '#C94C5A',
+          light: '#FCE8E8',
+          dark: '#651B2B',
         },
         cream: {
-          DEFAULT: '#F0F9FF', // Sky 50
-          dark: '#E0F2FE',    // Sky 100
+          DEFAULT: '#FFFAFA',
+          dark: '#FFF3F3',
         },
         green: {
-          DEFAULT: '#315B40',
-          pure: '#1F6B3A',
-          light: '#E8F5E9',
+          DEFAULT: '#16A34A',
+          pure: '#15803D',
+          light: '#DCFCE7',
         },
-        railBlue: '#1E4FA3',
+        railBlue: '#8F2638',
       }
     },
   },
   plugins: [],
 }
-

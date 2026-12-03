@@ -8,16 +8,16 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#0284C7', // Sky Blue 600
-          deep: '#0369A1',    // Sky Blue 700
-          dark: '#0C4A6E',    // Sky Blue 900
-          light: '#38BDF8',   // Sky Blue 400
+          DEFAULT: '#C94C5A', // Primary Red
+          deep: '#8F2638',    // Deep Burgundy
+          dark: '#651B2B',    // Dark Wine
+          light: '#E8A0A8',   // Premium Rose
         },
         saffron: {
-          DEFAULT: '#E6A23C',
-          gold: '#F2B84B',
-          light: '#FDF6EC',
-          dark: '#B88230',
+          DEFAULT: '#E8A0A8',
+          gold: '#C94C5A',
+          light: '#FFF3F3',
+          dark: '#8F2638',
         },
         green: {
           DEFAULT: '#315B40',
@@ -26,19 +26,19 @@ export default {
           dark: '#144626',
         },
         cream: {
-          DEFAULT: '#F0F9FF', // Sky 50
-          dark: '#E0F2FE',    // Sky 100
-          light: '#F8FCFF',   // Subtle Sky
+          DEFAULT: '#FFFAFA', // Main Background
+          dark: '#FCE8E8',    // Light Red Surface
+          light: '#FFF3F3',   // Secondary Background
         },
         railBlue: {
-          DEFAULT: '#1E4FA3',
-          light: '#3B82F6',
-          dark: '#14356D',
+          DEFAULT: '#8F2638',
+          light: '#C94C5A',
+          dark: '#651B2B',
         },
         ink: {
-          DEFAULT: '#2B2B2B',
-          light: '#4B5563',
-          dark: '#111827',
+          DEFAULT: '#171219',
+          light: '#66565A',
+          dark: '#24151A',
         }
       }
     },

@@ -749,7 +749,7 @@ export async function getAdminReviews(req, res, next) {
         .populate('customer', 'name phone email profilePhoto')
         .populate('vendor', 'kitchenName ownerName phone')
         .populate('foodItem', 'name pricePaise imageUrl')
-        .populate('order', 'orderNumber trainNumber deliveryStationCode coach seat')
+        .populate('order', 'orderNumber deliveryAddress')
         .populate('adminRepliedBy', 'name')
         .sort({ createdAt: -1 })
         .skip(skip)

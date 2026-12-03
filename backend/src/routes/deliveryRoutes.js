@@ -11,7 +11,7 @@ import {
   rejectAssignment,
   getDeliveryOrderDetail,
   markPickedUp,
-  markArrivedAtStation,
+  markOutForDelivery,
   verifyDeliveryOtp,
   reportDeliveryFailure,
   recordLocationPing,
@@ -20,17 +20,17 @@ import {
   getDeliveryHistory,
   getDeliveryNotifications,
   createDeliverySupportTicket,
-  getStationsList,
+  getServiceAreas,
   getRestaurantsList
 } from '../controllers/deliveryController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Public routes for onboarding and station discovery
+// Public routes for onboarding and service area discovery
 router.post('/register', registerDeliveryPartner);
 router.get('/status', checkDeliveryPartnerStatus);
-router.get('/stations', getStationsList);
+router.get('/service-areas', getServiceAreas);
 router.get('/restaurants', getRestaurantsList);
 
 // Protected routes for active delivery fleet operations
@@ -47,7 +47,7 @@ router.post('/assignments/:id/reject', rejectAssignment);
 
 router.get('/orders/:orderId', getDeliveryOrderDetail);
 router.post('/orders/:orderId/picked-up', markPickedUp);
-router.post('/orders/:orderId/arrived-at-station', markArrivedAtStation);
+router.post('/orders/:orderId/out-for-delivery', markOutForDelivery);
 router.post('/orders/:orderId/verify-delivery-otp', verifyDeliveryOtp);
 router.post('/orders/:orderId/report-failure', reportDeliveryFailure);
 

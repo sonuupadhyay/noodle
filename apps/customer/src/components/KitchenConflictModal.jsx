@@ -31,7 +31,7 @@ export default function KitchenConflictModal() {
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
             Your cart currently contains dishes from <strong className="text-slate-900">{existingKitchen}</strong>.
-            Train catering regulations require items in one delivery to be prepared by a single verified kitchen.
+            Orders can only be placed from one restaurant at a time.
           </p>
           <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 font-medium">
             Would you like to discard the previous items and start a fresh order with <strong className="font-bold">{newKitchen}</strong> for <strong>"{newFood.name}"</strong>?

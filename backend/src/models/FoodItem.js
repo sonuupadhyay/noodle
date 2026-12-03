@@ -1,5 +1,16 @@
 import mongoose from 'mongoose';
 
+const CustomizationGroupSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  required: { type: Boolean, default: false },
+  maxSelect: { type: Number, default: 1 },
+  options: [{
+    name: { type: String, required: true, trim: true },
+    extraPricePaise: { type: Number, default: 0 },
+    isDefault: { type: Boolean, default: false }
+  }]
+}, { _id: false });
+
 const FoodItemSchema = new mongoose.Schema({
   vendor: {
     type: mongoose.Schema.Types.ObjectId,
@@ -16,6 +27,10 @@ const FoodItemSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
+    trim: true
+  },
+  slug: {
+    type: String,
     trim: true,
     index: true
   },
@@ -23,13 +38,9 @@ const FoodItemSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
-  ingredients: [{
+  images: [{
     type: String
   }],
-  portionSize: {
-    type: String,
-    default: '1 Person Serving'
-  },
   pricePaise: {
     type: Number,
     required: true
@@ -37,61 +48,51 @@ const FoodItemSchema = new mongoose.Schema({
   discountPricePaise: {
     type: Number
   },
-  deliveryCharge: {
+  packagingFeePaise: {
     type: Number,
-    default: 0,
-    min: 0
-  },
-  deliveryChargePaise: {
-    type: Number,
-    default: 0,
-    min: 0
+    default: 0
   },
   prepTimeMinutes: {
     type: Number,
     default: 20
   },
-  deliveryStations: [{
+  mealTypes: [{
     type: String,
-    uppercase: true,
-    trim: true,
+    enum: ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS', 'SWEETS', 'THALI', 'BEVERAGES'],
     index: true
   }],
-  jainTags: [{
+  servesCount: {
+    type: Number,
+    default: 1
+  },
+  jainTags: {
+    noOnion: { type: Boolean, default: true },
+    noGarlic: { type: Boolean, default: true },
+    noRootVeg: { type: Boolean, default: true },
+    satvikPrepared: { type: Boolean, default: true },
+    pureJain: { type: Boolean, default: true },
+    isJainVerifiedByAdmin: { type: Boolean, default: false }
+  },
+  allergenInfo: {
     type: String,
-    enum: [
-      'No Onion',
-      'No Garlic',
-      'No Root Vegetables',
-      'Pure Satvik',
-      'Temple Style',
-      'Swamivatsalya',
-      'Homemade',
-      'Less Oil',
-      'Less Spicy',
-      'Fasting Food'
-    ]
-  }],
-  isJainVerifiedByAdmin: {
-    type: Boolean,
-    default: true
+    default: 'Pure Vegetarian / Jain Kitchen'
   },
-  allergens: [{
-    type: String
-  }],
-  calories: {
-    type: Number
-  },
-  imageUrl: {
+  spiceLevel: {
     type: String,
-    default: ''
+    enum: ['MILD', 'MEDIUM', 'SPICY', 'NONE'],
+    default: 'MILD'
   },
+  customizations: [CustomizationGroupSchema],
   isAvailable: {
     type: Boolean,
     default: true,
     index: true
   },
   isFeatured: {
+    type: Boolean,
+    default: false
+  },
+  isBestseller: {
     type: Boolean,
     default: false,
     index: true
@@ -103,14 +104,17 @@ const FoodItemSchema = new mongoose.Schema({
     index: true
   },
   rating: {
-    average: { type: Number, default: 4.8 },
-    count: { type: Number, default: 12 }
+    average: { type: Number, default: 4.5 },
+    count: { type: Number, default: 0 }
+  },
+  totalOrders: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true
 });
 
-FoodItemSchema.index({ vendor: 1, isAvailable: 1, approvalStatus: 1 });
+FoodItemSchema.index({ name: 'text', description: 'text' });
 
 export const FoodItem = mongoose.model('FoodItem', FoodItemSchema);
-

@@ -13,9 +13,14 @@ const DeliveryAssignmentSchema = new mongoose.Schema({
     required: true,
     index: true
   },
-  stationCode: {
+  city: {
     type: String,
-    required: true,
+    default: '',
+    index: true
+  },
+  pincode: {
+    type: String,
+    default: '',
     index: true
   },
   status: {

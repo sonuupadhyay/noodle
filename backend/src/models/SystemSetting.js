@@ -8,13 +8,13 @@ const SystemSettingSchema = new mongoose.Schema({
     default: 'GLOBAL_SETTINGS'
   },
   general: {
-    brandName: { type: String, default: 'Pavitra Jain Meals' },
-    altBrandName: { type: String, default: 'Jain Rail Bhojan' },
-    tagline: { type: String, default: 'Shuddh Jain Bhojan, Ab Har Railway Safar Mein.' },
-    contactEmail: { type: String, default: 'support@pavitrajainmeals.com' },
+    brandName: { type: String, default: 'Noodle' },
+    altBrandName: { type: String, default: 'Noodle Jain Marketplace' },
+    tagline: { type: String, default: 'Pure Jain Food, Delivered Fresh to Your Doorstep.' },
+    contactEmail: { type: String, default: 'support@noodlejain.com' },
     contactPhone: { type: String, default: '+91 98200 12345' },
     fssaiLicense: { type: String, default: '10023022001234' },
-    address: { type: String, default: 'Railway Road, Central Hub, New Delhi - 110001' }
+    address: { type: String, default: 'MG Road, Central Hub, Indore - 452001' }
   },
   financial: {
     defaultCommissionPercent: { type: Number, default: 20 },
@@ -74,25 +74,19 @@ const SystemSettingSchema = new mongoose.Schema({
       }]
     },
     deliveryChargeConfig: {
-      mode: { type: String, enum: ['FIXED', 'DISTANCE_BASED', 'STATION_BASED', 'TRAIN_BASED'], default: 'FIXED' },
-      defaultFixedPaise: { type: Number, default: 5000 },
-      baseDistanceKm: { type: Number, default: 2 },
-      perKmPaise: { type: Number, default: 1000 },
+      mode: { type: String, enum: ['FIXED', 'DISTANCE_BASED', 'ZONE_BASED'], default: 'DISTANCE_BASED' },
+      defaultFixedPaise: { type: Number, default: 3500 },
+      baseDistanceKm: { type: Number, default: 3 },
+      perKmPaise: { type: Number, default: 800 },
       partnerShareMode: { type: String, enum: ['FULL_FEE', 'FIXED', 'PERCENT'], default: 'FULL_FEE' },
-      partnerFixedPaise: { type: Number, default: 5000 },
+      partnerFixedPaise: { type: Number, default: 3500 },
       partnerSharePercent: { type: Number, default: 100 },
-      stationCharges: [{
-        stationCode: String,
-        stationName: String,
+      zoneCharges: [{
+        city: String,
+        locality: String,
+        pincode: String,
         chargePaise: Number,
         partnerBonusPaise: { type: Number, default: 0 },
-        enabled: { type: Boolean, default: true },
-        reason: String
-      }],
-      trainCharges: [{
-        trainNumber: String,
-        trainName: String,
-        surchargePaise: Number,
         enabled: { type: Boolean, default: true },
         reason: String
       }],
@@ -147,24 +141,14 @@ const SystemSettingSchema = new mongoose.Schema({
     }]
   },
   bookingRules: {
-    minAdvanceBookingMinutes: { type: Number, default: 60 },
-    defaultPrepBufferMinutes: { type: Number, default: 25 },
+    defaultPrepBufferMinutes: { type: Number, default: 20 },
     defaultPackingBufferMinutes: { type: Number, default: 5 },
-    defaultTravelBufferMinutes: { type: Number, default: 20 },
-    minSafetyBufferMinutes: { type: Number, default: 15 },
+    defaultDeliveryBufferMinutes: { type: Number, default: 15 },
     maxOrdersPerHourPerVendor: { type: Number, default: 25 },
-    orderCancellationCutoffMinutes: { type: Number, default: 45 }
-  },
-  roundpay: {
-    baseUrl: { type: String, default: 'https://api.roundpay.net' },
-    apiKeyMasked: { type: String, default: 'RP_LIVE_****' },
-    usernameMasked: { type: String, default: 'pavitra_rail_****' },
-    isMockMode: { type: Boolean, default: true },
-    retryCount: { type: Number, default: 3 },
-    timeoutMs: { type: Number, default: 8000 }
+    orderCancellationCutoffMinutes: { type: Number, default: 5 }
   },
   paymentGateway: {
-    provider: { type: String, default: 'RAZORPAY_MOCK' },
+    provider: { type: String, default: 'COD_AND_RAZORPAY' },
     isLive: { type: Boolean, default: false }
   },
   security: {

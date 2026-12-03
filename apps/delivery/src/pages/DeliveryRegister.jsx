@@ -47,7 +47,8 @@ export default function DeliveryRegister() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [availableStations, setAvailableStations] = useState([]);
+  const [availableAreas, setAvailableAreas] = useState([]);
+  const [customPincodeInput, setCustomPincodeInput] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
@@ -92,8 +93,9 @@ export default function DeliveryRegister() {
     confirmAccountNumber: '',
     ifsc: '',
 
-    // Step 5: Service & Stations
-    preferredStations: ['BPL'],
+    // Step 5: Service Areas & Shifts
+    servicePincodes: [],
+    serviceCities: [],
     preferredShifts: 'All Day Flexible',
     emergencyContactName: '',
     emergencyContactPhone: ''
@@ -119,20 +121,14 @@ export default function DeliveryRegister() {
   }, []);
 
   useEffect(() => {
-    // Load station choices
-    api.get('/delivery/stations')
+    // Load serviceable areas (cities & pincodes)
+    api.get('/delivery/service-areas')
       .then((res) => {
-        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((stn) => ({
-            code: stn.code || stn.stationCode,
-            name: stn.name || stn.stationName || stn.city,
-            city: stn.city,
-            state: stn.state
-          })).filter((stn) => Boolean(stn.code));
-          setAvailableStations(mapped);
+        if (res.success && Array.isArray(res.data)) {
+          setAvailableAreas(res.data);
         }
       })
-      .catch(() => console.log('Station load fallback'));
+      .catch(() => console.log('Service areas load fallback'));
 
     // Load available restaurants directory for work preference selection
     setRestaurantsLoading(true);
@@ -169,7 +165,7 @@ export default function DeliveryRegister() {
       const form = new FormData();
       form.append('image', processedFile);
       form.append('file', processedFile);
-      form.append('folder', 'pavitra-jain-meals/delivery-partners');
+      form.append('folder', 'noodle/delivery-partners');
 
       const res = await api.post('/upload/image', form, {
         timeout: 15000
@@ -262,17 +258,34 @@ export default function DeliveryRegister() {
     }
   };
 
-  const handleStationToggle = (code) => {
-    if (!code) return;
+  const handlePincodeToggle = (pin) => {
+    if (!pin) return;
+    const cleaned = String(pin).trim();
     setFormData((prev) => {
-      const exists = prev.preferredStations.includes(code);
+      const exists = prev.servicePincodes.includes(cleaned);
       return {
         ...prev,
-        preferredStations: exists
-          ? prev.preferredStations.filter((c) => c !== code)
-          : [...prev.preferredStations, code]
+        servicePincodes: exists
+          ? prev.servicePincodes.filter((p) => p !== cleaned)
+          : [...prev.servicePincodes, cleaned]
       };
     });
+  };
+
+  const handleAddCustomPincode = () => {
+    const cleaned = customPincodeInput.replace(/\D/g, '').slice(0, 6);
+    if (cleaned.length !== 6) {
+      setError('Please enter a valid 6-digit PIN code.');
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      servicePincodes: prev.servicePincodes.includes(cleaned)
+        ? prev.servicePincodes
+        : [...prev.servicePincodes, cleaned]
+    }));
+    setCustomPincodeInput('');
+    setError('');
   };
 
   const handleToggleRestaurant = (restaurantId) => {
@@ -283,17 +296,20 @@ export default function DeliveryRegister() {
         ? prev.selectedRestaurantIds.filter((id) => id !== restaurantId)
         : [...prev.selectedRestaurantIds, restaurantId];
 
-      // Auto-sync preferred stations from selected restaurants if available
+      // Auto-sync service pincodes and cities from selected restaurants if available
       const selectedRests = restaurantsList.filter((r) => updated.includes(r._id));
-      const restStations = new Set(prev.preferredStations);
+      const restPincodes = new Set(prev.servicePincodes);
+      const restCities = new Set(prev.serviceCities);
       selectedRests.forEach((r) => {
-        (r.deliveryStations || []).forEach((stn) => restStations.add(stn.toUpperCase()));
+        (r.servicePincodes || []).forEach((pin) => restPincodes.add(String(pin).trim()));
+        (r.serviceCities || (r.city ? [r.city] : [])).forEach((c) => restCities.add(c.trim()));
       });
 
       return {
         ...prev,
         selectedRestaurantIds: updated,
-        preferredStations: Array.from(restStations)
+        servicePincodes: Array.from(restPincodes).filter(Boolean),
+        serviceCities: Array.from(restCities).filter(Boolean)
       };
     });
   };
@@ -338,7 +354,12 @@ export default function DeliveryRegister() {
       }
     }
     if (currentStep === 5) {
-      if (formData.preferredStations.length === 0) return 'Please select at least one railway delivery station.';
+      const effectivePincodes = formData.servicePincodes.length > 0
+        ? formData.servicePincodes
+        : (formData.pincode.trim().length === 6 ? [formData.pincode.trim()] : []);
+      if (effectivePincodes.length === 0 && !formData.operatingCity && !formData.city) {
+        return 'Please select or enter at least one serviceable PIN code.';
+      }
       if (!formData.emergencyContactPhone || formData.emergencyContactPhone.length < 10) {
         return 'Valid emergency contact number is required.';
       }
@@ -373,6 +394,16 @@ export default function DeliveryRegister() {
     setError('');
 
     try {
+      const finalPincodes = (formData.servicePincodes.length > 0
+        ? formData.servicePincodes
+        : (formData.pincode ? [formData.pincode.trim()] : [])
+      ).filter(Boolean);
+      const targetCity = formData.operatingCity || formData.city || '';
+      const finalCities = (formData.serviceCities.length > 0
+        ? formData.serviceCities
+        : (targetCity ? [targetCity.trim()] : [])
+      ).filter(Boolean);
+
       const payload = {
         phone: formData.phone,
         email: formData.email,
@@ -382,7 +413,8 @@ export default function DeliveryRegister() {
           city: formData.city || '',
           pincode: formData.pincode || ''
         },
-        preferredStations: (formData.preferredStations || []).filter(Boolean),
+        servicePincodes: finalPincodes,
+        serviceCities: finalCities,
         vehicle: {
           vehicleType: formData.vehicleType || 'Motorcycle',
           vehicleNumber: (formData.vehicleNumber || '').toUpperCase().trim(),
@@ -412,8 +444,7 @@ export default function DeliveryRegister() {
         selectedRestaurantIds: formData.workMode === 'RESTAURANT_SPECIFIC' ? formData.selectedRestaurantIds : [],
         restaurantAgreementAccepted: formData.workMode === 'RESTAURANT_SPECIFIC' ? formData.restaurantAgreementAccepted : false,
         operatingState: formData.operatingState || 'Madhya Pradesh',
-        operatingCity: formData.operatingCity || formData.city || '',
-        serviceStations: (formData.preferredStations || []).filter(Boolean),
+        operatingCity: targetCity,
         workingHoursType: formData.workingHoursType || 'FULL_TIME'
       };
 
@@ -425,8 +456,8 @@ export default function DeliveryRegister() {
           fullName: formData.fullName,
           phone: formData.phone,
           workMode: formData.workMode,
-          operatingCity: formData.operatingCity || formData.city,
-          stations: (formData.preferredStations || []).filter(Boolean),
+          operatingCity: targetCity,
+          pincodes: finalPincodes,
           vehicleNumber: formData.vehicleNumber
         });
         localStorage.removeItem('pjm_delivery_token');
@@ -476,22 +507,22 @@ export default function DeliveryRegister() {
     const q = restaurantSearchQuery.toLowerCase();
     const nameMatch = (r.kitchenName || '').toLowerCase().includes(q);
     const cityMatch = (r.city || '').toLowerCase().includes(q);
-    const stationMatch = (r.deliveryStations || []).some((stn) => stn.toLowerCase().includes(q));
-    return nameMatch || cityMatch || stationMatch;
+    const pincodeMatch = (r.servicePincodes || []).some((pin) => String(pin).toLowerCase().includes(q));
+    return nameMatch || cityMatch || pincodeMatch;
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cream via-slate-50 to-cream py-0 md:py-8 px-0 sm:px-4 flex flex-col justify-center items-center">
-      <div className="w-full max-w-3xl bg-white md:rounded-3xl shadow-xl md:border border-gray-200 overflow-hidden flex flex-col min-h-screen md:min-h-0">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFFAFA] via-[#FFF3F3] to-[#FFFAFA] py-0 md:py-8 px-0 sm:px-4 flex flex-col justify-center items-center">
+      <div className="w-full max-w-3xl bg-white md:rounded-3xl shadow-xl md:border border-[#F1D9DC] overflow-hidden flex flex-col min-h-screen md:min-h-0">
         {/* Top Banner */}
-        <div className="bg-maroon p-5 md:p-6 text-white shadow-md text-center">
+        <div className="bg-gradient-to-r from-[#8F2638] to-[#C94C5A] p-5 md:p-6 text-white shadow-md text-center">
           <img
             src="/logo.jpg"
-            alt="Jain Rail Bhojan"
-            className="h-14 w-auto mx-auto object-contain rounded-xl bg-white p-1 border-2 border-saffron mb-2 shadow-sm"
+            alt="Noodle"
+            className="h-14 w-auto mx-auto object-contain rounded-xl bg-white p-1 border-2 border-[#FCE8E8] mb-2 shadow-sm"
           />
-          <h1 className="text-lg md:text-xl font-bold font-display">Railway Delivery Fleet Onboarding</h1>
-          <p className="text-xs text-saffron font-medium">Deliver Fresh Pure Jain Meals at Train Platforms</p>
+          <h1 className="text-lg md:text-xl font-bold font-display">Delivery Partner Onboarding</h1>
+          <p className="text-xs text-[#FCE8E8] font-medium">Deliver Fresh Pure Jain Meals to Customers&apos; Doorsteps</p>
         </div>
 
         {/* Stepper Progress - 5 Steps */}
@@ -503,7 +534,7 @@ export default function DeliveryRegister() {
                 { num: 2, label: 'Vehicle' },
                 { num: 3, label: 'Work Mode' },
                 { num: 4, label: 'Bank' },
-                { num: 5, label: 'Station' }
+                { num: 5, label: 'Areas' }
               ].map((s) => (
                 <div key={s.num} className="flex flex-col items-center">
                   <div
@@ -547,7 +578,7 @@ export default function DeliveryRegister() {
                 </h2>
                 <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
                   Your delivery partner application has reached the Super Admin review queue.
-                  Our team is auditing your details, identity verification, vehicle records, and railway station coverage.
+                  Our team is auditing your details, identity verification, vehicle records, and delivery zone coverage.
                 </p>
               </div>
 
@@ -572,9 +603,9 @@ export default function DeliveryRegister() {
                   <span className="font-bold text-gray-800">{submittedData?.operatingCity || formData.city}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500 font-medium">Station Coverage</span>
+                  <span className="text-gray-500 font-medium">PIN Code Coverage</span>
                   <div className="flex flex-wrap gap-1 justify-end">
-                    {(submittedData?.stations || formData.preferredStations || []).map((s) => (
+                    {(submittedData?.pincodes || formData.servicePincodes || []).map((s) => (
                       <span key={s} className="px-1.5 py-0.5 bg-white border border-gray-300 rounded font-bold font-mono text-[10px]">
                         {s}
                       </span>
@@ -602,7 +633,7 @@ export default function DeliveryRegister() {
                   <span>Important: Login Allowed After Admin Approval</span>
                 </p>
                 <p className="text-gray-600 text-[10.5px] leading-relaxed">
-                  As required by Railway security protocols, delivery partners cannot log in until verified and approved by the Super Admin. You can check your application status at any time below.
+                  For marketplace safety and customer trust, delivery partners cannot log in until verified and approved by the Super Admin. You can check your application status at any time below.
                 </p>
               </div>
 
@@ -642,7 +673,7 @@ export default function DeliveryRegister() {
             <div className="space-y-3.5">
               <div className="border-b border-gray-100 pb-2">
                 <h2 className="text-sm font-bold text-gray-900">Step 1: Rider Personal Details</h2>
-                <p className="text-[11px] text-gray-500">Provide legal identification details for railway platform clearance.</p>
+                <p className="text-[11px] text-gray-500">Provide legal identification details for doorstep delivery onboarding.</p>
               </div>
 
               <div>
@@ -688,14 +719,14 @@ export default function DeliveryRegister() {
                   rows={2}
                   value={formData.address}
                   onChange={(e) => handleChange('address', e.target.value)}
-                  placeholder="House No, Street, Landmark near Station"
+                  placeholder="House No, Street, Locality, Landmark"
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">City / Base Station *</label>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Base City *</label>
                   <input
                     type="text"
                     list="step1-all-cities"
@@ -734,7 +765,7 @@ export default function DeliveryRegister() {
             <div className="space-y-3.5">
               <div className="border-b border-gray-100 pb-2">
                 <h2 className="text-sm font-bold text-gray-900">Step 2: Identity & Vehicle Details</h2>
-                <p className="text-[11px] text-gray-500">Required by Railway Police & Platform Administration.</p>
+                <p className="text-[11px] text-gray-500">Required for rider verification and marketplace safety compliance.</p>
               </div>
 
               <div>
@@ -771,7 +802,7 @@ export default function DeliveryRegister() {
                     <option value="Motorcycle">Motorcycle</option>
                     <option value="Scooter">Scooter</option>
                     <option value="EV">Electric 2-Wheeler</option>
-                    <option value="Bicycle">Bicycle (Platform Hub)</option>
+                    <option value="Bicycle">Bicycle (Local Zone)</option>
                   </select>
                 </div>
                 <div>
@@ -787,10 +818,10 @@ export default function DeliveryRegister() {
               </div>
 
               {/* Profile Photo Upload */}
-              <div className="p-3.5 bg-sky-50/50 border border-sky-200 rounded-xl space-y-2">
+              <div className="p-3.5 bg-[#FFF3F3] border border-[#F1D9DC] rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-gray-800">
-                    Profile Photo (Platform Delivery ID)
+                    Profile Photo (Partner Delivery ID)
                   </label>
                   <span className="text-[10px] text-gray-400 font-medium">Optional (Can upload later)</span>
                 </div>
@@ -800,16 +831,16 @@ export default function DeliveryRegister() {
                       <img
                         src={formData.profilePhotoUrl}
                         alt="Preview"
-                        className="w-14 h-14 rounded-xl object-cover border-2 border-sky-400 shadow-2xs"
+                        className="w-14 h-14 rounded-xl object-cover border-2 border-[#E8A0A8] shadow-2xs"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-xl bg-white border border-dashed border-sky-300 flex items-center justify-center text-sky-500 shadow-2xs">
+                      <div className="w-14 h-14 rounded-xl bg-white border border-dashed border-[#E8A0A8] flex items-center justify-center text-[#C94C5A] shadow-2xs">
                         <Camera size={20} />
                       </div>
                     )}
                   </div>
                   <div className="flex-1">
-                    <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0284C7] hover:bg-sky-600 text-white shadow-2xs cursor-pointer transition">
+                    <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#C94C5A] hover:bg-[#A93647] text-white shadow-2xs cursor-pointer transition">
                       {photoUploading ? (
                         <>
                           <Loader2 size={13} className="animate-spin" />
@@ -829,7 +860,7 @@ export default function DeliveryRegister() {
                         disabled={photoUploading}
                       />
                     </label>
-                    <p className="text-[10px] text-gray-500 mt-1">Clear front-facing photo for train passenger identification.</p>
+                    <p className="text-[10px] text-gray-500 mt-1">Clear front-facing photo for customer identification at doorstep.</p>
                   </div>
                 </div>
               </div>
@@ -843,7 +874,7 @@ export default function DeliveryRegister() {
                   className="mt-0.5 rounded text-maroon focus:ring-maroon"
                 />
                 <label htmlFor="policeCheck" className="text-[11px] text-gray-700 leading-tight">
-                  I declare no criminal record and consent to official Railway Police verification for platform passenger delivery access.
+                  I declare no criminal record and consent to background verification for safe doorstep food delivery.
                 </label>
               </div>
             </div>
@@ -903,14 +934,14 @@ export default function DeliveryRegister() {
                   onClick={() => handleChange('workMode', 'CITY_WIDE')}
                   className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
                     formData.workMode === 'CITY_WIDE'
-                      ? 'bg-railBlue text-white border-railBlue shadow-md ring-2 ring-railBlue/20'
-                      : 'bg-white text-gray-800 border-gray-200 hover:border-railBlue/40 hover:bg-gray-50/80'
+                      ? 'bg-[#8F2638] text-white border-[#8F2638] shadow-md ring-2 ring-[#E8A0A8]'
+                      : 'bg-white text-gray-800 border-gray-200 hover:border-[#C94C5A]/40 hover:bg-[#FFF3F3]/60'
                   }`}
                 >
                   <div className="flex items-start justify-between w-full mb-2">
                     <div className="flex items-center space-x-2">
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                        formData.workMode === 'CITY_WIDE' ? 'bg-white/20 text-white' : 'bg-blue-50 text-railBlue'
+                        formData.workMode === 'CITY_WIDE' ? 'bg-white/20 text-white' : 'bg-[#FCE8E8] text-[#8F2638]'
                       }`}>
                         <Globe size={18} />
                       </div>
@@ -920,7 +951,7 @@ export default function DeliveryRegister() {
                       </div>
                     </div>
                     {formData.workMode === 'CITY_WIDE' && (
-                      <CheckCircle2 size={18} className="text-saffron shrink-0" />
+                      <CheckCircle2 size={18} className="text-[#F8D7DA] shrink-0" />
                     )}
                   </div>
                   <p className={`text-[10.5px] leading-relaxed ${
@@ -956,7 +987,7 @@ export default function DeliveryRegister() {
                       type="text"
                       value={restaurantSearchQuery}
                       onChange={(e) => setRestaurantSearchQuery(e.target.value)}
-                      placeholder="Search kitchen by name, city or station code..."
+                      placeholder="Search kitchen by name, city or PIN code..."
                       className="w-full pl-9 pr-3 py-1.5 text-xs border border-gray-300 rounded-xl bg-white focus:border-maroon focus:outline-none"
                     />
                   </div>
@@ -1005,12 +1036,12 @@ export default function DeliveryRegister() {
                                   </span>
                                 </div>
                                 <p className="text-[10px] text-gray-500 truncate mt-0.5">
-                                  {rest.fullAddress || rest.city || 'Train Station Kitchen'}
+                                  {rest.fullAddress || rest.city || 'Certified Jain Kitchen'}
                                 </p>
                                 <div className="flex items-center space-x-1 mt-1 flex-wrap gap-1">
-                                  {(rest.deliveryStations || []).slice(0, 3).map((stn) => (
-                                    <span key={stn} className="text-[9px] bg-cream text-maroon font-extrabold px-1.5 py-0.2 rounded border border-saffron/30">
-                                      {stn}
+                                  {(rest.servicePincodes || []).slice(0, 3).map((pin) => (
+                                    <span key={pin} className="text-[9px] bg-[#FFF3F3] text-[#8F2638] font-extrabold px-1.5 py-0.2 rounded border border-[#F1D9DC]">
+                                      {pin}
                                     </span>
                                   ))}
                                   <span className="text-[9px] text-emerald-700 font-bold flex items-center">
@@ -1054,14 +1085,14 @@ export default function DeliveryRegister() {
 
               {/* OPTION B DETAILS: CITY-WIDE INDEPENDENT FLEET */}
               {formData.workMode === 'CITY_WIDE' && (
-                <div className="space-y-3.5 p-4 bg-blue-50/50 border border-blue-200 rounded-2xl">
-                  <div className="border-b border-blue-200/60 pb-2">
+                <div className="space-y-3.5 p-4 bg-[#FFF3F3] border border-[#F1D9DC] rounded-2xl">
+                  <div className="border-b border-[#F1D9DC] pb-2">
                     <h4 className="font-bold text-xs text-gray-900 flex items-center space-x-1.5">
-                      <Globe size={14} className="text-railBlue" />
+                      <Globe size={14} className="text-[#8F2638]" />
                       <span>City-Wide Operating Network Coverage</span>
                     </h4>
                     <p className="text-[10.5px] text-gray-500">
-                      Deliver across all participating Jain restaurants at railway platforms within your operating city.
+                      Deliver across all participating Jain kitchens across neighborhoods in your operating city.
                     </p>
                   </div>
 
@@ -1072,14 +1103,14 @@ export default function DeliveryRegister() {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
                           <label className="block text-xs font-semibold text-gray-700">Operating State *</label>
-                          <span className="text-[9.5px] font-bold text-railBlue bg-blue-100/70 px-1.5 py-0.2 rounded-full border border-blue-200">
+                          <span className="text-[9.5px] font-bold text-[#8F2638] bg-[#FCE8E8] px-1.5 py-0.2 rounded-full border border-[#E8A0A8]">
                             All 28 States & 8 UTs
                           </span>
                         </div>
                         <select
                           value={formData.operatingState}
                           onChange={(e) => handleStateChange(e.target.value)}
-                          className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                          className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-[#C94C5A] focus:outline-none"
                         >
                           <option value="">-- Select State / UT (All in India) --</option>
                           {STATE_GROUPS.map((grp) => (
@@ -1112,7 +1143,7 @@ export default function DeliveryRegister() {
                             value={formData.operatingCity || formData.city}
                             onChange={(e) => handleCityInput(e.target.value, false)}
                             placeholder={formData.operatingState ? `Select or type city in ${formData.operatingState}...` : 'Type or select any Indian city...'}
-                            className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-railBlue focus:outline-none"
+                            className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl bg-white font-medium focus:border-[#C94C5A] focus:outline-none"
                           />
                           <datalist id="operating-cities-list">
                             {(formData.operatingState ? getCitiesForState(formData.operatingState) : ALL_INDIAN_CITIES.map(c => c.city)).map((c) => (
@@ -1134,7 +1165,7 @@ export default function DeliveryRegister() {
                           </span>
                           <span className="text-[9px] text-gray-400">Click any city to select</span>
                         </div>
-                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 bg-white/90 rounded-xl border border-blue-200/70">
+                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 bg-white/90 rounded-xl border border-[#F1D9DC]">
                           {getCitiesForState(formData.operatingState).map((c) => {
                             const isSelected = (formData.operatingCity || formData.city || '').toLowerCase() === c.toLowerCase();
                             return (
@@ -1144,8 +1175,8 @@ export default function DeliveryRegister() {
                                 onClick={() => handleCityInput(c, false)}
                                 className={`px-2 py-0.5 text-[10px] rounded-lg border transition ${
                                   isSelected
-                                    ? 'bg-railBlue text-white border-railBlue font-bold shadow-2xs'
-                                    : 'bg-white hover:bg-blue-50 text-gray-700 border-gray-200 font-medium'
+                                    ? 'bg-[#8F2638] text-white border-[#8F2638] font-bold shadow-2xs'
+                                    : 'bg-white hover:bg-[#FCE8E8] text-gray-700 border-gray-200 font-medium'
                                 }`}
                               >
                                 {c}
@@ -1191,7 +1222,7 @@ export default function DeliveryRegister() {
                           onClick={() => handleChange('workingHoursType', hrs.id)}
                           className={`p-2.5 rounded-xl border text-center transition ${
                             formData.workingHoursType === hrs.id
-                              ? 'bg-railBlue text-white border-railBlue font-bold shadow-xs'
+                              ? 'bg-[#8F2638] text-white border-[#8F2638] font-bold shadow-xs'
                               : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                           }`}
                         >
@@ -1207,8 +1238,8 @@ export default function DeliveryRegister() {
                   </div>
 
                   {/* Explanation Banner */}
-                  <div className="p-3 bg-white/90 border border-blue-200 rounded-xl text-[11px] text-gray-700 space-y-1">
-                    <p className="font-semibold text-railBlue flex items-center space-x-1">
+                  <div className="p-3 bg-white/90 border border-[#F1D9DC] rounded-xl text-[11px] text-gray-700 space-y-1">
+                    <p className="font-semibold text-[#8F2638] flex items-center space-x-1">
                       <Sparkles size={12} />
                       <span>Shared City Delivery Pool</span>
                     </p>
@@ -1489,62 +1520,99 @@ export default function DeliveryRegister() {
             </div>
           )}
 
-          {/* STEP 5: Railway Stations & Shift Coverage */}
+          {/* STEP 5: Service Areas & Shift Coverage */}
           {step === 5 && (
             <div className="space-y-3.5">
               <div className="border-b border-gray-100 pb-2">
-                <h2 className="text-sm font-bold text-gray-900">Step 5: Railway Station Coverage</h2>
-                <p className="text-[11px] text-gray-500">Select railway stations where you can deliver food to train coaches.</p>
+                <h2 className="text-sm font-bold text-gray-900">Step 5: Delivery Area &amp; PIN Code Coverage</h2>
+                <p className="text-[11px] text-gray-500">Select PIN codes and neighborhoods where you will fulfill doorstep deliveries.</p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Select Operating Railway Stations *
+                  Add 6-Digit Serviceable PIN Code
                 </label>
-                <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 border border-gray-200 rounded-xl bg-gray-50/50">
-                  {(availableStations.length > 0
-                    ? availableStations
-                    : [
-                        { code: 'BPL', name: 'Bhopal Junction' },
-                        { code: 'NDLS', name: 'New Delhi' },
-                        { code: 'KOTA', name: 'Kota Junction' },
-                        { code: 'AGC', name: 'Agra Cantt' },
-                        { code: 'JP', name: 'Jaipur Junction' },
-                        { code: 'ET', name: 'Itarsi Junction' }
-                      ]
-                  ).map((stn, idx) => {
-                    const stationCode = stn.code || stn.stationCode;
-                    const stationName = stn.name || stn.stationName || stn.city;
-                    if (!stationCode) return null;
-                    const selected = formData.preferredStations.includes(stationCode);
+                <div className="flex gap-2 mb-2.5">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={customPincodeInput}
+                    onChange={(e) => setCustomPincodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit PIN code (e.g. 462001)"
+                    className="flex-1 px-3 py-2 text-xs border border-[#EBD0D4] rounded-xl focus:border-[#C94C5A] focus:outline-none font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomPincode}
+                    className="px-4 py-2 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white text-xs font-bold shadow-xs transition"
+                  >
+                    Add PIN
+                  </button>
+                </div>
 
-                    return (
-                      <button
-                        key={stationCode || `stn-${idx}`}
-                        type="button"
-                        onClick={() => handleStationToggle(stationCode)}
-                        className={`p-2.5 text-left rounded-xl text-xs font-medium border transition flex items-center justify-between ${
-                          selected
-                            ? 'bg-maroon text-white border-maroon shadow-sm'
-                            : 'bg-white text-gray-800 border-gray-200 hover:border-maroon/60'
-                        }`}
+                {formData.servicePincodes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
+                    {formData.servicePincodes.map((pin) => (
+                      <span
+                        key={pin}
+                        className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] border border-[#E8A0A8] rounded-lg text-xs font-mono font-bold"
                       >
-                        <div className="min-w-0 pr-1">
-                          <span className={`font-bold tracking-wide ${selected ? 'text-white' : 'text-gray-900'}`}>
-                            {stationCode}
-                          </span>
-                          <p className={`text-[10px] truncate max-w-[110px] ${selected ? 'text-cream/90' : 'text-gray-500'}`}>
-                            {stationName}
-                          </p>
-                        </div>
-                        {selected ? (
-                          <CheckCircle2 size={16} className="shrink-0 text-saffron" />
-                        ) : (
-                          <div className="w-4 h-4 rounded-full border border-gray-300 shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
+                        <span>{pin}</span>
+                        <button
+                          type="button"
+                          onClick={() => handlePincodeToggle(pin)}
+                          className="text-[#8F2638] hover:text-[#651B2B] font-bold ml-1"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Or Select Active Marketplace Areas *
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 border border-gray-200 rounded-xl bg-gray-50/50">
+                  {availableAreas.length === 0 ? (
+                    <div className="col-span-full py-4 text-center text-xs text-gray-500">
+                      Add your 6-digit operating PIN code above (e.g. {formData.pincode || 'your residential PIN code'}).
+                    </div>
+                  ) : (
+                    availableAreas.flatMap((area, idx) =>
+                      (area.pincodes && area.pincodes.length > 0 ? area.pincodes : [area.city]).map((pin, pIdx) => {
+                        const code = String(pin).trim();
+                        if (!code) return null;
+                        const selected = formData.servicePincodes.includes(code);
+                        return (
+                          <button
+                            key={`${code}-${idx}-${pIdx}`}
+                            type="button"
+                            onClick={() => handlePincodeToggle(code)}
+                            className={`p-2.5 text-left rounded-xl text-xs font-medium border transition flex items-center justify-between ${
+                              selected
+                                ? 'bg-[#C94C5A] text-white border-[#C94C5A] shadow-sm'
+                                : 'bg-white text-gray-800 border-gray-200 hover:border-[#C94C5A]/60'
+                            }`}
+                          >
+                            <div className="min-w-0 pr-1">
+                              <span className={`font-bold tracking-wide font-mono ${selected ? 'text-white' : 'text-gray-900'}`}>
+                                {code}
+                              </span>
+                              <p className={`text-[10px] truncate max-w-[140px] ${selected ? 'text-[#FCE8E8]' : 'text-gray-500'}`}>
+                                {area.city}
+                              </p>
+                            </div>
+                            {selected ? (
+                              <CheckCircle2 size={16} className="shrink-0 text-white" />
+                            ) : (
+                              <div className="w-4 h-4 rounded-full border border-gray-300 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })
+                    )
+                  )}
                 </div>
               </div>
 
@@ -1558,7 +1626,7 @@ export default function DeliveryRegister() {
                   <option value="All Day Flexible">All Day Flexible (Max Order Volume)</option>
                   <option value="Morning Shift">Morning (06:00 - 14:00)</option>
                   <option value="Evening Shift">Evening (14:00 - 22:00)</option>
-                  <option value="Night Train Express">Night Train Express (22:00 - 06:00)</option>
+                  <option value="Late Night Express">Late Night Express (22:00 - 02:00)</option>
                 </select>
               </div>
 

@@ -94,7 +94,7 @@ export default function DashboardView() {
   const [salesSearch, setSalesSearch] = useState('');
   const [salesOrderStatus, setSalesOrderStatus] = useState('ALL');
   const [salesPaymentStatus, setSalesPaymentStatus] = useState('ALL');
-  const [salesStation, setSalesStation] = useState('ALL');
+  const [salesArea, setSalesArea] = useState('ALL');
   const [salesPage, setSalesPage] = useState(1);
   const [salesSortField, setSalesSortField] = useState('createdAt');
   const [salesSortOrder, setSalesSortOrder] = useState('desc');
@@ -184,7 +184,7 @@ export default function DashboardView() {
         search: salesSearch,
         orderStatus: salesOrderStatus,
         paymentStatus: salesPaymentStatus,
-        station: salesStation,
+        area: salesArea,
         page: salesPage,
         limit: 15,
         sortField: salesSortField,
@@ -251,7 +251,7 @@ export default function DashboardView() {
     salesPage,
     salesOrderStatus,
     salesPaymentStatus,
-    salesStation,
+    salesArea,
     salesSortField,
     salesSortOrder,
     selectedPeriodType
@@ -346,7 +346,7 @@ export default function DashboardView() {
             </div>
           </div>
           <p className="text-xs text-gray-500">
-            Real-time railway logistics, verified Jain kitchens, and live financial ledger control
+            Real-time neighborhood logistics, verified Jain kitchens, and live financial ledger control
           </p>
         </div>
 
@@ -362,7 +362,7 @@ export default function DashboardView() {
               <option value="">All Kitchens / Vendors</option>
               {vendorsList.map((v) => (
                 <option key={v._id} value={v._id}>
-                  {v.kitchenName} ({v.address?.city || 'Station'})
+                  {v.kitchenName} ({v.address?.city || 'City'})
                 </option>
               ))}
             </select>
@@ -510,7 +510,7 @@ export default function DashboardView() {
                     </div>
                     <div className="mt-3 flex items-center text-xs text-green-700">
                       <TrendingUp size={14} className="mr-1" />
-                      <span className="font-semibold">Live Pure Food Sales (Indian Railways)</span>
+                      <span className="font-semibold">Live Pure Food Sales (Noodle Marketplace)</span>
                     </div>
                   </div>
 
@@ -550,20 +550,20 @@ export default function DashboardView() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Live Deliveries</p>
-                        <p className="text-2xl font-bold text-railBlue mt-1">{kpis.liveDeliveries || 0}</p>
+                        <p className="text-2xl font-bold text-[#8F2638] mt-1">{kpis.liveDeliveries || 0}</p>
                       </div>
-                      <div className="w-12 h-12 rounded-xl bg-blue-100 text-railBlue flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-xl bg-[#FCE8E8] text-[#8F2638] flex items-center justify-center">
                         <Truck size={24} />
                       </div>
                     </div>
-                    <p className="mt-3 text-xs text-gray-500 font-medium">Currently in transit to station platform</p>
+                    <p className="mt-3 text-xs text-gray-500 font-medium">Currently out for doorstep delivery</p>
                   </div>
                 </div>
 
                 {/* Scale & Network Overview Ribbon */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                   <div className="bg-white p-4 rounded-xl border border-gray-200 text-center">
-                    <p className="text-[11px] text-gray-500 font-medium uppercase">Passengers</p>
+                    <p className="text-[11px] text-gray-500 font-medium uppercase">Customers</p>
                     <p className="text-xl font-bold text-gray-800 mt-1">{kpis.totalCustomers || 0}</p>
                   </div>
                   <div className="bg-white p-4 rounded-xl border border-gray-200 text-center">
@@ -602,7 +602,7 @@ export default function DashboardView() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-bold text-gray-900 text-base">Order Volume & Revenue Trend</h3>
-                  <p className="text-xs text-gray-500">Live pure Jain meals delivered across train stations ({dateFilter})</p>
+                  <p className="text-xs text-gray-500">Live pure Jain meals delivered across city neighborhoods ({dateFilter})</p>
                 </div>
                 <div className="text-[11px] text-gray-400 font-mono">Real-Time Feed</div>
               </div>
@@ -613,8 +613,8 @@ export default function DashboardView() {
                     <AreaChart data={overviewData.charts.salesAndOrdersTrend}>
                       <defs>
                         <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0284C7" stopOpacity={0.4} />
-                          <stop offset="95%" stopColor="#0284C7" stopOpacity={0.0} />
+                          <stop offset="5%" stopColor="#C94C5A" stopOpacity={0.4} />
+                          <stop offset="95%" stopColor="#C94C5A" stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
@@ -623,15 +623,15 @@ export default function DashboardView() {
                       <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(value, name) => [name === 'sales' ? `₹${value}` : value, name === 'sales' ? 'Sales (₹)' : 'Orders']} />
                       <Legend />
-                      <Area yAxisId="left" type="monotone" dataKey="sales" name="Sales (₹)" stroke="#0284C7" fillOpacity={1} fill="url(#salesGrad)" />
-                      <Line yAxisId="right" type="monotone" dataKey="orders" name="Orders" stroke="#E6A23C" strokeWidth={3} dot={{ r: 4 }} />
+                      <Area yAxisId="left" type="monotone" dataKey="sales" name="Sales (₹)" stroke="#C94C5A" fillOpacity={1} fill="url(#salesGrad)" />
+                      <Line yAxisId="right" type="monotone" dataKey="orders" name="Orders" stroke="#8F2638" strokeWidth={3} dot={{ r: 4 }} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="h-72 flex flex-col items-center justify-center bg-gray-50/70 border border-dashed border-gray-200 rounded-xl p-6 text-center">
-                  <ShoppingBag size={36} className="text-gray-300 mb-2" />
-                  <p className="text-sm font-bold text-gray-700">Awaiting Train Orders</p>
+                <div className="h-72 flex flex-col items-center justify-center bg-[#FFF3F3]/60 border border-dashed border-[#F1D9DC] rounded-xl p-6 text-center">
+                  <ShoppingBag size={36} className="text-[#E8A0A8] mb-2" />
+                  <p className="text-sm font-bold text-gray-700">Awaiting Food Orders</p>
                   <p className="text-xs text-gray-500 max-w-sm mt-1">
                     No orders in this specific filter range. Live orders will populate automatically.
                   </p>
@@ -639,30 +639,30 @@ export default function DashboardView() {
               )}
             </div>
 
-            {/* Station-Wise Distribution */}
+            {/* Area / City Distribution */}
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between">
               <div>
-                <h3 className="font-bold text-gray-900 text-base">Top Railway Delivery Stations</h3>
-                <p className="text-xs text-gray-500 mb-4">Corridors with highest passenger demand</p>
+                <h3 className="font-bold text-gray-900 text-base">Top Delivery Cities & Areas</h3>
+                <p className="text-xs text-gray-500 mb-4">Neighborhoods with highest Pure Jain demand</p>
 
-                {overviewData?.charts?.stationDistribution?.length > 0 ? (
+                {overviewData?.charts?.areaDistribution?.length > 0 ? (
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={overviewData.charts.stationDistribution} layout="vertical">
+                      <BarChart data={overviewData.charts.areaDistribution} layout="vertical">
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E5E7EB" />
                         <XAxis type="number" tick={{ fontSize: 11 }} />
-                        <YAxis dataKey="station" type="category" tick={{ fontSize: 11 }} width={55} />
+                        <YAxis dataKey="area" type="category" tick={{ fontSize: 11 }} width={75} />
                         <Tooltip formatter={(val, name) => [name === 'revenue' ? `₹${val}` : val, name === 'revenue' ? 'Revenue' : 'Deliveries']} />
-                        <Bar dataKey="count" name="Deliveries" fill="#E6A23C" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="count" name="Deliveries" fill="#C94C5A" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <div className="h-64 flex flex-col items-center justify-center bg-gray-50/70 border border-dashed border-gray-200 rounded-xl p-6 text-center">
-                    <Building2 size={36} className="text-gray-300 mb-2" />
-                    <p className="text-sm font-bold text-gray-700">No Station Orders Yet</p>
+                  <div className="h-64 flex flex-col items-center justify-center bg-[#FFF3F3]/60 border border-dashed border-[#F1D9DC] rounded-xl p-6 text-center">
+                    <Building2 size={36} className="text-[#E8A0A8] mb-2" />
+                    <p className="text-sm font-bold text-gray-700">No Area Orders Yet</p>
                     <p className="text-xs text-gray-500 max-w-xs mt-1">
-                      Active delivery stations will rank here automatically.
+                      Active delivery cities and PIN zones will rank here automatically.
                     </p>
                   </div>
                 )}
@@ -746,7 +746,7 @@ export default function DashboardView() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="registrations" name="New Registrations" fill="#0284C7" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="registrations" name="New Registrations" fill="#C94C5A" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="approved" name="Approved" fill="#10B981" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -996,7 +996,7 @@ export default function DashboardView() {
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(val) => [`₹${val}`, 'Sales']} />
-                      <Area type="monotone" dataKey="sales" stroke="#0284C7" fill="#0284C7" fillOpacity={0.2} />
+                      <Area type="monotone" dataKey="sales" stroke="#C94C5A" fill="#C94C5A" fillOpacity={0.2} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -1008,7 +1008,7 @@ export default function DashboardView() {
             {/* Top Vendors Comparison Bar Chart */}
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
               <h3 className="font-bold text-gray-900 text-base mb-1">Top Vendors by Sales Volume</h3>
-              <p className="text-xs text-gray-500 mb-4">Leading Jain kitchens contributing to railway order volume</p>
+              <p className="text-xs text-gray-500 mb-4">Leading Jain kitchens contributing to marketplace order volume</p>
               {salesData?.charts?.topVendors?.length > 0 ? (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -1041,7 +1041,7 @@ export default function DashboardView() {
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
-                  placeholder="Search order ID, passenger, train..."
+                  placeholder="Search order ID, customer, locality, city..."
                   value={salesSearch}
                   onChange={(e) => {
                     setSalesSearch(e.target.value);
@@ -1096,9 +1096,9 @@ export default function DashboardView() {
                     <th className="py-3 px-3">Sr.</th>
                     <th className="py-3 px-3">Order ID</th>
                     <th className="py-3 px-3">Restaurant</th>
-                    <th className="py-3 px-3">Passenger</th>
+                    <th className="py-3 px-3">Customer</th>
                     <th className="py-3 px-3">Date</th>
-                    <th className="py-3 px-3">Station</th>
+                    <th className="py-3 px-3">City / PIN</th>
                     <th className="py-3 px-3 text-right">Subtotal</th>
                     <th className="py-3 px-3 text-right">Discount</th>
                     <th className="py-3 px-3 text-right">Delivery</th>
@@ -1120,7 +1120,7 @@ export default function DashboardView() {
                         <td className="py-3 px-3 text-gray-500 whitespace-nowrap">
                           {row.orderDate ? new Date(row.orderDate).toLocaleDateString('en-IN') : ''}
                         </td>
-                        <td className="py-3 px-3 font-semibold text-gray-600">{row.stationCode}</td>
+                        <td className="py-3 px-3 font-semibold text-gray-600">{row.city || row.locality || row.area || 'Local'}</td>
                         <td className="py-3 px-3 text-right">₹{row.foodSubtotal}</td>
                         <td className="py-3 px-3 text-right text-green-700">-₹{row.discount}</td>
                         <td className="py-3 px-3 text-right">₹{row.deliveryCharge}</td>

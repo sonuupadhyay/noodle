@@ -96,7 +96,7 @@ export default function ProfileView() {
       const formData = new FormData();
       formData.append('image', processedFile);
       formData.append('file', processedFile);
-      formData.append('folder', 'pavitra-jain-meals/delivery-partners');
+      formData.append('folder', 'noodle/delivery-partners');
 
       let photoUrl = '';
       try {
@@ -185,7 +185,7 @@ export default function ProfileView() {
             <button
               onClick={() => cardFileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#0284C7] hover:bg-sky-600 text-white shadow-xs transition"
+              className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#C94C5A] hover:bg-[#A93647] text-white shadow-xs transition"
             >
               {uploading ? (
                 <>
@@ -217,7 +217,7 @@ export default function ProfileView() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-          {/* LEFT COLUMN: Profile Header, Station Coverage, Work Model & Restaurant Details */}
+          {/* LEFT COLUMN: Profile Header, Service Areas, Work Model & Restaurant Details */}
           <div className="space-y-5">
             {/* Profile Header Card */}
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs text-center space-y-3.5">
@@ -228,17 +228,17 @@ export default function ProfileView() {
                   <img
                     src={partnerPhoto}
                     alt={partner.fullName}
-                    className="w-24 h-24 rounded-full object-cover border-4 border-sky-400 shadow-md mx-auto"
+                    className="w-24 h-24 rounded-full object-cover border-4 border-[#E8A0A8] shadow-md mx-auto"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-sky-500 to-blue-700 text-white flex items-center justify-center mx-auto font-bold text-3xl font-display border-4 border-sky-200 shadow-md">
+                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#C94C5A] to-[#8F2638] text-white flex items-center justify-center mx-auto font-bold text-3xl font-display border-4 border-[#FCE8E8] shadow-md">
                     {partner.fullName?.charAt(0) || 'D'}
                   </div>
                 )}
 
                 {/* Floating Camera Upload Button on Avatar */}
                 <label
-                  className="absolute bottom-0 right-0 p-2 bg-[#0284C7] hover:bg-sky-600 text-white rounded-full shadow-lg cursor-pointer transition transform hover:scale-110 ring-2 ring-white"
+                  className="absolute bottom-0 right-0 p-2 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-full shadow-lg cursor-pointer transition transform hover:scale-110 ring-2 ring-white"
                   title="Upload / Change Photo"
                 >
                   <Camera size={14} />
@@ -264,7 +264,7 @@ export default function ProfileView() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="text-xs font-bold text-[#0284C7] hover:text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1 rounded-xl transition flex items-center space-x-1.5"
+                  className="text-xs font-bold text-[#8F2638] hover:text-[#651B2B] bg-[#FFF3F3] hover:bg-[#FCE8E8] border border-[#F1D9DC] px-3 py-1 rounded-xl transition flex items-center space-x-1.5"
                 >
                   <Camera size={13} />
                   <span>{partnerPhoto ? 'Change Photo' : 'Add Photo'}</span>
@@ -385,19 +385,19 @@ export default function ProfileView() {
                         </div>
                       )}
 
-                      {/* Delivery Railway Stations */}
-                      {rest.deliveryStations && rest.deliveryStations.length > 0 && (
+                      {/* Service Areas / Delivery Cities */}
+                      {((rest.serviceCities && rest.serviceCities.length > 0) || (rest.servicePincodes && rest.servicePincodes.length > 0)) && (
                         <div className="space-y-1.5 pt-0.5">
                           <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">
-                            Platform Delivery Stations Served:
+                            Delivery Service Areas Served:
                           </span>
                           <div className="flex flex-wrap gap-1.5">
-                            {rest.deliveryStations.map((stn) => (
+                            {(rest.servicePincodes?.length ? rest.servicePincodes : rest.serviceCities).map((zone) => (
                               <span
-                                key={stn}
+                                key={zone}
                                 className="px-2.5 py-1 bg-white border border-amber-300 text-amber-950 font-mono font-bold text-[11px] rounded-lg shadow-2xs"
                               >
-                                🚆 {stn} Station
+                                📍 {zone}
                               </span>
                             ))}
                           </div>
@@ -429,21 +429,21 @@ export default function ProfileView() {
               </div>
             )}
 
-            {/* Station Coverage */}
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
+            {/* Service Coverage */}
+            <div className="bg-white p-5 rounded-2xl border border-[#F1D9DC] shadow-xs space-y-3">
               <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider border-b border-gray-100 pb-2">
-                <MapPin size={16} className="text-railBlue" />
-                <span>Operational Railway Stations</span>
+                <MapPin size={16} className="text-[#C94C5A]" />
+                <span>Operational Delivery Areas</span>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
-                {partner.preferredStations?.map((s) => (
-                  <span key={s} className="px-3 py-1 bg-blue-50 border border-blue-200 text-railBlue font-bold text-xs rounded-xl shadow-2xs">
-                    {s} Platform Hub
+                {(partner.servicePincodes?.length ? partner.servicePincodes : partner.serviceCities || [partner.operatingCity || 'Active Zone']).map((s) => (
+                  <span key={s} className="px-3 py-1 bg-[#FFF3F3] border border-[#F1D9DC] text-[#8F2638] font-bold text-xs rounded-xl shadow-2xs">
+                    {s} Zone
                   </span>
                 ))}
               </div>
               <p className="text-[11px] text-gray-400">
-                Contact operations manager if you need to update your covered station zones.
+                Contact operations manager if you need to update your covered PIN codes or city zones.
               </p>
             </div>
 
@@ -451,9 +451,9 @@ export default function ProfileView() {
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-3">
               <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider border-b border-gray-100 pb-2">
                 {partner.workMode === 'RESTAURANT_SPECIFIC' ? (
-                  <Store size={16} className="text-maroon" />
+                  <Store size={16} className="text-[#C94C5A]" />
                 ) : (
-                  <Globe size={16} className="text-railBlue" />
+                  <Globe size={16} className="text-[#8F2638]" />
                 )}
                 <span>Work Model & Partnership Overview</span>
               </div>
@@ -500,29 +500,29 @@ export default function ProfileView() {
           {/* RIGHT COLUMN: Official Fleet Profile Photo & Transit Details */}
           <div className="space-y-5">
             {/* OFFICIAL FLEET PROFILE PHOTO & PLATFORM ID CARD (Prominently placed on the right-hand side of the screen) */}
-            <div className="bg-white p-5 rounded-2xl border border-sky-200/90 shadow-xs space-y-4 relative overflow-hidden">
+            <div className="bg-white p-5 rounded-2xl border border-[#F1D9DC] shadow-xs space-y-4 relative overflow-hidden">
               <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
                 <div className="flex items-center space-x-2 text-xs font-bold text-gray-800 uppercase tracking-wider">
-                  <Camera size={16} className="text-[#0284C7]" />
+                  <Camera size={16} className="text-[#C94C5A]" />
                   <span>Official Fleet Profile Photo</span>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#0284C7]">
-                  Platform ID Badge
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FCE8E8] text-[#8F2638]">
+                  Partner ID Badge
                 </span>
               </div>
 
               {/* Digital Platform ID Preview Badge */}
-              <div className="bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-700 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="bg-gradient-to-br from-[#24151A] via-[#651B2B] to-[#24151A] text-white rounded-2xl p-4 shadow-sm border border-[#8F2638]/50 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-[#E8A0A8]/15 rounded-full blur-2xl pointer-events-none" />
 
                 <div className="flex items-start justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center space-x-2">
                     <img src="/logo.jpg" alt="Logo" className="w-6 h-6 rounded-md bg-white p-0.5" />
                     <div>
-                      <div className="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
-                        IRCTC RAILWAY DISPATCH
+                      <div className="text-[10px] font-extrabold uppercase tracking-widest text-[#F8D7DA]">
+                        NOODLE FLEET DISPATCH
                       </div>
-                      <div className="text-[9px] text-gray-300">Certified Platform Delivery Partner</div>
+                      <div className="text-[9px] text-gray-300">Certified Doorstep Delivery Partner</div>
                     </div>
                   </div>
                   <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
@@ -536,10 +536,10 @@ export default function ProfileView() {
                       <img
                         src={partnerPhoto}
                         alt="Partner Badge"
-                        className="w-18 h-18 rounded-xl object-cover border-2 border-amber-400/80 shadow-md"
+                        className="w-18 h-18 rounded-xl object-cover border-2 border-[#E8A0A8] shadow-md"
                       />
                     ) : (
-                      <div className="w-18 h-18 rounded-xl bg-slate-800 border-2 border-dashed border-sky-400/60 flex flex-col items-center justify-center text-sky-300 text-center p-1">
+                      <div className="w-18 h-18 rounded-xl bg-[#24151A] border-2 border-dashed border-[#E8A0A8]/60 flex flex-col items-center justify-center text-[#F8D7DA] text-center p-1">
                         <Camera size={20} className="mb-0.5" />
                         <span className="text-[8px] font-bold">NO PHOTO</span>
                       </div>
@@ -549,18 +549,18 @@ export default function ProfileView() {
                   <div className="space-y-1 text-xs">
                     <div className="font-extrabold text-white text-sm tracking-tight">{partner.fullName}</div>
                     <div className="text-[11px] text-gray-300 font-mono">
-                      ID: {partner._id?.slice(-8)?.toUpperCase() || 'PJM-FLEET'}
+                      ID: {partner._id?.slice(-8)?.toUpperCase() || 'NOODLE-FLEET'}
                     </div>
                     {mappedRestaurants.length > 0 && (
-                      <div className="text-[11px] text-amber-300 font-bold truncate max-w-[200px]">
+                      <div className="text-[11px] text-[#F8D7DA] font-bold truncate max-w-[200px]">
                         Kitchen: {mappedRestaurants[0].kitchenName}
                       </div>
                     )}
-                    <div className="text-[10px] text-sky-300">
+                    <div className="text-[10px] text-[#E8A0A8]">
                       Vehicle: {partner.vehicle?.vehicleType || 'Motorcycle'} ({partner.vehicle?.vehicleNumber || 'Verified'})
                     </div>
                     <div className="text-[9px] text-gray-400">
-                      Hubs: {partner.preferredStations?.slice(0, 3)?.join(', ') || 'Assigned Stations'}
+                      Zones: {(partner.servicePincodes?.length ? partner.servicePincodes : partner.serviceCities || [partner.operatingCity || 'Assigned Zone']).slice(0, 3).join(', ')}
                     </div>
                   </div>
                 </div>
@@ -568,7 +568,7 @@ export default function ProfileView() {
 
               {/* Upload / Replace Photo Drop Area */}
               <div>
-                <label className="border-2 border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/40 hover:bg-sky-50/80 rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-2 group block">
+                <label className="border-2 border-dashed border-[#E8A0A8] hover:border-[#C94C5A] bg-[#FFF3F3]/60 hover:bg-[#FCE8E8]/60 rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-2 group block">
                   <input
                     ref={cardFileInputRef}
                     type="file"
@@ -579,14 +579,14 @@ export default function ProfileView() {
                   />
 
                   {uploading ? (
-                    <div className="py-2 flex flex-col items-center space-y-1.5 text-xs font-bold text-[#0284C7]">
+                    <div className="py-2 flex flex-col items-center space-y-1.5 text-xs font-bold text-[#C94C5A]">
                       <Loader2 size={24} className="animate-spin" />
                       <span>Uploading to secure Cloudinary storage...</span>
                       <span className="text-[10px] text-gray-500 font-normal">Syncing across platform</span>
                     </div>
                   ) : (
                     <>
-                      <div className="w-11 h-11 rounded-full bg-sky-100 text-[#0284C7] flex items-center justify-center shadow-2xs group-hover:scale-105 transition">
+                      <div className="w-11 h-11 rounded-full bg-[#FCE8E8] text-[#C94C5A] flex items-center justify-center shadow-2xs group-hover:scale-105 transition">
                         <UploadCloud size={22} />
                       </div>
                       <div className="text-xs font-bold text-gray-800">
@@ -604,7 +604,7 @@ export default function ProfileView() {
               <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 text-[11px] text-amber-900 flex items-start space-x-2">
                 <ShieldCheck size={16} className="text-amber-700 shrink-0 mt-0.5" />
                 <span className="leading-tight">
-                  This photo is displayed on train passenger live tracking and platform security gates for contactless coach food handovers.
+                  This photo is displayed on customer live tracking and residential security gates for safe doorstep handovers.
                 </span>
               </div>
             </div>

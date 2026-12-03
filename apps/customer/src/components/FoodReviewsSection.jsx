@@ -20,7 +20,7 @@ import { getSocket } from '../services/socket';
 const RATING_LABELS = {
   5: '5 - Exceptional Pure Satvik Taste & Ahimsa Purity',
   4: '4 - Very Good & Fresh Jain Meal',
-  3: '3 - Satisfactory Jain Train Food',
+  3: '3 - Satisfactory Pure Jain Meal',
   2: '2 - Needs Improvement',
   1: '1 - Poor Experience'
 };
@@ -399,7 +399,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                   <span>Verified Purchase Policy</span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Only passengers with a confirmed and delivered train order for <span className="font-semibold text-slate-700">{foodName}</span> can submit a verified review. Order this dish on your upcoming journey to share your review!
+                  Only customers with a delivered order for <span className="font-semibold text-slate-700">{foodName}</span> can submit a verified review. Order this dish to share your review!
                 </p>
               </div>
             ) : (
@@ -445,7 +445,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                     type="text"
                     value={titleInput}
                     onChange={(e) => setTitleInput(e.target.value)}
-                    placeholder="e.g., Authentic Satvik taste delivered warm at station"
+                    placeholder="e.g., Authentic Satvik taste delivered warm to my doorstep"
                     className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800"
                     maxLength={100}
                   />
@@ -460,7 +460,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                     rows={3}
                     value={commentInput}
                     onChange={(e) => setCommentInput(e.target.value)}
-                    placeholder="Share your experience with the taste, pure Jain packaging, hygiene, and coach berth delivery coordination..."
+                    placeholder="Share your experience with the taste, pure Jain packaging, hygiene, and doorstep delivery..."
                     className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800 resize-none leading-relaxed"
                     maxLength={1000}
                     required

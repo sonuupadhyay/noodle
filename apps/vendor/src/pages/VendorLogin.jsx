@@ -128,7 +128,7 @@ export default function VendorLogin() {
         />
         <h1 className="text-2xl font-bold font-display text-maroon">Noodle</h1>
         <p className="text-xs font-semibold text-saffron-dark uppercase tracking-wider mt-0.5">Kitchen Partner Operations</p>
-        <p className="text-xs text-gray-600 mt-1">Cook Pure Jain Food • Serve Railway Passengers on Route</p>
+        <p className="text-xs text-gray-600 mt-1">Cook Pure Jain Food • Deliver Fresh Across Your City</p>
       </div>
 
       <div className="bg-white p-6 rounded-2xl shadow-md border border-saffron/30 my-6">
@@ -166,7 +166,7 @@ export default function VendorLogin() {
             <div>
               <h3 className="font-bold text-gray-900 text-base">New Kitchen Partner?</h3>
               <p className="text-xs text-gray-600 mt-1 max-w-xs mx-auto">
-                Mobile number <span className="font-mono font-bold text-gray-900">+91 {unregisteredPhone}</span> is not registered with Jain Rail Bhojan.
+                Mobile number <span className="font-mono font-bold text-gray-900">+91 {unregisteredPhone}</span> is not registered on Noodle Kitchen Partner Portal.
               </p>
               <p className="text-[11px] text-amber-800 font-medium mt-1">
                 New vendors must register their kitchen, FSSAI license & Ahimsa vow before logging in.

@@ -165,15 +165,15 @@ export default function AdminLogin() {
     <div className="min-h-screen bg-gradient-to-br from-cream via-white to-cream flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl border border-saffron/20 overflow-hidden">
         {/* Header Ribbon */}
-        <div className="bg-gradient-to-r from-[#0C4A6E] via-[#0284C7] to-[#0EA5E9] p-6 text-center text-white relative shadow-inner">
+        <div className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] p-6 text-center text-white relative shadow-inner">
           <img
             src="/logo.jpg"
             alt="Noodle Official Logo"
-            className="h-20 w-auto mx-auto object-contain rounded-2xl bg-white p-1.5 shadow-xl border-2 border-amber-300/40 mb-3"
+            className="h-20 w-auto mx-auto object-contain rounded-2xl bg-white p-1.5 shadow-xl border-2 border-[#E8A0A8]/50 mb-3"
           />
           <h1 className="text-xl font-bold font-display tracking-wide">NOODLE</h1>
-          <p className="text-xs text-amber-200 tracking-wider uppercase mt-1 font-semibold">Super Admin Enterprise ERP</p>
-          <p className="text-[11px] text-white/80 mt-1">Multi-Portal Railway Food & Logistics Management</p>
+          <p className="text-xs text-[#F8D7DA] tracking-wider uppercase mt-1 font-semibold">Super Admin Enterprise ERP</p>
+          <p className="text-[11px] text-white/80 mt-1">Pure Jain & Satvik Food Delivery Marketplace Control Center</p>
         </div>
 
         {/* Tab Selector */}
@@ -183,7 +183,7 @@ export default function AdminLogin() {
             onClick={() => { setLoginMode('OTP'); setError(''); }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 transition ${
               loginMode === 'OTP'
-                ? 'bg-white text-[#0284C7] shadow-sm border border-gray-200'
+                ? 'bg-white text-[#8F2638] shadow-sm border border-[#F1D9DC]'
                 : 'text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -195,7 +195,7 @@ export default function AdminLogin() {
             onClick={() => { setLoginMode('PASSWORD'); setError(''); }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 transition ${
               loginMode === 'PASSWORD'
-                ? 'bg-white text-[#0284C7] shadow-sm border border-gray-200'
+                ? 'bg-white text-[#8F2638] shadow-sm border border-[#F1D9DC]'
                 : 'text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -236,7 +236,7 @@ export default function AdminLogin() {
 
                     <div className="relative flex items-center">
                       <div className="absolute left-3 flex items-center pointer-events-none text-gray-600 font-semibold text-sm border-r border-gray-200 pr-2.5">
-                        <Phone size={15} className="mr-1.5 text-[#0284C7]" />
+                        <Phone size={15} className="mr-1.5 text-[#C94C5A]" />
                         <span>+91</span>
                       </div>
                       <input
@@ -248,7 +248,7 @@ export default function AdminLogin() {
                         onChange={handlePhoneChange}
                         disabled={loading}
                         placeholder="Enter 10-digit mobile number"
-                        className="w-full pl-24 pr-4 py-3 text-base font-semibold tracking-wider text-gray-900 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 transition disabled:bg-gray-100 placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
+                        className="w-full pl-24 pr-4 py-3 text-base font-semibold tracking-wider text-gray-900 border-2 border-[#EBD0D4] rounded-xl focus:outline-none focus:border-[#C94C5A] focus:ring-2 focus:ring-[#C94C5A]/20 transition disabled:bg-gray-100 placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                       />
                     </div>
                     <div className="mt-2 text-[11px] text-gray-500">
@@ -266,7 +266,7 @@ export default function AdminLogin() {
                   <button
                     type="submit"
                     disabled={loading || phone.length !== 10}
-                    className="w-full mt-2 py-3 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full mt-2 py-3 px-4 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
@@ -284,9 +284,9 @@ export default function AdminLogin() {
               ) : (
                 /* Step 2: OTP screen with auto-fetch badge & auto-login */
                 <form onSubmit={handleManualVerify} className="space-y-4">
-                  <div className="flex items-center justify-between bg-sky-50/80 border border-sky-200 rounded-xl px-3.5 py-2.5">
+                  <div className="flex items-center justify-between bg-[#FFF3F3] border border-[#F1D9DC] rounded-xl px-3.5 py-2.5">
                     <div className="flex items-center space-x-2">
-                      <ShieldCheck size={16} className="text-[#0284C7] shrink-0" />
+                      <ShieldCheck size={16} className="text-[#C94C5A] shrink-0" />
                       <div className="text-xs">
                         <span className="text-gray-500">Admin Phone: </span>
                         <span className="font-bold text-gray-900">+91 {phone}</span>
@@ -295,7 +295,7 @@ export default function AdminLogin() {
                     <button
                       type="button"
                       onClick={handleResetPhone}
-                      className="text-[11px] font-semibold text-[#0284C7] hover:underline flex items-center space-x-1"
+                      className="text-[11px] font-semibold text-[#8F2638] hover:underline flex items-center space-x-1"
                     >
                       <RefreshCw size={11} className="mr-0.5" />
                       <span>Change</span>
@@ -350,7 +350,7 @@ export default function AdminLogin() {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       disabled={loading || autoStatus === 'SUCCESS'}
-                      className="w-full py-3 text-center text-2xl font-mono font-bold tracking-widest text-[#0284C7] border-2 border-sky-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 transition bg-sky-50/40"
+                      className="w-full py-3 text-center text-2xl font-mono font-bold tracking-widest text-[#8F2638] border-2 border-[#E8A0A8] rounded-xl focus:outline-none focus:border-[#C94C5A] focus:ring-2 focus:ring-[#C94C5A]/20 transition bg-[#FFF3F3]"
                       placeholder="••••"
                     />
                   </div>
@@ -358,7 +358,7 @@ export default function AdminLogin() {
                   <button
                     type="submit"
                     disabled={loading || otp.length !== 4 || autoStatus === 'SUCCESS'}
-                    className="w-full mt-2 py-3 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl font-bold text-sm shadow transition flex items-center justify-center space-x-2 disabled:opacity-50"
+                    className="w-full mt-2 py-3 px-4 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-sm shadow transition flex items-center justify-center space-x-2 disabled:opacity-50"
                   >
                     {loading ? (
                       <>
@@ -400,7 +400,7 @@ export default function AdminLogin() {
                     required
                     value={emailOrPhone}
                     onChange={(e) => setEmailOrPhone(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-[#EBD0D4] rounded-xl focus:outline-none focus:border-[#C94C5A] focus:ring-1 focus:ring-[#C94C5A]"
                     placeholder="Enter admin email or mobile number"
                   />
                 </div>
@@ -417,7 +417,7 @@ export default function AdminLogin() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-[#EBD0D4] rounded-xl focus:outline-none focus:border-[#C94C5A] focus:ring-1 focus:ring-[#C94C5A]"
                     placeholder="••••••••••••"
                   />
                 </div>
@@ -426,7 +426,7 @@ export default function AdminLogin() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl font-bold text-sm shadow transition flex items-center justify-center space-x-2 disabled:opacity-50"
+                className="w-full mt-2 py-3 px-4 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-sm shadow transition flex items-center justify-center space-x-2 disabled:opacity-50"
               >
                 <span>{loading ? 'Authenticating...' : 'Sign In with Password'}</span>
                 <ArrowRight size={16} />

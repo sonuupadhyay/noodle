@@ -5,7 +5,6 @@ import DeliveryLayout from '../components/DeliveryLayout';
 import {
   Navigation,
   MapPin,
-  Train,
   Store,
   ExternalLink,
   ShieldAlert,
@@ -36,21 +35,21 @@ export default function NavigationMap() {
   }, []);
 
   const activeOrder = activeDeliveries[0];
+  const addr = activeOrder?.deliveryAddress || {};
+  const destString = [addr.street, addr.landmark, addr.locality, addr.city, addr.pincode].filter(Boolean).join(', ');
 
-  const googleMapsUrl = activeOrder
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-        `${activeOrder.deliveryStationName || activeOrder.deliveryStationCode} Railway Station Platform`
-      )}`
-    : `https://www.google.com/maps/search/?api=1&query=Railway+Station`;
+  const googleMapsUrl = activeOrder && destString
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destString)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(partner?.operatingCity || 'India')}`;
 
   return (
     <DeliveryLayout partnerInfo={partner}>
       <div className="space-y-5 md:space-y-6">
         <div>
           <h1 className="text-lg md:text-xl font-extrabold text-gray-900 font-display">
-            Live Station Radar & GPS Navigation
+            Live Delivery Radar &amp; GPS Navigation
           </h1>
-          <p className="text-xs text-gray-500">Platform route guidance & satellite dispatch coordinates</p>
+          <p className="text-xs text-gray-500">Doorstep route guidance &amp; live dispatch coordinates</p>
         </div>
 
         {/* Responsive Grid for Big Screen & Small Screen */}
@@ -59,8 +58,8 @@ export default function NavigationMap() {
           {/* Main Map / Route Visual (Col 7 on desktop) */}
           <div className="lg:col-span-7 space-y-4 md:space-y-5">
             {/* Interactive Visual Map Card */}
-            <div className="bg-slate-900 text-white rounded-3xl p-5 md:p-6 shadow-xl relative overflow-hidden space-y-4">
-              <div className="absolute -top-12 -right-12 w-36 h-36 bg-blue-500/10 rounded-full blur-2xl"></div>
+            <div className="bg-[#24151A] text-white rounded-3xl p-5 md:p-6 shadow-xl relative overflow-hidden space-y-4">
+              <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#C94C5A]/20 rounded-full blur-2xl"></div>
 
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center space-x-2">
@@ -69,7 +68,7 @@ export default function NavigationMap() {
                     Fleet Radar Active
                   </span>
                 </div>
-                <span className="text-xs text-white/60">Bhopal Hub Corridor</span>
+                <span className="text-xs text-white/60">{partner?.operatingCity || 'Active City Zone'}</span>
               </div>
 
               {/* Active Target Information */}
@@ -77,25 +76,25 @@ export default function NavigationMap() {
                 <div className="space-y-3 bg-white/5 p-4 rounded-2xl border border-white/10">
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[10px] text-saffron uppercase font-bold tracking-wider">
-                        Next Stop Platform
+                      <span className="text-[10px] text-[#E8A0A8] uppercase font-bold tracking-wider">
+                        Next Doorstep Drop
                       </span>
                       <p className="text-base font-bold text-white mt-0.5">
-                        {activeOrder.deliveryStationName || activeOrder.deliveryStationCode} Platform Area
+                        {[addr.locality, addr.city].filter(Boolean).join(', ') || 'Customer Address'}
                       </p>
                       <p className="text-xs text-white/70 mt-0.5">
-                        Train {activeOrder.trainNumber} • Coach {activeOrder.coach}, Seat {activeOrder.seat}
+                        {addr.recipientName || activeOrder.customerName || 'Customer'} • {addr.street || 'Doorstep Delivery'}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 bg-maroon text-white font-mono text-xs font-bold rounded-lg shadow">
-                      {activeOrder.deliveryStationCode}
+                    <span className="px-2.5 py-1 bg-[#C94C5A] text-white font-mono text-xs font-bold rounded-lg shadow">
+                      {addr.pincode || 'HOME'}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-white/10">
                     <div>
-                      <span className="text-[10px] text-white/50 block">Train ETA</span>
-                      <span className="font-bold text-emerald-400 text-sm">{activeOrder.expectedArrival || '14:25'}</span>
+                      <span className="text-[10px] text-white/50 block">Target ETA</span>
+                      <span className="font-bold text-emerald-400 text-sm">{activeOrder.estimatedDeliveryMinutes || 35} mins</span>
                     </div>
                     <div>
                       <span className="text-[10px] text-white/50 block">Delivery Status</span>
@@ -108,9 +107,9 @@ export default function NavigationMap() {
               ) : (
                 <div className="py-8 text-center text-xs text-white/60 space-y-1.5">
                   <MapPin size={28} className="mx-auto text-white/30 mb-1" />
-                  <p className="font-bold text-sm text-white/90">Station Standby Mode</p>
+                  <p className="font-bold text-sm text-white/90">Zone Standby Mode</p>
                   <p className="text-xs text-white/50 max-w-xs mx-auto">
-                    No active delivery on route. Stand by near station platform gate.
+                    No active delivery on route. Stay within your assigned service PIN codes for fast dispatch.
                   </p>
                 </div>
               )}
@@ -120,7 +119,7 @@ export default function NavigationMap() {
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs md:text-sm font-bold shadow-md flex items-center justify-center space-x-2 transition"
+                className="w-full py-3 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl text-xs md:text-sm font-bold shadow-md flex items-center justify-center space-x-2 transition"
               >
                 <Navigation size={16} />
                 <span>Open Turn-by-Turn in Google Maps</span>
@@ -148,7 +147,7 @@ export default function NavigationMap() {
                   <p className="text-[11px] text-gray-500 font-mono mt-0.5">
                     {coords
                       ? `Lat: ${coords.latitude.toFixed(4)}, Lng: ${coords.longitude.toFixed(4)}`
-                      : 'Manual Station Mode Active'}
+                      : 'Manual Address Mode Active'}
                   </p>
                 </div>
               </div>
@@ -162,17 +161,17 @@ export default function NavigationMap() {
               </span>
             </div>
 
-            {/* Railway Safety & Protocol Disclosure */}
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-xs space-y-3 text-amber-900 shadow-xs">
-              <div className="flex items-center space-x-2 font-bold text-amber-800">
+            {/* Doorstep Delivery Safety & Protocol Disclosure */}
+            <div className="bg-[#FFF3F3] border border-[#F1D9DC] rounded-2xl p-5 text-xs space-y-3 text-[#651B2B] shadow-xs">
+              <div className="flex items-center space-x-2 font-bold text-[#8F2638]">
                 <ShieldAlert size={18} />
-                <span className="uppercase tracking-wider text-xs">Platform Safety Guidelines</span>
+                <span className="uppercase tracking-wider text-xs">Doorstep Delivery Guidelines</span>
               </div>
-              <ul className="text-xs space-y-1.5 list-disc list-inside text-amber-800/90 leading-relaxed">
-                <li>Never walk across or cross railway tracks. Always use foot overbridges (FOB).</li>
-                <li>Stand behind the yellow safety line until the train comes to a complete halt.</li>
-                <li>Verify coach indicator boards along the platform for assigned drop coach.</li>
-                <li>Wear your verified Jain Rail Bhojan Fleet uniform and photo badge at all times.</li>
+              <ul className="text-xs space-y-1.5 list-disc list-inside text-[#66565A] leading-relaxed">
+                <li>Always verify the sealed tamper-evident Ahimsa packaging before leaving the kitchen.</li>
+                <li>Drive safely and keep thermal insulation bags upright to prevent spillage.</li>
+                <li>Confirm customer name and 4-digit Delivery OTP at the doorstep before handover.</li>
+                <li>Keep your verified Noodle Delivery Fleet ID badge visible for gated societies.</li>
               </ul>
             </div>
           </div>

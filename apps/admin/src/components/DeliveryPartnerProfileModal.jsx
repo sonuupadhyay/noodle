@@ -8,7 +8,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { exportTableToCSV, exportTableToExcel } from '../utils/excelExport';
 import {
-  X, Bike, Clock, Train, Users, IndianRupee, Receipt, BarChart3, MessageSquareWarning,
+  X, Bike, Clock, Users, IndianRupee, Receipt, BarChart3, MessageSquareWarning,
   ShieldCheck, Activity, Search, RefreshCw, Eye, EyeOff, FileDown, FileSpreadsheet,
   Star, CheckCircle2, AlertTriangle, Navigation, MapPin, Phone, Mail, ExternalLink,
   RotateCcw, CreditCard, Image as ImageIcon
@@ -31,7 +31,7 @@ const TABS = [
   { id: 'history', label: '2. Delivery History', icon: Clock },
   { id: 'active', label: '3. Active Deliveries', icon: Navigation },
   { id: 'customers', label: '4. Customer Details', icon: Users },
-  { id: 'trains', label: '5. Train & Journey', icon: Train },
+  { id: 'zones', label: '5. City & PIN Coverage', icon: MapPin },
   { id: 'earnings', label: '6. Payment & Earnings', icon: IndianRupee },
   { id: 'settlements', label: '7. Settlement History', icon: Receipt },
   { id: 'analytics', label: '8. Performance Analytics', icon: BarChart3 },
@@ -55,7 +55,7 @@ const DATE_PRESETS = [
 const PAY_STATUS_STYLE = {
   PAID: 'bg-emerald-100 text-emerald-800 border-emerald-300',
   SETTLED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  PARTIALLY_PAID: 'bg-sky-100 text-sky-800 border-sky-300',
+  PARTIALLY_PAID: 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]',
   PENDING: 'bg-amber-100 text-amber-800 border-amber-300',
   PROCESSING: 'bg-blue-100 text-blue-800 border-blue-300',
   FAILED: 'bg-red-100 text-red-800 border-red-300',
@@ -68,9 +68,9 @@ const STATUS_STYLE = {
   DELIVERY_FAILED: 'bg-rose-50 text-rose-700 border-rose-200',
   VENDOR_REJECTED: 'bg-red-50 text-red-700 border-red-200',
   ESCALATED: 'bg-amber-50 text-amber-800 border-amber-300',
-  PICKED_UP: 'bg-sky-50 text-sky-700 border-sky-200',
+  PICKED_UP: 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]',
   IN_TRANSIT: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  ARRIVED_AT_STATION: 'bg-blue-50 text-blue-700 border-blue-200'
+  OUT_FOR_DELIVERY: 'bg-[#FFF3F3] text-[#651B2B] border-[#E8A0A8]'
 };
 
 export default function DeliveryPartnerProfileModal({
@@ -90,8 +90,8 @@ export default function DeliveryPartnerProfileModal({
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [deliveryStatus, setDeliveryStatus] = useState('ALL');
-  const [stationCode, setStationCode] = useState('ALL');
-  const [trainNumber, setTrainNumber] = useState('');
+  const [cityFilter, setCityFilter] = useState('ALL');
+  const [pincodeFilter, setPincodeFilter] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
   const [vendorSearch, setVendorSearch] = useState('');
   const [search, setSearch] = useState('');
@@ -115,8 +115,8 @@ export default function DeliveryPartnerProfileModal({
           ...(range === 'custom' && customStart ? { customStart } : {}),
           ...(range === 'custom' && customEnd ? { customEnd } : {}),
           deliveryStatus,
-          stationCode,
-          trainNumber,
+          city: cityFilter,
+          pincode: pincodeFilter,
           customerSearch,
           vendorSearch,
           search,
@@ -130,7 +130,7 @@ export default function DeliveryPartnerProfileModal({
     } finally {
       setLoading(false);
     }
-  }, [partnerId, range, customStart, customEnd, deliveryStatus, stationCode, trainNumber, customerSearch, vendorSearch, search, sortBy, revealSensitive]);
+  }, [partnerId, range, customStart, customEnd, deliveryStatus, cityFilter, pincodeFilter, customerSearch, vendorSearch, search, sortBy, revealSensitive]);
 
   useEffect(() => {
     fetchProfile();
@@ -165,7 +165,7 @@ export default function DeliveryPartnerProfileModal({
           ['Beneficiary Bank', `${rec.deliveryPartner.bankAccountHolder} • ${rec.deliveryPartner.bankName} (${rec.deliveryPartner.maskedAccountNumber})`],
           ['IFSC Code', rec.deliveryPartner.ifsc || 'N/A'],
           ['Delivery ID & Order #', `${rec.delivery.deliveryId} / ${rec.delivery.orderNumber}`],
-          ['Train / Station', `${rec.delivery.trainNumber || ''} (${rec.delivery.stationCode || ''})`],
+          ['City / PIN', `${rec.delivery.city || ''} (${rec.delivery.pincode || ''})`],
           ['Original Payable', formatRupees(rec.financials.originalPayablePaise)],
           ['Amount Paid', formatRupees(rec.financials.paidAmountPaise)],
           ['Remaining Balance', formatRupees(rec.financials.remainingBalancePaise)],
@@ -177,7 +177,7 @@ export default function DeliveryPartnerProfileModal({
           ['Admin Remarks', rec.adminNotes || '—']
         ],
         styles: { fontSize: 9, cellPadding: 5 },
-        headStyles: { fillColor: [2, 132, 199] }
+        headStyles: { fillColor: [143, 38, 56] }
       });
       doc.save(`${rec.receiptNumber}_${rec.settlementId}.pdf`);
     } catch (err) {
@@ -203,7 +203,7 @@ export default function DeliveryPartnerProfileModal({
 
   const handleToggleReveal = () => {
     if (!revealSensitive) {
-      const ok = window.confirm('Reveal sensitive PII (phone, PNR, Aadhaar, DL, bank account)? This action is logged to the immutable Admin Audit Trail.');
+      const ok = window.confirm('Reveal sensitive PII (phone, Aadhaar, DL, bank account)? This action is logged to the immutable Admin Audit Trail.');
       if (!ok) return;
       setRevealSensitive(true);
     } else {
@@ -218,17 +218,15 @@ export default function DeliveryPartnerProfileModal({
     assignedAt: formatDateTime(r.assignedAt),
     acceptedAt: formatDateTime(r.acceptedAt),
     pickupAt: formatDateTime(r.pickupAt),
-    arrivedStationAt: formatDateTime(r.arrivedStationAt),
+    outForDeliveryAt: formatDateTime(r.outForDeliveryAt),
     deliveredAt: formatDateTime(r.deliveredAt),
     durationMins: r.deliveryDurationMinutes ?? '',
     deliveryStatus: r.deliveryStatus,
     customerName: r.customer?.name || '',
     customerPhone: r.customer?.phone || '',
-    trainNumber: r.trainNumber,
-    trainName: r.trainName,
-    stationCode: r.stationCode,
-    coachSeat: `${r.coach} / ${r.seat}`,
-    pnr: r.pnrNumber,
+    city: r.city || '',
+    locality: r.locality || '',
+    pincode: r.pincode || '',
     vendorName: r.vendor?.kitchenName || '',
     itemsCount: r.itemsCount,
     orderTotalRupees: ((r.orderTotalPaise || 0) / 100).toFixed(2),
@@ -262,13 +260,13 @@ export default function DeliveryPartnerProfileModal({
 
     autoTable(doc, {
       startY: 68,
-      head: [['Delivery ID', 'Order #', 'Date', 'Train / Station', 'Coach/Seat', 'Passenger', 'Kitchen', 'Status', 'Cust. Fee', 'Partner Fee', 'Payout']],
+      head: [['Delivery ID', 'Order #', 'Date', 'Locality / City', 'PIN Code', 'Customer', 'Kitchen', 'Status', 'Cust. Fee', 'Partner Fee', 'Payout']],
       body: (profile.deliveryHistory || []).map((r) => [
         r.deliveryId,
         r.orderNumber,
         formatDateTime(r.orderDate),
-        `${r.trainNumber} (${r.stationCode})`,
-        `${r.coach}/${r.seat}`,
+        `${r.locality || r.city || 'Local'}`,
+        `${r.pincode || ''}`,
         r.customer?.name || '',
         r.vendor?.kitchenName || '',
         r.deliveryStatus,
@@ -277,7 +275,7 @@ export default function DeliveryPartnerProfileModal({
         r.payoutStatus
       ]),
       styles: { fontSize: 7.5, cellPadding: 3 },
-      headStyles: { fillColor: [2, 132, 199] }
+      headStyles: { fillColor: [143, 38, 56] }
     });
 
     doc.save(`${profile.partner.partnerCode}_History_Report.pdf`);
@@ -296,7 +294,7 @@ export default function DeliveryPartnerProfileModal({
             {p?.profilePhotoUrl ? (
               <img src={p.profilePhotoUrl} alt={p.fullName} className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700 font-bold text-lg">
+              <div className="w-12 h-12 rounded-xl bg-[#FCE8E8] border border-[#E8A0A8] flex items-center justify-center text-[#8F2638] font-bold text-lg">
                 {p?.fullName?.charAt(0) || 'D'}
               </div>
             )}
@@ -314,7 +312,7 @@ export default function DeliveryPartnerProfileModal({
                   </span>
                 )}
                 {p?.status && (
-                  <span className={`px-2 py-0.5 text-[11px] font-bold rounded-full border ${p.status === 'APPROVED' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                  <span className={`px-2 py-0.5 text-[11px] font-bold rounded-full border ${p.status === 'APPROVED' ? 'bg-[#FCE8E8] text-[#8F2638] border-[#E8A0A8]' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                     {p.status}
                   </span>
                 )}
@@ -323,7 +321,7 @@ export default function DeliveryPartnerProfileModal({
                 <div className="flex items-center gap-4 text-xs text-slate-500 mt-1 flex-wrap">
                   <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {p.maskedPhone}</span>
                   <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {p.maskedEmail}</span>
-                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {p.city} • Stations: {(p.assignedStations || []).join(', ') || 'None'}</span>
+                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {p.city} • PINs: {(p.servicePincodes || []).join(', ') || 'City-wide'}</span>
                   <span className="flex items-center gap-1"><Bike className="w-3 h-3" /> {p.vehicle?.vehicleType} ({p.vehicle?.vehicleNumber || 'N/A'})</span>
                 </div>
               )}
@@ -354,7 +352,7 @@ export default function DeliveryPartnerProfileModal({
             <button onClick={handleExportExcel} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1">
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Excel
             </button>
-            <button onClick={handleExportPDF} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 flex items-center gap-1">
+            <button onClick={handleExportPDF} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#C94C5A] text-white hover:bg-[#A93647] flex items-center gap-1">
               <FileDown className="w-3.5 h-3.5" /> PDF
             </button>
             <button onClick={fetchProfile} className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">
@@ -377,7 +375,7 @@ export default function DeliveryPartnerProfileModal({
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition ${
                   active
-                    ? 'bg-sky-600 text-white shadow-sm'
+                    ? 'bg-[#C94C5A] text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -392,7 +390,7 @@ export default function DeliveryPartnerProfileModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {loading && !profile ? (
             <div className="h-64 flex flex-col items-center justify-center text-slate-500">
-              <RefreshCw className="w-7 h-7 animate-spin text-sky-600 mb-2" />
+              <RefreshCw className="w-7 h-7 animate-spin text-[#C94C5A] mb-2" />
               <p className="text-sm font-medium">Loading delivery partner operations, history & ledger...</p>
             </div>
           ) : error ? (
@@ -407,7 +405,7 @@ export default function DeliveryPartnerProfileModal({
                       { label: 'Total Assigned', val: lm.totalAssigned, sub: `${lm.active} Active now`, color: 'text-slate-900' },
                       { label: 'Completed Deliveries', val: lm.completed, sub: `${lm.successRate}% Completion`, color: 'text-emerald-700' },
                       { label: 'Cancelled / Failed', val: `${lm.cancelled} / ${lm.failed}`, sub: 'Historical exceptions', color: 'text-rose-600' },
-                      { label: 'Avg Delivery Time', val: `${lm.avgDeliveryMinutes || '—'} min`, sub: `${lm.onTimeRate}% On-Time`, color: 'text-sky-700' },
+                      { label: 'Avg Delivery Time', val: `${lm.avgDeliveryMinutes || '—'} min`, sub: `${lm.onTimeRate}% On-Time`, color: 'text-[#8F2638]' },
                       { label: 'Lifetime Earnings', val: formatRupees(profile.financialLedger.summary.lifetimeEarningsPaise), sub: 'Partner payable', color: 'text-emerald-700' },
                       { label: 'Pending / Settled', val: formatRupees(profile.financialLedger.summary.pendingSettlementPaise), sub: `Settled: ${formatRupees(profile.financialLedger.summary.settledPaise)}`, color: 'text-amber-700' }
                     ].map((kpi, i) => (
@@ -432,8 +430,8 @@ export default function DeliveryPartnerProfileModal({
                           <p className="font-bold text-slate-900 mt-0.5">{p.workingHoursType || p.serviceDetails?.workingHours || 'Flexible'}</p>
                         </div>
                         <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                          <span className="text-slate-500">Assigned Stations</span>
-                          <p className="font-bold text-sky-700 mt-0.5">{(p.assignedStations || []).join(', ') || 'None'}</p>
+                          <span className="text-slate-500">Assigned Service PINs</span>
+                          <p className="font-bold text-[#8F2638] mt-0.5">{(p.servicePincodes?.length ? p.servicePincodes : p.serviceCities || []).join(', ') || 'City-wide'}</p>
                         </div>
                         <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                           <span className="text-slate-500">Average Rating</span>
@@ -448,8 +446,8 @@ export default function DeliveryPartnerProfileModal({
                     <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="font-sans text-sm font-bold text-slate-900">Recent Deliveries</h3>
-                        <button onClick={() => setActiveTab('history')} className="text-xs font-semibold text-sky-600 hover:underline">
-                          Open All 24 Fields →
+                        <button onClick={() => setActiveTab('history')} className="text-xs font-semibold text-[#C94C5A] hover:underline">
+                          Open All History Fields →
                         </button>
                       </div>
                       <div className="space-y-2">
@@ -457,12 +455,12 @@ export default function DeliveryPartnerProfileModal({
                           <div
                             key={row.orderId}
                             onClick={() => setInspectOrderId(row.orderId)}
-                            className="p-2.5 rounded-lg border border-slate-200 hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer flex items-center justify-between text-xs transition"
+                            className="p-2.5 rounded-lg border border-slate-200 hover:border-[#E8A0A8] hover:bg-[#FFF3F3] cursor-pointer flex items-center justify-between text-xs transition"
                           >
                             <div>
                               <span className="font-bold text-slate-900">{row.orderNumber}</span>
                               <span className="mx-1.5 text-slate-400">•</span>
-                              <span className="text-slate-600">Train {row.trainNumber} ({row.stationCode})</span>
+                              <span className="text-slate-600">{row.locality || row.city || 'Local'} ({row.pincode || '—'})</span>
                               <p className="text-[11px] text-slate-500">{row.customer.name} • {row.vendor.kitchenName}</p>
                             </div>
                             <div className="text-right">
@@ -493,7 +491,7 @@ export default function DeliveryPartnerProfileModal({
                           key={dp.id}
                           onClick={() => setRange(dp.id)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                            range === dp.id ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            range === dp.id ? 'bg-[#C94C5A] text-white border-[#C94C5A]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
                           {dp.label}
@@ -515,7 +513,7 @@ export default function DeliveryPartnerProfileModal({
                           type="text"
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          placeholder="Search Delivery ID, Order #, Customer, Train..."
+                          placeholder="Search Delivery ID, Order #, Customer, Locality..."
                           className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg"
                         />
                       </div>
@@ -525,17 +523,17 @@ export default function DeliveryPartnerProfileModal({
                           <option key={st} value={st}>{st}</option>
                         ))}
                       </select>
-                      <select value={stationCode} onChange={(e) => setStationCode(e.target.value)} className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
-                        <option value="ALL">All Stations</option>
-                        {(profile.filterMetadata?.stations || []).map((st) => (
+                      <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                        <option value="ALL">All Cities</option>
+                        {(profile.filterMetadata?.cities || []).map((st) => (
                           <option key={st} value={st}>{st}</option>
                         ))}
                       </select>
                       <input
                         type="text"
-                        value={trainNumber}
-                        onChange={(e) => setTrainNumber(e.target.value)}
-                        placeholder="Filter Train No."
+                        value={pincodeFilter}
+                        onChange={(e) => setPincodeFilter(e.target.value)}
+                        placeholder="Filter PIN Code"
                         className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
                       />
                       <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
@@ -584,8 +582,8 @@ export default function DeliveryPartnerProfileModal({
                           <th className="px-3 py-2.5 text-center font-semibold">Duration</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Status</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Customer & Mobile</th>
-                          <th className="px-3 py-2.5 text-left font-semibold">Train & Station</th>
-                          <th className="px-3 py-2.5 text-left font-semibold">Coach/Seat & PNR</th>
+                          <th className="px-3 py-2.5 text-left font-semibold">Locality & City</th>
+                          <th className="px-3 py-2.5 text-left font-semibold">PIN Code</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Vendor Kitchen</th>
                           <th className="px-3 py-2.5 text-center font-semibold">Items</th>
                           <th className="px-3 py-2.5 text-right font-semibold">Order Total</th>
@@ -602,7 +600,7 @@ export default function DeliveryPartnerProfileModal({
                           <tr
                             key={row.orderId}
                             onClick={() => setInspectOrderId(row.orderId)}
-                            className="hover:bg-sky-50/50 cursor-pointer transition"
+                            className="hover:bg-[#FFF3F3] cursor-pointer transition"
                           >
                             <td className="px-3 py-2.5">
                               <div className="font-bold text-slate-900">{row.orderNumber}</div>
@@ -630,12 +628,11 @@ export default function DeliveryPartnerProfileModal({
                               <div className="font-mono text-[10px] text-slate-500">{row.customer?.phone}</div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <div className="font-semibold text-slate-800">{row.trainNumber} ({row.stationCode})</div>
-                              <div className="text-[10px] text-slate-500 truncate max-w-[140px]">{row.trainName}</div>
+                              <div className="font-semibold text-slate-800">{row.locality || 'Local Area'}</div>
+                              <div className="text-[10px] text-slate-500 truncate max-w-[140px]">{row.city || 'City'}</div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <div className="font-semibold text-slate-800">{row.coach} / {row.seat}</div>
-                              <div className="font-mono text-[10px] text-slate-500">{row.pnrNumber}</div>
+                              <div className="font-semibold text-slate-800 font-mono">{row.pincode || '—'}</div>
                             </td>
                             <td className="px-3 py-2.5 font-medium text-slate-800">{row.vendor?.kitchenName}</td>
                             <td className="px-3 py-2.5 text-center font-semibold">{row.itemsCount}</td>
@@ -658,7 +655,7 @@ export default function DeliveryPartnerProfileModal({
                             <td className="px-3 py-2.5 text-right">
                               <button
                                 onClick={(e) => { e.stopPropagation(); setInspectOrderId(row.orderId); }}
-                                className="px-2.5 py-1 rounded bg-sky-600 text-white text-[11px] font-semibold hover:bg-sky-700 inline-flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-[#C94C5A] text-white text-[11px] font-semibold hover:bg-[#A93647] inline-flex items-center gap-1"
                               >
                                 Inspect <ExternalLink className="w-3 h-3" />
                               </button>
@@ -687,19 +684,19 @@ export default function DeliveryPartnerProfileModal({
                   {profile.activeDeliveries?.length ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {profile.activeDeliveries.map((ad) => (
-                        <div key={ad.orderId} className="p-4 rounded-xl border border-sky-200 bg-sky-50/40 flex items-start justify-between gap-3">
+                        <div key={ad.orderId} className="p-4 rounded-xl border border-[#F1D9DC] bg-[#FFF3F3] flex items-start justify-between gap-3">
                           <div className="text-xs space-y-1">
                             <div className="flex items-center gap-2">
                               <span className="font-extrabold text-slate-900 text-sm">{ad.orderNumber}</span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-600 text-white">{ad.deliveryStatus}</span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C94C5A] text-white">{ad.deliveryStatus}</span>
                             </div>
-                            <p className="text-slate-700 font-medium">Train {ad.trainNumber} • Station {ad.stationCode} • Coach {ad.coach} Seat {ad.seat}</p>
-                            <p className="text-slate-600">Passenger: {ad.customer?.name} • Kitchen: {ad.vendor?.kitchenName}</p>
+                            <p className="text-slate-700 font-medium">{ad.locality || 'Home Delivery'} • {ad.city || 'City'} {ad.pincode || ''}</p>
+                            <p className="text-slate-600">Customer: {ad.customer?.name} • Kitchen: {ad.vendor?.kitchenName}</p>
                             <p className="text-slate-500">Assigned: {formatDateTime(ad.assignedAt)}</p>
                           </div>
                           <button
                             onClick={() => setInspectOrderId(ad.orderId)}
-                            className="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 shrink-0"
+                            className="px-3 py-1.5 rounded-lg bg-[#C94C5A] text-white text-xs font-semibold hover:bg-[#A93647] shrink-0"
                           >
                             Live Inspect
                           </button>
@@ -718,12 +715,12 @@ export default function DeliveryPartnerProfileModal({
                   <table className="w-full text-xs">
                     <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-2.5 text-left font-semibold">Passenger Name</th>
+                        <th className="px-4 py-2.5 text-left font-semibold">Customer Name</th>
                         <th className="px-4 py-2.5 text-left font-semibold">Masked Phone</th>
                         <th className="px-4 py-2.5 text-left font-semibold">Masked Email</th>
                         <th className="px-4 py-2.5 text-center font-semibold">Orders Handled</th>
                         <th className="px-4 py-2.5 text-center font-semibold">Completed</th>
-                        <th className="px-4 py-2.5 text-left font-semibold">Trains Travelled</th>
+                        <th className="px-4 py-2.5 text-left font-semibold">Cities & PINs</th>
                         <th className="px-4 py-2.5 text-right font-semibold">Total Order Value</th>
                       </tr>
                     </thead>
@@ -735,7 +732,7 @@ export default function DeliveryPartnerProfileModal({
                           <td className="px-4 py-2.5 font-mono text-slate-600">{c.email}</td>
                           <td className="px-4 py-2.5 text-center font-semibold">{c.deliveriesCount}</td>
                           <td className="px-4 py-2.5 text-center font-semibold text-emerald-700">{c.completedCount}</td>
-                          <td className="px-4 py-2.5">{(c.trainsUsed || []).join(', ')}</td>
+                          <td className="px-4 py-2.5">{(c.areasServed || c.cities || []).join(', ')}</td>
                           <td className="px-4 py-2.5 text-right font-bold">{formatRupees(c.totalSpentPaise)}</td>
                         </tr>
                       ))}
@@ -744,14 +741,14 @@ export default function DeliveryPartnerProfileModal({
                 </div>
               )}
 
-              {/* TAB 5: TRAIN & JOURNEY DETAILS */}
-              {activeTab === 'trains' && (
+              {/* TAB 5: CITY & PIN COVERAGE DETAILS */}
+              {activeTab === 'zones' && (
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-2.5 text-left font-semibold">Train Number & Name</th>
-                        <th className="px-4 py-2.5 text-left font-semibold">Delivery Station</th>
+                        <th className="px-4 py-2.5 text-left font-semibold">City</th>
+                        <th className="px-4 py-2.5 text-left font-semibold">PIN / Locality</th>
                         <th className="px-4 py-2.5 text-center font-semibold">Total Deliveries</th>
                         <th className="px-4 py-2.5 text-center font-semibold">Completed</th>
                         <th className="px-4 py-2.5 text-center font-semibold">Failed / Cancelled</th>
@@ -760,10 +757,10 @@ export default function DeliveryPartnerProfileModal({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(profile.trainJourneyDetails || []).map((t, idx) => (
+                      {(profile.areaDeliveryDetails || []).map((t, idx) => (
                         <tr key={idx}>
-                          <td className="px-4 py-2.5 font-bold text-slate-900">{t.trainNumber} — {t.trainName}</td>
-                          <td className="px-4 py-2.5"><span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">{t.stationCode}</span> {t.stationName}</td>
+                          <td className="px-4 py-2.5 font-bold text-slate-900">{t.city || 'Local'}</td>
+                          <td className="px-4 py-2.5"><span className="px-2 py-0.5 rounded bg-[#FCE8E8] text-[#8F2638] font-bold">{t.pincode || '—'}</span> {t.locality || ''}</td>
                           <td className="px-4 py-2.5 text-center font-semibold">{t.deliveriesCount}</td>
                           <td className="px-4 py-2.5 text-center font-semibold text-emerald-700">{t.completedCount}</td>
                           <td className="px-4 py-2.5 text-center font-semibold text-rose-600">{t.failedOrCancelled}</td>
@@ -790,16 +787,16 @@ export default function DeliveryPartnerProfileModal({
                   <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-4 pb-3 border-b border-slate-100 text-xs">
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700">Beneficiary & Partner Financial Profile</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#8F2638]">Beneficiary & Partner Financial Profile</span>
                         <h3 className="font-sans text-base font-extrabold text-slate-900 mt-0.5">
                           {p.fullName} <span className="font-mono text-xs font-semibold text-slate-500">({p.partnerCode})</span>
                         </h3>
                         <p className="text-slate-600 mt-0.5">Mobile: <span className="font-mono">{p.maskedPhone}</span> • Email: {p.maskedEmail}</p>
                       </div>
-                      <div className="bg-sky-50/70 px-4 py-3 rounded-xl border border-sky-200 text-xs space-y-1">
+                      <div className="bg-[#FFF3F3] px-4 py-3 rounded-xl border border-[#F1D9DC] text-xs space-y-1">
                         <div className="flex items-center justify-between gap-3">
                           <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <CreditCard className="w-3.5 h-3.5 text-sky-600" />
+                            <CreditCard className="w-3.5 h-3.5 text-[#C94C5A]" />
                             {p.bankDetails?.accountHolder || p.fullName} • {p.bankDetails?.bankName || 'Not Provided'}
                           </p>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
@@ -808,7 +805,7 @@ export default function DeliveryPartnerProfileModal({
                         </div>
                         <p className="font-mono text-slate-700">
                           A/C: <b className="text-slate-900 select-all">{p.bankDetails?.accountNumber || p.bankDetails?.maskedAccountNumber || 'Not Provided'}</b>{' '}
-                          | IFSC: <b className="text-sky-700 select-all">{p.bankDetails?.ifsc || 'Not Provided'}</b>
+                          | IFSC: <b className="text-[#8F2638] select-all">{p.bankDetails?.ifsc || 'Not Provided'}</b>
                         </p>
                       </div>
                     </div>
@@ -857,7 +854,7 @@ export default function DeliveryPartnerProfileModal({
                         key={dp.id}
                         onClick={() => setRange(dp.id)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                          range === dp.id ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          range === dp.id ? 'bg-[#C94C5A] text-white border-[#C94C5A]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
                         {dp.label}
@@ -880,9 +877,9 @@ export default function DeliveryPartnerProfileModal({
                           <th className="px-3 py-2.5 text-left font-semibold">Delivery ID</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Order ID</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Customer</th>
-                          <th className="px-3 py-2.5 text-left font-semibold">Train</th>
-                          <th className="px-3 py-2.5 text-left font-semibold">Station</th>
-                          <th className="px-3 py-2.5 text-center font-semibold">Coach</th>
+                          <th className="px-3 py-2.5 text-left font-semibold">Locality</th>
+                          <th className="px-3 py-2.5 text-left font-semibold">City</th>
+                          <th className="px-3 py-2.5 text-center font-semibold">PIN Code</th>
                           <th className="px-3 py-2.5 text-center font-semibold">Seat</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Delivery Date</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Delivery Time</th>
@@ -901,11 +898,11 @@ export default function DeliveryPartnerProfileModal({
                           return (
                             <tr key={row.orderId} className="hover:bg-slate-50">
                               <td className="px-3 py-2.5 font-mono font-bold text-slate-900">{row.deliveryId}</td>
-                              <td className="px-3 py-2.5 font-mono font-bold text-sky-700">{row.orderNumber}</td>
-                              <td className="px-3 py-2.5 font-medium text-slate-800">{row.customerName || 'Passenger'}</td>
-                              <td className="px-3 py-2.5">{row.trainNumber} {row.trainName ? `(${row.trainName})` : ''}</td>
-                              <td className="px-3 py-2.5 font-semibold">{row.stationCode}</td>
-                              <td className="px-3 py-2.5 text-center font-mono">{row.coach || '—'}</td>
+                              <td className="px-3 py-2.5 font-mono font-bold text-[#8F2638]">{row.orderNumber}</td>
+                              <td className="px-3 py-2.5 font-medium text-slate-800">{row.customerName || 'Customer'}</td>
+                              <td className="px-3 py-2.5">{row.locality || 'Local Area'}</td>
+                              <td className="px-3 py-2.5 font-semibold">{row.city || 'City'}</td>
+                              <td className="px-3 py-2.5 text-center font-mono">{row.pincode || '—'}</td>
                               <td className="px-3 py-2.5 text-center font-mono">{row.seat || '—'}</td>
                               <td className="px-3 py-2.5 text-slate-600">{dObj ? dObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
                               <td className="px-3 py-2.5 text-slate-500 font-mono">{dObj ? dObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
@@ -936,7 +933,7 @@ export default function DeliveryPartnerProfileModal({
                                   {row.paymentProofUrl && (
                                     <button
                                       onClick={() => setProofPreviewUrl(row.paymentProofUrl)}
-                                      className="px-2 py-1 rounded bg-sky-50 border border-sky-200 text-sky-700 font-semibold hover:bg-sky-100"
+                                      className="px-2 py-1 rounded bg-[#FCE8E8] border border-[#E8A0A8] text-[#8F2638] font-semibold hover:bg-[#F8D7DA]"
                                       title="View uploaded payment proof"
                                     >
                                       Proof
@@ -994,7 +991,7 @@ export default function DeliveryPartnerProfileModal({
                           <td className="px-3 py-2.5 font-mono font-bold text-slate-900">{s.settlementId || s.settlementBatchId}</td>
                           <td className="px-3 py-2.5">
                             <span className="font-mono font-semibold text-slate-800">{s.deliveryId || 'Batch'}</span>
-                            {s.orderNumber && <span className="block text-[10px] text-sky-700 font-mono">{s.orderNumber}</span>}
+                            {s.orderNumber && <span className="block text-[10px] text-[#8F2638] font-mono">{s.orderNumber}</span>}
                           </td>
                           <td className="px-3 py-2.5 text-right">{formatRupees(s.originalPayablePaise || s.baseEarningsPaise)}</td>
                           <td className="px-3 py-2.5 text-right font-bold text-emerald-700">{formatRupees(s.paidAmountPaise || s.netPayablePaise)}</td>
@@ -1004,7 +1001,7 @@ export default function DeliveryPartnerProfileModal({
                             <span className="block font-mono text-[10px] text-slate-600">{s.transactionReference || s.utrNumber || '—'}</span>
                           </td>
                           <td className="px-3 py-2.5 max-w-[200px] truncate">
-                            <span className="text-[10px] font-semibold text-sky-700 block">Admin Recorded / Proof Submitted</span>
+                            <span className="text-[10px] font-semibold text-[#8F2638] block">Admin Recorded / Proof Submitted</span>
                             <span className="text-[11px] text-slate-600">{s.reversalDetails?.reason ? `Reversal: ${s.reversalDetails.reason}` : (s.adminNotes || '—')}</span>
                           </td>
                           <td className="px-3 py-2.5">
@@ -1021,7 +1018,7 @@ export default function DeliveryPartnerProfileModal({
                               {s.paymentProofUrl && (
                                 <button
                                   onClick={() => setProofPreviewUrl(s.paymentProofUrl)}
-                                  className="px-2 py-1 rounded bg-sky-50 border border-sky-200 text-sky-700 font-semibold hover:bg-sky-100 inline-flex items-center gap-1"
+                                  className="px-2 py-1 rounded bg-[#FCE8E8] border border-[#E8A0A8] text-[#8F2638] font-semibold hover:bg-[#F8D7DA] inline-flex items-center gap-1"
                                 >
                                   <ImageIcon className="w-3 h-3" /> Proof
                                 </button>
@@ -1063,18 +1060,18 @@ export default function DeliveryPartnerProfileModal({
                       subtitle="Interactive Three.js performance breakdown"
                       data={profile.analytics?.dailySeries?.length ? profile.analytics.dailySeries : [{ label: 'No Data', deliveries: 0, earningsRupees: 0 }]}
                       series={[
-                        { key: 'deliveries', name: 'Deliveries', color: '#0284c7' },
+                        { key: 'deliveries', name: 'Deliveries', color: '#C94C5A' },
                         { key: 'earningsRupees', name: 'Earnings (₹)', color: '#10b981' }
                       ]}
                       height={340}
                     />
                     <ThreeDChart
                       type="3d-bar"
-                      title="Station-Wise Delivery Volume & Earnings (3D)"
-                      subtitle="Performance grouped by railway station code"
-                      data={profile.analytics?.stationSeries?.length ? profile.analytics.stationSeries : [{ station: 'No Data', completed: 0, earningsRupees: 0 }]}
+                      title="Area-Wise Delivery Volume & Earnings (3D)"
+                      subtitle="Performance grouped by city and locality"
+                      data={profile.analytics?.areaSeries?.length ? profile.analytics.areaSeries : [{ area: 'No Data', completed: 0, earningsRupees: 0 }]}
                       series={[
-                        { key: 'completed', name: 'Completed', color: '#1e4fa3' },
+                        { key: 'completed', name: 'Completed', color: '#8F2638' },
                         { key: 'earningsRupees', name: 'Earnings (₹)', color: '#f59e0b' }
                       ]}
                       height={340}
@@ -1196,7 +1193,7 @@ export default function DeliveryPartnerProfileModal({
                           {item.orderId && (
                             <button
                               onClick={() => setInspectOrderId(item.orderId)}
-                              className="text-sky-600 font-semibold hover:underline mt-1"
+                              className="text-[#C94C5A] font-semibold hover:underline mt-1"
                             >
                               Inspect Order →
                             </button>
@@ -1257,7 +1254,7 @@ export default function DeliveryPartnerProfileModal({
                   href={proofPreviewUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-semibold text-sky-600 hover:underline flex items-center gap-1"
+                  className="text-xs font-semibold text-[#C94C5A] hover:underline flex items-center gap-1"
                 >
                   Open Original <ExternalLink className="w-3.5 h-3.5" />
                 </a>

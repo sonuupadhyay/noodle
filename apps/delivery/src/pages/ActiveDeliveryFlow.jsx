@@ -6,7 +6,6 @@ import { useGeolocationTracker } from '../hooks/useGeolocationTracker';
 import {
   Bike,
   Store,
-  Train,
   CheckCircle2,
   XCircle,
   Phone,
@@ -81,7 +80,7 @@ export default function ActiveDeliveryFlow() {
     try {
       const res = await api.post(`/delivery/orders/${orderId}/picked-up`, { pickupOtp });
       if (res.success) {
-        setSuccessMsg('Food package verified & picked up! Please proceed to the railway station platform.');
+        setSuccessMsg('Food package verified & picked up! Proceed to customer doorstep address.');
         setOrder((prev) => (prev ? { ...prev, orderStatus: 'PICKED_UP' } : prev));
         fetchOrder();
       }
@@ -92,31 +91,29 @@ export default function ActiveDeliveryFlow() {
     }
   };
 
-  // Step 2: Mark Arrived at Railway Platform
+  // Step 2: Mark Out for Doorstep Delivery
   const handleMarkArrived = async () => {
     setActionLoading(true);
     setError('');
     try {
-      const res = await api.post(`/delivery/orders/${orderId}/arrived-at-station`, {
-        trainNumber: order?.trainNumber
-      });
+      const res = await api.post(`/delivery/orders/${orderId}/out-for-delivery`, {});
       if (res.success) {
-        setSuccessMsg('Arrived at station platform! Passenger has received the delivery OTP.');
-        setOrder((prev) => (prev ? { ...prev, orderStatus: 'ARRIVED_AT_STATION' } : prev));
+        setSuccessMsg('Marked Out for Delivery! Customer has received the 4-digit delivery OTP.');
+        setOrder((prev) => (prev ? { ...prev, orderStatus: 'OUT_FOR_DELIVERY' } : prev));
         fetchOrder();
       }
     } catch (err) {
-      setError(err.message || 'Failed to update platform arrival.');
+      setError(err.message || 'Failed to update delivery transit status.');
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Step 3: Verify Delivery OTP with Passenger at Seat
+  // Step 3: Verify Delivery OTP with Customer at Doorstep
   const handleVerifyDelivery = async (e) => {
     e.preventDefault();
     if (!deliveryOtp || deliveryOtp.length !== 4) {
-      setError('Please enter the 4-digit Delivery OTP given by the passenger.');
+      setError('Please enter the 4-digit Delivery OTP given by the customer.');
       return;
     }
 
@@ -168,16 +165,16 @@ export default function ActiveDeliveryFlow() {
 
   const status = order.orderStatus;
   const isDelivered = status === 'DELIVERED';
-  const isPickedUp = ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_STATION', 'DELIVERED'].includes(status);
-  const isArrived = ['ARRIVED_AT_STATION', 'DELIVERED'].includes(status);
+  const isPickedUp = ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(status);
+  const isArrived = ['OUT_FOR_DELIVERY', 'DELIVERED'].includes(status);
+  const addr = order.deliveryAddress || {};
+  const addressSummary = [addr.street, addr.landmark, addr.locality, addr.city, addr.pincode].filter(Boolean).join(', ') || 'Customer Doorstep Address';
 
   // External Navigation links
   const kitchenAddressEncoded = encodeURIComponent(
     `${order.vendor?.kitchenName || ''}, ${order.vendor?.address?.fullAddress || ''}, ${order.vendor?.address?.city || ''}`
   );
-  const stationAddressEncoded = encodeURIComponent(
-    `${order.deliveryStationName || order.deliveryStationCode} Railway Station, Platform area`
-  );
+  const customerAddressEncoded = encodeURIComponent(addressSummary);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between w-full">
@@ -197,7 +194,7 @@ export default function ActiveDeliveryFlow() {
               ORDER #{order.orderNumber}
             </span>
             <span className="text-[10px] md:text-xs text-gray-500 font-medium">
-              Train {order.trainNumber} ({order.trainName}) • Platform {order.platformNumber || 'TBD'} • {order.deliveryStationCode}
+              {[addr.locality, addr.city, addr.pincode].filter(Boolean).join(', ') || 'Doorstep Delivery'}
             </span>
           </div>
 
@@ -272,10 +269,10 @@ export default function ActiveDeliveryFlow() {
               >
                 {isArrived ? <Check size={12} /> : '3'}
               </div>
-              <span className="text-[10px] mt-1 font-bold text-gray-700">Platform</span>
+              <span className="text-[10px] mt-1 font-bold text-gray-700">Out for Drop</span>
             </div>
 
-            {/* Step 4: Seat Drop */}
+            {/* Step 4: Doorstep Handover */}
             <div className="relative z-10 flex flex-col items-center">
               <div
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
@@ -289,25 +286,22 @@ export default function ActiveDeliveryFlow() {
           </div>
         </div>
 
-        {/* ORDER SPECS & PASSENGER TARGET CARD */}
-        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-3">
+        {/* ORDER SPECS & CUSTOMER TARGET CARD */}
+        <div className="bg-white p-4 rounded-2xl border border-[#F1D9DC] shadow-sm space-y-3">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
             <div>
-              <p className="text-xs text-gray-500 font-medium">Passenger Destination</p>
-              <p className="text-base font-extrabold text-maroon">
-                Coach {order.coach} • Seat {order.seat}
+              <p className="text-xs text-gray-500 font-medium">Customer Doorstep Target</p>
+              <p className="text-base font-extrabold text-[#8F2638]">
+                {addr.label ? `${addr.label} • ` : ''}{addr.locality || addr.city || 'Delivery Address'}
               </p>
-              <p className="text-xs font-semibold text-gray-800">{order.passengerName}</p>
+              <p className="text-xs font-semibold text-gray-800">{addr.recipientName || order.customerName || 'Customer'}</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">{addressSummary}</p>
             </div>
 
-            <div className="text-right">
-              <span className="text-[10px] text-gray-400 block font-medium">Train Arrival</span>
-              <span className="text-xs font-bold text-railBlue">{order.expectedArrival || 'On Schedule'}</span>
-              <p className={`text-[10px] font-bold ${
-                (order.currentDelayMinutes || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'
-              }`}>
-                {(order.currentDelayMinutes || 0) > 0 ? `${order.currentDelayMinutes}m Delayed` : 'On Time'}
-              </p>
+            <div className="text-right shrink-0">
+              <span className="text-[10px] text-gray-400 block font-medium">Target ETA</span>
+              <span className="text-xs font-bold text-[#8F2638]">{order.estimatedDeliveryMinutes || 35} mins</span>
+              <p className="text-[10px] font-bold text-emerald-700">Direct Home Delivery</p>
             </div>
           </div>
 
@@ -346,7 +340,7 @@ export default function ActiveDeliveryFlow() {
                 href={`https://www.google.com/maps/search/?api=1&query=${kitchenAddressEncoded}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-2.5 py-1 bg-blue-50 text-railBlue border border-blue-200 text-xs font-bold rounded-lg flex items-center space-x-1"
+                className="px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] border border-[#F1D9DC] text-xs font-bold rounded-lg flex items-center space-x-1"
               >
                 <Navigation size={12} />
                 <span>Maps</span>
@@ -354,7 +348,7 @@ export default function ActiveDeliveryFlow() {
             </div>
 
             <p className="text-xs text-gray-600 bg-gray-50 p-2 rounded-lg">
-              Address: {order.vendor?.address?.fullAddress || 'Near railway station road'}
+              Address: {order.vendor?.address?.fullAddress || order.vendor?.address?.city || 'Verified Jain Kitchen Address'}
             </p>
 
             {/* Developer Pickup OTP Helper */}
@@ -390,45 +384,45 @@ export default function ActiveDeliveryFlow() {
           </div>
         )}
 
-        {/* PHASE 2: STATION PLATFORM ARRIVAL */}
+        {/* PHASE 2: OUT FOR DOORSTEP DELIVERY */}
         {isPickedUp && !isArrived && (
-          <div className="bg-white p-4 rounded-2xl border-2 border-blue-400 shadow-md space-y-3">
+          <div className="bg-white p-4 rounded-2xl border-2 border-[#E8A0A8] shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <Train size={18} className="text-railBlue" />
+                <MapPin size={18} className="text-[#C94C5A]" />
                 <div>
-                  <h3 className="font-bold text-xs text-gray-900">Step 2: Head to Station Platform</h3>
+                  <h3 className="font-bold text-xs text-gray-900">Step 2: Head to Customer Doorstep</h3>
                   <p className="text-[11px] text-gray-500">
-                    {order.deliveryStationName || order.deliveryStationCode} Platform
+                    {[addr.locality, addr.city, addr.pincode].filter(Boolean).join(', ') || 'Customer Delivery Address'}
                   </p>
                 </div>
               </div>
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${stationAddressEncoded}`}
+                href={`https://www.google.com/maps/search/?api=1&query=${customerAddressEncoded}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-2.5 py-1 bg-blue-50 text-railBlue border border-blue-200 text-xs font-bold rounded-lg flex items-center space-x-1"
+                className="px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] border border-[#F1D9DC] text-xs font-bold rounded-lg flex items-center space-x-1"
               >
                 <Navigation size={12} />
-                <span>Station Route</span>
+                <span>Navigate</span>
               </a>
             </div>
 
-            <p className="text-xs text-gray-600 bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
-              Train {order.trainNumber} ({order.trainName}) is arriving at {order.expectedArrival}. Proceed to the coach indicator for Coach <span className="font-bold text-maroon">{order.coach}</span>.
+            <p className="text-xs text-gray-600 bg-[#FFF3F3] p-2.5 rounded-xl border border-[#F1D9DC]">
+              Proceed to <span className="font-bold text-[#8F2638]">{addressSummary}</span>. Tap below when you have started the final doorstep drop to notify the customer.
             </p>
 
             <button
               onClick={handleMarkArrived}
               disabled={actionLoading}
-              className="w-full py-3 bg-railBlue hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center space-x-1.5"
+              className="w-full py-3 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center space-x-1.5"
             >
               {actionLoading ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 <>
                   <CheckCircle2 size={15} />
-                  <span>I Have Arrived at Platform</span>
+                  <span>Mark Out for Delivery / Arrived</span>
                 </>
               )}
             </button>
@@ -441,22 +435,22 @@ export default function ActiveDeliveryFlow() {
             <div className="flex items-center space-x-2">
               <ShieldCheck size={20} className="text-emerald-700" />
               <div>
-                <h3 className="font-bold text-xs text-gray-900">Step 3: Hand Over to Passenger</h3>
+                <h3 className="font-bold text-xs text-gray-900">Step 3: Hand Over to Customer</h3>
                 <p className="text-[11px] text-gray-500">
-                  Collect 4-digit Delivery OTP from passenger at seat
+                  Collect 4-digit Delivery OTP from customer at doorstep
                 </p>
               </div>
             </div>
 
             <div className="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200 text-xs space-y-1">
               <p className="font-bold text-emerald-900">
-                Seat Target: Coach {order.coach}, Berth {order.seat}
+                Address Target: {addressSummary}
               </p>
               <p className="text-[11px] text-emerald-800">
-                Passenger: {order.passengerName}
+                Customer: {addr.recipientName || order.customerName || 'Customer'}
               </p>
               <p className="text-[10px] text-emerald-700">
-                Ask passenger for the 4-digit OTP shown in their Jain Rail Bhojan app.
+                Ask customer for the 4-digit OTP shown in their Noodle order tracking screen.
               </p>
             </div>
 
@@ -470,7 +464,7 @@ export default function ActiveDeliveryFlow() {
 
             <form onSubmit={handleVerifyDelivery} className="space-y-2 pt-1">
               <label className="block text-xs font-bold text-gray-700">
-                Enter 4-Digit Passenger Delivery OTP *
+                Enter 4-Digit Customer Delivery OTP *
               </label>
               <div className="flex space-x-2">
                 <input
@@ -501,7 +495,7 @@ export default function ActiveDeliveryFlow() {
             </div>
             <h2 className="text-lg font-extrabold font-display">Delivery Completed Successfully!</h2>
             <p className="text-xs text-white/90">
-              The pure Jain meal was delivered on-time to Coach {order.coach}, Seat {order.seat}.
+              The pure Jain meal was delivered safely to {addr.recipientName || order.customerName || 'the customer'} at {addr.locality || addr.city || 'their doorstep'}.
             </p>
             <div className="inline-block bg-white text-emerald-800 font-extrabold text-sm px-4 py-1.5 rounded-full shadow-md">
               +₹{((order.pricing?.deliveryPartnerPayablePaise ?? order.pricing?.deliveryFeePaise ?? order.deliveryEarningPaise ?? 0) / 100).toFixed(2)} Credited to Wallet
@@ -527,7 +521,7 @@ export default function ActiveDeliveryFlow() {
               <h3 className="font-bold text-sm">Report Delivery Exception</h3>
             </div>
             <p className="text-xs text-gray-500">
-              If train departed, passenger was unreachable, or platform access issue occurred, log the exception. Admin operations will investigate.
+              If the customer was unreachable, address could not be accessed, or a delivery issue occurred, log the exception. Admin operations will investigate.
             </p>
 
             <div>
@@ -538,11 +532,10 @@ export default function ActiveDeliveryFlow() {
                 className="w-full p-2 border border-gray-300 rounded-xl text-xs bg-white font-medium focus:outline-none focus:border-red-600"
               >
                 <option value="Customer Not Reachable">Customer Not Reachable</option>
-                <option value="Train Not Arrived / Cancelled">Train Not Arrived / Cancelled</option>
-                <option value="Train Arrived Early / Left Station">Train Arrived Early / Left Station</option>
-                <option value="Train Diverted">Train Diverted to another route</option>
-                <option value="Platform Changed / RPF Access Issue">Platform Changed / RPF Access Issue</option>
-                <option value="Customer Not Found in Coach/Seat">Customer Not Found in Coach/Seat</option>
+                <option value="Address Incorrect / Incomplete">Address Incorrect / Incomplete</option>
+                <option value="Building / Gate Access Restricted">Building / Gate Access Restricted</option>
+                <option value="Customer Refused Order">Customer Refused Order</option>
+                <option value="Traffic / Weather Delay">Traffic / Weather Delay</option>
                 <option value="Food Package Damaged / Spilled">Food Package Damaged / Spilled</option>
                 <option value="Other">Other Operational Issue</option>
               </select>

@@ -28,8 +28,7 @@ import {
   PackageCheck,
   RefreshCw,
   ExternalLink,
-  MapPin,
-  Train
+  MapPin
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -168,20 +167,20 @@ export default function VendorDashboard() {
   return (
     <div className="space-y-6">
       {/* Top Welcome Banner */}
-      <div className="bg-gradient-to-r from-maroon via-maroon-dark to-[#0C4A6E] text-white p-6 rounded-3xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white p-6 rounded-3xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 bg-saffron text-maroon text-[10px] font-bold rounded uppercase">
+            <span className="px-2.5 py-0.5 bg-[#FCE8E8] text-[#8F2638] text-[10px] font-bold rounded uppercase">
               {vendor.status || 'APPROVED'} KITCHEN
             </span>
-            <span className="text-[11px] text-green-300 font-semibold flex items-center space-x-1">
+            <span className="text-[11px] text-[#FCE8E8] font-semibold flex items-center space-x-1">
               <ShieldCheck size={13} />
               <span>100% Satvik Ahimsa Verified</span>
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold font-display">{vendor.kitchenName}</h1>
-          <p className="text-xs text-white/80">
-            Owner: <strong className="text-white">{vendor.ownerName}</strong> • FSSAI: <span className="font-mono font-bold text-saffron">{vendor.fssaiNumber || '10023022001234'}</span> • Delivery Stations: {vendor.deliveryStations?.join(', ') || 'All Connected Stations'}
+          <p className="text-xs text-white/85">
+            Owner: <strong className="text-white">{vendor.ownerName}</strong> • FSSAI: <span className="font-mono font-bold text-[#FCE8E8]">{vendor.fssaiLicense || vendor.fssaiNumber || '10023022001234'}</span> • Cities: {vendor.serviceCities?.join(', ') || vendor.address?.city || 'Local Hub'}
           </p>
         </div>
 
@@ -192,8 +191,8 @@ export default function VendorDashboard() {
             disabled={availabilityUpdating}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow ${
               vendor.operatingHours?.isOpen
-                ? 'bg-green-600 hover:bg-green-700 text-white'
-                : 'bg-red-700 hover:bg-red-800 text-white'
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                : 'bg-[#651B2B] hover:bg-[#24151A] text-white'
             }`}
           >
             <Power size={14} />
@@ -202,7 +201,7 @@ export default function VendorDashboard() {
 
           <Link
             to="/vendor/orders"
-            className="px-4 py-2 bg-saffron hover:bg-saffron-dark text-maroon font-bold text-xs rounded-xl shadow flex items-center space-x-1.5"
+            className="px-4 py-2 bg-[#FCE8E8] hover:bg-white text-[#8F2638] font-bold text-xs rounded-xl shadow flex items-center space-x-1.5"
           >
             <ChefHat size={14} />
             <span>Open Order Queue</span>
@@ -211,9 +210,9 @@ export default function VendorDashboard() {
       </div>
 
       {/* Date Range Filter Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 rounded-2xl border border-[#F1D9DC] shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center space-x-2">
-          <Calendar size={15} className="text-[#0284C7]" />
+          <Calendar size={15} className="text-[#C94C5A]" />
           <span className="font-bold text-gray-700">Analytics Filter:</span>
         </div>
 
@@ -224,8 +223,8 @@ export default function VendorDashboard() {
               onClick={() => handleRangeChange(btn.id)}
               className={`px-3 py-1.5 rounded-xl font-bold text-xs transition ${
                 dateRange === btn.id
-                  ? 'bg-[#0284C7] text-white shadow-xs'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  ? 'bg-[#C94C5A] text-white shadow-xs'
+                  : 'bg-[#FFF3F3] hover:bg-[#FCE8E8] text-[#66565A]'
               }`}
             >
               {btn.label}
@@ -234,7 +233,7 @@ export default function VendorDashboard() {
         </div>
 
         <div className="flex items-center space-x-2 text-gray-500 font-mono text-[11px]">
-          <span>Fleet: {stats.activePartnersCount || 0} Online Runners</span>
+          <span>Fleet: {stats.activePartnersCount || 0} Online Riders</span>
         </div>
       </div>
 
@@ -274,7 +273,7 @@ export default function VendorDashboard() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-[#0284C7] text-white font-bold rounded-lg shadow"
+                  className="px-4 py-1.5 bg-[#C94C5A] text-white font-bold rounded-lg shadow"
                 >
                   Apply
                 </button>
@@ -287,10 +286,10 @@ export default function VendorDashboard() {
       {/* 8 Operational Order Status Cards (1 to 8) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
         {/* 1. Today's Orders */}
-        <Link to="/vendor/orders" className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-xs hover:border-[#0284C7] transition block">
+        <Link to="/vendor/orders" className="bg-white p-3.5 rounded-2xl border border-[#F1D9DC] shadow-xs hover:border-[#C94C5A] transition block">
           <span className="text-[10px] text-gray-500 font-bold uppercase block">Today's Orders</span>
           <span className="text-xl font-black font-display text-gray-900 block mt-0.5">{stats.todayOrderCount || 0}</span>
-          <span className="text-[10px] text-gray-400 block truncate">Total train requests</span>
+          <span className="text-[10px] text-gray-400 block truncate">Total orders today</span>
         </Link>
 
         {/* 2. New Orders */}
@@ -301,10 +300,10 @@ export default function VendorDashboard() {
         </Link>
 
         {/* 3. Upcoming Orders */}
-        <Link to="/vendor/orders?tab=upcoming" className="bg-white p-3.5 rounded-2xl border border-sky-200 bg-sky-50/40 shadow-xs hover:border-[#0284C7] transition block">
-          <span className="text-[10px] text-[#0284C7] font-bold uppercase block">Upcoming</span>
-          <span className="text-xl font-black font-display text-[#0284C7] block mt-0.5">{stats.upcomingOrders || 0}</span>
-          <span className="text-[10px] text-gray-500 block truncate">Train halting next</span>
+        <Link to="/vendor/orders?tab=upcoming" className="bg-white p-3.5 rounded-2xl border border-[#F1D9DC] bg-[#FFF3F3] shadow-xs hover:border-[#C94C5A] transition block">
+          <span className="text-[10px] text-[#8F2638] font-bold uppercase block">Upcoming</span>
+          <span className="text-xl font-black font-display text-[#8F2638] block mt-0.5">{stats.upcomingOrders || 0}</span>
+          <span className="text-[10px] text-[#66565A] block truncate">Queued in kitchen</span>
         </Link>
 
         {/* 4. Active Orders */}
@@ -332,7 +331,7 @@ export default function VendorDashboard() {
         <Link to="/vendor/orders?tab=completed" className="bg-white p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 shadow-xs hover:border-emerald-400 transition block">
           <span className="text-[10px] text-emerald-900 font-bold uppercase block">Completed</span>
           <span className="text-xl font-black font-display text-emerald-700 block mt-0.5">{stats.completedOrders || 0}</span>
-          <span className="text-[10px] text-emerald-800 font-semibold block truncate">Delivered to berth</span>
+          <span className="text-[10px] text-emerald-800 font-semibold block truncate">Delivered to customer</span>
         </Link>
 
         {/* 8. Cancelled Orders */}
@@ -360,7 +359,7 @@ export default function VendorDashboard() {
           <p className="text-2xl font-bold font-display text-maroon">
             {formatPaise(dateRange === 'today' ? stats.todayCommissionPaise : (stats.rangeCommissionPaise || stats.totalCommissionPaise))}
           </p>
-          <p className="text-[10px] text-gray-500">Logistics, Railway gateway & ERP fee</p>
+          <p className="text-[10px] text-gray-500">Delivery logistics & marketplace fee</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-xs space-y-1">
@@ -391,7 +390,7 @@ export default function VendorDashboard() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-4">
             <div>
               <h3 className="text-base font-bold font-display text-gray-900">Food Revenue & Order Volume Trends</h3>
-              <p className="text-xs text-gray-500">Trajectory of completed pure Jain meal orders from actual railway halts</p>
+              <p className="text-xs text-gray-500">Trajectory of completed pure Jain meal orders across your delivery zones</p>
             </div>
 
             <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold">
@@ -414,15 +413,15 @@ export default function VendorDashboard() {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0284C7" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#0284C7" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#C94C5A" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#C94C5A" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey="label" stroke="#888888" fontSize={11} />
                 <YAxis stroke="#888888" fontSize={11} tickFormatter={(val) => `₹${val}`} />
                 <Tooltip formatter={(value) => [`₹${value}`, 'Food Revenue']} />
-                <Area type="monotone" dataKey="sales" stroke="#0284C7" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+                <Area type="monotone" dataKey="sales" stroke="#C94C5A" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -465,16 +464,16 @@ export default function VendorDashboard() {
         </div>
       </div>
 
-      {/* Corridor Insights: Best-Selling Dishes & Station-Wise Sales */}
+      {/* Insights: Best-Selling Dishes & Locality Sales */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
         {/* Best-Selling Food Items */}
-        <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
+        <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <div>
               <h3 className="text-sm font-bold font-display text-gray-900">Top Best-Selling Satvik Dishes</h3>
-              <p className="text-[11px] text-gray-500">Most requested dishes by passengers</p>
+              <p className="text-[11px] text-gray-500">Most requested dishes by customers</p>
             </div>
-            <Link to="/vendor/menu" className="text-[#0284C7] font-bold hover:underline">
+            <Link to="/vendor/menu" className="text-[#8F2638] font-bold hover:underline">
               Manage Menu →
             </Link>
           </div>
@@ -487,9 +486,9 @@ export default function VendorDashboard() {
           ) : (
             <div className="space-y-3">
               {charts.bestSellingItems.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-gray-50/70 border border-gray-100">
+                <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-[#FFF3F3] border border-[#F1D9DC]">
                   <div className="flex items-center space-x-3">
-                    <span className="w-6 h-6 rounded-full bg-cream text-maroon font-bold flex items-center justify-center text-xs">
+                    <span className="w-6 h-6 rounded-full bg-[#FCE8E8] text-[#8F2638] font-bold flex items-center justify-center text-xs">
                       #{idx + 1}
                     </span>
                     <div>
@@ -504,34 +503,34 @@ export default function VendorDashboard() {
           )}
         </div>
 
-        {/* Station-Wise Sales Corridor */}
-        <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
+        {/* Locality / Area Sales */}
+        <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <div>
-              <h3 className="text-sm font-bold font-display text-gray-900">Station-Wise Meal Dispatches</h3>
-              <p className="text-[11px] text-gray-500">Passenger demand across your delivery stations</p>
+              <h3 className="text-sm font-bold font-display text-gray-900">Locality & Area Deliveries</h3>
+              <p className="text-[11px] text-gray-500">Customer demand across your serviceable areas</p>
             </div>
-            <Link to="/vendor/availability" className="text-[#0284C7] font-bold hover:underline">
-              Station Coverage →
+            <Link to="/vendor/availability" className="text-[#8F2638] font-bold hover:underline">
+              Service Areas →
             </Link>
           </div>
 
-          {(!charts.stationWiseSales || charts.stationWiseSales.length === 0) ? (
+          {(!charts.areaWiseSales || charts.areaWiseSales.length === 0) ? (
             <div className="p-8 text-center text-gray-400">
               <MapPin size={32} className="mx-auto text-gray-300 mb-2" />
-              <p>No station dispatches recorded yet.</p>
+              <p>No area deliveries recorded yet.</p>
             </div>
           ) : (
             <div className="space-y-3">
-              {charts.stationWiseSales.map((st, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-gray-50/70 border border-gray-100">
+              {(charts.areaWiseSales || []).map((st, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-[#FFF3F3] border border-[#F1D9DC]">
                   <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-xl bg-sky-100 text-[#0284C7] font-bold flex items-center justify-center text-xs">
-                      <Train size={14} />
+                    <div className="w-8 h-8 rounded-xl bg-[#FCE8E8] text-[#8F2638] font-bold flex items-center justify-center text-xs">
+                      <MapPin size={14} />
                     </div>
                     <div>
-                      <p className="font-bold text-gray-900">{st.stationName} ({st.stationCode})</p>
-                      <span className="text-[10px] text-gray-500 font-mono">{st.orders} train deliveries</span>
+                      <p className="font-bold text-gray-900">{st.area || st.locality || 'Local Area'} {st.city ? `• ${st.city}` : ''}</p>
+                      <span className="text-[10px] text-gray-500 font-mono">{st.orders} deliveries</span>
                     </div>
                   </div>
                   <span className="font-bold font-mono text-emerald-700">₹{st.salesRupees}</span>
@@ -543,13 +542,13 @@ export default function VendorDashboard() {
       </div>
 
       {/* Recent Orders Table */}
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-[#F1D9DC] shadow-xs overflow-hidden">
         <div className="p-5 border-b flex items-center justify-between">
           <div>
-            <h3 className="font-bold text-sm text-gray-900 font-display">Recent Kitchen Dispatches</h3>
+            <h3 className="font-bold text-sm text-gray-900 font-display">Recent Kitchen Orders</h3>
             <p className="text-xs text-gray-500">Live orders currently in active or completed workflow</p>
           </div>
-          <Link to="/vendor/orders" className="text-xs font-bold text-[#0284C7] hover:underline">
+          <Link to="/vendor/orders" className="text-xs font-bold text-[#8F2638] hover:underline">
             View All Orders →
           </Link>
         </div>
@@ -557,10 +556,10 @@ export default function VendorDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50 border-b text-gray-600 font-semibold uppercase tracking-wider">
+              <tr className="bg-[#FFF3F3] border-b border-[#F1D9DC] text-gray-600 font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">Order ID</th>
-                <th className="py-3 px-4">Train & Station</th>
-                <th className="py-3 px-4">Seat Allocation</th>
+                <th className="py-3 px-4">Customer & Area</th>
+                <th className="py-3 px-4">PIN Code</th>
                 <th className="py-3 px-4">Dishes</th>
                 <th className="py-3 px-4">Net Payout</th>
                 <th className="py-3 px-4">Status</th>
@@ -571,19 +570,19 @@ export default function VendorDashboard() {
               {recentOrders.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center text-gray-400">
-                    No orders recorded yet. When passengers place orders, they will appear here live.
+                    No orders recorded yet. When customers place orders, they will appear here live.
                   </td>
                 </tr>
               ) : (
                 recentOrders.map((ord) => (
-                  <tr key={ord._id} className="hover:bg-gray-50/70 transition">
+                  <tr key={ord._id} className="hover:bg-[#FFF3F3]/50 transition">
                     <td className="py-3 px-4 font-mono font-bold text-gray-900">#{ord.orderNumber}</td>
                     <td className="py-3 px-4">
-                      <p className="font-bold text-gray-800">{ord.trainNumber} • {ord.trainName}</p>
-                      <span className="text-[10px] text-gray-500">{ord.deliveryStationName || ord.deliveryStationCode}</span>
+                      <p className="font-bold text-gray-800">{ord.deliveryAddress?.recipientName || 'Customer'}</p>
+                      <span className="text-[10px] text-gray-500">{ord.deliveryAddress?.locality || ''}, {ord.deliveryAddress?.city || ''}</span>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-gray-800">
-                      Coach {ord.coach || 'N/A'}, Berth {ord.seat || 'N/A'}
+                      {ord.deliveryAddress?.pincode || 'N/A'}
                     </td>
                     <td className="py-3 px-4 text-gray-700">
                       {(ord.items || []).map(it => `${it.quantity}x ${it.name}`).join(', ')}
@@ -605,7 +604,7 @@ export default function VendorDashboard() {
                     <td className="py-3 px-4 text-right">
                       <Link
                         to={`/vendor/orders?tab=${ord.orderStatus === 'DELIVERED' ? 'completed' : 'active'}`}
-                        className="text-[#0284C7] hover:underline font-bold"
+                        className="text-[#8F2638] hover:underline font-bold"
                       >
                         Details →
                       </Link>

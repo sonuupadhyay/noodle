@@ -15,7 +15,7 @@ import {
   Loader2,
   ArrowLeft,
   UtensilsCrossed,
-  Train,
+  MapPin,
   Check,
   Sparkles,
   Store,
@@ -452,8 +452,8 @@ export default function FullScreenReviewModal({
                 </div>
 
                 <div className="flex items-center space-x-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 font-medium">
-                  <Train size={14} className="text-brand-600" />
-                  <span>Seat Berth Delivery at Station Halts</span>
+                  <MapPin size={14} className="text-brand-600" />
+                  <span>Fresh Doorstep Delivery</span>
                 </div>
               </div>
 
@@ -540,7 +540,7 @@ export default function FullScreenReviewModal({
                     Rate This Food & Share Your Experience
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Your feedback guides thousands of Jain railway passengers
+                    Your feedback guides thousands of Jain food lovers across your city
                   </p>
                 </div>
               </div>
@@ -696,7 +696,7 @@ export default function FullScreenReviewModal({
                         type="text"
                         value={titleInput}
                         onChange={(e) => setTitleInput(e.target.value)}
-                        placeholder="e.g. Delicious warm dal baati delivered right at Berth 34"
+                        placeholder="e.g. Delicious warm dal baati delivered fresh to my home"
                         className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800"
                         maxLength={120}
                       />
@@ -711,7 +711,7 @@ export default function FullScreenReviewModal({
                         rows={3}
                         value={commentInput}
                         onChange={(e) => setCommentInput(e.target.value)}
-                        placeholder="Describe the taste, Jain Ahimsa purity, aroma, freshness, and train delivery..."
+                        placeholder="Describe the taste, Jain Ahimsa purity, aroma, freshness, and delivery..."
                         className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800 resize-none leading-relaxed"
                         maxLength={1200}
                         required

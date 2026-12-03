@@ -311,14 +311,11 @@ export async function computePartnerAuthoritativeLedger(partnerId, options = {})
       orderId: order._id,
       deliveryId,
       orderNumber: order.orderNumber,
-      customerName: order.passengerName || order.customer?.name || 'Passenger',
+      customerName: order.deliveryAddress?.recipientName || order.customer?.name || 'Customer',
       vendorName: order.vendor?.kitchenName || 'Jain Kitchen',
-      trainNumber: order.trainNumber,
-      trainName: order.trainName,
-      stationCode: order.deliveryStationCode,
-      stationName: order.deliveryStationName,
-      coach: order.coach,
-      seat: order.seat,
+      city: order.deliveryAddress?.city || '',
+      pincode: order.deliveryAddress?.pincode || '',
+      locality: order.deliveryAddress?.locality || '',
       deliveryDate: deliveryCompletedAt,
       deliveryChargePaise,
       partnerEarningPaise: originalPayablePaise,
@@ -355,8 +352,8 @@ export async function computePartnerAuthoritativeLedger(partnerId, options = {})
         (d.deliveryId || '').toLowerCase().includes(qLower) ||
         (d.orderNumber || '').toLowerCase().includes(qLower) ||
         (d.customerName || '').toLowerCase().includes(qLower) ||
-        (d.trainNumber || '').toLowerCase().includes(qLower) ||
-        (d.stationCode || '').toLowerCase().includes(qLower) ||
+        (d.city || '').toLowerCase().includes(qLower) ||
+        (d.pincode || '').toLowerCase().includes(qLower) ||
         (d.transactionId || '').toLowerCase().includes(qLower);
       if (!match) return false;
     }
@@ -385,7 +382,7 @@ export async function computePartnerAuthoritativeLedger(partnerId, options = {})
       status: partner.status,
       isOnline: partner.isOnline,
       dutyStatus: partner.dutyStatus,
-      assignedStations: Array.from(new Set([...(partner.preferredStations || []), ...(partner.serviceStations || [])])),
+      serviceAreas: Array.from(new Set([...(partner.serviceLocalities || []), ...(partner.servicePincodes || []), partner.operatingCity].filter(Boolean))),
       bankDetails: {
         accountHolder: partner.bankDetails?.accountHolder || partner.fullName || 'Not Provided',
         bankName: partner.bankDetails?.bankName || 'Not Provided',
@@ -1069,7 +1066,7 @@ export async function getSettlementReceiptData(settlementId, requesterUser) {
       path: 'deliveryPartner',
       populate: { path: 'user', select: 'name phone email' }
     })
-    .populate('order', 'orderNumber trainNumber trainName deliveryStationCode deliveryStationName coach seat passengerName createdAt')
+    .populate('order', 'orderNumber deliveryAddress createdAt')
     .lean();
 
   if (!settlement) {
@@ -1104,10 +1101,9 @@ export async function getSettlementReceiptData(settlementId, requesterUser) {
     delivery: {
       deliveryId: settlement.deliveryId || `DEL-${String(settlement.order?._id || '').slice(-6).toUpperCase()}`,
       orderNumber: settlement.orderNumber || settlement.order?.orderNumber || 'N/A',
-      trainNumber: settlement.order?.trainNumber || '',
-      stationCode: settlement.order?.deliveryStationCode || '',
-      coach: settlement.order?.coach || '',
-      seat: settlement.order?.seat || '',
+      city: settlement.order?.deliveryAddress?.city || '',
+      pincode: settlement.order?.deliveryAddress?.pincode || '',
+      locality: settlement.order?.deliveryAddress?.locality || '',
       deliveryDate: settlement.periodStart || settlement.order?.createdAt
     },
     financials: {

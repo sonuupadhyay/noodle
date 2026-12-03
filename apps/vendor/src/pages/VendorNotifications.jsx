@@ -5,7 +5,7 @@ import {
   Bell,
   CheckCircle2,
   AlertTriangle,
-  Train,
+  MapPin,
   ShoppingBag,
   DollarSign,
   Info,
@@ -41,8 +41,8 @@ export default function VendorNotifications() {
     switch (type) {
       case 'ORDER':
         return <ShoppingBag className="text-maroon" size={18} />;
-      case 'TRAIN':
-        return <Train className="text-blue-600" size={18} />;
+      case 'DELIVERY':
+        return <MapPin className="text-[#C94C5A]" size={18} />;
       case 'PAYOUT':
         return <DollarSign className="text-green-700" size={18} />;
       case 'WARNING':
@@ -64,14 +64,14 @@ export default function VendorNotifications() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Operational Alerts & Notifications</h1>
           <p className="text-xs text-gray-500">
-            Real-time alerts for incoming passenger orders, station runner dispatches, train timing updates, and bank payouts
+            Real-time alerts for incoming customer orders, delivery rider dispatches, and bank payouts
           </p>
         </div>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex items-center space-x-2 border-b pb-2 text-xs font-semibold overflow-x-auto">
-        {['ALL', 'ORDER', 'TRAIN', 'PAYOUT'].map((type) => (
+        {['ALL', 'ORDER', 'DELIVERY', 'PAYOUT'].map((type) => (
           <button
             key={type}
             onClick={() => setFilterType(type)}
@@ -97,7 +97,7 @@ export default function VendorNotifications() {
             <Bell size={36} className="mx-auto text-gray-300 mb-2" />
             <h3 className="font-bold text-gray-800 text-sm">No new notifications</h3>
             <p className="text-xs text-gray-500 mt-1">
-              Live operational alerts and train schedule updates will appear here in real-time.
+              Live operational alerts and order dispatch updates will appear here in real-time.
             </p>
           </div>
         ) : (

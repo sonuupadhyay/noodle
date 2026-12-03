@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Sparkles,
-  Train,
+  MapPin,
   Star
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -85,13 +85,13 @@ export default function CartDrawer() {
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="font-black text-slate-900 text-sm tracking-tight">Your Train Food Cart</h2>
+                <h2 className="font-black text-[#24151A] text-sm tracking-tight">Your Food Cart</h2>
                 <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold">
                   100% Satvik Ahimsa
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">
-                {itemCount} {itemCount === 1 ? 'dish' : 'dishes'} • Seat delivery on Indian Railways
+              <p className="text-[11px] text-[#66565A] font-medium">
+                {itemCount} {itemCount === 1 ? 'dish' : 'dishes'} • Fresh home delivery
               </p>
             </div>
           </div>
@@ -127,8 +127,8 @@ export default function CartDrawer() {
               <ShoppingBag size={32} />
             </div>
             <h3 className="text-lg font-bold text-slate-800">Your cart is currently empty</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              You haven't added any train meals yet. Explore authentic Jain thalis, poha, parathas, and sweets prepared without onion, garlic, or root vegetables.
+            <p className="text-xs text-[#66565A] leading-relaxed">
+              You haven't added any Pure Jain dishes yet. Explore nearby Jain restaurants, thalis, snacks, and sweets prepared without onion, garlic, or root vegetables.
             </p>
             <button
               type="button"
@@ -143,7 +143,7 @@ export default function CartDrawer() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column (2/3 width) - Items List */}
             <div className="lg:col-span-2 space-y-5">
-              {/* Kitchen & Station Info Banner */}
+              {/* Restaurant Info Banner */}
               {cart.vendor && (
                 <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex items-center space-x-2.5">
@@ -161,10 +161,10 @@ export default function CartDrawer() {
                     </div>
                   </div>
 
-                  {cart.deliveryStation && (
+                  {cart.deliveryAddress?.city && (
                     <span className="font-mono font-bold text-emerald-800 bg-emerald-100/90 border border-emerald-300/60 px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                      <Train size={12} />
-                      <span>Station: {cart.deliveryStation}</span>
+                      <MapPin size={12} />
+                      <span>{cart.deliveryAddress.locality ? `${cart.deliveryAddress.locality}, ` : ''}{cart.deliveryAddress.city}</span>
                     </span>
                   )}
                 </div>
@@ -279,8 +279,8 @@ export default function CartDrawer() {
                   <span className="font-bold text-slate-900 block">
                     Tamper-Evident Packaging & Delivery Assurance
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Your meals are sealed with an intact Ahimsa seal at the certified kitchen. Only you receive the 4-digit verification OTP to share with the delivery runner at your train coach berth.
+                  <p className="text-[11px] text-[#66565A] mt-0.5">
+                    Your meals are sealed with an intact Ahimsa seal at the certified kitchen. Only you receive the 4-digit verification OTP to share at your doorstep.
                   </p>
                 </div>
               </div>
@@ -343,7 +343,7 @@ export default function CartDrawer() {
 
                     {/* Suggestion Pills */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {['JAIN10', 'SATVIK50', 'FIRSTTRAIN'].map((code) => (
+                      {['JAIN10', 'SATVIK50', 'NOODLEFIRST'].map((code) => (
                         <button
                           key={code}
                           type="button"
@@ -369,7 +369,7 @@ export default function CartDrawer() {
                   onClick={handleGoToCheckout}
                   className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-card hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center space-x-2"
                 >
-                  <span>Proceed to Train Seat Checkout</span>
+                  <span>Proceed to Doorstep Checkout</span>
                   <ArrowRight size={15} />
                 </button>
 
@@ -390,7 +390,7 @@ export default function CartDrawer() {
                 </div>
                 <div className="flex items-center space-x-2 text-[#66565A]">
                   <CheckCircle2 size={14} className="text-[#C94C5A]" />
-                  <span>Delivered to Coach & Berth at Train Halt</span>
+                  <span>Delivered Fresh & Sealed to Your Doorstep</span>
                 </div>
               </div>
             </div>
