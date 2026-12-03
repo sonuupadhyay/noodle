@@ -183,7 +183,7 @@ export default function CartRecommendations({ onOpenReviews }) {
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] p-5 sm:p-6 space-y-5 animate-in fade-in duration-300">
+    <div className="bg-white rounded-3xl border border-[#F1D9DC] shadow-card p-5 sm:p-6 space-y-5 animate-in fade-in duration-300">
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
         <div>
@@ -373,7 +373,7 @@ export default function CartRecommendations({ onOpenReviews }) {
                         isJustAdded
                           ? 'bg-emerald-600 text-white'
                           : isAvailable
-                          ? 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white shadow-[0_2px_8px_-2px_rgba(29,78,216,0.4)]'
+                          ? 'bg-[#C94C5A] hover:bg-[#A93647] text-white shadow-[0_2px_8px_-2px_rgba(143,38,56,0.3)]'
                           : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                       }`}
                     >

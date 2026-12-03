@@ -228,9 +228,9 @@ export default function CheckoutPage() {
 
           {/* Order Details Card */}
           <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 text-left space-y-3 text-xs">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-2.5">
-              <span className="text-slate-500 font-medium">Order Number:</span>
-              <span className="font-mono font-bold text-sm text-[#1d4ed8]">
+            <div className="flex justify-between items-center border-b border-[#F1D9DC] pb-2.5">
+              <span className="text-[#66565A] font-medium">Order Number:</span>
+              <span className="font-mono font-bold text-sm text-[#8F2638]">
                 {confirmedOrder.orderNumber}
               </span>
             </div>
@@ -277,7 +277,7 @@ export default function CheckoutPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
               to={`/orders/${confirmedOrder._id}/track`}
-              className="w-full sm:w-auto px-6 py-3 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs rounded-full shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center space-x-1.5"
+              className="w-full sm:w-auto px-6 py-3 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-card hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center space-x-1.5"
             >
               <span>Track Live Delivery Status</span>
               <ArrowRight size={14} />
@@ -285,7 +285,7 @@ export default function CheckoutPage() {
 
             <Link
               to="/dashboard"
-              className="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-full transition"
+              className="w-full sm:w-auto px-6 py-3 bg-[#FCE8E8] hover:bg-[#F8D7DA] text-[#8F2638] font-bold text-xs rounded-xl transition"
             >
               View in Customer Dashboard
             </Link>
@@ -332,15 +332,15 @@ export default function CheckoutPage() {
         {/* Left Form: Train, Passenger & Payment */}
         <div className="lg:col-span-2 space-y-6">
           {/* Card 1: Train & Coach Info */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
-            <h3 className="font-display font-bold text-sm text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-3">
-              <Train size={17} className="text-[#1d4ed8]" />
+          <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4">
+            <h3 className="font-display font-bold text-sm text-[#24151A] flex items-center space-x-2 border-b border-[#F1D9DC] pb-3">
+              <Train size={17} className="text-[#C94C5A]" />
               <span>Step 1: Train Journey & Seat Assignment</span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Train Number / Name *
                 </label>
                 <input
@@ -349,19 +349,19 @@ export default function CheckoutPage() {
                   value={trainNumber}
                   onChange={(e) => setTrainNumber(e.target.value)}
                   placeholder="e.g. 12952 Rajdhani"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-semibold text-slate-900 focus:bg-white focus:border-[#1d4ed8] focus:ring-4 focus:ring-[#1d4ed8]/10 transition"
+                  className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-semibold text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] focus:ring-4 focus:ring-[#C94C5A]/10 transition"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Delivery Railway Station *
                 </label>
                 {cart.vendor?.deliveryStations && cart.vendor.deliveryStations.length > 0 ? (
                   <select
                     value={deliveryStationCode}
                     onChange={(e) => setDeliveryStationCode(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-mono font-bold text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                    className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-mono font-bold text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                   >
                     {cart.vendor.deliveryStations.map((stn) => (
                       <option key={stn} value={stn}>
@@ -376,7 +376,7 @@ export default function CheckoutPage() {
                     value={deliveryStationCode}
                     onChange={(e) => setDeliveryStationCode(e.target.value.toUpperCase())}
                     placeholder="e.g. BPL, NDLS, KOTA"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-mono font-bold uppercase text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                    className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-mono font-bold uppercase text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                   />
                 )}
               </div>
@@ -384,7 +384,7 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Coach Number * (e.g. B2, S4, A1)
                 </label>
                 <input
@@ -393,12 +393,12 @@ export default function CheckoutPage() {
                   value={coach}
                   onChange={(e) => setCoach(e.target.value.toUpperCase())}
                   placeholder="e.g. B2"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-mono font-bold uppercase text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                  className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-mono font-bold uppercase text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Seat / Berth Number * (e.g. 34)
                 </label>
                 <input
@@ -407,22 +407,22 @@ export default function CheckoutPage() {
                   value={seat}
                   onChange={(e) => setSeat(e.target.value)}
                   placeholder="e.g. 34 (Lower)"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-mono font-bold text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                  className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-mono font-bold text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                 />
               </div>
             </div>
           </div>
 
           {/* Card 2: Passenger Contact */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
-            <h3 className="font-display font-bold text-sm text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-3">
-              <Smartphone size={17} className="text-[#1d4ed8]" />
+          <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4">
+            <h3 className="font-display font-bold text-sm text-[#24151A] flex items-center space-x-2 border-b border-[#F1D9DC] pb-3">
+              <Smartphone size={17} className="text-[#C94C5A]" />
               <span>Step 2: Passenger Contact Information</span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Passenger Full Name *
                 </label>
                 <input
@@ -431,12 +431,12 @@ export default function CheckoutPage() {
                   value={passengerName}
                   onChange={(e) => setPassengerName(e.target.value)}
                   placeholder="e.g. Rahul Jain"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-semibold text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                  className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-semibold text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-semibold mb-1.5">
+                <label className="block text-[#66565A] font-semibold mb-1.5">
                   Mobile Number (For Delivery OTP) *
                 </label>
                 <input
@@ -445,13 +445,13 @@ export default function CheckoutPage() {
                   value={passengerPhone}
                   onChange={(e) => setPassengerPhone(e.target.value)}
                   placeholder="10-digit mobile number"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 font-mono font-bold text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                  className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 font-mono font-bold text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-700 font-semibold mb-1.5">
+              <label className="block text-[#66565A] font-semibold mb-1.5">
                 Special Delivery Instructions (Optional)
               </label>
               <input
@@ -459,15 +459,15 @@ export default function CheckoutPage() {
                 value={deliveryInstructions}
                 onChange={(e) => setDeliveryInstructions(e.target.value)}
                 placeholder="e.g. Please deliver hot at berth before train departs"
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-slate-900 focus:bg-white focus:border-[#1d4ed8] transition"
+                className="w-full bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl p-3 text-[#171219] focus:bg-white focus:outline-none focus:border-[#C94C5A] transition"
               />
             </div>
           </div>
 
           {/* Card 3: Payment Method Selection */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
-            <h3 className="font-display font-bold text-sm text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-3">
-              <CreditCard size={17} className="text-[#1d4ed8]" />
+          <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4">
+            <h3 className="font-display font-bold text-sm text-[#24151A] flex items-center space-x-2 border-b border-[#F1D9DC] pb-3">
+              <CreditCard size={17} className="text-[#C94C5A]" />
               <span>Step 3: Select Payment Mode</span>
             </h3>
 
@@ -484,22 +484,22 @@ export default function CheckoutPage() {
                   onClick={() => setPaymentMethod(m.id)}
                   className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between space-y-2 ${
                     paymentMethod === m.id
-                      ? 'border-[#1d4ed8] bg-blue-50/50 text-[#1d4ed8] shadow-xs'
-                      : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                      ? 'border-[#C94C5A] bg-[#FCE8E8]/70 text-[#8F2638] shadow-xs'
+                      : 'border-[#F1D9DC] hover:border-[#E8A0A8] text-[#66565A]'
                   }`}
                 >
-                  <m.icon size={18} className={paymentMethod === m.id ? 'text-[#1d4ed8]' : 'text-slate-400'} />
+                  <m.icon size={18} className={paymentMethod === m.id ? 'text-[#C94C5A]' : 'text-[#94858A]'} />
                   <div>
                     <span className="font-bold text-xs block">{m.label}</span>
-                    <span className="text-[10px] text-slate-400 block">{m.desc}</span>
+                    <span className="text-[10px] text-[#94858A] block">{m.desc}</span>
                   </div>
                 </button>
               ))}
             </div>
 
             {paymentMethod === 'UPI' && (
-              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <label className="block text-slate-700 font-semibold text-xs">
+              <div className="p-3.5 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] space-y-2">
+                <label className="block text-[#66565A] font-semibold text-xs">
                   Enter UPI ID (VPA)
                 </label>
                 <div className="flex space-x-2">
@@ -508,7 +508,7 @@ export default function CheckoutPage() {
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
                     placeholder="e.g. name@okaxis, mobile@upi"
-                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1d4ed8]"
+                    className="flex-1 bg-white border border-[#EBD0D4] rounded-xl px-3 py-2 text-xs font-mono text-[#171219] focus:outline-none focus:border-[#C94C5A]"
                   />
                   <span className="px-3 py-2 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-xl flex items-center">
                     Verified ✓
@@ -521,7 +521,7 @@ export default function CheckoutPage() {
 
         {/* Right Column: Order Summary & Pay */}
         <div className="space-y-5">
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4 text-xs h-fit">
+          <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4 text-xs h-fit">
             <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3">
               Order Price Summary
             </h3>
@@ -611,9 +611,9 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
+              <div className="border-t border-[#F1D9DC] pt-3 flex justify-between font-bold text-sm text-[#24151A]">
                 <span className="font-sans">Grand Total Payable:</span>
-                <span className="font-mono text-base text-[#1d4ed8]">
+                <span className="font-mono text-base text-[#8F2638]">
                   {priceSummary.formatted.grandTotal}
                 </span>
               </div>
@@ -622,7 +622,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-full font-bold text-xs shadow-md hover:-translate-y-0.5 active:scale-95 flex items-center justify-center space-x-2 transition disabled:opacity-50"
+              className="w-full py-4 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-card hover:-translate-y-0.5 active:scale-95 flex items-center justify-center space-x-2 transition disabled:opacity-50"
             >
               <Lock size={15} />
               <span>

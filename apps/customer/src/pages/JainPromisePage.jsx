@@ -18,7 +18,7 @@ export default function JainPromisePage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] hover:shadow-card-hover hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 space-y-3">
+        <div className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center font-bold text-base">
             ✓
           </div>
@@ -28,7 +28,7 @@ export default function JainPromisePage() {
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] hover:shadow-card-hover hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 space-y-3">
+        <div className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center font-bold text-base">
             ✓
           </div>
@@ -38,7 +38,7 @@ export default function JainPromisePage() {
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] hover:shadow-card-hover hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 space-y-3">
+        <div className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center font-bold text-base">
             ✓
           </div>
@@ -48,7 +48,7 @@ export default function JainPromisePage() {
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] hover:shadow-card-hover hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 space-y-3">
+        <div className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center font-bold text-base">
             ✓
           </div>
@@ -62,7 +62,7 @@ export default function JainPromisePage() {
       <div className="text-center pt-4">
         <Link
           to="/explore"
-          className="inline-flex items-center space-x-2 px-7 py-3.5 bg-brand-600 hover:bg-brand-700 text-white rounded-full font-bold text-xs shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all"
+          className="inline-flex items-center space-x-2 px-7 py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all"
         >
           <span>Order Verified Jain Food on Route</span>
           <ArrowRight size={14} />

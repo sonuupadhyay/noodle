@@ -17,14 +17,14 @@ export default function CartToast() {
           isError
             ? 'bg-red-50 text-red-900 border-red-200'
             : isInfo
-            ? 'bg-blue-50 text-blue-900 border-blue-200'
+            ? 'bg-[#FCE8E8] text-[#651B2B] border-[#F1D9DC]'
             : 'bg-emerald-50 text-emerald-950 border-emerald-200'
         }`}
       >
         {isError ? (
           <AlertCircle size={18} className="text-red-600 shrink-0" />
         ) : isInfo ? (
-          <Info size={18} className="text-blue-600 shrink-0" />
+          <Info size={18} className="text-[#C94C5A] shrink-0" />
         ) : (
           <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
         )}

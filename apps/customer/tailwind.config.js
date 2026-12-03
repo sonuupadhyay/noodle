@@ -13,41 +13,60 @@ export default {
       },
       colors: {
         brand: {
-          50: '#edf7ff',
-          100: '#d9ecff',
-          200: '#bedfff',
-          300: '#93c7ff',
-          400: '#60a7ff',
-          500: '#387ef5',
-          600: '#225edf', // QUREO Primary Interactive Blue
-          700: '#1e45b2', // Deep Royal Blue
-          800: '#1f3b8c',
-          900: '#1d356f',
-          950: '#081426', // Deep Midnight
-          DEFAULT: '#225edf',
+          50: '#FCE8E8',   // Primary Light Red
+          100: '#F8D7DA',  // Soft Rose
+          200: '#F1D9DC',  // Soft Border
+          300: '#E8A0A8',  // Premium Rose
+          400: '#D9727E',  // Warm Rose
+          500: '#C94C5A',  // Primary Red
+          600: '#C94C5A',  // Primary Button & Accent
+          700: '#A93647',  // Primary Button Hover
+          800: '#8F2638',  // Deep Burgundy
+          900: '#651B2B',  // Dark Wine
+          950: '#24151A',  // Headings / Deep Plum
+          DEFAULT: '#C94C5A',
+        },
+        pjm: {
+          primary: 'var(--primary)',
+          hover: 'var(--primary-hover)',
+          light: 'var(--primary-light)',
+          soft: 'var(--soft-rose)',
+          rose: 'var(--secondary)',
+          burgundy: 'var(--burgundy)',
+          wine: 'var(--dark-wine)',
+          bg: 'var(--background)',
+          bgSecondary: 'var(--background-secondary)',
+          section: 'var(--section-bg)',
+          surface: 'var(--surface)',
+          text: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
+          heading: 'var(--heading)',
+          border: 'var(--border)',
+          inputBorder: 'var(--input-border)',
         },
         slate: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617',
+          50: '#FFFAFA',   // Main Background
+          100: '#FFF3F3',  // Secondary Background
+          200: '#F1D9DC',  // Soft Border
+          300: '#EBD0D4',  // Input Border
+          400: '#94858A',  // Muted Text
+          500: '#7D6B70',  // Subtle Secondary
+          600: '#66565A',  // Secondary Text
+          700: '#4A3A3E',  // Rich Secondary
+          800: '#24151A',  // Headings
+          900: '#24151A',  // Headings
+          950: '#171219',  // Primary Text
         },
         qureoTeal: {
-          400: '#20c8c0',
-          500: '#0fb5af',
+          400: '#E8A0A8',
+          500: '#C94C5A',
         },
         maroon: {
-          DEFAULT: '#225edf',
-          deep: '#1e45b2',
-          dark: '#081426',
-          light: '#60a7ff',
+          DEFAULT: '#8F2638',
+          deep: '#651B2B',
+          dark: '#651B2B',
+          light: '#FCE8E8',
         },
         jainGreen: {
           DEFAULT: '#059669',
@@ -57,16 +76,16 @@ export default {
           bg: '#ecfdf5',
         },
         gold: {
-          DEFAULT: '#F59E0B',
+          DEFAULT: '#D97706',
           amber: '#F59E0B',
           light: '#FEF3C7',
           dark: '#B45309',
         },
         saffron: {
-          DEFAULT: '#F59E0B',
-          gold: '#F59E0B',
-          light: '#FFFBEB',
-          dark: '#B45309',
+          DEFAULT: '#E8A0A8',
+          gold: '#C94C5A',
+          light: '#FFF3F3',
+          dark: '#8F2638',
         },
         green: {
           DEFAULT: '#059669',
@@ -75,28 +94,28 @@ export default {
           dark: '#064e3b',
         },
         cream: {
-          DEFAULT: '#f8fafc',
-          dark: '#e2e8f0',
-          light: '#ffffff',
+          DEFAULT: '#FFF3F3',
+          dark: '#FCEBEC',
+          light: '#FFFAFA',
         },
         railBlue: {
-          DEFAULT: '#225edf',
-          light: '#60a7ff',
-          dark: '#1e45b2',
+          DEFAULT: '#8F2638',
+          light: '#C94C5A',
+          dark: '#651B2B',
         },
         ink: {
-          DEFAULT: '#0f172a',
-          light: '#475569',
-          dark: '#020617',
+          DEFAULT: '#171219',
+          light: '#66565A',
+          dark: '#24151A',
         }
       },
       boxShadow: {
-        'panel': '0 30px 60px -42px rgba(16, 45, 97, 0.45)',
-        'card': '0 10px 30px -15px rgba(15, 23, 42, 0.08)',
-        'card-hover': '0 20px 50px -20px rgba(34, 94, 223, 0.18)',
-        'floating': '0 40px 80px -30px rgba(8, 20, 38, 0.45)',
-        'glow': '0 0 35px rgba(34, 94, 223, 0.25)',
-        'glow-teal': '0 0 35px rgba(15, 181, 175, 0.3)',
+        'panel': '0 30px 60px -42px rgba(101, 27, 43, 0.35)',
+        'card': '0 10px 30px -15px rgba(143, 38, 56, 0.08)',
+        'card-hover': '0 20px 50px -20px rgba(143, 38, 56, 0.16)',
+        'floating': '0 40px 80px -30px rgba(36, 21, 26, 0.25)',
+        'glow': '0 0 35px rgba(201, 76, 90, 0.22)',
+        'glow-rose': '0 0 35px rgba(232, 160, 168, 0.28)',
       }
     },
   },

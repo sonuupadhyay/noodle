@@ -122,7 +122,7 @@ export default function CustomerLoginPage() {
 
         {/* Real-time Dynamic Status Banner */}
         {autoStatus && (
-          <div className="p-3.5 bg-gradient-to-r from-brand-50 to-emerald-50 border border-brand-200/60 rounded-2xl text-xs space-y-1">
+          <div className="p-3.5 bg-gradient-to-r from-[#FCE8E8] to-[#FFF3F3] border border-[#F1D9DC] rounded-2xl text-xs space-y-1">
             <div className="flex items-center space-x-2 text-slate-800 font-bold">
               {autoStatus === 'SUCCESS' ? (
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
@@ -163,7 +163,7 @@ export default function CustomerLoginPage() {
             <button
               type="submit"
               disabled={loading || phone.length !== 10}
-              className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+              className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
             >
               {loading ? (
                 <>
@@ -215,7 +215,7 @@ export default function CustomerLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+              className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
             >
               {loading ? (
                 <>

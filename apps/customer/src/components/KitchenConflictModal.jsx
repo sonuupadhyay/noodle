@@ -42,14 +42,14 @@ export default function KitchenConflictModal() {
           <button
             type="button"
             onClick={cancelReplaceCart}
-            className="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
+            className="flex-1 py-2.5 px-4 bg-[#FCE8E8] hover:bg-[#F8D7DA] text-[#8F2638] text-xs font-bold rounded-xl transition"
           >
             Keep Previous Cart
           </button>
           <button
             type="button"
             onClick={confirmReplaceCart}
-            className="flex-1 py-2.5 px-4 bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold rounded-xl shadow-xs transition"
+            className="flex-1 py-2.5 px-4 bg-[#C94C5A] hover:bg-[#A93647] text-white text-xs font-bold rounded-xl shadow-xs transition"
           >
             Replace & Add Dish
           </button>

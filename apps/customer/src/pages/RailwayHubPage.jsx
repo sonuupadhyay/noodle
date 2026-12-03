@@ -241,21 +241,21 @@ export default function RailwayHubPage() {
   }, [activeTab, autoRefresh, trainNumber, trackingDate, trackingVersion]);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFAFA] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Hero Banner with Official RailKit Badge */}
-        <div className="bg-gradient-to-r from-[#0C4A6E] via-[#0284C7] to-[#0ea5e9] text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden">
+        <div className="bg-gradient-to-r from-[#651B2B] via-[#8F2638] to-[#C94C5A] text-white p-6 sm:p-8 rounded-3xl shadow-panel relative overflow-hidden">
           <div className="relative z-10 max-w-3xl space-y-2">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-300 text-xs font-bold border border-white/20">
-              <Radio size={13} className="animate-pulse text-amber-300" />
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[#FCE8E8] text-xs font-bold border border-white/20">
+              <Radio size={13} className="animate-pulse text-[#F8D7DA]" />
               <span>{t('LIVE INDIAN RAILWAYS DATA FEED')}</span>
               <span className="text-white/80">• RailKit Official SDK</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-white">
               {t('Indian Railway Live Intelligence Hub')}
             </h1>
-            <p className="text-xs sm:text-sm text-sky-100 font-medium">
+            <p className="text-xs sm:text-sm text-[#FCE8E8] font-medium">
               {t('Accurate live train tracking, PNR charts, platform arrival predictions, and verified Jain food delivery at train halts.')}
             </p>
           </div>
@@ -264,7 +264,7 @@ export default function RailwayHubPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200">
+        <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none border-b border-[#F1D9DC]">
           {[
             { id: 'tracking', label: t('Live Train Tracking'), icon: Compass },
             { id: 'pnr', label: t('PNR Enquiry'), icon: ShieldCheck },
@@ -281,10 +281,10 @@ export default function RailwayHubPage() {
                   setActiveTab(tab.id);
                   setSearchParams({ tab: tab.id });
                 }}
-                className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition shrink-0 ${
+                className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shrink-0 ${
                   isActive
-                    ? 'bg-[#0284C7] text-white shadow-xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-[#8F2638] text-white shadow-xs'
+                    : 'bg-white text-[#66565A] hover:bg-[#FFF3F3] hover:text-[#24151A] border border-[#F1D9DC]'
                 }`}
               >
                 <Icon size={14} />
@@ -316,13 +316,13 @@ export default function RailwayHubPage() {
                       }}
                       onFocus={() => setShowTrainSuggestions(true)}
                       placeholder="e.g. 12952 or Tejas Rajdhani"
-                      className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                      className="w-full pl-9 pr-4 py-2 bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl text-xs font-bold text-[#171219] focus:outline-none focus:ring-2 focus:ring-[#C94C5A]"
                     />
                   </div>
 
                   {/* Autocomplete Dropdown */}
                   {showTrainSuggestions && trainSuggestions.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 max-h-56 overflow-y-auto py-1">
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#F1D9DC] rounded-2xl shadow-card z-30 max-h-56 overflow-y-auto py-1">
                       {trainSuggestions.map((item) => (
                         <button
                           key={item.trainNo || item.trainNumber}
@@ -333,13 +333,13 @@ export default function RailwayHubPage() {
                             setTrainSearchQuery(no);
                             setShowTrainSuggestions(false);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 flex items-center justify-between transition"
+                          className="w-full text-left px-3 py-2 text-xs hover:bg-[#FFF3F3] flex items-center justify-between transition"
                         >
                           <div>
-                            <span className="font-mono font-bold text-[#0284C7]">{item.trainNo || item.trainNumber}</span>
-                            <span className="text-slate-800 ml-2 font-medium">{item.trainName}</span>
+                            <span className="font-mono font-bold text-[#8F2638]">{item.trainNo || item.trainNumber}</span>
+                            <span className="text-[#24151A] ml-2 font-medium">{item.trainName}</span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-semibold">{item.trainType}</span>
+                          <span className="text-[10px] text-[#94858A] font-semibold">{item.trainType}</span>
                         </button>
                       ))}
                     </div>
@@ -358,7 +358,7 @@ export default function RailwayHubPage() {
                       value={trackingDate}
                       onChange={(e) => setTrackingDate(e.target.value)}
                       placeholder="Today / DD-MM-YYYY"
-                      className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                      className="w-full pl-9 pr-4 py-2 bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl text-xs font-bold text-[#171219] focus:outline-none focus:ring-2 focus:ring-[#C94C5A]"
                     />
                   </div>
                 </div>
@@ -368,12 +368,12 @@ export default function RailwayHubPage() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     {t('API Version')}
                   </label>
-                  <div className="inline-flex items-center w-full bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                  <div className="inline-flex items-center w-full bg-[#FFF3F3] p-0.5 rounded-xl border border-[#F1D9DC]">
                     <button
                       type="button"
                       onClick={() => setTrackingVersion('V1')}
                       className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${
-                        trackingVersion === 'V1' ? 'bg-[#0284C7] text-white shadow-xs' : 'text-slate-600'
+                        trackingVersion === 'V1' ? 'bg-[#8F2638] text-white shadow-xs' : 'text-[#66565A]'
                       }`}
                     >
                       V1
@@ -382,7 +382,7 @@ export default function RailwayHubPage() {
                       type="button"
                       onClick={() => setTrackingVersion('V2')}
                       className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${
-                        trackingVersion === 'V2' ? 'bg-[#0284C7] text-white shadow-xs' : 'text-slate-600'
+                        trackingVersion === 'V2' ? 'bg-[#8F2638] text-white shadow-xs' : 'text-[#66565A]'
                       }`}
                     >
                       V2
@@ -395,7 +395,7 @@ export default function RailwayHubPage() {
                   <button
                     onClick={() => handleFetchTracking(false)}
                     disabled={trackingLoading}
-                    className="w-full py-2 bg-[#0284C7] hover:bg-sky-700 text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow-xs transition"
+                    className="w-full py-2 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow-xs transition"
                   >
                     <RefreshCw size={13} className={trackingLoading ? 'animate-spin' : ''} />
                     <span>{t('Track Live')}</span>
@@ -423,7 +423,7 @@ export default function RailwayHubPage() {
                     type="checkbox"
                     checked={autoRefresh}
                     onChange={(e) => setAutoRefresh(e.target.checked)}
-                    className="rounded text-[#0284C7] focus:ring-[#0284C7]"
+                    className="rounded text-[#C94C5A] focus:ring-[#C94C5A] accent-[#C94C5A]"
                   />
                   <span className="text-xs font-semibold text-slate-700">{t('Auto-refresh (every 60s)')}</span>
                 </label>
@@ -432,9 +432,9 @@ export default function RailwayHubPage() {
 
             {/* Tracking Result View */}
             {trackingLoading && (
-              <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-3">
-                <RefreshCw size={36} className="text-[#0284C7] animate-spin mx-auto" />
-                <p className="text-xs font-bold text-slate-700">{t('Retrieving live train GPS position & platform halts...')}</p>
+              <div className="bg-white p-12 rounded-3xl border border-[#F1D9DC] text-center space-y-3">
+                <RefreshCw size={36} className="text-[#C94C5A] animate-spin mx-auto" />
+                <p className="text-xs font-bold text-[#24151A]">{t('Retrieving live train GPS position & platform halts...')}</p>
               </div>
             )}
 
@@ -489,31 +489,31 @@ export default function RailwayHubPage() {
                   </div>
 
                   {/* Current / Next Station */}
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <div className="bg-white p-4 rounded-2xl border border-[#F1D9DC] shadow-xs">
+                    <span className="text-[10px] font-bold text-[#94858A] uppercase tracking-wider block">
                       {t('Next Upcoming Station')}
                     </span>
-                    <p className="text-sm font-bold text-[#0284C7] mt-1">
+                    <p className="text-sm font-bold text-[#8F2638] mt-1">
                       {trackingData.nextStationName || trackingData.currentStationName || 'In Transit'}
                     </p>
-                    <span className="text-[10px] text-slate-500 block mt-1">
+                    <span className="text-[10px] text-[#66565A] block mt-1">
                       {trackingData.distanceCovered ? `${trackingData.distanceCovered} km covered` : 'En route'}
                     </span>
                   </div>
 
                   {/* Food Ordering Callout */}
-                  <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-2xl border border-amber-200 shadow-xs flex flex-col justify-between">
+                  <div className="bg-[#FFF3F3] p-4 rounded-2xl border border-[#F1D9DC] shadow-xs flex flex-col justify-between">
                     <div>
-                      <span className="text-[10px] font-bold text-amber-900 uppercase tracking-wider block">
+                      <span className="text-[10px] font-bold text-[#8F2638] uppercase tracking-wider block">
                         {t('Seat Delivery Available')}
                       </span>
-                      <p className="text-xs font-bold text-slate-900 mt-0.5">
+                      <p className="text-xs font-bold text-[#24151A] mt-0.5">
                         {t('Pure Jain Satvik Meals')}
                       </p>
                     </div>
                     <Link
                       to={`/explore?trainNumber=${trainNumber}`}
-                      className="mt-2 text-center py-1.5 px-3 bg-[#0284C7] hover:bg-sky-700 text-white font-bold rounded-xl text-xs transition shadow-xs"
+                      className="mt-2 text-center py-1.5 px-3 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold rounded-xl text-xs transition shadow-xs"
                     >
                       {t('Order for this Train')} &rarr;
                     </Link>
@@ -522,16 +522,16 @@ export default function RailwayHubPage() {
 
                 {/* Station Timeline */}
                 {Array.isArray(trackingData.stations || trackingData.route) && (
-                  <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-                    <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-2">
-                      <Clock size={16} className="text-[#0284C7]" />
+                  <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
+                    <h3 className="font-bold text-sm text-[#24151A] flex items-center space-x-2">
+                      <Clock size={16} className="text-[#C94C5A]" />
                       <span>{t('Live Station Halt Timeline')}</span>
                     </h3>
 
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className="border-b border-slate-100 text-slate-400 text-[10px] uppercase font-bold">
+                          <tr className="border-b border-[#F1D9DC] text-[#94858A] text-[10px] uppercase font-bold">
                             <th className="pb-2">Station</th>
                             <th className="pb-2">Sched Arrival</th>
                             <th className="pb-2">Actual / Expected</th>
@@ -540,27 +540,27 @@ export default function RailwayHubPage() {
                             <th className="pb-2">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                        <tbody className="divide-y divide-[#F1D9DC]/60 font-medium text-[#66565A]">
                           {(trackingData.stations || trackingData.route).map((stn, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50">
-                              <td className="py-2.5 font-bold text-slate-900">
+                            <tr key={idx} className="hover:bg-[#FFF3F3]">
+                              <td className="py-2.5 font-bold text-[#24151A]">
                                 {stn.stationName || stn.name || stn.stationCode} ({stn.stationCode || stn.code})
                               </td>
                               <td className="py-2.5 font-mono">{stn.scheduledArrival || stn.schArrival || '--'}</td>
-                              <td className="py-2.5 font-mono text-[#0284C7] font-bold">
+                              <td className="py-2.5 font-mono text-[#8F2638] font-bold">
                                 {stn.actualArrival || stn.expectedArrival || stn.actArrival || '--'}
                               </td>
                               <td className="py-2.5">{stn.haltMinutes || stn.halt || '0'} min</td>
-                              <td className="py-2.5 font-mono font-bold text-slate-800">
+                              <td className="py-2.5 font-mono font-bold text-[#24151A]">
                                 {stn.platform || stn.platformNumber || 'TBD'}
                               </td>
                               <td className="py-2.5">
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   stn.hasDeparted
-                                    ? 'bg-slate-100 text-slate-600'
+                                    ? 'bg-[#FFF3F3] text-[#94858A]'
                                     : stn.isCurrent
                                     ? 'bg-emerald-100 text-emerald-800 animate-pulse'
-                                    : 'bg-sky-50 text-sky-700'
+                                    : 'bg-[#FCE8E8] text-[#8F2638]'
                                 }`}>
                                   {stn.hasDeparted ? 'Departed' : stn.isCurrent ? 'Current' : 'Upcoming'}
                                 </span>
@@ -580,9 +580,9 @@ export default function RailwayHubPage() {
         {/* 2. PNR ENQUIRY VIEW */}
         {activeTab === 'pnr' && (
           <div className="space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm max-w-xl mx-auto space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <ShieldCheck size={18} className="text-[#0284C7]" />
+            <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-sm max-w-xl mx-auto space-y-4">
+              <h2 className="text-base font-bold text-[#24151A] flex items-center space-x-2">
+                <ShieldCheck size={18} className="text-[#C94C5A]" />
                 <span>{t('Check Indian Railways PNR Status')}</span>
               </h2>
 
@@ -594,17 +594,17 @@ export default function RailwayHubPage() {
                     value={pnrNumber}
                     onChange={(e) => setPnrNumber(e.target.value.replace(/\D/g, ''))}
                     placeholder="Enter 10-Digit PNR (e.g. 2415896321)"
-                    className="w-full pl-4 pr-24 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono font-bold tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                    className="w-full pl-4 pr-24 py-3 bg-[#FFFAFA] border border-[#EBD0D4] rounded-2xl text-sm font-mono font-bold tracking-wider text-[#171219] focus:outline-none focus:ring-2 focus:ring-[#C94C5A]"
                   />
                   <button
                     type="submit"
                     disabled={pnrLoading || pnrNumber.length !== 10}
-                    className="absolute right-2 top-2 bottom-2 px-4 bg-[#0284C7] hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition"
+                    className="absolute right-2 top-2 bottom-2 px-4 bg-[#C94C5A] hover:bg-[#A93647] disabled:opacity-50 text-white font-bold rounded-xl text-xs transition"
                   >
                     {pnrLoading ? <RefreshCw size={14} className="animate-spin" /> : t('Get Status')}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#94858A]">
                   {t('Live official CRIS / IRCTC passenger charting details directly from RailKit.')}
                 </p>
               </form>
@@ -619,13 +619,13 @@ export default function RailwayHubPage() {
 
             {/* PNR Result Card */}
             {pnrData && (
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-card max-w-3xl mx-auto space-y-6">
-                <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-4 gap-2">
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#F1D9DC] shadow-card max-w-3xl mx-auto space-y-6">
+                <div className="flex flex-wrap items-center justify-between border-b border-[#F1D9DC] pb-4 gap-2">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-[#0284C7] uppercase tracking-wider block">
+                    <span className="text-[10px] font-mono font-bold text-[#8F2638] uppercase tracking-wider block">
                       PNR: {pnrNumber}
                     </span>
-                    <h3 className="text-xl font-black text-slate-900 mt-0.5">
+                    <h3 className="text-xl font-black text-[#24151A] mt-0.5">
                       {pnrData.trainNumber} - {pnrData.trainName}
                     </h3>
                   </div>
@@ -681,7 +681,7 @@ export default function RailwayHubPage() {
                 <div className="pt-2">
                   <Link
                     to={`/explore?trainNumber=${pnrData.trainNumber}&coach=${pnrData.coach || pnrData.passengers?.[0]?.coach || 'B2'}&seat=${pnrData.seat || pnrData.passengers?.[0]?.seat || '34'}`}
-                    className="w-full py-3 bg-[#0284C7] hover:bg-sky-700 text-white font-bold rounded-2xl text-xs flex items-center justify-center space-x-2 transition shadow-md"
+                    className="w-full py-3 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-2 transition shadow-card"
                   >
                     <span>{t('Order Pure Jain Food for this Train & Seat')}</span>
                     <ArrowRight size={14} />
@@ -695,30 +695,30 @@ export default function RailwayHubPage() {
         {/* 3. TRAIN SCHEDULE VIEW */}
         {activeTab === 'schedule' && (
           <div className="space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center space-x-3">
+            <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-sm flex items-center space-x-3">
               <input
                 type="text"
                 value={scheduleTrainNo}
                 onChange={(e) => setScheduleTrainNo(e.target.value)}
                 placeholder="Enter Train Number (e.g. 12952)"
-                className="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                className="flex-1 px-4 py-2 bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl text-xs font-bold text-[#171219] focus:outline-none focus:ring-2 focus:ring-[#C94C5A]"
               />
               <button
                 onClick={handleFetchSchedule}
                 disabled={scheduleLoading}
-                className="px-6 py-2 bg-[#0284C7] text-white font-bold text-xs rounded-xl hover:bg-sky-700 transition"
+                className="px-6 py-2 bg-[#C94C5A] text-white font-bold text-xs rounded-xl hover:bg-[#A93647] transition"
               >
                 {scheduleLoading ? <RefreshCw size={13} className="animate-spin" /> : t('Get Schedule')}
               </button>
             </div>
 
             {scheduleData && (
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-                <div className="border-b border-slate-100 pb-3">
-                  <h3 className="font-black text-lg text-slate-900">
+              <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
+                <div className="border-b border-[#F1D9DC] pb-3">
+                  <h3 className="font-black text-lg text-[#24151A]">
                     {scheduleData.trainInfo?.train_no || scheduleTrainNo} - {scheduleData.trainInfo?.train_name}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-[#66565A] mt-0.5">
                     {scheduleData.trainInfo?.from_stn_name} ({scheduleData.trainInfo?.from_stn_code}) &rarr; {scheduleData.trainInfo?.to_stn_name} ({scheduleData.trainInfo?.to_stn_code})
                   </p>
                 </div>
@@ -727,7 +727,7 @@ export default function RailwayHubPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-100 text-slate-400 text-[10px] uppercase font-bold">
+                        <tr className="border-b border-[#F1D9DC] text-[#94858A] text-[10px] uppercase font-bold">
                           <th className="pb-2">#</th>
                           <th className="pb-2">Station Name</th>
                           <th className="pb-2">Arrival</th>
@@ -737,11 +737,11 @@ export default function RailwayHubPage() {
                           <th className="pb-2">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                      <tbody className="divide-y divide-[#F1D9DC]/60 text-[#66565A]">
                         {scheduleData.schedule.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50">
-                            <td className="py-2.5 font-mono text-slate-400">{item.sequence || idx + 1}</td>
-                            <td className="py-2.5 font-bold text-slate-900">{item.station_name} ({item.station_code})</td>
+                          <tr key={idx} className="hover:bg-[#FFF3F3]">
+                            <td className="py-2.5 font-mono text-[#94858A]">{item.sequence || idx + 1}</td>
+                            <td className="py-2.5 font-bold text-[#24151A]">{item.station_name} ({item.station_code})</td>
                             <td className="py-2.5 font-mono">{item.arrival_time || '--'}</td>
                             <td className="py-2.5 font-mono">{item.departure_time || '--'}</td>
                             <td className="py-2.5">{item.halt_minutes || 0} min</td>
@@ -749,7 +749,7 @@ export default function RailwayHubPage() {
                             <td className="py-2.5">
                               <Link
                                 to={`/explore?stationCode=${item.station_code}&trainNumber=${scheduleTrainNo}`}
-                                className="text-[11px] font-bold text-[#0284C7] hover:underline"
+                                className="text-[11px] font-bold text-[#8F2638] hover:underline"
                               >
                                 View Kitchens &rarr;
                               </Link>
@@ -768,18 +768,18 @@ export default function RailwayHubPage() {
         {/* 4. LIVE STATION BOARD & AMENITIES */}
         {activeTab === 'live_station' && (
           <div className="space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
+            <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-sm flex flex-wrap items-center gap-3">
               <input
                 type="text"
                 value={stationCode}
                 onChange={(e) => setStationCode(e.target.value.toUpperCase())}
                 placeholder="Station Code (e.g. NDLS, BPL)"
-                className="w-48 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                className="w-48 px-4 py-2 bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl text-xs font-mono font-bold text-[#171219] uppercase focus:outline-none focus:ring-2 focus:ring-[#C94C5A]"
               />
               <select
                 value={stationLiveHours}
                 onChange={(e) => setStationLiveHours(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none"
+                className="px-3 py-2 bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl text-xs font-bold text-[#171219] focus:outline-none"
               >
                 <option value="2">Next 2 Hours</option>
                 <option value="4">Next 4 Hours</option>
@@ -787,7 +787,7 @@ export default function RailwayHubPage() {
               <button
                 onClick={handleFetchStation}
                 disabled={stationLoading}
-                className="px-6 py-2 bg-[#0284C7] text-white font-bold text-xs rounded-xl hover:bg-sky-700 transition"
+                className="px-6 py-2 bg-[#C94C5A] text-white font-bold text-xs rounded-xl hover:bg-[#A93647] transition"
               >
                 {stationLoading ? <RefreshCw size={13} className="animate-spin" /> : t('Check Station Board')}
               </button>
@@ -795,21 +795,21 @@ export default function RailwayHubPage() {
 
             {/* Station Amenities Card */}
             {stationAmenities && (
-              <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div className="bg-white p-5 rounded-3xl border border-[#F1D9DC] shadow-xs grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 font-semibold block">{t('Station Category')}</span>
-                  <span className="font-bold text-slate-800">{stationAmenities.stationCategory || 'NSG1'}</span>
+                  <span className="text-[#94858A] font-semibold block">{t('Station Category')}</span>
+                  <span className="font-bold text-[#24151A]">{stationAmenities.stationCategory || 'NSG1'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-semibold block">{t('Platforms')}</span>
-                  <span className="font-bold text-slate-800">{stationAmenities.platforms || '16'}</span>
+                  <span className="text-[#94858A] font-semibold block">{t('Platforms')}</span>
+                  <span className="font-bold text-[#24151A]">{stationAmenities.platforms || '16'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-semibold block">{t('Daily Passengers')}</span>
-                  <span className="font-bold text-slate-800">{stationAmenities.dailyPassengerCount ? stationAmenities.dailyPassengerCount.toLocaleString() : '500,000+'}</span>
+                  <span className="text-[#94858A] font-semibold block">{t('Daily Passengers')}</span>
+                  <span className="font-bold text-[#24151A]">{stationAmenities.dailyPassengerCount ? stationAmenities.dailyPassengerCount.toLocaleString() : '500,000+'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-semibold block">{t('Certified Jain Kitchens')}</span>
+                  <span className="text-[#94858A] font-semibold block">{t('Certified Jain Kitchens')}</span>
                   <span className="font-bold text-emerald-600">Active Satvik Partners</span>
                 </div>
               </div>
@@ -817,8 +817,8 @@ export default function RailwayHubPage() {
 
             {/* Live Station Board Table */}
             {stationData && (
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-                <h3 className="font-bold text-sm text-slate-900">
+              <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
+                <h3 className="font-bold text-sm text-[#24151A]">
                   {stationData.summary || `Live trains at ${stationCode}`}
                 </h3>
 
@@ -826,7 +826,7 @@ export default function RailwayHubPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-100 text-slate-400 text-[10px] uppercase font-bold">
+                        <tr className="border-b border-[#F1D9DC] text-[#94858A] text-[10px] uppercase font-bold">
                           <th className="pb-2">Train</th>
                           <th className="pb-2">Expected Arrival</th>
                           <th className="pb-2">Expected Departure</th>
@@ -834,16 +834,16 @@ export default function RailwayHubPage() {
                           <th className="pb-2">Delay</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                      <tbody className="divide-y divide-[#F1D9DC]/60 text-[#66565A]">
                         {stationData.trains.map((trn, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50">
+                          <tr key={idx} className="hover:bg-[#FFF3F3]">
                             <td className="py-2.5">
-                              <span className="font-mono font-bold text-[#0284C7]">{trn.trainNo}</span>
-                              <span className="font-bold text-slate-900 ml-2">{trn.trainName}</span>
+                              <span className="font-mono font-bold text-[#8F2638]">{trn.trainNo}</span>
+                              <span className="font-bold text-[#24151A] ml-2">{trn.trainName}</span>
                             </td>
                             <td className="py-2.5 font-mono">{trn.expectedArrival || trn.schArrival || '--'}</td>
                             <td className="py-2.5 font-mono">{trn.expectedDeparture || trn.schDeparture || '--'}</td>
-                            <td className="py-2.5 font-mono font-bold text-slate-800">{trn.platform || 'TBD'}</td>
+                            <td className="py-2.5 font-mono font-bold text-[#24151A]">{trn.platform || 'TBD'}</td>
                             <td className="py-2.5">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 (trn.delayMinutes || 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
@@ -866,17 +866,17 @@ export default function RailwayHubPage() {
         {activeTab === 'cancelled' && (
           <div className="space-y-6">
             {cancelledLoading && (
-              <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-3">
-                <RefreshCw size={36} className="text-[#0284C7] animate-spin mx-auto" />
-                <p className="text-xs font-bold text-slate-700">{t('Fetching today\'s cancelled & diverted trains bulletin...')}</p>
+              <div className="bg-white p-12 rounded-3xl border border-[#F1D9DC] text-center space-y-3">
+                <RefreshCw size={36} className="text-[#C94C5A] animate-spin mx-auto" />
+                <p className="text-xs font-bold text-[#24151A]">{t('Fetching today\'s cancelled & diverted trains bulletin...')}</p>
               </div>
             )}
 
             {cancelledData?.summary && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-xs">
-                  <span className="text-slate-400 text-[10px] font-bold uppercase">{t('Total Affected')}</span>
-                  <p className="text-xl font-black text-slate-900 mt-1">{cancelledData.summary.total || 0}</p>
+                <div className="bg-white p-4 rounded-2xl border border-[#F1D9DC] text-center shadow-xs">
+                  <span className="text-[#94858A] text-[10px] font-bold uppercase">{t('Total Affected')}</span>
+                  <p className="text-xl font-black text-[#24151A] mt-1">{cancelledData.summary.total || 0}</p>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-red-200 text-center shadow-xs bg-red-50/30">
                   <span className="text-red-500 text-[10px] font-bold uppercase">{t('Fully Cancelled')}</span>
@@ -886,9 +886,9 @@ export default function RailwayHubPage() {
                   <span className="text-amber-500 text-[10px] font-bold uppercase">{t('Diverted')}</span>
                   <p className="text-xl font-black text-amber-600 mt-1">{cancelledData.summary.diverted || 0}</p>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-sky-200 text-center shadow-xs bg-sky-50/30">
-                  <span className="text-sky-500 text-[10px] font-bold uppercase">{t('Rescheduled')}</span>
-                  <p className="text-xl font-black text-[#0284C7] mt-1">{cancelledData.summary.rescheduled || 0}</p>
+                <div className="bg-white p-4 rounded-2xl border border-[#F1D9DC] text-center shadow-xs bg-[#FFF3F3]">
+                  <span className="text-[#8F2638] text-[10px] font-bold uppercase">{t('Rescheduled')}</span>
+                  <p className="text-xl font-black text-[#C94C5A] mt-1">{cancelledData.summary.rescheduled || 0}</p>
                 </div>
               </div>
             )}

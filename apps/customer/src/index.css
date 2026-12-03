@@ -2,6 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --primary: #C94C5A;
+  --primary-hover: #A93647;
+  --primary-light: #FCE8E8;
+  --soft-rose: #F8D7DA;
+  --secondary: #E8A0A8;
+  --burgundy: #8F2638;
+  --dark-wine: #651B2B;
+  --background: #FFFAFA;
+  --background-secondary: #FFF3F3;
+  --section-bg: #FCEBEC;
+  --surface: #FFFFFF;
+  --text-primary: #171219;
+  --text-secondary: #66565A;
+  --text-muted: #94858A;
+  --heading: #24151A;
+  --border: #F1D9DC;
+  --input-border: #EBD0D4;
+  --shadow-subtle: rgba(143, 38, 56, 0.08);
+  --btn-secondary-bg: #FCE8E8;
+  --btn-secondary-text: #8F2638;
+}
+
 html {
   width: 100%;
   max-width: 100%;
@@ -20,8 +43,8 @@ body {
   padding: 0;
   box-sizing: border-box;
   font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #0f172a;
-  background-color: #ffffff;
+  color: var(--text-primary);
+  background-color: var(--background);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -55,45 +78,45 @@ html[lang="hi"] .font-display {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* QUREO Reference Smooth Gradient Background with Dark Fading Edges */
+/* Pavitra Jain Meals Premium Warm-White-to-Light-Rose Hero Gradient */
 .qureo-light-hero {
-  background-color: #ffffff;
+  background-color: var(--background);
   background-image: 
-    /* Top-right deep cyan glow extending down the right side */
-    radial-gradient(ellipse 70% 60% at 98% 30%, rgba(6, 182, 212, 0.42) 0%, rgba(34, 211, 238, 0.28) 32%, rgba(56, 189, 248, 0.12) 58%, transparent 72%),
-    /* Left side sky-blue glow fading towards center */
-    radial-gradient(ellipse 55% 45% at 0% 25%, rgba(56, 189, 248, 0.35) 0%, rgba(186, 230, 253, 0.22) 32%, rgba(224, 242, 254, 0.10) 55%, transparent 65%),
-    /* Ambient cyan-blue halo directly behind the phone mockup */
-    radial-gradient(circle at 76% 50%, rgba(14, 165, 233, 0.30) 0%, rgba(6, 182, 212, 0.18) 35%, rgba(99, 102, 241, 0.08) 55%, transparent 70%),
-    /* Bottom-right soft aqua wash */
-    radial-gradient(ellipse 60% 40% at 95% 85%, rgba(34, 211, 238, 0.25) 0%, rgba(207, 250, 254, 0.15) 35%, transparent 60%),
-    /* Bottom subtle transition */
-    linear-gradient(180deg, rgba(240, 249, 255, 0.4) 0%, #ffffff 45%, #ffffff 100%);
+    /* Top-right soft rose glow extending gently down the right side */
+    radial-gradient(ellipse 68% 58% at 98% 28%, rgba(232, 160, 168, 0.32) 0%, rgba(248, 215, 218, 0.24) 34%, rgba(252, 232, 232, 0.14) 58%, transparent 74%),
+    /* Left side delicate blush-rose glow fading towards center */
+    radial-gradient(ellipse 52% 44% at 0% 24%, rgba(248, 215, 218, 0.28) 0%, rgba(252, 232, 232, 0.18) 36%, rgba(255, 243, 243, 0.10) 58%, transparent 68%),
+    /* Ambient rose halo softly illuminating the phone mockup */
+    radial-gradient(circle at 76% 50%, rgba(201, 76, 90, 0.12) 0%, rgba(232, 160, 168, 0.16) 36%, rgba(252, 235, 236, 0.10) 58%, transparent 72%),
+    /* Bottom-right subtle rose wash */
+    radial-gradient(ellipse 58% 38% at 94% 85%, rgba(248, 215, 218, 0.22) 0%, rgba(252, 235, 236, 0.12) 40%, transparent 64%),
+    /* Warm-white to light-rose vertical base */
+    linear-gradient(180deg, rgba(255, 243, 243, 0.65) 0%, #FFFAFA 48%, #FFFFFF 100%);
   position: relative;
 }
 
-/* QUREO Floating Search Box with Glowing Cyan-Blue Ambient Shadow */
+/* Floating Search Card with Soft Rose-Tinted Shadow */
 .qureo-search-box {
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(224, 242, 254, 0.95);
+  border: 1px solid var(--border);
   box-shadow: 
-    0 18px 45px -10px rgba(0, 180, 216, 0.28),
-    0 0 32px -4px rgba(56, 189, 248, 0.22),
-    0 4px 12px rgba(15, 23, 42, 0.04);
+    0 18px 44px -12px rgba(143, 38, 56, 0.14),
+    0 0 30px -6px rgba(232, 160, 168, 0.22),
+    0 4px 12px rgba(143, 38, 56, 0.05);
 }
 
-/* QUREO Angled Ribbon Badges (Report Analysis & Family Expenses) */
+/* Angled Burgundy-to-Rose Ribbon Badges */
 .qureo-ribbon-badge {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, var(--burgundy) 0%, var(--primary) 100%);
   color: #ffffff;
   font-weight: 700;
   font-size: 11px;
   line-height: 1;
   padding: 6.5px 14px;
   border-radius: 4px;
-  box-shadow: 0 4px 15px rgba(29, 78, 216, 0.35);
+  box-shadow: 0 6px 18px rgba(143, 38, 56, 0.28);
   transform: rotate(-6deg) skewX(-16deg);
   display: inline-flex;
   align-items: center;
@@ -107,15 +130,15 @@ html[lang="hi"] .font-display {
 }
 
 .qureo-glass-card {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--border);
 }
 
 /* Phone Mockup Styling */
 .phone-mockup-frame {
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 25px 60px -15px rgba(101, 27, 43, 0.22), 0 0 0 1px rgba(101, 27, 43, 0.12);
 }
 
 /* Micro Pill Tag Badge */
@@ -135,18 +158,18 @@ html[lang="hi"] .font-display {
   animation: fadeIn 0.2s ease-out forwards;
 }
 
-/* Custom Sleek Scrollbar */
+/* Custom Sleek Rose Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--background-secondary);
 }
 ::-webkit-scrollbar-thumb {
-  background: #93c7ff;
+  background: var(--secondary);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #387ef5;
+  background: var(--primary);
 }

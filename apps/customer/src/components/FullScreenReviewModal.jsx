@@ -376,7 +376,7 @@ export default function FullScreenReviewModal({
           onClick={onClose}
           className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition active:scale-95 shadow-2xs"
         >
-          <ArrowLeft size={16} className="text-[#1d4ed8]" />
+          <ArrowLeft size={16} className="text-[#8F2638]" />
           <span>Back to Food Menu</span>
         </button>
 
@@ -416,7 +416,7 @@ export default function FullScreenReviewModal({
       {/* ============================================================== */}
       {/* FULL-SCREEN SCROLLABLE CONTENT BODY */}
       {/* ============================================================== */}
-      <main className="flex-1 overflow-y-auto bg-[#F8FAFC]">
+      <main className="flex-1 overflow-y-auto bg-[#FFFAFA]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
           {/* DISH OVERVIEW HERO CARD */}
           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row gap-6 items-start">
@@ -641,7 +641,7 @@ export default function FullScreenReviewModal({
                     </p>
                     <a
                       href="/login"
-                      className="inline-block px-5 py-2 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs rounded-full shadow-xs transition"
+                      className="inline-block px-5 py-2 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-xs transition"
                     >
                       Log In to Review
                     </a>
@@ -877,9 +877,9 @@ export default function FullScreenReviewModal({
 
             {/* Reviews Cards List */}
             {loadingReviews ? (
-              <div className="py-12 bg-white rounded-3xl border border-slate-200 text-center">
-                <Loader2 size={24} className="animate-spin text-[#1d4ed8] mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-500">Loading customer reviews...</p>
+              <div className="py-12 bg-white rounded-3xl border border-[#F1D9DC] text-center">
+                <Loader2 size={24} className="animate-spin text-[#C94C5A] mx-auto mb-2" />
+                <p className="text-xs font-semibold text-[#66565A]">Loading customer reviews...</p>
               </div>
             ) : reviews.length === 0 ? (
               <div className="py-12 bg-white rounded-3xl border border-dashed border-slate-300 text-center space-y-2">
@@ -899,7 +899,7 @@ export default function FullScreenReviewModal({
                     {/* Passenger Header */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-600 to-[#1d4ed8] text-white font-bold flex items-center justify-center text-sm shadow-xs uppercase">
+                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#C94C5A] to-[#8F2638] text-white font-bold flex items-center justify-center text-sm shadow-xs uppercase">
                           {(rev.customer?.name || 'P')[0]}
                         </div>
                         <div>
@@ -994,19 +994,19 @@ export default function FullScreenReviewModal({
 
                     {/* Official Admin Response */}
                     {rev.adminReply && (
-                      <div className="p-3.5 bg-sky-50/80 border-l-4 border-[#0284C7] rounded-r-2xl space-y-1">
+                      <div className="p-3.5 bg-[#FFF3F3] border-l-4 border-[#8F2638] rounded-r-2xl space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-sky-950 flex items-center gap-1.5">
-                            <ShieldCheck size={14} className="text-[#0284C7]" />
+                          <span className="font-bold text-[#24151A] flex items-center gap-1.5">
+                            <ShieldCheck size={14} className="text-[#8F2638]" />
                             <span>Official Admin Response — Pavitra Jain Meals Support</span>
                           </span>
                           {rev.adminRepliedAt && (
-                            <span className="text-[10px] text-sky-800 font-mono">
+                            <span className="text-[10px] text-[#8F2638] font-mono">
                               {new Date(rev.adminRepliedAt).toLocaleDateString()}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-700 italic leading-relaxed">
+                        <p className="text-xs text-[#66565A] italic leading-relaxed">
                           "{rev.adminReply}"
                         </p>
                       </div>
@@ -1021,8 +1021,8 @@ export default function FullScreenReviewModal({
                           disabled={reactingReviewId === rev._id}
                           className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold transition ${
                             rev.userReaction === 'HELPFUL'
-                              ? 'bg-blue-600 text-white shadow-xs'
-                              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                              ? 'bg-[#C94C5A] text-white shadow-xs'
+                              : 'bg-[#FFF3F3] hover:bg-[#FCE8E8] text-[#66565A]'
                           }`}
                         >
                           <ThumbsUp size={12} />

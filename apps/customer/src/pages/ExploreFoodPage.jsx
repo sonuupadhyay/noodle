@@ -284,7 +284,7 @@ export default function ExploreFoodPage() {
 
         <button
           onClick={openDrawer}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 bg-[#1d4ed8] text-white text-xs font-bold rounded-full shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:bg-[#1e40af] hover:-translate-y-0.5 active:scale-95 transition-all self-start"
+          className="inline-flex items-center space-x-2 px-5 py-2.5 bg-[#C94C5A] text-white text-xs font-bold rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:bg-[#A93647] hover:-translate-y-0.5 active:scale-95 transition-all self-start"
         >
           <ShoppingBag size={15} />
           <span>Go to Cart</span>
@@ -293,22 +293,22 @@ export default function ExploreFoodPage() {
 
       {/* Journey Banner if Railway Journey Session Exists */}
       {journeySession && (
-        <div className="bg-sky-50 border border-sky-200/90 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
+        <div className="bg-[#FFF3F3] border border-[#F1D9DC] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#C94C5A] text-white flex items-center justify-center shrink-0">
               <Train size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-800 px-2 py-0.5 bg-sky-100 rounded-md">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8F2638] px-2 py-0.5 bg-[#FCE8E8] rounded-md">
                   Active Railway Journey
                 </span>
-                <span className="text-xs font-bold text-slate-800">
+                <span className="text-xs font-bold text-[#24151A]">
                   {journeySession.trainNumber} - {journeySession.trainName}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Delivering to Coach <span className="font-bold text-blue-700">{journeySession.coach}</span>, Berth <span className="font-bold text-blue-700">{journeySession.seat}</span> • Passenger: <span className="font-semibold text-slate-900">{journeySession.passengerName}</span>
+              <p className="text-xs text-[#66565A] mt-0.5">
+                Delivering to Coach <span className="font-bold text-[#8F2638]">{journeySession.coach}</span>, Berth <span className="font-bold text-[#8F2638]">{journeySession.seat}</span> • Passenger: <span className="font-semibold text-[#24151A]">{journeySession.passengerName}</span>
                 {stationCode && <span> • Delivery at: <span className="font-bold text-emerald-700">{stationCode}</span></span>}
               </p>
             </div>
@@ -330,7 +330,7 @@ export default function ExploreFoodPage() {
       )}
 
       {/* Filter & Search Bar - Qureo White Panel */}
-      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
           <form onSubmit={(e) => { e.preventDefault(); fetchFoods(); }} className="relative w-full md:w-80">
             <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
@@ -480,7 +480,7 @@ export default function ExploreFoodPage() {
             const discountPercent = hasDiscount ? Math.round((savingsPaise / food.pricePaise) * 100) : 0;
 
             return (
-              <div key={food._id} className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col justify-between hover:shadow-[0_20px_50px_-20px_rgba(34,94,223,0.18)] hover:border-brand-200 hover:-translate-y-1.5 transition-all duration-200 group">
+              <div key={food._id} className="bg-white rounded-2xl border border-[#F1D9DC] shadow-card overflow-hidden flex flex-col justify-between hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-1.5 transition-all duration-200 group">
                 <div>
                   <div className="h-48 relative bg-slate-100 overflow-hidden">
                     <img 
@@ -585,10 +585,10 @@ export default function ExploreFoodPage() {
                   <button
                     onClick={() => handleAddToCart(food, 1)}
                     disabled={addingFoodId === food._id}
-                    className={`px-4.5 py-2 rounded-full text-xs font-bold transition-all duration-200 flex items-center space-x-1.5 shadow-xs ${
+                    className={`px-4.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center space-x-1.5 shadow-xs ${
                       addingFoodId === food._id
                         ? 'bg-emerald-600 text-white scale-105'
-                        : 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:-translate-y-0.5 active:scale-95'
+                        : 'bg-[#C94C5A] hover:bg-[#A93647] text-white shadow-[0_6px_16px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95'
                     }`}
                   >
                     {addingFoodId === food._id ? (
@@ -765,7 +765,7 @@ export default function ExploreFoodPage() {
                 <button
                   onClick={() => handleAddToCart(selectedFoodDetail, detailQuantity)}
                   disabled={addingFoodId === selectedFoodDetail._id}
-                  className="px-6 py-2.5 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(29,78,216,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-2 disabled:opacity-75"
+                  className="px-6 py-2.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_16px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all flex items-center space-x-2 disabled:opacity-75"
                 >
                   {addingFoodId === selectedFoodDetail._id ? (
                     <>

@@ -200,7 +200,7 @@ export default function BecomeVendorPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
               >
                 <span>{submitting ? 'Submitting Application...' : 'Submit Food Partner Application'}</span>
                 <ArrowRight size={14} />

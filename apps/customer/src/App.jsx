@@ -49,7 +49,7 @@ export default function App() {
           <CartDrawer />
           <KitchenConflictModal />
           <CartToast />
-          <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] w-full max-w-full overflow-x-hidden">
+          <div className="min-h-screen flex flex-col justify-between bg-[#FFFAFA] w-full max-w-full overflow-x-hidden">
             <Header />
             <main className="flex-1 w-full max-w-full overflow-x-hidden">
               <Routes>

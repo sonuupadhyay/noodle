@@ -52,7 +52,7 @@ export default function HowItWorksPage() {
 
       <div className="space-y-4">
         {steps.map((s) => (
-          <div key={s.num} className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] hover:shadow-[0_20px_40px_-15px_rgba(34,94,223,0.12)] hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 flex items-start space-x-4">
+          <div key={s.num} className="bg-white p-6 rounded-2xl border border-[#F1D9DC] shadow-card hover:shadow-card-hover hover:border-[#E8A0A8] hover:-translate-y-0.5 transition-all duration-200 flex items-start space-x-4">
             <div className="w-11 h-11 rounded-2xl bg-brand-50 border border-brand-200/60 text-brand-700 font-mono font-black text-base flex items-center justify-center shrink-0">
               {s.num}
             </div>
@@ -67,7 +67,7 @@ export default function HowItWorksPage() {
       <div className="text-center pt-4">
         <Link
           to="/"
-          className="inline-flex items-center space-x-2 px-7 py-3.5 bg-brand-600 hover:bg-brand-700 text-white rounded-full font-bold text-xs shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all"
+          className="inline-flex items-center space-x-2 px-7 py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white rounded-xl font-bold text-xs shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all"
         >
           <span>Find Food for My Train Now</span>
           <ArrowRight size={14} />

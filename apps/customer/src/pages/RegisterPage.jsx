@@ -127,7 +127,7 @@ export default function RegisterPage() {
 
         {/* Real-time Dynamic Auto-Login Status Banner */}
         {autoStatus && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-brand-50 to-emerald-50 border border-brand-200/60 space-y-1.5 shadow-xs animate-pulse">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FCE8E8] to-[#FFF3F3] border border-[#F1D9DC] space-y-1.5 shadow-xs animate-pulse">
             <div className="flex items-center space-x-2 text-xs font-bold text-slate-900">
               {autoStatus === 'GENERATING_OTP' && (
                 <>
@@ -210,7 +210,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+              className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
             >
               <span>{loading ? 'Sending OTP...' : 'Send OTP & Register'}</span>
               <ArrowRight size={14} />
@@ -234,7 +234,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-[0_4px_14px_-4px_rgba(34,94,223,0.5)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50"
+              className="w-full py-3.5 bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-xs rounded-xl shadow-[0_6px_18px_-4px_rgba(143,38,56,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-50"
             >
               {loading ? 'Verifying...' : 'Complete Registration'}
             </button>

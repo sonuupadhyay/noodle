@@ -96,8 +96,8 @@ export default function OrderTrackingPage() {
   if (loading || !order) {
     return (
       <div className="flex flex-col items-center justify-center py-24 space-y-3">
-        <RefreshCw size={36} className="text-[#1d4ed8] animate-spin" />
-        <p className="text-sm font-bold text-slate-700">Connecting to Real-Time Dispatch Stream...</p>
+        <RefreshCw size={36} className="text-[#C94C5A] animate-spin" />
+        <p className="text-sm font-bold text-[#24151A]">Connecting to Real-Time Dispatch Stream...</p>
         <p className="text-xs text-slate-400">Loading live train order, kitchen status & runner tracking</p>
       </div>
     );
@@ -192,15 +192,15 @@ export default function OrderTrackingPage() {
       </div>
 
       {/* 4-Digit Delivery OTP Card (Crucial for passenger) */}
-      <div className="bg-gradient-to-br from-brand-50/50 via-white to-cyan-50/40 p-7 rounded-3xl border-2 border-brand-200/80 shadow-card text-center space-y-2.5">
-        <div className="inline-flex items-center space-x-1.5 px-3.5 py-1 bg-brand-100 text-brand-800 rounded-full text-xs font-mono font-bold tracking-wider">
+      <div className="bg-gradient-to-br from-[#FCE8E8]/70 via-white to-[#FFF3F3] p-7 rounded-3xl border-2 border-[#E8A0A8] shadow-card text-center space-y-2.5">
+        <div className="inline-flex items-center space-x-1.5 px-3.5 py-1 bg-[#FCE8E8] text-[#8F2638] rounded-full text-xs font-mono font-bold tracking-wider">
           <ShieldCheck size={14} />
           <span>PASSENGER DELIVERY OTP</span>
         </div>
-        <p className="text-xs text-slate-600 font-medium max-w-md mx-auto">
+        <p className="text-xs text-[#66565A] font-medium max-w-md mx-auto">
           Share this 4-digit code with our station delivery partner when they reach your train coach:
         </p>
-        <div className="text-3xl sm:text-4xl font-mono font-black tracking-widest text-brand-600 py-1">
+        <div className="text-3xl sm:text-4xl font-mono font-black tracking-widest text-[#8F2638] py-1">
           {order.deliveryOTP?.devDisplayOtp || '••••'}
         </div>
         <p className="text-[11px] text-slate-400 font-medium">
@@ -260,17 +260,17 @@ export default function OrderTrackingPage() {
       </div>
 
       {/* Real-Time Indian Railways Live Train Running Status */}
-      <div className="bg-gradient-to-r from-sky-50 via-white to-blue-50 p-6 rounded-3xl border border-sky-200 shadow-xs space-y-3">
+      <div className="bg-gradient-to-r from-[#FFF3F3] via-white to-[#FCEBEC]/60 p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-[#C94C5A] text-white flex items-center justify-center shadow-xs">
               <Train size={16} />
             </div>
             <div>
-              <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wider block font-mono">
+              <span className="text-[10px] font-bold text-[#8F2638] uppercase tracking-wider block font-mono">
                 LIVE TRAIN GPS & RUNNING STATUS
               </span>
-              <h4 className="font-bold text-xs sm:text-sm text-slate-900">
+              <h4 className="font-bold text-xs sm:text-sm text-[#24151A]">
                 Train {order.trainNumber} - {order.trainName}
               </h4>
             </div>
@@ -278,7 +278,7 @@ export default function OrderTrackingPage() {
 
           <Link
             to={`/railway?tab=tracking&trainNumber=${order.trainNumber}`}
-            className="text-xs font-bold text-[#0284C7] hover:underline flex items-center space-x-1"
+            className="text-xs font-bold text-[#8F2638] hover:underline flex items-center space-x-1"
           >
             <span>Live Timetable</span>
             <ArrowRight size={13} />
@@ -333,7 +333,7 @@ export default function OrderTrackingPage() {
             </span>
             <p className="font-bold text-slate-900 text-sm">{order.deliveryPartner.fullName || 'Platform Runner'}</p>
             <p className="text-[11px] text-slate-500 font-mono">Vehicle: {order.deliveryPartner.vehicle?.type || 'Two Wheeler'} • {order.deliveryPartner.vehicle?.model || 'Runner'}</p>
-            <span className="inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-full border border-blue-200">
+            <span className="inline-block px-2 py-0.5 bg-[#FCE8E8] text-[#8F2638] text-[10px] font-bold rounded-full border border-[#F1D9DC]">
               Platform Delivery Runner Assigned
             </span>
           </div>
@@ -393,9 +393,9 @@ export default function OrderTrackingPage() {
                   <span className="font-mono font-semibold">{trackSummary.formatted.feeGst}</span>
                 </div>
               )}
-              <div className="border-t border-slate-200 pt-3 flex justify-between font-bold text-sm text-slate-900">
+              <div className="border-t border-[#F1D9DC] pt-3 flex justify-between font-bold text-sm text-[#24151A]">
                 <span className="font-sans">Grand Total Paid:</span>
-                <span className="font-mono text-base text-[#1d4ed8]">{trackSummary.formatted.grandTotal}</span>
+                <span className="font-mono text-base text-[#8F2638]">{trackSummary.formatted.grandTotal}</span>
               </div>
             </div>
           );

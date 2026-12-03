@@ -23,7 +23,7 @@ export default function OrderPriceSummary({
   const isDiscountPositive = summary.totalDiscountPaise > 0;
 
   return (
-    <div className={`bg-white p-6 rounded-3xl border border-slate-200/80 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.06)] space-y-4 text-xs ${className}`}>
+    <div className={`bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-card space-y-4 text-xs ${className}`}>
       {/* Title */}
       <h3 className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-3 flex items-center justify-between">
         <span>{title}</span>
@@ -115,7 +115,7 @@ export default function OrderPriceSummary({
           {/* 5. Grand Total Payable */}
           <div className="flex justify-between items-baseline font-bold">
             <span className="text-slate-900 text-sm">Grand Total Payable:</span>
-            <span className="font-mono text-lg text-[#1d4ed8]">
+            <span className="font-mono text-lg text-[#8F2638]">
               {summary.formatted.grandTotal}
             </span>
           </div>

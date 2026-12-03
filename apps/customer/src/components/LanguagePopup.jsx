@@ -24,9 +24,9 @@ export default function LanguagePopup() {
       aria-modal="true"
       aria-labelledby="lang-popup-title"
     >
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-        {/* Top Brand Banner - Qureo Midnight Deep Gradient */}
-        <div className="bg-[linear-gradient(165deg,#081426_0%,#1e45b2_62%,#0fb5af_170%)] text-white px-6 py-5 relative border-b border-white/10">
+      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#F1D9DC] overflow-hidden">
+        {/* Top Brand Banner - Deep Wine to Primary Red Gradient */}
+        <div className="bg-[linear-gradient(155deg,#651B2B_0%,#8F2638_55%,#C94C5A_125%)] text-white px-6 py-5 relative border-b border-white/10">
           <button
             type="button"
             onClick={closeLanguageModal}
@@ -37,11 +37,11 @@ export default function LanguagePopup() {
           </button>
 
           <div className="flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-cyan-300 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-[#FCE8E8] shrink-0">
               <Globe size={22} />
             </div>
             <div>
-              <span className="inline-flex items-center space-x-1 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+              <span className="inline-flex items-center space-x-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F8D7DA]">
                 <Sparkles size={11} />
                 <span>Jain Rail Bhojan • जैन रेल भोजन</span>
               </span>
