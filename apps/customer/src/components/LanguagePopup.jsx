@@ -43,10 +43,10 @@ export default function LanguagePopup() {
             <div>
               <span className="inline-flex items-center space-x-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F8D7DA]">
                 <Sparkles size={11} />
-                <span>Noodle • शुद्ध जैन भोजन</span>
+                <span>{language === 'hi' ? 'नूडल • शुद्ध जैन भोजन' : 'Noodle • Pure Jain Meals'}</span>
               </span>
               <h2 id="lang-popup-title" className="text-lg font-bold font-display leading-snug mt-0.5 text-white">
-                Choose Language / भाषा चुनें
+                {language === 'hi' ? 'अपनी भाषा चुनें' : 'Choose Your Language'}
               </h2>
             </div>
           </div>
@@ -55,10 +55,9 @@ export default function LanguagePopup() {
         {/* Body */}
         <div className="p-6 bg-slate-50/70 space-y-4">
           <p className="text-xs text-slate-600 text-center leading-relaxed">
-            Select your preferred language. All UI text translates in real time — you can switch anytime from the top bar.
-            <span className="block mt-1 font-medium text-brand-700">
-              अपनी पसंदीदा भाषा चुनें। पूरा ऐप तुरंत रीयल-टाइम में अनुवादित हो जाएगा।
-            </span>
+            {language === 'hi'
+              ? 'अपनी पसंदीदा भाषा चुनें। पूरा ऐप तुरंत रीयल-टाइम में अनुवादित हो जाएगा — आप ऊपर बार से कभी भी बदल सकते हैं।'
+              : 'Select your preferred language. All UI text translates in real time — you can switch anytime from the top bar.'}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -105,10 +104,10 @@ export default function LanguagePopup() {
               <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-lg flex items-center justify-center mb-3 group-hover:scale-105 transition">
                 अ
               </div>
-              <div className="font-bold text-base text-slate-900">हिन्दी (Hindi)</div>
+              <div className="font-bold text-base text-slate-900">हिन्दी</div>
               <div className="text-[11px] font-semibold text-slate-500 mt-0.5">हिन्दी में जारी रखें</div>
               <div className="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-400">
-                ट्रेन में शुद्ध जैन सात्विक भोजन
+                शुद्ध जैन सात्विक भोजन तेज़ डिलीवरी
               </div>
             </button>
           </div>
@@ -119,7 +118,7 @@ export default function LanguagePopup() {
               onClick={closeLanguageModal}
               className="text-[11px] font-semibold text-slate-500 hover:text-brand-600 transition underline underline-offset-2"
             >
-              Keep {language === 'hi' ? 'हिन्दी' : 'English'} & continue →
+              {language === 'hi' ? 'हिन्दी में जारी रखें →' : 'Keep English & continue →'}
             </button>
           </div>
         </div>

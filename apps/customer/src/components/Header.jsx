@@ -158,7 +158,7 @@ export default function Header() {
               <MapPin size={17} />
             </button>
 
-            <div className="hidden sm:flex items-center bg-[#FFF3F3] border border-[#F1D9DC] rounded-full p-0.5 text-xs font-semibold">
+            <div data-no-translate="true" className="hidden sm:flex items-center bg-[#FFF3F3] border border-[#F1D9DC] rounded-full p-0.5 text-xs font-semibold">
               <Globe size={13} className="text-[#8F2638] ml-2 mr-1" />
               <button
                 type="button"
@@ -248,6 +248,28 @@ export default function Header() {
             <Link to="/become-vendor" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Become a Restaurant Partner</Link>
             <Link to="/become-delivery-partner" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Become a Delivery Partner</Link>
             <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Contact Support</Link>
+            <div data-no-translate="true" className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFF3F3] border border-[#F1D9DC]">
+              <span className="text-xs font-bold text-[#66565A] flex items-center gap-1.5">
+                <Globe size={14} className="text-[#8F2638]" />
+                {language === 'hi' ? 'भाषा चुनें' : 'Language'}
+              </span>
+              <div className="flex items-center bg-white border border-[#F1D9DC] rounded-full p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`px-2.5 py-0.5 rounded-full transition ${language === 'en' ? 'bg-[#C94C5A] text-white' : 'text-[#66565A]'}`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('hi')}
+                  className={`px-2.5 py-0.5 rounded-full transition ${language === 'hi' ? 'bg-[#C94C5A] text-white' : 'text-[#66565A]'}`}
+                >
+                  {isTranslating ? '...' : 'हिं'}
+                </button>
+              </div>
+            </div>
             <div className="pt-2 border-t border-[#F1D9DC] flex gap-2">
               {token ? (
                 <>

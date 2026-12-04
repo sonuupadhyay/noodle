@@ -299,9 +299,11 @@ export function CartProvider({ children }) {
   useEffect(() => {
     const sock = getSocket();
     const onFeeChange = () => fetchLivePlatformFee();
+    sock.on('connect', onFeeChange);
     sock.on('platformFee:updated', onFeeChange);
     sock.on('platformFee:overrideUpdated', onFeeChange);
     return () => {
+      sock.off('connect', onFeeChange);
       sock.off('platformFee:updated', onFeeChange);
       sock.off('platformFee:overrideUpdated', onFeeChange);
     };

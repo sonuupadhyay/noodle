@@ -6,10 +6,14 @@ const LanguageContext = createContext(null);
 
 const STORAGE_LANG_KEY = 'pjm_language';
 const SESSION_POPUP_KEY = 'pjm_lang_popup_shown';
-const DYNAMIC_CACHE_KEY = 'pjm_hi_dynamic_cache_v1';
+const LEGACY_CACHE_KEY = 'pjm_hi_dynamic_cache_v1';
+const DYNAMIC_CACHE_KEY = 'pjm_hi_dynamic_cache_v2';
 
-const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'PATH', 'TEXTAREA']);
+const SKIP_TEXT_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'PATH', 'TEXTAREA', 'INPUT']);
+const SKIP_ATTR_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'PATH']);
 const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'label'];
+const TECHNICAL_ABBREVS = new Set(['KM', 'KG', 'GM', 'GMS', 'ML', 'AM', 'PM', 'IST', 'ID', 'URL', 'API', 'GPS', 'IFSC', 'GSTIN', 'FSSAI', 'EN', 'CSV', 'PDF', 'HTML', 'JSON']);
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
 
 // Persistent WeakMaps so React DOM reconciliation is never disrupted
 const originalTextMap = new WeakMap();
@@ -19,12 +23,47 @@ const appliedAttrMap = new WeakMap();
 const originalInputValueMap = new WeakMap();
 const appliedInputValueMap = new WeakMap();
 
+function isValidTranslatedHindi(orig, translated) {
+  if (!translated || typeof translated !== 'string') return false;
+  const cleanOrig = normalizeKey(orig);
+  const cleanTrans = normalizeKey(translated);
+  if (!cleanTrans || cleanTrans === cleanOrig) return false;
+  if (/[A-Za-z]/.test(cleanOrig)) {
+    return DEVANAGARI_RE.test(cleanTrans);
+  }
+  return true;
+}
+
 function loadDynamicCache() {
   try {
-    const raw = localStorage.getItem(DYNAMIC_CACHE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
+    const clean = {};
+    const rawV2 = localStorage.getItem(DYNAMIC_CACHE_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (isValidTranslatedHindi(k, v)) {
+            clean[k] = v;
+          }
+        }
+      }
+      return clean;
+    }
+
+    // One-time sanitized migration from v1 cache (drops poisoned English->English entries)
+    const rawV1 = localStorage.getItem(LEGACY_CACHE_KEY);
+    if (rawV1) {
+      const parsed = JSON.parse(rawV1);
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (isValidTranslatedHindi(k, v)) {
+            clean[k] = v;
+          }
+        }
+      }
+      localStorage.setItem(DYNAMIC_CACHE_KEY, JSON.stringify(clean));
+      localStorage.removeItem(LEGACY_CACHE_KEY);
+      return clean;
     }
   } catch {
     // ignore storage errors
@@ -54,25 +93,43 @@ function normalizeKey(str) {
   return String(str).trim().replace(/\s+/g, ' ');
 }
 
+function hasNormalizedHindi(key) {
+  if (!HI_DICTIONARY_NORMALIZED) return false;
+  if (typeof HI_DICTIONARY_NORMALIZED.has === 'function') return HI_DICTIONARY_NORMALIZED.has(key);
+  return Object.prototype.hasOwnProperty.call(HI_DICTIONARY_NORMALIZED, key);
+}
+
+function getNormalizedHindi(key) {
+  if (!HI_DICTIONARY_NORMALIZED) return null;
+  if (typeof HI_DICTIONARY_NORMALIZED.get === 'function') return HI_DICTIONARY_NORMALIZED.get(key) || null;
+  return Object.prototype.hasOwnProperty.call(HI_DICTIONARY_NORMALIZED, key)
+    ? HI_DICTIONARY_NORMALIZED[key]
+    : null;
+}
+
 function shouldSkipText(core) {
   if (!core || core.length < 2) return true;
   if (!/[A-Za-z]/.test(core)) return true;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(core)) return true;
   if (/^https?:\/\//i.test(core)) return true;
-  if (/^PJM-[A-Z0-9-]+$/i.test(core)) return true;
+  if (/^(PJM|NDL)-[A-Z0-9-]+$/i.test(core)) return true;
+  if (/^#[A-Za-z0-9_-]+$/.test(core)) return true;
+
   const normalized = normalizeKey(core);
-  if (HI_DICTIONARY[normalized] || HI_DICTIONARY_NORMALIZED.has(normalized.toLowerCase())) {
+  if (HI_DICTIONARY[normalized] || hasNormalizedHindi(normalized.toLowerCase())) {
     return false;
   }
-  if (/^[A-Z0-9#/_-]{1,6}$/.test(core)) return true;
+
+  if (TECHNICAL_ABBREVS.has(normalized.toUpperCase())) return true;
   return false;
 }
 
-function isInsideNoTranslate(node) {
+function isInsideNoTranslate(node, isAttrCheck = false) {
   let el = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
   while (el) {
     if (el.nodeType === Node.ELEMENT_NODE) {
-      if (SKIP_TAGS.has(el.tagName)) return true;
+      const skipSet = isAttrCheck ? SKIP_ATTR_TAGS : SKIP_TEXT_TAGS;
+      if (skipSet.has(el.tagName)) return true;
       if (el.getAttribute && el.getAttribute('data-no-translate') === 'true') return true;
     }
     el = el.parentElement;
@@ -115,23 +172,35 @@ export function LanguageProvider({ children }) {
   const [isTranslating, setIsTranslating] = useState(false);
 
   const dynamicCacheRef = useRef(loadDynamicCache());
-  const pendingQueueRef = useRef(new Map()); // coreText -> Set<() => void>
+  const pendingQueueRef = useRef(new Map()); // normalizedCore -> Set<(translated) => void>
   const flushTimerRef = useRef(null);
   const inFlightSetRef = useRef(new Set());
   const currentLangRef = useRef(language);
   const runIdRef = useRef(0);
   const observerRef = useRef(null);
   const isMutatingSelfRef = useRef(false);
+  const originalTitleRef = useRef(typeof document !== 'undefined' ? document.title : '');
 
   currentLangRef.current = language;
 
   const lookupLocalHindi = useCallback((core) => {
     const normalized = normalizeKey(core);
+    if (!normalized) return null;
     if (HI_DICTIONARY[normalized]) return HI_DICTIONARY[normalized];
     const lower = normalized.toLowerCase();
-    if (HI_DICTIONARY_NORMALIZED.has(lower)) return HI_DICTIONARY_NORMALIZED.get(lower);
-    if (dynamicCacheRef.current[normalized]) return dynamicCacheRef.current[normalized];
+    const mapped = getNormalizedHindi(lower);
+    if (mapped) return mapped;
+    const cached = dynamicCacheRef.current[normalized];
+    if (isValidTranslatedHindi(normalized, cached)) return cached;
     return null;
+  }, []);
+
+  const scheduleFlush = useCallback((fn, delay = 40) => {
+    if (flushTimerRef.current) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    flushTimerRef.current = setTimeout(fn, delay);
   }, []);
 
   const flushPendingTranslations = useCallback(async () => {
@@ -141,12 +210,27 @@ export function LanguageProvider({ children }) {
       return;
     }
 
+    // 1. First resolve any queued callbacks whose text is already available locally/cached
+    isMutatingSelfRef.current = true;
+    try {
+      for (const [text, cbs] of Array.from(pendingQueueRef.current.entries())) {
+        const instant = lookupLocalHindi(text);
+        if (instant) {
+          pendingQueueRef.current.delete(text);
+          cbs.forEach((applyFn) => applyFn(instant));
+        }
+      }
+    } finally {
+      isMutatingSelfRef.current = false;
+    }
+
+    // 2. Gather remaining uncached & non-in-flight entries
     const entries = Array.from(pendingQueueRef.current.entries()).filter(
       ([text]) => !inFlightSetRef.current.has(text) && !lookupLocalHindi(text)
     );
     if (entries.length === 0) return;
 
-    const batchTexts = entries.slice(0, 60).map(([text]) => text);
+    const batchTexts = entries.slice(0, 45).map(([text]) => text);
     const callbacksByText = new Map();
 
     for (const text of batchTexts) {
@@ -168,7 +252,7 @@ export function LanguageProvider({ children }) {
       let cacheDirty = false;
 
       for (const [orig, translated] of Object.entries(translations)) {
-        if (translated && typeof translated === 'string') {
+        if (isValidTranslatedHindi(orig, translated)) {
           dynamicCacheRef.current[orig] = translated;
           cacheDirty = true;
         }
@@ -178,7 +262,6 @@ export function LanguageProvider({ children }) {
         saveDynamicCache(dynamicCacheRef.current);
       }
 
-      // Only apply to DOM if still in Hindi mode and same run
       if (activeRunId === runIdRef.current && currentLangRef.current === 'hi') {
         isMutatingSelfRef.current = true;
         try {
@@ -189,24 +272,35 @@ export function LanguageProvider({ children }) {
             if (cbs) {
               cbs.forEach((applyFn) => applyFn(translated));
             }
+            const extraCbs = pendingQueueRef.current.get(text);
+            if (extraCbs) {
+              pendingQueueRef.current.delete(text);
+              extraCbs.forEach((applyFn) => applyFn(translated));
+            }
           }
         } finally {
           isMutatingSelfRef.current = false;
         }
       }
     } catch {
-      // Silently keep English fallback if offline or API unavailable
+      // Do not poison dynamicCache on transient failure
     } finally {
       batchTexts.forEach((text) => inFlightSetRef.current.delete(text));
       setIsTranslating(inFlightSetRef.current.size > 0);
-      if (pendingQueueRef.current.size > 0 && currentLangRef.current === 'hi') {
-        flushTimerRef.current = setTimeout(flushPendingTranslations, 80);
+      if (pendingQueueRef.current.size > 0 && currentLangRef.current === 'hi' && !flushTimerRef.current) {
+        flushTimerRef.current = setTimeout(flushPendingTranslations, 60);
       }
     }
   }, [lookupLocalHindi]);
 
   const queueDynamicTranslation = useCallback(
     (normalizedCore, applyFn) => {
+      const instant = lookupLocalHindi(normalizedCore);
+      if (instant) {
+        if (applyFn) applyFn(instant);
+        return;
+      }
+
       if (!pendingQueueRef.current.has(normalizedCore)) {
         pendingQueueRef.current.set(normalizedCore, new Set());
       }
@@ -215,10 +309,10 @@ export function LanguageProvider({ children }) {
       }
 
       if (!flushTimerRef.current) {
-        flushTimerRef.current = setTimeout(flushPendingTranslations, 50);
+        scheduleFlush(flushPendingTranslations, 40);
       }
     },
-    [flushPendingTranslations]
+    [lookupLocalHindi, flushPendingTranslations, scheduleFlush]
   );
 
   // Programmatic translation helper: t('English text', 'Optional Fallback')
@@ -230,7 +324,6 @@ export function LanguageProvider({ children }) {
       const normalized = normalizeKey(str);
       const instant = lookupLocalHindi(normalized);
       if (instant) return instant;
-      if (dynamicCacheRef.current[normalized]) return dynamicCacheRef.current[normalized];
       if (!shouldSkipText(normalized)) {
         queueDynamicTranslation(normalized, () => {});
       }
@@ -242,7 +335,7 @@ export function LanguageProvider({ children }) {
   const translateTextNodeToHindi = useCallback(
     (textNode) => {
       if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
-      if (isInsideNoTranslate(textNode)) return;
+      if (isInsideNoTranslate(textNode, false)) return;
 
       const currentVal = textNode.nodeValue || '';
       const lastApplied = appliedTextMap.get(textNode);
@@ -251,14 +344,19 @@ export function LanguageProvider({ children }) {
         return;
       }
 
-      originalTextMap.set(textNode, currentVal);
-
       const { leading, core, trailing } = splitWhitespace(currentVal);
       const normalized = normalizeKey(core);
+
       if (shouldSkipText(normalized)) {
-        appliedTextMap.delete(textNode);
+        // Never overwrite an English original if the node now holds pure Devanagari
+        if (!DEVANAGARI_RE.test(currentVal)) {
+          appliedTextMap.delete(textNode);
+        }
         return;
       }
+
+      // Preserve the original English value before mutating
+      originalTextMap.set(textNode, currentVal);
 
       const instantHindi = lookupLocalHindi(normalized);
       if (instantHindi) {
@@ -286,14 +384,17 @@ export function LanguageProvider({ children }) {
   const translateElementAttrsToHindi = useCallback(
     (el) => {
       if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
-      if (isInsideNoTranslate(el)) return;
+      if (isInsideNoTranslate(el, true)) return;
 
-      // Handle translatable attributes
+      // Handle translatable attributes (including INPUT and TEXTAREA placeholders)
       for (const attr of TRANSLATABLE_ATTRS) {
         if (!el.hasAttribute(attr)) continue;
         const currentVal = el.getAttribute(attr) || '';
         let appliedForEl = appliedAttrMap.get(el);
         if (appliedForEl && appliedForEl.get(attr) === currentVal) continue;
+
+        const normalized = normalizeKey(currentVal);
+        if (shouldSkipText(normalized)) continue;
 
         let origForEl = originalAttrMap.get(el);
         if (!origForEl) {
@@ -301,9 +402,6 @@ export function LanguageProvider({ children }) {
           originalAttrMap.set(el, origForEl);
         }
         origForEl.set(attr, currentVal);
-
-        const normalized = normalizeKey(currentVal);
-        if (shouldSkipText(normalized)) continue;
 
         const instantHindi = lookupLocalHindi(normalized);
         if (instantHindi) {
@@ -334,9 +432,9 @@ export function LanguageProvider({ children }) {
         const currentVal = el.value || '';
         const lastApplied = appliedInputValueMap.get(el);
         if (lastApplied === undefined || currentVal !== lastApplied) {
-          originalInputValueMap.set(el, currentVal);
           const normalized = normalizeKey(currentVal);
           if (!shouldSkipText(normalized)) {
+            originalInputValueMap.set(el, currentVal);
             const instantHindi = lookupLocalHindi(normalized);
             if (instantHindi) {
               appliedInputValueMap.set(el, instantHindi);
@@ -344,6 +442,7 @@ export function LanguageProvider({ children }) {
             } else {
               queueDynamicTranslation(normalized, (translated) => {
                 if (!el.isConnected) return;
+                if (originalInputValueMap.get(el) !== currentVal) return;
                 appliedInputValueMap.set(el, translated);
                 el.value = translated;
               });
@@ -369,7 +468,9 @@ export function LanguageProvider({ children }) {
         }
 
         if (rootNode.nodeType === Node.ELEMENT_NODE) {
-          if (isInsideNoTranslate(rootNode)) return;
+          if (isInsideNoTranslate(rootNode, false) && !['INPUT', 'TEXTAREA'].includes(rootNode.tagName)) {
+            return;
+          }
           translateElementAttrsToHindi(rootNode);
         }
 
@@ -398,6 +499,34 @@ export function LanguageProvider({ children }) {
     if (!rootNode) return;
     isMutatingSelfRef.current = true;
     try {
+      const restoreElement = (el) => {
+        const origAttrs = originalAttrMap.get(el);
+        const appAttrs = appliedAttrMap.get(el);
+        if (origAttrs && appAttrs) {
+          for (const [attr, origVal] of origAttrs.entries()) {
+            const curAttr = el.getAttribute(attr);
+            const appVal = appAttrs.get(attr);
+            if (appVal !== undefined && (curAttr === appVal || curAttr?.trim() === appVal?.trim())) {
+              el.setAttribute(attr, origVal);
+            }
+          }
+        }
+        appliedAttrMap.delete(el);
+
+        if (isTranslatableInput(el)) {
+          const origVal = originalInputValueMap.get(el);
+          const appVal = appliedInputValueMap.get(el);
+          if (origVal !== undefined && appVal !== undefined && (el.value === appVal || el.value?.trim() === appVal?.trim())) {
+            el.value = origVal;
+          }
+          appliedInputValueMap.delete(el);
+        }
+      };
+
+      if (rootNode.nodeType === Node.ELEMENT_NODE) {
+        restoreElement(rootNode);
+      }
+
       const walker = document.createTreeWalker(
         rootNode,
         NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
@@ -408,30 +537,16 @@ export function LanguageProvider({ children }) {
         if (current.nodeType === Node.TEXT_NODE) {
           const orig = originalTextMap.get(current);
           const applied = appliedTextMap.get(current);
-          if (orig !== undefined && applied !== undefined && current.nodeValue === applied) {
+          if (
+            orig !== undefined &&
+            applied !== undefined &&
+            (current.nodeValue === applied || current.nodeValue?.trim() === applied?.trim())
+          ) {
             current.nodeValue = orig;
           }
           appliedTextMap.delete(current);
         } else if (current.nodeType === Node.ELEMENT_NODE) {
-          const origAttrs = originalAttrMap.get(current);
-          const appAttrs = appliedAttrMap.get(current);
-          if (origAttrs && appAttrs) {
-            for (const [attr, origVal] of origAttrs.entries()) {
-              if (appAttrs.get(attr) === current.getAttribute(attr)) {
-                current.setAttribute(attr, origVal);
-              }
-            }
-          }
-          appliedAttrMap.delete(current);
-
-          if (isTranslatableInput(current)) {
-            const origVal = originalInputValueMap.get(current);
-            const appVal = appliedInputValueMap.get(current);
-            if (origVal !== undefined && appVal !== undefined && current.value === appVal) {
-              current.value = origVal;
-            }
-            appliedInputValueMap.delete(current);
-          }
+          restoreElement(current);
         }
         current = walker.nextNode();
       }
@@ -471,7 +586,7 @@ export function LanguageProvider({ children }) {
       // ignore
     }
 
-    const rootEl = document.getElementById('root') || document.body;
+    const rootEl = document.body || document.getElementById('root');
 
     if (observerRef.current) {
       observerRef.current.disconnect();
@@ -486,11 +601,19 @@ export function LanguageProvider({ children }) {
 
     if (language === 'en') {
       setIsTranslating(false);
+      if (originalTitleRef.current) {
+        document.title = originalTitleRef.current;
+      }
       restoreSubtreeToEnglish(rootEl);
       return;
     }
 
-    // Switch to Hindi immediately across live DOM
+    if (!originalTitleRef.current || !DEVANAGARI_RE.test(document.title)) {
+      originalTitleRef.current = document.title;
+    }
+    document.title = 'नूडल — तेज़ होम फ़ूड डिलीवरी';
+
+    // Switch to Hindi immediately across entire live DOM (including portals/modals)
     translateSubtreeToHindi(rootEl);
 
     // Observe all dynamic DOM mutations

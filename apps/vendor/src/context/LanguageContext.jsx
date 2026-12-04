@@ -52,6 +52,20 @@ function normalizeKey(str) {
   return String(str).trim().replace(/\s+/g, ' ');
 }
 
+function hasNormalizedHindi(key) {
+  if (!HI_DICTIONARY_NORMALIZED) return false;
+  if (typeof HI_DICTIONARY_NORMALIZED.has === 'function') return HI_DICTIONARY_NORMALIZED.has(key);
+  return Object.prototype.hasOwnProperty.call(HI_DICTIONARY_NORMALIZED, key);
+}
+
+function getNormalizedHindi(key) {
+  if (!HI_DICTIONARY_NORMALIZED) return null;
+  if (typeof HI_DICTIONARY_NORMALIZED.get === 'function') return HI_DICTIONARY_NORMALIZED.get(key) || null;
+  return Object.prototype.hasOwnProperty.call(HI_DICTIONARY_NORMALIZED, key)
+    ? HI_DICTIONARY_NORMALIZED[key]
+    : null;
+}
+
 function shouldSkipText(core) {
   if (!core || core.length < 2) return true;
   if (!/[A-Za-z]/.test(core)) return true;
@@ -59,7 +73,7 @@ function shouldSkipText(core) {
   if (/^https?:\/\//i.test(core)) return true;
   if (/^PJM-[A-Z0-9-]+$/i.test(core)) return true;
   const normalized = normalizeKey(core);
-  if (HI_DICTIONARY[normalized] || HI_DICTIONARY_NORMALIZED.has(normalized.toLowerCase())) {
+  if (HI_DICTIONARY[normalized] || hasNormalizedHindi(normalized.toLowerCase())) {
     return false;
   }
   if (/^[A-Z0-9#/_-]{1,6}$/.test(core)) return true;
@@ -119,7 +133,8 @@ export function LanguageProvider({ children }) {
     const normalized = normalizeKey(core);
     if (HI_DICTIONARY[normalized]) return HI_DICTIONARY[normalized];
     const lower = normalized.toLowerCase();
-    if (HI_DICTIONARY_NORMALIZED.has(lower)) return HI_DICTIONARY_NORMALIZED.get(lower);
+    const mapped = getNormalizedHindi(lower);
+    if (mapped) return mapped;
     if (dynamicCacheRef.current[normalized]) return dynamicCacheRef.current[normalized];
     return null;
   }, []);

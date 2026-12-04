@@ -33,15 +33,29 @@ async function fetchGoogleTranslate(text, targetLang) {
   }
 }
 
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+
+  async function runWorker() {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => runWorker());
+  await Promise.all(workers);
+  return results;
+}
+
 /**
- * Translate a batch of uncached strings efficiently
+ * Translate a batch of uncached strings efficiently with bounded concurrency
  */
 async function translateBatch(items, targetLang) {
   const results = {};
   if (items.length === 0) return results;
 
-  // Group into chunks under ~1000 chars using a clean numeric marker separator
-  // Numeric/bracket tokens like "\n@@99@@\n" are reliably preserved by Google Translate
   const chunks = [];
   let currentChunk = [];
   let currentLen = 0;
@@ -57,46 +71,41 @@ async function translateBatch(items, targetLang) {
   }
   if (currentChunk.length > 0) chunks.push(currentChunk);
 
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      if (chunk.length === 1) {
-        try {
-          const translated = await fetchGoogleTranslate(chunk[0], targetLang);
-          results[chunk[0]] = translated || chunk[0];
-        } catch {
-          results[chunk[0]] = chunk[0];
-        }
+  await mapWithConcurrency(chunks, 3, async (chunk) => {
+    if (chunk.length === 1) {
+      try {
+        const translated = await fetchGoogleTranslate(chunk[0], targetLang);
+        results[chunk[0]] = translated || chunk[0];
+      } catch {
+        results[chunk[0]] = chunk[0];
+      }
+      return;
+    }
+
+    const SEP = '\n[[[7890]]]\n';
+    const joined = chunk.join(SEP);
+    try {
+      const translatedJoined = await fetchGoogleTranslate(joined, targetLang);
+      const parts = translatedJoined.split(/\s*\[\[\[\s*7890\s*\]\]\]\s*/);
+      if (parts.length === chunk.length) {
+        chunk.forEach((orig, idx) => {
+          results[orig] = (parts[idx] || orig).trim();
+        });
         return;
       }
+    } catch {
+      // Fallback to individual translation below
+    }
 
-      const SEP = '\n[[[7890]]]\n';
-      const joined = chunk.join(SEP);
+    await mapWithConcurrency(chunk, 4, async (orig) => {
       try {
-        const translatedJoined = await fetchGoogleTranslate(joined, targetLang);
-        const parts = translatedJoined.split(/\s*\[\[\[\s*7890\s*\]\]\]\s*/);
-        if (parts.length === chunk.length) {
-          chunk.forEach((orig, idx) => {
-            results[orig] = (parts[idx] || orig).trim();
-          });
-          return;
-        }
+        const translated = await fetchGoogleTranslate(orig, targetLang);
+        results[orig] = translated || orig;
       } catch {
-        // Fallback to individual translation below
+        results[orig] = orig;
       }
-
-      // Fallback: translate items individually in parallel
-      await Promise.all(
-        chunk.map(async (orig) => {
-          try {
-            const translated = await fetchGoogleTranslate(orig, targetLang);
-            results[orig] = translated || orig;
-          } catch {
-            results[orig] = orig;
-          }
-        })
-      );
-    })
-  );
+    });
+  });
 
   return results;
 }
@@ -130,7 +139,7 @@ router.post('/', async (req, res) => {
           .map((t) => t.trim())
           .filter((t) => t.length > 0 && t.length <= 1200)
       )
-    ].slice(0, 80);
+    ].slice(0, 120);
 
     const translations = {};
     const uncached = [];

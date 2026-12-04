@@ -13,6 +13,8 @@ let activeBaseUrl = import.meta.env.VITE_API_BASE ||
       ? `${window.location.origin}/api`
       : `${DEFAULT_PROD_BACKEND}/api`));
 
+let lastIpv4RetryFailedAt = 0;
+
 export const API_BASE = activeBaseUrl;
 
 const api = axios.create({
@@ -44,13 +46,14 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // On localhost, retry with IPv4 127.0.0.1 if localhost resolution failed
+    // On localhost, retry with IPv4 127.0.0.1 if localhost resolution failed (throttled when backend is down)
     if (
       (!error.response || error.code === 'ERR_NETWORK') &&
       originalRequest &&
       !originalRequest._retryIpv4 &&
       isLocalhost &&
-      originalRequest.baseURL?.includes('localhost:5000')
+      originalRequest.baseURL?.includes('localhost:5000') &&
+      Date.now() - lastIpv4RetryFailedAt > 5000
     ) {
       originalRequest._retryIpv4 = true;
       const ipv4BaseUrl = `${LOCAL_IPV4_BACKEND}/api`;
@@ -61,6 +64,9 @@ api.interceptors.response.use(
         api.defaults.baseURL = activeBaseUrl;
         return fallbackRes.data;
       } catch (fallbackErr) {
+        if (!fallbackErr.response || fallbackErr.code === 'ERR_NETWORK') {
+          lastIpv4RetryFailedAt = Date.now();
+        }
         return Promise.reject(fallbackErr.response?.data || fallbackErr);
       }
     }

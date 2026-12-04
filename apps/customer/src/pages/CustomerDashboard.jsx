@@ -24,7 +24,14 @@ export default function CustomerDashboard() {
   const { refreshSavedAddresses } = useLocationContext();
 
   const [activeTab, setActiveTab] = useState('orders');
-  const [profileData, setProfileData] = useState({ user: {}, profile: {} });
+  const [profileData, setProfileData] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('pjm_customer_user') || 'null');
+      return { user: cached && typeof cached === 'object' ? cached : {}, profile: {} };
+    } catch {
+      return { user: {}, profile: {} };
+    }
+  });
   const [orders, setOrders] = useState([]);
   const [addresses, setAddresses] = useState([]);
   const [favoriteRestaurants, setFavoriteRestaurants] = useState([]);
@@ -35,6 +42,7 @@ export default function CustomerDashboard() {
   const [ticketForm, setTicketForm] = useState({ category: 'Order Support', subject: '', description: '' });
   const [profileForm, setProfileForm] = useState({ name: '', email: '' });
   const [statusMessage, setStatusMessage] = useState('');
+  const [connectionError, setConnectionError] = useState('');
 
   const loadAll = useCallback(async () => {
     try {
@@ -46,6 +54,7 @@ export default function CustomerDashboard() {
         api.get('/customer/coupons'),
         api.get('/customer/tickets')
       ]);
+      setConnectionError('');
       if (pRes?.success && pRes.data) {
         setProfileData(pRes.data);
         setProfileForm({ name: pRes.data.user?.name || '', email: pRes.data.user?.email || '' });
@@ -62,7 +71,9 @@ export default function CustomerDashboard() {
         localStorage.removeItem('pjm_customer_user');
         window.dispatchEvent(new Event('pjm_auth_changed'));
         navigate('/login?redirect=/dashboard');
+        return;
       }
+      setConnectionError('Unable to reach the Noodle backend server right now. Please make sure the backend is running on port 5000 and retry.');
     }
   }, [navigate]);
 
@@ -170,6 +181,19 @@ export default function CustomerDashboard() {
             <LogOut size={14} /> Logout
           </button>
         </div>
+
+        {connectionError && (
+          <div className="p-4 rounded-2xl bg-[#FFF3F3] border border-[#C94C5A] text-xs font-bold text-[#8F2638] flex flex-wrap items-center justify-between gap-3">
+            <span>{connectionError}</span>
+            <button
+              type="button"
+              onClick={loadAll}
+              className="px-3 py-1.5 rounded-lg bg-[#C94C5A] text-white text-xs font-bold hover:bg-[#8F2638] transition"
+            >
+              Retry Connection
+            </button>
+          </div>
+        )}
 
         {statusMessage && (
           <div className="p-3 rounded-2xl bg-[#FCE8E8] border border-[#C94C5A] text-xs font-bold text-[#8F2638]">
