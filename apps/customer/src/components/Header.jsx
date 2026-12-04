@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingBag, User, Menu, X, Globe, ChevronDown, MapPin, Navigation, Search, Check } from 'lucide-react';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
 import { useLocationContext } from '../context/LocationContext';
@@ -29,13 +30,29 @@ export default function Header() {
   const [partnerDropdownOpen, setPartnerDropdownOpen] = useState(false);
   const [citySearch, setCitySearch] = useState('');
   const [pincodeInput, setPincodeInput] = useState('');
+  const [, setAuthTick] = useState(0);
+
+  useEffect(() => {
+    const syncAuth = () => setAuthTick((t) => t + 1);
+    window.addEventListener('pjm_auth_changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('pjm_auth_changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('pjm_customer_token') : null;
   const user = JSON.parse((typeof window !== 'undefined' && localStorage.getItem('pjm_customer_user')) || '{}');
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {}
     localStorage.removeItem('pjm_customer_token');
+    localStorage.removeItem('pjm_customer_refresh_token');
     localStorage.removeItem('pjm_customer_user');
+    window.dispatchEvent(new Event('pjm_auth_changed'));
     navigate('/');
   };
 

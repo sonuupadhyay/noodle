@@ -87,8 +87,34 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
+      const refreshToken = localStorage.getItem('pjm_customer_refresh_token');
+      const reqUrl = originalRequest?.url || '';
+      const isAuthEndpoint = reqUrl.includes('/auth/refresh-token') || reqUrl.includes('/auth/logout') || reqUrl.includes('/auth/customer/login');
+
+      if (refreshToken && originalRequest && !originalRequest._retryRefresh && !isAuthEndpoint) {
+        originalRequest._retryRefresh = true;
+        try {
+          const refreshRes = await axios.post(`${activeBaseUrl}/auth/refresh-token`, { refreshToken });
+          const nextToken = refreshRes?.data?.data?.token;
+          const nextRefresh = refreshRes?.data?.data?.refreshToken;
+          if (nextToken) {
+            localStorage.setItem('pjm_customer_token', nextToken);
+            if (nextRefresh) localStorage.setItem('pjm_customer_refresh_token', nextRefresh);
+            originalRequest.headers = originalRequest.headers || {};
+            originalRequest.headers.Authorization = `Bearer ${nextToken}`;
+            window.dispatchEvent(new Event('pjm_auth_changed'));
+            const retryRes = await axios(originalRequest);
+            return retryRes.data;
+          }
+        } catch {
+          // refresh failed; clear session below
+        }
+      }
+
       localStorage.removeItem('pjm_customer_token');
+      localStorage.removeItem('pjm_customer_refresh_token');
       localStorage.removeItem('pjm_customer_user');
+      window.dispatchEvent(new Event('pjm_auth_changed'));
     }
     return Promise.reject(error.response?.data || error);
   }

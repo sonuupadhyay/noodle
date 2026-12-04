@@ -48,9 +48,17 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  isVerified: {
+    type: Boolean,
+    default: true
+  },
   isBlocked: {
     type: Boolean,
     default: false
+  },
+  tokenVersion: {
+    type: Number,
+    default: 0
   },
   twoFactorEnabled: {
     type: Boolean,

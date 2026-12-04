@@ -73,12 +73,10 @@ const DeliveryAddressSchema = new mongoose.Schema({
   location: {
     type: {
       type: String,
-      enum: ['Point'],
-      default: 'Point'
+      enum: ['Point']
     },
     coordinates: {
-      type: [Number], // [lng, lat]
-      default: undefined
+      type: [Number] // [lng, lat]
     }
   },
   isDefault: {
@@ -88,6 +86,15 @@ const DeliveryAddressSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+DeliveryAddressSchema.pre('validate', function (next) {
+  if (!this.location || !Array.isArray(this.location.coordinates) || this.location.coordinates.length !== 2) {
+    this.location = undefined;
+  } else if (!this.location.type) {
+    this.location.type = 'Point';
+  }
+  next();
 });
 
 DeliveryAddressSchema.index({ location: '2dsphere' }, { sparse: true });

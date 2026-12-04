@@ -55,8 +55,16 @@ export default function CustomerDashboard() {
       if (fRes?.success) setFavoriteRestaurants(fRes.data || []);
       if (cRes?.success) setCoupons(cRes.data || []);
       if (tRes?.success) setTickets(tRes.data || []);
-    } catch (err) {}
-  }, []);
+    } catch (err) {
+      if (err?.statusCode === 401 || err?.message?.toLowerCase?.().includes('session') || err?.message?.toLowerCase?.().includes('authorized')) {
+        localStorage.removeItem('pjm_customer_token');
+        localStorage.removeItem('pjm_customer_refresh_token');
+        localStorage.removeItem('pjm_customer_user');
+        window.dispatchEvent(new Event('pjm_auth_changed'));
+        navigate('/login?redirect=/dashboard');
+      }
+    }
+  }, [navigate]);
 
   useEffect(() => {
     loadAll();
@@ -68,9 +76,14 @@ export default function CustomerDashboard() {
     return unsubscribe;
   }, [loadAll]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {}
     localStorage.removeItem('pjm_customer_token');
+    localStorage.removeItem('pjm_customer_refresh_token');
     localStorage.removeItem('pjm_customer_user');
+    window.dispatchEvent(new Event('pjm_auth_changed'));
     navigate('/');
   };
 

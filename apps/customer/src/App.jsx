@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import LanguagePopup from './components/LanguagePopup';
@@ -34,9 +34,23 @@ import RefundPolicyPage from './pages/RefundPolicyPage';
 import ShippingPolicyPage from './pages/ShippingPolicyPage';
 
 function ProtectedCustomerRoute({ children }) {
+  const routeLoc = useLocation();
+  const [, setAuthTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => setAuthTick((t) => t + 1);
+    window.addEventListener('pjm_auth_changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('pjm_auth_changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
   const token = typeof window !== 'undefined' ? localStorage.getItem('pjm_customer_token') : null;
   if (!token) {
-    return <Navigate to="/login?redirect=/checkout" replace />;
+    const redirectTarget = encodeURIComponent(`${routeLoc.pathname}${routeLoc.search}`);
+    return <Navigate to={`/login?redirect=${redirectTarget}`} replace />;
   }
   return children;
 }

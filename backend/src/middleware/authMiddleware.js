@@ -27,6 +27,14 @@ export async function protect(req, res, next) {
       return sendError(res, 'Your account has been suspended. Please contact platform support.', 403);
     }
 
+    if (user.isActive === false || user.isVerified === false) {
+      return sendError(res, 'Your account is inactive or unverified. Please complete registration or contact support.', 403);
+    }
+
+    if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== (user.tokenVersion || 0)) {
+      return sendError(res, 'Session has been invalidated. Please log in again.', 401);
+    }
+
     req.user = user;
     next();
   } catch (error) {

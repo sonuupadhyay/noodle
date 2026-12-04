@@ -1,0 +1,55 @@
+{
+  "hash": "8ccad328",
+  "configHash": "20056ec1",
+  "lockfileHash": "4194a295",
+  "browserHash": "025fb3fd",
+  "optimized": {
+    "react": {
+      "src": "../../../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "011f9c34",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "cb629b01",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../../../node_modules/react-router-dom/dist/index.js",
+      "file": "react-router-dom.js",
+      "fileHash": "f32626d0",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../../../node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "515a224f",
+      "needsInterop": false
+    },
+    "axios": {
+      "src": "../../../../node_modules/axios/index.js",
+      "file": "axios.js",
+      "fileHash": "d382d547",
+      "needsInterop": false
+    },
+    "socket.io-client": {
+      "src": "../../../../node_modules/socket.io-client/build/esm/index.js",
+      "file": "socket__io-client.js",
+      "fileHash": "3b9f48bd",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-KVZEXRUR": {
+      "file": "chunk-KVZEXRUR.js"
+    },
+    "chunk-Q5GEKUFB": {
+      "file": "chunk-Q5GEKUFB.js"
+    },
+    "chunk-G3PMV62Z": {
+      "file": "chunk-G3PMV62Z.js"
+    }
+  }
+}
