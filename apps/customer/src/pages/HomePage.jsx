@@ -78,10 +78,14 @@ export default function HomePage() {
     showingFallbackAllCities: false
   });
   const [loading, setLoading] = useState(true);
+  const [feedError, setFeedError] = useState('');
   const [copiedCode, setCopiedCode] = useState('');
 
   const fetchHomeFeed = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setFeedError('');
+    }
     try {
       const params = new URLSearchParams();
       if (location?.lat && location?.lng) {
@@ -95,9 +99,12 @@ export default function HomePage() {
       const res = await api.get(`/restaurants/home?${params.toString()}`);
       if (res?.success && res.data) {
         setFeed(res.data);
+        setFeedError('');
       }
     } catch (err) {
-      // keep existing state cleanly
+      if (!silent) {
+        setFeedError(err?.message || 'Unable to load restaurants right now. Please try again.');
+      }
     } finally {
       if (!silent) setLoading(false);
     }
@@ -414,6 +421,19 @@ export default function HomePage() {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+        {feedError && (
+          <div className="p-4 rounded-2xl bg-[#FFF3F3] border border-[#C94C5A] flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-[#8F2638]">
+            <span>{feedError}</span>
+            <button
+              type="button"
+              onClick={() => fetchHomeFeed()}
+              className="px-3.5 py-1.5 rounded-lg bg-[#C94C5A] text-white hover:bg-[#8F2638] transition"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {feed.showingFallbackAllCities && (
           <div className="p-4 rounded-2xl bg-[#FFF3F3] border border-[#F1D9DC] flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="text-[#66565A]">

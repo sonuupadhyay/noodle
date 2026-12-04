@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import ErrorBoundary from './components/ErrorBoundary';
 import LanguagePopup from './components/LanguagePopup';
 import CartDrawer from './components/CartDrawer';
 import KitchenConflictModal from './components/KitchenConflictModal';
@@ -68,7 +69,8 @@ export default function App() {
             <div className="min-h-screen flex flex-col justify-between bg-[#FFFAFA] w-full max-w-full overflow-x-hidden">
               <Header />
               <main className="flex-1 w-full max-w-full overflow-x-hidden">
-                <Routes>
+                <ErrorBoundary>
+                  <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/restaurants" element={<RestaurantsPage />} />
                   <Route path="/restaurants/:id" element={<RestaurantDetailPage />} />
@@ -110,7 +112,8 @@ export default function App() {
                   <Route path="/refund-policy" element={<RefundPolicyPage />} />
                   <Route path="/shipping-delivery-policy" element={<ShippingPolicyPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
+                  </Routes>
+                </ErrorBoundary>
               </main>
               <Footer />
             </div>

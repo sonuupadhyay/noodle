@@ -23,6 +23,7 @@ export default function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
 
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [pureJain, setPureJain] = useState(searchParams.get('pureJain') === 'true');
@@ -46,7 +47,10 @@ export default function RestaurantsPage() {
   }, []);
 
   const fetchRestaurants = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setFetchError('');
+    }
     try {
       const q = new URLSearchParams();
       if (search.trim()) q.append('search', search.trim());
@@ -73,9 +77,13 @@ export default function RestaurantsPage() {
       const res = await api.get(`/restaurants?${q.toString()}`);
       if (res?.success && res.data?.restaurants) {
         setRestaurants(res.data.restaurants);
+        setFetchError('');
       }
     } catch (err) {
-      if (!silent) setRestaurants([]);
+      if (!silent) {
+        setRestaurants([]);
+        setFetchError(err?.message || 'Unable to load restaurants right now. Please try again.');
+      }
     } finally {
       if (!silent) setLoading(false);
     }
@@ -357,6 +365,18 @@ export default function RestaurantsPage() {
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="h-72 rounded-2xl bg-white border border-[#F1D9DC] animate-pulse" />
                 ))}
+              </div>
+            ) : fetchError ? (
+              <div className="bg-white rounded-3xl border border-[#C94C5A] p-12 text-center space-y-4">
+                <p className="text-lg font-bold text-[#8F2638]">Unable to load restaurants</p>
+                <p className="text-xs text-[#66565A] max-w-md mx-auto">{fetchError}</p>
+                <button
+                  type="button"
+                  onClick={() => fetchRestaurants()}
+                  className="px-5 py-2.5 rounded-xl bg-[#C94C5A] text-white text-xs font-bold"
+                >
+                  Retry
+                </button>
               </div>
             ) : restaurants.length === 0 ? (
               <div className="bg-white rounded-3xl border border-[#F1D9DC] p-12 text-center space-y-4">
