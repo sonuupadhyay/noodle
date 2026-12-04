@@ -116,7 +116,7 @@ export async function sendOtp(req, res, next) {
 
 export async function verifyOtp(req, res, next) {
   try {
-    const { phone, otp, role = 'CUSTOMER', name = '' } = req.body;
+    const { phone, otp, role = 'CUSTOMER', name = '', email = '' } = req.body;
     if (!phone || !otp) {
       return sendError(res, 'Phone and OTP are required.', 400);
     }
@@ -225,8 +225,8 @@ export async function verifyOtp(req, res, next) {
     if (!user) {
       user = await User.create({
         phone,
-        name: name || `Passenger ${phone.slice(-4)}`,
-        email: email || `${(name || 'passenger').toLowerCase().replace(/\s+/g, '.')}.${phone.slice(-4)}@gmail.com`,
+        name: name || `Customer ${phone.slice(-4)}`,
+        email: email || `${(name || 'customer').toLowerCase().replace(/\s+/g, '.')}.${phone.slice(-4)}@gmail.com`,
         role: role.toUpperCase(),
         isActive: true
       });
