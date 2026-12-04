@@ -173,7 +173,7 @@ export default function AdminLogin() {
           />
           <h1 className="text-xl font-bold font-display tracking-wide">NOODLE</h1>
           <p className="text-xs text-[#F8D7DA] tracking-wider uppercase mt-1 font-semibold">Super Admin Enterprise ERP</p>
-          <p className="text-[11px] text-white/80 mt-1">Pure Jain & Satvik Food Delivery Marketplace Control Center</p>
+          <p className="text-[11px] text-white/80 mt-1">Online Food Delivery Marketplace Control Center</p>
         </div>
 
         {/* Tab Selector */}

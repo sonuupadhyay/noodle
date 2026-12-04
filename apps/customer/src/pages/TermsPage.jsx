@@ -6,7 +6,7 @@ export default function TermsPage() {
       <h1 className="font-display font-black text-3xl text-[#24151A]">Terms & Conditions</h1>
       <div className="bg-white p-8 rounded-3xl border border-[#F1D9DC] space-y-4 text-sm text-[#66565A] leading-relaxed">
         <p>
-          Noodle operates as an online Jain & Satvik food delivery marketplace connecting customers with independent certified restaurants and delivery partners.
+          Noodle operates as an online food delivery marketplace connecting customers with independent restaurants and delivery partners.
         </p>
         <p>
           Customers agree to provide accurate delivery address details, phone number, and OTP confirmation upon doorstep delivery.

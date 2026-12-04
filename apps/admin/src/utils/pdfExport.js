@@ -39,7 +39,7 @@ export function exportReportToPDF({
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('100% Pure Satvik Ahimsa Meal Audit System', pageWidth - 14, 11, { align: 'right' });
+  doc.text('Real-Time Food Marketplace Operations', pageWidth - 14, 11, { align: 'right' });
 
   // 2. Report Title & Generation Metadata
   let currentY = 28;
@@ -154,7 +154,7 @@ export function exportReportToPDF({
         doc.setFontSize(7);
         doc.setTextColor(...slateMuted);
         doc.text(
-          'Official Pure Jain & Satvik Compliance Audit Trail  •  Noodle Platform',
+          'Official Operations & Analytics Report  •  Noodle Platform',
           14,
           pageHeight - 8
         );

@@ -115,7 +115,7 @@ export default function RegisterPage() {
             Customer Registration
           </h1>
           <p className="text-xs text-[#66565A] font-medium">
-            Create an account to order pure Jain & Satvik meals delivered fresh to your doorstep
+            Create an account to order delicious food from top nearby restaurants delivered to your door
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export default function RegisterPage() {
               )}
             </div>
             <p className="text-[10px] text-slate-500 pl-6">
-              Instant Ahimsa food access without manual OTP friction.
+              Instant Noodle ordering access without manual OTP friction.
             </p>
           </div>
         )}
@@ -163,7 +163,7 @@ export default function RegisterPage() {
         {!otpSent ? (
           <form onSubmit={handleSendOtp} className="space-y-4 text-xs">
             <div>
-              <label className="block text-slate-700 font-semibold mb-1.5">Full Passenger Name *</label>
+              <label className="block text-slate-700 font-semibold mb-1.5">Full Name *</label>
               <div className="relative">
                 <User size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
                 <input
@@ -171,7 +171,7 @@ export default function RegisterPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Paras Jain"
+                  placeholder="e.g. Aarav Sharma"
                   className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-500/10 text-slate-900 transition"
                 />
               </div>
@@ -258,7 +258,7 @@ export default function RegisterPage() {
 
         <div className="flex items-center justify-center space-x-1.5 text-[10px] text-slate-400">
           <ShieldCheck size={12} className="text-emerald-600" />
-          <span>Strict Ahimsa Guarantee • Fresh Home Delivery</span>
+          <span>Verified Kitchens • Fast Home Delivery</span>
         </div>
       </div>
     </div>

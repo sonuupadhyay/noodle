@@ -592,7 +592,7 @@ export default function CustomersView() {
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Registered Member • 100% Pure Jain & Satvik Food Subscriber
+                        Registered Member • Noodle Marketplace Customer
                       </p>
                     </div>
                   </div>
@@ -662,10 +662,10 @@ export default function CustomersView() {
                   </div>
 
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Satvik Dietary Compliance</span>
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Account Verification</span>
                     <span className="inline-flex items-center space-x-1 text-emerald-700 font-bold mt-1">
                       <ShieldCheck size={13} />
-                      <span>100% Ahimsa Certified</span>
+                      <span>Verified Diner</span>
                     </span>
                   </div>
                 </div>
@@ -807,18 +807,18 @@ export default function CustomersView() {
                               </div>
                             </div>
 
-                            {/* Kitchen & Pure Jain Assurance */}
+                            {/* Kitchen & Quality Assurance */}
                             <div className="p-3 bg-gray-50 rounded-xl space-y-1.5 border border-gray-100">
                               <span className="text-[10px] font-bold text-gray-400 uppercase block">Kitchen Partner</span>
                               <p className="font-bold text-gray-900">
-                                {ord.vendor?.kitchenName || 'Verified Satvik Kitchen'}
+                                {ord.vendor?.kitchenName || 'Partner Kitchen'}
                               </p>
                               <p className="text-[11px] text-gray-500">
                                 {ord.vendor?.address?.city || 'Local Zone'} • {ord.vendor?.phone || 'Partner Kitchen'}
                               </p>
                               <span className="inline-flex items-center space-x-1 text-green-700 text-[10px] font-bold">
                                 <ShieldCheck size={12} />
-                                <span>Zero Root Vegetables • Tamper Sealed</span>
+                                <span>Hygienic Kitchen • Tamper Sealed</span>
                               </span>
                             </div>
 
@@ -1102,7 +1102,7 @@ export default function CustomersView() {
                         <MapPin size={36} className="mx-auto text-gray-300 mb-2" />
                         <p className="font-semibold text-gray-700 text-sm">No Delivery Records Found</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-                          Customer delivery history automatically logs when customers order pure Jain food from marketplace kitchens.
+                          Customer delivery history automatically logs when customers order food from marketplace kitchens.
                         </p>
                       </td>
                     </tr>
@@ -1435,7 +1435,7 @@ export default function CustomersView() {
                           />
                         )}
                         <span className="font-bold text-gray-800 line-clamp-1">
-                          {rev.foodItem?.name || 'Jain Meal'}
+                          {rev.foodItem?.name || 'Menu Dish'}
                         </span>
                       </div>
                       <span className="text-[10px] text-gray-600 font-semibold shrink-0 ml-2 bg-white px-2 py-0.5 rounded-lg border border-gray-200">

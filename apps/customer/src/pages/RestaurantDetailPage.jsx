@@ -15,6 +15,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import api from '../services/api';
+import { subscribeToMarketplaceUpdates } from '../services/socket';
 import { useLocationContext } from '../context/LocationContext';
 import { useCart } from '../context/CartContext';
 
@@ -58,6 +59,25 @@ export default function RestaurantDetailPage() {
   useEffect(() => {
     fetchDetail();
   }, [fetchDetail]);
+
+  useEffect(() => {
+    let timer;
+    const unsubscribe = subscribeToMarketplaceUpdates((evt, payload) => {
+      if (
+        payload?.vendorId &&
+        String(payload.vendorId) !== String(id) &&
+        !['review_created', 'review_updated', 'review_deleted', 'food_updated', 'vendor_status_updated', 'offer_updated'].includes(evt)
+      ) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => fetchDetail(), 200);
+    }, () => fetchDetail());
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [fetchDetail, id]);
 
   const handleToggleFavorite = async () => {
     const token = localStorage.getItem('pjm_customer_token');
@@ -149,7 +169,7 @@ export default function RestaurantDetailPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
         <Link to="/restaurants" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8F2638] hover:underline">
           <ArrowLeft size={14} />
-          <span>All Pure Jain Restaurants</span>
+          <span>All Restaurants</span>
         </Link>
 
         {/* Restaurant Banner & Header Card */}
@@ -184,7 +204,7 @@ export default function RestaurantDetailPage() {
                     </h1>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#FCE8E8] text-[#8F2638] text-[11px] font-bold flex items-center gap-1">
                       <ShieldCheck size={12} />
-                      {restaurant.isPureJainCertified ? 'Pure Jain Certified' : 'Satvik Kitchen'}
+                      {restaurant.isPureJainCertified ? 'Noodle Verified' : 'Pure Veg Option'}
                     </span>
                   </div>
                   <p className="text-sm text-[#66565A] mt-1">{restaurant.cuisines?.join(' • ')}</p>
@@ -326,7 +346,7 @@ export default function RestaurantDetailPage() {
                             )}
                             {item.jainTags?.pureJain && (
                               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                Pure Jain
+                                Pure Veg
                               </span>
                             )}
                           </div>
@@ -411,7 +431,7 @@ export default function RestaurantDetailPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-bold text-lg text-[#24151A]">{customizingItem.name}</h3>
-                <p className="text-xs text-[#66565A]">Customize your Pure Jain preparation</p>
+                <p className="text-xs text-[#66565A]">Customize your dish preparation</p>
               </div>
               <button type="button" onClick={() => setCustomizingItem(null)} className="p-1.5 rounded-full hover:bg-[#FFF3F3]">
                 <X size={18} />

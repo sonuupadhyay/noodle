@@ -273,7 +273,7 @@ export default function VendorSupport() {
             </h3>
             <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
               {isComplaintsMode
-                ? 'Your kitchen maintains a spotless Ahimsa Satvik delivery record with zero unresolved customer complaints.'
+                ? 'Your kitchen maintains a spotless delivery record with zero unresolved customer complaints.'
                 : 'Need assistance from the marketplace operations or finance team? Click "Raise Ticket" above.'}
             </p>
           </div>

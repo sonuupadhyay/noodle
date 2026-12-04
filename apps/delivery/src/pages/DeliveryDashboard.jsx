@@ -221,7 +221,7 @@ export default function DeliveryDashboard() {
                 {partner?.workMode === 'RESTAURANT_SPECIFIC' ? (
                   <>
                     <span>Exclusive dispatch for: </span>
-                    <strong className="text-gray-900 font-extrabold">{dedicatedRestaurant?.kitchenName || 'Assigned Jain Kitchen'}</strong>
+                    <strong className="text-gray-900 font-extrabold">{dedicatedRestaurant?.kitchenName || 'Assigned Restaurant'}</strong>
                     {dedicatedRestaurant?.ownerName && (
                       <span className="text-gray-500 font-normal"> (Owner: {dedicatedRestaurant.ownerName})</span>
                     )}
@@ -232,7 +232,7 @@ export default function DeliveryDashboard() {
                     )}
                   </>
                 ) : (
-                  `Operating across all certified Jain kitchens in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`
+                  `Operating across all partner restaurants in ${partner?.operatingCity || partner?.address?.city || 'city'} (${partner?.workingHoursType || 'Flexible'})`
                 )}
               </span>
             </span>
@@ -311,7 +311,7 @@ export default function DeliveryDashboard() {
               {partner?.rating?.average || 4.9} <span className="text-xs text-gray-400 font-normal">/ 5.0</span>
             </p>
             <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[10px]">
-              <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">Satvik Certified</span>
+              <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">Top Rated Rider</span>
               <span className="text-gray-400">Platform Star</span>
             </div>
           </div>
@@ -356,7 +356,7 @@ export default function DeliveryDashboard() {
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                       </h3>
                       <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
-                        Scanning your service zones for hot Satvik Jain orders. You will be alerted as soon as a nearby kitchen confirms pickup readiness.
+                        Scanning your service zones for hot food orders. You will be alerted as soon as a nearby restaurant confirms pickup readiness.
                       </p>
                     </div>
                     <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-2 bg-white/90 rounded-xl border border-emerald-200/80 text-[11px] text-gray-700">
@@ -431,7 +431,7 @@ export default function DeliveryDashboard() {
                           <div className="flex items-center justify-between text-gray-700">
                             <span className="font-bold flex items-center space-x-1.5 text-gray-900">
                               <Store size={14} className="text-[#C94C5A] shrink-0" />
-                              <span>{ord.vendor?.kitchenName || 'Jain Kitchen'}</span>
+                              <span>{ord.vendor?.kitchenName || 'Partner Kitchen'}</span>
                             </span>
                             <span className="font-extrabold text-[#8F2638] bg-white px-2 py-0.5 rounded border border-[#F1D9DC]">
                               {addr.label || 'Home'} • {addr.recipientName || ord.customerName || 'Customer'}

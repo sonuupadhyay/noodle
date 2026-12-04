@@ -2,17 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, MapPin, SlidersHorizontal, X, Navigation, RotateCcw } from 'lucide-react';
 import api from '../services/api';
+import { subscribeToMarketplaceUpdates } from '../services/socket';
 import { useLocationContext } from '../context/LocationContext';
 import RestaurantCard from '../components/RestaurantCard';
 
 const MEAL_TYPE_OPTIONS = [
   { value: '', label: 'All Meals' },
-  { value: 'THALI', label: 'Jain Thali' },
+  { value: 'THALI', label: 'Thali & Combos' },
   { value: 'BREAKFAST', label: 'Breakfast' },
   { value: 'LUNCH', label: 'Lunch' },
   { value: 'DINNER', label: 'Dinner' },
-  { value: 'SNACKS', label: 'Snacks' },
-  { value: 'SWEETS', label: 'Sweets' }
+  { value: 'SNACKS', label: 'Snacks & Chaat' },
+  { value: 'SWEETS', label: 'Desserts & Sweets' }
 ];
 
 export default function RestaurantsPage() {
@@ -44,8 +45,8 @@ export default function RestaurantsPage() {
     }).catch(() => {});
   }, []);
 
-  const fetchRestaurants = useCallback(async () => {
-    setLoading(true);
+  const fetchRestaurants = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const q = new URLSearchParams();
       if (search.trim()) q.append('search', search.trim());
@@ -74,9 +75,9 @@ export default function RestaurantsPage() {
         setRestaurants(res.data.restaurants);
       }
     } catch (err) {
-      setRestaurants([]);
+      if (!silent) setRestaurants([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [
     search,
@@ -100,8 +101,23 @@ export default function RestaurantsPage() {
   ]);
 
   useEffect(() => {
-    const t = setTimeout(fetchRestaurants, 220);
+    const t = setTimeout(() => fetchRestaurants(), 220);
     return () => clearTimeout(t);
+  }, [fetchRestaurants]);
+
+  useEffect(() => {
+    let debounceTimer;
+    const unsubscribe = subscribeToMarketplaceUpdates(
+      () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => fetchRestaurants({ silent: true }), 250);
+      },
+      () => fetchRestaurants({ silent: true })
+    );
+    return () => {
+      clearTimeout(debounceTimer);
+      unsubscribe();
+    };
   }, [fetchRestaurants]);
 
   const resetFilters = () => {
@@ -129,10 +145,10 @@ export default function RestaurantsPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h1 className="font-display font-black text-2xl sm:text-3xl text-[#24151A]">
-                Pure Jain Restaurants {location?.city ? `in ${location.city}` : 'Near You'}
+                Restaurants {location?.city ? `in ${location.city}` : 'Near You'}
               </h1>
               <p className="text-xs sm:text-sm text-[#66565A] mt-1">
-                {restaurants.length} verified Jain & Satvik kitchens delivering fresh to your doorstep
+                {restaurants.length} active restaurants &amp; cloud kitchens delivering hot food to your doorstep
               </p>
             </div>
 
@@ -164,7 +180,7 @@ export default function RestaurantsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search restaurants, Jain Thalis, snacks, sweets, locality..."
+                placeholder="Search restaurants, thalis, biryanis, snacks, desserts, locality..."
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#EBD0D4] bg-[#FFFAFA] text-sm focus:outline-none focus:border-[#C94C5A] focus:bg-white"
               />
             </div>
@@ -213,14 +229,14 @@ export default function RestaurantsPage() {
                 </button>
               </div>
 
-              {/* Jain Purity Checkboxes */}
+              {/* Dietary & Kitchen Preferences */}
               <div className="space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#94858A]">Jain Dietary Purity</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#94858A]">Kitchen Preferences</p>
                 {[
-                  { label: '100% Pure Jain Certified', checked: pureJain, set: setPureJain },
-                  { label: 'Zero Onion & Garlic', checked: noOnionGarlic, set: setNoOnionGarlic },
-                  { label: 'Satvik Kitchen', checked: satvik, set: setSatvik },
-                  { label: 'No Root Vegetables', checked: noRootVeg, set: setNoRootVeg }
+                  { label: 'Pure Veg Kitchen', checked: pureJain, set: setPureJain },
+                  { label: 'No Onion & Garlic Available', checked: noOnionGarlic, set: setNoOnionGarlic },
+                  { label: 'Chef Special Kitchens', checked: satvik, set: setSatvik },
+                  { label: 'Homestyle Cooking', checked: noRootVeg, set: setNoRootVeg }
                 ].map((f) => (
                   <label key={f.label} className="flex items-center gap-2.5 text-xs font-medium text-[#24151A] cursor-pointer">
                     <input
@@ -344,7 +360,7 @@ export default function RestaurantsPage() {
               </div>
             ) : restaurants.length === 0 ? (
               <div className="bg-white rounded-3xl border border-[#F1D9DC] p-12 text-center space-y-4">
-                <p className="text-lg font-bold text-[#24151A]">No Jain restaurants match your current filters</p>
+                <p className="text-lg font-bold text-[#24151A]">No restaurants match your current filters</p>
                 <p className="text-xs text-[#66565A] max-w-md mx-auto">
                   Try clearing some dietary/price filters or selecting a different city or PIN code.
                 </p>

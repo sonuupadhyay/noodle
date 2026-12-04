@@ -1183,7 +1183,7 @@ export default function VendorEarnings() {
                           <td className="py-3 px-4 max-w-[220px]">
                             <p className="font-bold text-gray-900">{o.deliveryLocality || 'Doorstep Delivery'}</p>
                             <p className="text-[11px] text-gray-500 truncate" title={o.itemsSummary}>
-                              {o.itemsSummary || 'Pure Jain Meal Box'}
+                              {o.itemsSummary || 'Freshly Prepared Meal'}
                             </p>
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-gray-900 font-mono">₹{gross.toFixed(2)}</td>
@@ -1772,7 +1772,7 @@ export default function VendorEarnings() {
                   <div>
                     <span className="text-gray-400 block text-[10px] uppercase font-bold">Kitchen Partner</span>
                     <strong className="text-gray-900 text-sm">
-                      {vendorProfile?.kitchenName || 'Verified Jain Kitchen'}
+                      {vendorProfile?.kitchenName || 'Partner Restaurant'}
                     </strong>
                   </div>
                   <div>
@@ -2019,7 +2019,7 @@ export default function VendorEarnings() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 italic">{inspectOrder.itemsSummary || 'Pure Jain Ahimsa Thali'}</p>
+                  <p className="text-gray-500 italic">{inspectOrder.itemsSummary || 'Assorted Meal Order'}</p>
                 )}
               </div>
 

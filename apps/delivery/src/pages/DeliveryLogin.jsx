@@ -202,7 +202,7 @@ export default function DeliveryLogin() {
             Doorstep Delivery Fleet Partner
           </p>
           <p className="text-[11px] md:text-xs text-[#66565A] mt-1 max-w-sm mx-auto">
-            Deliver fresh Ahimsa pure Jain meals directly from kitchens to customers&apos; homes
+            Deliver hot, freshly prepared food directly from local restaurants to customers&apos; homes
           </p>
         </div>
 
@@ -468,7 +468,7 @@ export default function DeliveryLogin() {
         <div className="text-center pb-6">
           <p className="text-[11px] text-gray-400 flex items-center justify-center space-x-1">
             <ShieldCheck size={14} className="text-emerald-600 inline" />
-            <span>Noodle Pure Jain Marketplace Delivery Fleet Portal</span>
+            <span>Noodle Food Marketplace Delivery Fleet Portal</span>
           </p>
         </div>
       </div>

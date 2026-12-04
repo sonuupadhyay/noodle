@@ -712,7 +712,7 @@ export default function FinanceView() {
                   className="w-full p-2 border rounded-lg font-medium text-gray-800 text-xs focus:outline-none focus:ring-1 focus:ring-maroon"
                 >
                   <option value="ELIGIBLE_FOOD_SUBTOTAL">Eligible Food Subtotal (Excludes Delivery & Fees)</option>
-                  <option value="TOTAL_FOOD_VALUE">Total Food Value (Pure Satvik Items Only)</option>
+                  <option value="TOTAL_FOOD_VALUE">Total Food Value (Menu Items Only)</option>
                 </select>
                 <p className="text-[10px] text-gray-400 mt-1">Standard decimal-safe formula</p>
               </div>
@@ -1186,7 +1186,7 @@ export default function FinanceView() {
               <p className="text-xl font-black text-gray-900 mt-2 font-display">
                 {settlementDashboard.kpis?.totalVendors || 0}
               </p>
-              <span className="text-[10px] text-gray-500 font-medium">Approved Satvik Kitchens</span>
+              <span className="text-[10px] text-gray-500 font-medium">Approved Partner Kitchens</span>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs hover:border-gray-300 transition">
@@ -2336,7 +2336,7 @@ export default function FinanceView() {
                                     <span className="text-[11px] text-gray-500">{o.deliveryAddress?.pincode || ''}</span>
                                   </td>
                                   <td className="py-3 px-4 text-gray-700 max-w-sm truncate" title={o.foodItems}>
-                                    {o.foodItems || 'Pure Jain Satvik Meals'}
+                                    {o.foodItems || 'Freshly Prepared Meals'}
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 text-xs">
                                     ₹{o.foodSubtotalRupees}

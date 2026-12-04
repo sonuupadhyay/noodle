@@ -54,7 +54,7 @@ export default function RestaurantCard({ restaurant }) {
             }`}
           >
             <ShieldCheck size={12} />
-            {isPureJainCertified ? '100% Pure Jain' : 'Satvik Veg'}
+            {isPureJainCertified ? 'Noodle Verified' : 'Pure Veg Option'}
           </span>
 
           <span
@@ -98,7 +98,7 @@ export default function RestaurantCard({ restaurant }) {
           </div>
 
           <p className="text-xs text-[#66565A] mt-1 line-clamp-1">
-            {cuisines?.join(' • ') || 'Pure Jain • Satvik Meals'}
+            {cuisines?.join(' • ') || 'North Indian • Fast Food • Beverages'}
           </p>
 
           {description && (

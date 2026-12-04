@@ -61,7 +61,7 @@ function formatRestaurantSummary(vendor, { lat = null, lng = null, city = '', pi
     description: vendor.description,
     logoUrl: vendor.logoUrl || vendor.documents?.ownerPhotoUrl || vendor.documents?.kitchenPhotos?.[0] || '',
     bannerUrl: vendor.bannerUrl || vendor.documents?.kitchenPhotos?.[0] || '',
-    cuisines: vendor.cuisines?.length ? vendor.cuisines : ['Pure Jain', 'Satvik Meals'],
+    cuisines: vendor.cuisines?.length ? vendor.cuisines : ['North Indian', 'South Indian', 'Chinese'],
     address: {
       street: vendor.address?.street || '',
       locality: vendor.address?.locality || '',
@@ -170,30 +170,30 @@ export async function getMarketplaceHome(req, res, next) {
 
     const collections = [
       {
-        id: 'pure-jain',
-        title: '100% Pure Jain Certified',
-        subtitle: 'Strict Ahimsa kitchens verified zero onion, garlic & root veg',
-        filter: { pureJain: 'true' },
-        count: activeVendors.filter((v) => v.isPureJainCertified).length
+        id: 'top-rated',
+        title: 'Top Rated Restaurants',
+        subtitle: 'Loved by thousands of foodies with 4.0+ ratings nearby',
+        filter: { minRating: '4' },
+        count: activeVendors.filter((v) => (v.rating?.average || 4.5) >= 4).length
       },
       {
-        id: 'satvik-thalis',
-        title: 'Traditional Satvik Thalis',
-        subtitle: 'Complete wholesome Jain meals freshly prepared per order',
+        id: 'thalis-combos',
+        title: 'Wholesome Thalis & Combos',
+        subtitle: 'Complete value meals and freshly packed lunch & dinner boxes',
         filter: { mealType: 'THALI' },
         count: popularDishes.filter((d) => d.mealTypes?.includes('THALI') || d.category?.slug?.includes('thali')).length
       },
       {
-        id: 'zero-onion-garlic',
-        title: 'Zero Onion & Garlic',
-        subtitle: 'Pure vegetarian delights cooked in clean Jain cookware',
-        filter: { noOnionGarlic: 'true' },
-        count: activeVendors.filter((v) => v.jainFoodDeclaration?.noOnionNoGarlic).length
+        id: 'pure-veg',
+        title: '100% Pure Veg Kitchens',
+        subtitle: 'Dedicated vegetarian kitchens serving fresh regional classics',
+        filter: { pureJain: 'true' },
+        count: activeVendors.length
       },
       {
-        id: 'sweets-snacks',
-        title: 'Pure Mithai & Farsan',
-        subtitle: 'Festive sweets, farsan, and evening Satvik snacks',
+        id: 'snacks-desserts',
+        title: 'Street Snacks & Desserts',
+        subtitle: 'Crispy evening bites, chaat, mithai, and sweet cravings',
         filter: { mealType: 'SNACKS' },
         count: popularDishes.filter((d) => d.mealTypes?.includes('SNACKS') || d.mealTypes?.includes('SWEETS')).length
       }

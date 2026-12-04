@@ -6,7 +6,7 @@ export default function CancellationPolicyPage() {
       <h1 className="font-display font-black text-3xl text-[#24151A]">Cancellation Policy</h1>
       <div className="bg-white p-8 rounded-3xl border border-[#F1D9DC] space-y-4 text-sm text-[#66565A] leading-relaxed">
         <p>
-          Because all Pure Jain meals on Noodle are freshly cooked to order, cancellations are allowed before the restaurant marks the order as Packed or Out for Delivery.
+          Because all meals on Noodle are freshly cooked to order, cancellations are allowed before the restaurant marks the order as Packed or Out for Delivery.
         </p>
         <h2 className="text-base font-bold text-[#24151A]">1. Customer Cancellation Window</h2>
         <p>

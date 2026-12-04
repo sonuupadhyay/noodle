@@ -79,3 +79,39 @@ export function subscribeToOrder(orderId, callback) {
     s.off(`order_${orderId}`, handleDirectOrderUpdate);
   };
 }
+
+export function subscribeToMarketplaceUpdates(callback, onReconnect) {
+  const s = getSocket();
+  const events = [
+    'vendor_status_updated',
+    'vendor_updated',
+    'vendor_registered',
+    'food_updated',
+    'category_updated',
+    'vendor_rating_updated',
+    'food_rating_updated',
+    'review_created',
+    'review_updated',
+    'review_deleted',
+    'offer_updated',
+    'order_created',
+    'order_updated',
+    'order_status_updated'
+  ];
+
+  const handlers = events.map((evt) => {
+    const handler = (payload) => callback?.(evt, payload);
+    s.on(evt, handler);
+    return { evt, handler };
+  });
+
+  const handleConnect = () => {
+    onReconnect?.();
+  };
+  s.on('connect', handleConnect);
+
+  return () => {
+    handlers.forEach(({ evt, handler }) => s.off(evt, handler));
+    s.off('connect', handleConnect);
+  };
+}

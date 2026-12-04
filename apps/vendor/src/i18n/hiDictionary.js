@@ -1,7 +1,7 @@
 export const HI_DICTIONARY = {
   "Noodle Kitchen": "नूडल किचन",
   "Restaurant Partner ERP": "रेस्तरां पार्टनर पैनल",
-  "100% Ahimsa Satvik": "100% अहिंसा सात्विक"
+  "Verified Partner": "सत्यापित पार्टनर"
 };
 
 export const HI_DICTIONARY_NORMALIZED = Object.fromEntries(

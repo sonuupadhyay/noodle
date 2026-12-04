@@ -83,7 +83,7 @@ export default function FoodManagementView() {
     try {
       const res = await api.put(`/admin/food/${itemId}/status`, {
         approvalStatus: newStatus,
-        rejectionReason: newStatus === 'REJECTED' ? 'Does not meet strict Satvik verification threshold' : undefined
+        rejectionReason: newStatus === 'REJECTED' ? 'Does not meet platform quality & hygiene standards' : undefined
       });
       if (res.success) {
         alert(`Food listing ${newStatus === 'APPROVED' ? 'Approved' : 'Rejected'}`);
@@ -132,7 +132,7 @@ export default function FoodManagementView() {
   // Group items by vendor kitchen for 'menus' tab
   const vendorMenus = {};
   items.forEach((item) => {
-    const kitchen = item.vendor?.kitchenName || 'Partner Jain Kitchen';
+    const kitchen = item.vendor?.kitchenName || 'Partner Kitchen';
     if (!vendorMenus[kitchen]) vendorMenus[kitchen] = [];
     vendorMenus[kitchen].push(item);
   });
@@ -152,7 +152,7 @@ export default function FoodManagementView() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Food & Catalog Management</h1>
           <p className="text-xs text-gray-500">
-            Audit pure Ahimsa compliance, verify No-Onion-No-Garlic declarations, manage menus & configure dishes
+            Audit menu compliance, moderate dish listings, manage categories &amp; configure restaurant catalogs
           </p>
         </div>
 
@@ -198,7 +198,7 @@ export default function FoodManagementView() {
       {activeTab === 'categories' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-800">Standard Jain Food Classification & Sub-Categories</h2>
+            <h2 className="text-sm font-bold text-gray-800">Marketplace Food Classification &amp; Sub-Categories</h2>
             <span className="text-xs text-gray-500">{categories.length} Registered Categories</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -209,14 +209,14 @@ export default function FoodManagementView() {
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-bold text-gray-900 text-sm">{c.name}</h3>
-                      <p className="text-[11px] text-gray-500 mt-1">{c.description || 'Verified pure Jain Satvik dishes'}</p>
+                      <p className="text-[11px] text-gray-500 mt-1">{c.description || 'Verified marketplace menu category'}</p>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-cream text-maroon font-bold text-xs">
                       {catItems.length} dishes
                     </span>
                   </div>
                   <div className="mt-4 pt-3 border-t flex items-center justify-between text-[11px] text-gray-600">
-                    <span>Satvik Standard: 100% Ahimsa</span>
+                    <span>Quality Standard: FSSAI Compliant</span>
                     <button
                       onClick={() => {
                         setSelectedCategory(c._id);
@@ -249,7 +249,7 @@ export default function FoodManagementView() {
                     <Store size={16} className="text-maroon" />
                     <span>{kitchenName}</span>
                   </h3>
-                  <span className="text-[11px] text-gray-500">{menuItems.length} Verified Ahimsa Menu Items</span>
+                  <span className="text-[11px] text-gray-500">{menuItems.length} Active Menu Items</span>
                 </div>
                 <span className="px-2.5 py-1 bg-green-100 text-green-800 font-bold text-[10px] rounded-full uppercase">
                   Active Kitchen Menu
@@ -385,7 +385,7 @@ export default function FoodManagementView() {
                       <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                       <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold bg-green-700 text-white shadow flex items-center space-x-1">
                         <ShieldCheck size={11} />
-                        <span>Pure Ahimsa</span>
+                        <span>Verified</span>
                       </span>
                       {item.discountPricePaise && item.pricePaise > item.discountPricePaise && (
                         <span className="absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-600 text-white shadow">

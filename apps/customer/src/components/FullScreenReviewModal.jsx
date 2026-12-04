@@ -27,9 +27,9 @@ import { getSocket } from '../services/socket';
 const RATING_DESCRIPTIONS = {
   1: '1 Star — Poor Experience',
   2: '2 Stars — Below Average',
-  3: '3 Stars — Average Jain Food',
-  4: '4 Stars — Good & Fresh Meal',
-  5: '5 Stars — Excellent Pure Satvik Taste & Ahimsa Purity'
+  3: '3 Stars — Good Meal',
+  4: '4 Stars — Great Taste & Fresh',
+  5: '5 Stars — Outstanding Quality & Fast Delivery'
 };
 
 export default function FullScreenReviewModal({
@@ -38,8 +38,8 @@ export default function FullScreenReviewModal({
   onRatingChanged
 }) {
   const foodId = foodItem?._id || foodItem?.foodItemId;
-  const foodName = foodItem?.name || 'Jain Dish';
-  const vendorName = foodItem?.vendor?.kitchenName || 'Certified Kitchen';
+  const foodName = foodItem?.name || 'Signature Dish';
+  const vendorName = foodItem?.vendor?.kitchenName || 'Partner Kitchen';
 
   // Body scroll lock
   useEffect(() => {
@@ -427,20 +427,20 @@ export default function FullScreenReviewModal({
                 className="w-full h-full object-cover"
               />
               <span className="absolute bottom-2 left-2 px-2.5 py-0.5 bg-emerald-700/90 backdrop-blur-xs text-white text-[10px] font-bold rounded-full shadow-xs">
-                100% Satvik Ahimsa
+                Freshly Prepared
               </span>
             </div>
 
             <div className="flex-1 space-y-3">
               <div>
                 <span className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
-                  {foodItem?.category?.name || 'Pure Satvik Dining'}
+                  {foodItem?.category?.name || 'Chef Special'}
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
                   {foodName}
                 </h1>
                 <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                  {foodItem?.description || 'Authentic Jain meal cooked strictly in segregated utensils without onions, garlic, or root vegetables.'}
+                  {foodItem?.description || 'Prepared fresh to order with quality ingredients and packed hygienically for doorstep delivery.'}
                 </p>
               </div>
 
@@ -457,9 +457,9 @@ export default function FullScreenReviewModal({
                 </div>
               </div>
 
-              {/* Jain Ahimsa Badges */}
+              {/* Highlight Badges */}
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {(foodItem?.jainTags || ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables']).map(tag => (
+                {['Freshly Cooked', 'Hygienic Kitchen', 'Sealed Pack'].map(tag => (
                   <span
                     key={tag}
                     className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-bold"
@@ -540,7 +540,7 @@ export default function FullScreenReviewModal({
                     Rate This Food & Share Your Experience
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Your feedback guides thousands of Jain food lovers across your city
+                    Your feedback helps thousands of diners discover great meals
                   </p>
                 </div>
               </div>
@@ -711,7 +711,7 @@ export default function FullScreenReviewModal({
                         rows={3}
                         value={commentInput}
                         onChange={(e) => setCommentInput(e.target.value)}
-                        placeholder="Describe the taste, Jain Ahimsa purity, aroma, freshness, and delivery..."
+                        placeholder="Describe the taste, portion size, freshness, packaging, and delivery..."
                         className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800 resize-none leading-relaxed"
                         maxLength={1200}
                         required

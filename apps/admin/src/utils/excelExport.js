@@ -89,7 +89,7 @@ export function exportTableToCSV(data, filename = 'report.csv', columns) {
 
 /**
  * Master Enterprise Excel Export: Multi-Worksheet Comprehensive Workbook
- * Generates: Jain_Rail_Bhojan_Analytics_Report_<date>.xlsx with 8 worksheets:
+ * Generates: Noodle_Analytics_Report_<date>.xlsx with 8 worksheets:
  * 1. Executive Summary
  * 2. Vendor Registrations
  * 3. Vendor Sales
@@ -108,7 +108,7 @@ export function exportMasterAnalyticsWorkbook(dataset, rangeLabel = 'All') {
   // 1. Executive Summary Sheet
   const overview = dataset.overview?.kpis || {};
   const summaryRows = [
-    { Metric: 'REPORT TITLE', Value: 'Jain Rail Bhojan – Super Admin Real-Time Analytics & Financial Report' },
+    { Metric: 'REPORT TITLE', Value: 'Noodle – Super Admin Real-Time Analytics & Financial Report' },
     { Metric: 'GENERATED AT (IST)', Value: new Date().toLocaleString('en-IN') },
     { Metric: 'SELECTED DATE RANGE', Value: rangeLabel },
     { Metric: '----------------------------------------', Value: '----------------------------------------' },
@@ -237,6 +237,6 @@ export function exportMasterAnalyticsWorkbook(dataset, rangeLabel = 'All') {
   // Save Workbook
   const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
   const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const filename = `Jain_Rail_Bhojan_Analytics_Report_${rangeLabel.replace(/\s+/g, '_')}_${timestamp}.xlsx`;
+  const filename = `Noodle_Analytics_Report_${rangeLabel.replace(/\s+/g, '_')}_${timestamp}.xlsx`;
   downloadBlob(blob, filename);
 }

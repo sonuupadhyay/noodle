@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Store, ShieldCheck, MapPin, Star, Clock } from 'lucide-react';
 import api from '../services/api';
+import { subscribeToMarketplaceUpdates } from '../services/socket';
 
 export default function FoodPartnersPage() {
   const [partners, setPartners] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadPartners = useCallback(() => {
     api.get('/customer/partners')
       .then((res) => {
         if (res?.success && Array.isArray(res.data)) setPartners(res.data);
@@ -16,6 +17,16 @@ export default function FoodPartnersPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    loadPartners();
+    const unsubscribe = subscribeToMarketplaceUpdates((evt) => {
+      if (['vendor_status_updated', 'vendor_updated', 'vendor_registered', 'vendor_rating_updated'].includes(evt)) {
+        loadPartners();
+      }
+    }, loadPartners);
+    return unsubscribe;
+  }, [loadPartners]);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -23,9 +34,9 @@ export default function FoodPartnersPage() {
           <span className="px-3 py-1 rounded-full bg-[#FCE8E8] text-[#8F2638] text-xs font-bold uppercase tracking-wider">
             Verified Kitchen Network
           </span>
-          <h1 className="font-display font-black text-3xl text-[#24151A] mt-2">Certified Jain Restaurant Partners</h1>
+          <h1 className="font-display font-black text-3xl text-[#24151A] mt-2">Featured Restaurant Partners</h1>
           <p className="text-xs sm:text-sm text-[#66565A] mt-1">
-            Audited kitchens delivering fresh Satvik meals across Indian cities.
+            Top-rated partner kitchens delivering hot, delicious meals across Indian cities.
           </p>
         </div>
         <Link

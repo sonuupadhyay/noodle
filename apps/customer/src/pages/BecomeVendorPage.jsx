@@ -22,7 +22,7 @@ export default function BecomeVendorPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.declaration) {
-      setErrorMessage('Please accept the Sacred Ahimsa Jain Food Declaration.');
+      setErrorMessage('Please accept the Partner Hygiene & Food Safety Declaration.');
       return;
     }
     setSubmitting(true);
@@ -56,7 +56,7 @@ export default function BecomeVendorPage() {
           Partner With Noodle Marketplace
         </h1>
         <p className="text-sm text-[#66565A] max-w-2xl mx-auto">
-          Serve local families with pure Satvik & Jain meals delivered fresh to their doorstep across your city.
+          Reach thousands of hungry customers near you and get delicious meals delivered hot to their doorstep.
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export default function BecomeVendorPage() {
           <label className="flex items-start gap-2.5 text-xs text-[#66565A] cursor-pointer pt-1">
             <input type="checkbox" checked={formData.declaration} onChange={(e) => setFormData({ ...formData, declaration: e.target.checked })} className="mt-0.5 rounded text-[#C94C5A]" />
             <span>
-              <strong>Sacred Ahimsa Declaration:</strong> Our kitchen maintains zero onion, zero garlic, zero root vegetables, and separate Pure Jain cookware.
+              <strong>Partner Hygiene &amp; Quality Declaration:</strong> Our kitchen maintains clean food-prep standards, fresh ingredients, and tamper-evident packaging for every order.
             </span>
           </label>
 

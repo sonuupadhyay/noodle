@@ -10,7 +10,7 @@ export default function ContactPage() {
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-[#24151A]">Contact Noodle Support</h1>
         <p className="text-sm text-[#66565A]">
-          Need assistance with your food order, restaurant partnership, or Jain dietary certification? Our support team is ready to help.
+          Need assistance with your food order, restaurant partnership, or account? Our support team is ready to help.
         </p>
       </div>
 
@@ -24,7 +24,7 @@ export default function ContactPage() {
         <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] space-y-2">
           <Mail size={20} className="text-[#C94C5A]" />
           <h3 className="font-bold text-sm text-[#24151A]">Email Support</h3>
-          <p className="text-xs font-mono font-bold text-[#8F2638]">support@noodlejain.com</p>
+          <p className="text-xs font-mono font-bold text-[#8F2638]">support@noodlefood.com</p>
           <p className="text-xs text-[#66565A]">Response within 24 hours</p>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] space-y-2">

@@ -87,7 +87,7 @@ export default function CartDrawer() {
               <div className="flex items-center space-x-2">
                 <h2 className="font-black text-[#24151A] text-sm tracking-tight">Your Food Cart</h2>
                 <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold">
-                  100% Satvik Ahimsa
+                  Freshly Prepared
                 </span>
               </div>
               <p className="text-[11px] text-[#66565A] font-medium">
@@ -128,7 +128,7 @@ export default function CartDrawer() {
             </div>
             <h3 className="text-lg font-bold text-slate-800">Your cart is currently empty</h3>
             <p className="text-xs text-[#66565A] leading-relaxed">
-              You haven't added any Pure Jain dishes yet. Explore nearby Jain restaurants, thalis, snacks, and sweets prepared without onion, garlic, or root vegetables.
+              You haven't added any dishes yet. Explore nearby restaurants, thalis, biryanis, snacks, and desserts prepared fresh to order.
             </p>
             <button
               type="button"
@@ -152,11 +152,11 @@ export default function CartDrawer() {
                     </div>
                     <div>
                       <span className="font-bold text-emerald-950 block text-sm">
-                        {cart.vendor.kitchenName || 'Verified Jain Kitchen'}
+                        {cart.vendor.kitchenName || 'Partner Restaurant'}
                       </span>
                       <span className="text-[11px] text-emerald-700 flex items-center space-x-1">
                         <ShieldCheck size={12} />
-                        <span>100% Satvik Ahimsa Verified • Strict Segregated Cooking</span>
+                        <span>Hygienic Kitchen • Tamper-Evident Packaging</span>
                       </span>
                     </div>
                   </div>
@@ -272,15 +272,15 @@ export default function CartDrawer() {
                 })}
               </div>
 
-              {/* Ahimsa Assurance Note */}
+              {/* Sealed Packaging Note */}
               <div className="p-4 bg-[#FFF3F3] rounded-2xl border border-[#F1D9DC] flex items-start space-x-3 text-xs text-[#66565A]">
                 <ShieldCheck size={18} className="text-[#8F2638] shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-slate-900 block">
-                    Tamper-Evident Packaging & Delivery Assurance
+                    Tamper-Evident Packaging &amp; Delivery Assurance
                   </span>
                   <p className="text-[11px] text-[#66565A] mt-0.5">
-                    Your meals are sealed with an intact Ahimsa seal at the certified kitchen. Only you receive the 4-digit verification OTP to share at your doorstep.
+                    Your meals are packed fresh with a tamper-evident seal at the restaurant. Share your 4-digit OTP at handover for safe doorstep delivery.
                   </p>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default function CartDrawer() {
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder="Coupon (e.g. JAIN10)"
+                        placeholder="Coupon (e.g. NOODLEFIRST)"
                         className="flex-1 px-3.5 py-2 text-xs bg-[#FFFAFA] border border-[#EBD0D4] rounded-xl font-mono uppercase focus:outline-none focus:border-[#C94C5A] focus:bg-white"
                       />
                       <button
@@ -343,7 +343,7 @@ export default function CartDrawer() {
 
                     {/* Suggestion Pills */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {['JAIN10', 'SATVIK50', 'NOODLEFIRST'].map((code) => (
+                      {['NOODLEFIRST', 'FLAT50', 'WELCOME'].map((code) => (
                         <button
                           key={code}
                           type="button"
@@ -386,7 +386,7 @@ export default function CartDrawer() {
               <div className="p-4 bg-white rounded-2xl border border-[#F1D9DC] text-[11px] text-[#66565A] space-y-2">
                 <div className="flex items-center space-x-2 text-emerald-700 font-semibold">
                   <CheckCircle2 size={14} />
-                  <span>100% Satvik Pure Veg • Zero Root Veg</span>
+                  <span>100% Hygienic • Freshly Cooked on Order</span>
                 </div>
                 <div className="flex items-center space-x-2 text-[#66565A]">
                   <CheckCircle2 size={14} className="text-[#C94C5A]" />

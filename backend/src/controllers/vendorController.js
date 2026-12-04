@@ -161,7 +161,7 @@ export async function registerVendor(req, res, next) {
       serviceLocalities = [],
       servicePincodes = [],
       deliveryRadiusKm = 10,
-      cuisines = ['Pure Jain', 'Satvik'],
+      cuisines = ['North Indian', 'South Indian', 'Chinese'],
       jainDeclaration = {},
       cookingCapacity = {},
       operatingHours = {}
@@ -216,12 +216,12 @@ export async function registerVendor(req, res, next) {
 
     vendor = await Vendor.create({
       user: user._id,
-      kitchenName: kitchenName || 'Pure Jain Kitchen',
+      kitchenName: kitchenName || 'Partner Kitchen',
       ownerName: ownerName || user.name,
       description: kitchenDescription || undefined,
       logoUrl: resolvedProfilePhoto,
       bannerUrl: resolvedKitchenPhotos[0] || '',
-      cuisines: Array.isArray(cuisines) ? cuisines : ['Pure Jain', 'Satvik'],
+      cuisines: Array.isArray(cuisines) ? cuisines : ['North Indian', 'Chinese'],
       address: address || { city: 'Indore', state: 'Madhya Pradesh', pincode: '452001' },
       fssaiLicense: fssaiNumber || '',
       panNumber,
@@ -480,7 +480,7 @@ export async function getVendorDashboard(req, res, next) {
     allOrders.forEach(o => {
       if (o.orderStatus !== 'CANCELLED' && o.orderStatus !== 'VENDOR_REJECTED') {
         (o.items || []).forEach(it => {
-          const name = it.name || 'Pure Satvik Thali';
+          const name = it.name || 'Chef Special Dish';
           if (!itemMap[name]) {
             itemMap[name] = { name, quantity: 0, revenuePaise: 0 };
           }
@@ -822,6 +822,12 @@ export async function addMenuItem(req, res, next) {
       approvalStatus: 'APPROVED'
     });
 
+    broadcastEvent('food_updated', {
+      action: 'CREATED',
+      vendorId: vendor._id,
+      foodId: item._id,
+      name: item.name
+    });
     return sendSuccess(res, item, 'Food item added to menu.', 201);
   } catch (err) {
     next(err);
@@ -897,6 +903,12 @@ export async function updateMenuItem(req, res, next) {
     if (imageUrl !== undefined) item.images = Array.isArray(imageUrl) ? imageUrl : [imageUrl];
 
     await item.save();
+    broadcastEvent('food_updated', {
+      action: 'UPDATED',
+      vendorId: vendor._id,
+      foodId: item._id,
+      isAvailable: item.isAvailable
+    });
     return sendSuccess(res, item, 'Menu item updated.');
   } catch (err) {
     next(err);
@@ -909,6 +921,11 @@ export async function deleteMenuItem(req, res, next) {
     if (!vendor) return sendError(res, 'Vendor account not found.', 404);
 
     await FoodItem.findOneAndDelete({ _id: req.params.id, vendor: vendor._id });
+    broadcastEvent('food_updated', {
+      action: 'DELETED',
+      vendorId: vendor._id,
+      foodId: req.params.id
+    });
     return sendSuccess(res, null, 'Menu item removed.');
   } catch (err) {
     next(err);
@@ -1182,6 +1199,11 @@ export async function updateVendorAvailability(req, res, next) {
     if (maxOrdersPerHour !== undefined) vendor.cookingCapacity.maxOrdersPerHour = maxOrdersPerHour;
 
     await vendor.save();
+    broadcastEvent('vendor_status_updated', {
+      vendorId: vendor._id,
+      kitchenName: vendor.kitchenName,
+      isOpen: Boolean(vendor.operatingHours?.isOpen)
+    });
     return sendSuccess(res, vendor, 'Restaurant availability and delivery coverage updated.');
   } catch (err) {
     next(err);
@@ -1478,7 +1500,7 @@ export async function registerVendorDeliveryPartner(req, res, next) {
       user = await User.create({
         phone: cleanPhone,
         name: fullName.trim(),
-        email: email || `rider_${cleanPhone.slice(-4)}@noodlejain.com`,
+        email: email || `rider_${cleanPhone.slice(-4)}@noodlefood.com`,
         role: 'DELIVERY_PARTNER',
         isActive: true
       });

@@ -547,7 +547,7 @@ export default function VendorOrders() {
                           <span>Prep Deadline: 25 mins</span>
                         </div>
                         <p className="text-[11px] text-orange-800">
-                          Please ensure food is sealed in tamper-proof Satvik boxes ready for delivery partner pickup.
+                          Please ensure food is sealed in tamper-evident containers ready for delivery partner pickup.
                         </p>
                       </div>
                     )}
@@ -770,7 +770,7 @@ export default function VendorOrders() {
             </div>
 
             <div className="p-3 bg-green-50 rounded-xl border border-green-200 text-green-900 text-[11px]">
-              ✓ Strict Satvik Verification: Cooked with Zero Onion, Zero Garlic, and Zero Root Vegetables in segregated cookware.
+              ✓ Hygiene &amp; Quality Check: Prepared fresh to order and sealed safely in tamper-evident packaging.
             </div>
 
             <div className="flex justify-end pt-2 border-t">
@@ -812,7 +812,7 @@ export default function VendorOrders() {
                   className="w-full border rounded-xl p-2.5 bg-white"
                 >
                   <option value="Kitchen capacity exceeded for this delivery slot">Kitchen capacity exceeded for this delivery slot</option>
-                  <option value="Specific Satvik ingredient unavailable">Specific Satvik ingredient unavailable</option>
+                  <option value="Key dish ingredient unavailable">Key dish ingredient unavailable</option>
                   <option value="No delivery partner available for this pincode">No delivery partner available for this pincode</option>
                   <option value="Kitchen undergoing deep cleaning / sanitation">Kitchen undergoing deep cleaning / sanitation</option>
                 </select>

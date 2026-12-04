@@ -108,7 +108,7 @@ export default function VendorInventory() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Kitchen Grocery & Ingredient Inventory</h1>
-          <p className="text-xs text-gray-500">Track Satvik raw materials, stock levels and low-stock replenishment alerts</p>
+          <p className="text-xs text-gray-500">Track kitchen raw materials, stock levels and low-stock replenishment alerts</p>
         </div>
         <button
           onClick={() => { setEditingItem(null); setFormData(initialForm); setShowAddModal(true); }}
@@ -237,7 +237,7 @@ export default function VendorInventory() {
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border space-y-4">
             <div className="flex justify-between items-center border-b pb-2">
               <h3 className="font-bold text-sm text-maroon">
-                {editingItem ? 'Edit Ingredient' : 'Add Satvik Ingredient'}
+                {editingItem ? 'Edit Ingredient' : 'Add Kitchen Ingredient'}
               </h3>
               <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600">
                 <X size={16} />

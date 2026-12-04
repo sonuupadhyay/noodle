@@ -363,7 +363,7 @@ export default function SettingsView({ defaultTab }) {
               </div>
               <div className="p-4 border rounded-xl space-y-2">
                 <span className="font-bold text-gray-900">WhatsApp Business API</span>
-                <p className="text-[11px] text-gray-500">Live order confirmation with doorstep delivery receipt and pure Jain certificate PDF.</p>
+                <p className="text-[11px] text-gray-500">Live order confirmation with doorstep delivery receipt and invoice PDF.</p>
                 <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded-full">ENABLED</span>
               </div>
             </div>

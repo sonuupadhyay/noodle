@@ -579,6 +579,12 @@ export async function toggleVendorFeatured(req, res, next) {
     if (isFeatured !== undefined) vendor.isFeatured = Boolean(isFeatured);
     if (isRecommended !== undefined) vendor.isRecommended = Boolean(isRecommended);
     await vendor.save();
+    broadcastEvent('vendor_status_updated', {
+      vendorId: vendor._id,
+      kitchenName: vendor.kitchenName,
+      isFeatured: vendor.isFeatured,
+      isRecommended: vendor.isRecommended
+    });
     return sendSuccess(res, vendor, 'Restaurant spotlight settings updated.');
   } catch (err) {
     next(err);
@@ -1558,7 +1564,7 @@ export async function getAdminReports(req, res, next) {
 
       // Category / Item aggregation
       for (const item of o.items || []) {
-        const name = item.name || 'Pure Jain Thali';
+        const name = item.name || 'Signature Dish';
         categoryCountMap[name] = (categoryCountMap[name] || 0) + (item.quantity || 1);
       }
     }
@@ -1625,6 +1631,7 @@ export async function createMarketingBanner(req, res, next) {
       newValue: banner
     });
 
+    broadcastEvent('offer_updated', { action: 'BANNER_CREATED', bannerId: banner._id });
     return sendSuccess(res, banner, 'Promotional banner created.', 201);
   } catch (err) {
     next(err);
@@ -1634,6 +1641,7 @@ export async function createMarketingBanner(req, res, next) {
 export async function deleteMarketingBanner(req, res, next) {
   try {
     await Banner.findByIdAndDelete(req.params.id);
+    broadcastEvent('offer_updated', { action: 'BANNER_DELETED', bannerId: req.params.id });
     return sendSuccess(res, null, 'Banner removed.');
   } catch (err) {
     next(err);
@@ -1655,6 +1663,7 @@ export async function createCoupon(req, res, next) {
       validUntil: validUntil ? new Date(validUntil) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
     });
 
+    broadcastEvent('offer_updated', { action: 'COUPON_CREATED', couponId: coupon._id, code: coupon.code });
     return sendSuccess(res, coupon, 'Coupon created.', 201);
   } catch (err) {
     next(err);
@@ -1667,6 +1676,7 @@ export async function toggleCoupon(req, res, next) {
     if (!coupon) return sendError(res, 'Coupon not found.', 404);
     coupon.isActive = !coupon.isActive;
     await coupon.save();
+    broadcastEvent('offer_updated', { action: 'COUPON_TOGGLED', couponId: coupon._id, isActive: coupon.isActive });
     return sendSuccess(res, coupon, `Coupon ${coupon.isActive ? 'activated' : 'paused'}.`);
   } catch (err) {
     next(err);
@@ -1676,6 +1686,7 @@ export async function toggleCoupon(req, res, next) {
 export async function deleteCoupon(req, res, next) {
   try {
     await Coupon.findByIdAndDelete(req.params.id);
+    broadcastEvent('offer_updated', { action: 'COUPON_DELETED', couponId: req.params.id });
     return sendSuccess(res, null, 'Coupon deleted.');
   } catch (err) {
     next(err);
@@ -1709,6 +1720,7 @@ export async function updateFoodItemStatus(req, res, next) {
       newValue: { status: approvalStatus, rejectionReason }
     });
 
+    broadcastEvent('food_updated', { action: 'MODERATED', foodId: item._id, vendorId: item.vendor, approvalStatus });
     return sendSuccess(res, item, `Food item listing marked ${approvalStatus}.`);
   } catch (err) {
     next(err);

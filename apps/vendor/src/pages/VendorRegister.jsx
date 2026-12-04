@@ -78,9 +78,9 @@ export default function VendorRegister() {
     templeStyle: true,
     swamivatsalya: false,
     homemade: true,
-    foodPrepPractices: 'Cooked fresh daily with pure cold-pressed groundnut oil, desi ghee and freshly grounded spices without any root extracts.',
-    ingredientHandling: 'Ingredients stored in dedicated Satvik containers; zero entry of root vegetables or non-Jain produce into the premises.',
-    contaminationPrevention: 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa Satvik meals.',
+    foodPrepPractices: 'Cooked fresh daily with quality ingredients, authentic spices, and hygienic kitchen standards.',
+    ingredientHandling: 'Ingredients stored in temperature-controlled, clean, food-grade storage containers with daily FIFO rotation.',
+    contaminationPrevention: 'Dedicated prep surfaces, clean utensils, and sealed tamper-evident packaging for every delivery.',
     signedDeclaration: false,
 
     // Step 4: Legal Documents & Uploads
@@ -255,7 +255,7 @@ export default function VendorRegister() {
       }
     } else if (currentStep === 3) {
       if (!formData.signedDeclaration) {
-        setError('You must accept and sign the Sacred Ahimsa Jain Food Declaration to proceed.');
+        setError('You must accept and sign the Partner Hygiene & Food Safety Declaration to proceed.');
         return;
       }
     } else if (currentStep === 4) {
@@ -411,7 +411,7 @@ export default function VendorRegister() {
   const steps = [
     { num: 1, title: 'Owner Details', icon: ChefHat },
     { num: 2, title: 'Kitchen Info', icon: Building },
-    { num: 3, title: 'Ahimsa Vow', icon: ShieldCheck },
+    { num: 3, title: 'Hygiene Charter', icon: ShieldCheck },
     { num: 4, title: 'FSSAI & Legal', icon: FileText },
     { num: 5, title: 'Bank Account', icon: CreditCard },
     { num: 6, title: 'Capacity & Slots', icon: Clock }
@@ -431,7 +431,7 @@ export default function VendorRegister() {
             Noodle Kitchen Partner Registration
           </h1>
           <p className="text-xs text-gray-600 max-w-lg mx-auto">
-            Deliver pure Jain Satvik food to customers across your city. Fast onboarding, neighborhood delivery zones & guaranteed weekly settlements.
+            Deliver delicious food to customers across your city. Fast onboarding, neighborhood delivery zones &amp; guaranteed weekly settlements.
           </p>
         </div>
 
@@ -493,7 +493,7 @@ export default function VendorRegister() {
               Status: PENDING_VERIFICATION {success.phone && `• Registered Phone: +91 ${success.phone}`}
             </div>
             <p className="text-xs text-gray-500">
-              Our city quality auditor will visit your kitchen for the Ahimsa hygiene check within 24 to 48 hours.
+              Our city quality auditor will review your documents and hygiene checklist within 24 to 48 hours.
             </p>
             <div className="pt-2 flex justify-center space-x-3">
               <Link
@@ -518,7 +518,7 @@ export default function VendorRegister() {
                       required
                       value={formData.ownerName}
                       onChange={(e) => updateField('ownerName', e.target.value)}
-                      placeholder="e.g. Suresh Kumar Jain"
+                      placeholder="e.g. Aarav Sharma"
                       className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
@@ -569,7 +569,7 @@ export default function VendorRegister() {
                       required
                       value={formData.kitchenName}
                       onChange={(e) => updateField('kitchenName', e.target.value)}
-                      placeholder="e.g. Shri Mahavir Pure Jain Bhojanalaya"
+                      placeholder="e.g. Spice Route Kitchen & Restaurant"
                       className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                     />
                   </div>
@@ -580,10 +580,10 @@ export default function VendorRegister() {
                       onChange={(e) => updateField('kitchenType', e.target.value)}
                       className="w-full p-2.5 border rounded-xl bg-white"
                     >
-                      <option value="Home Kitchen">Authentic Jain Home Kitchen</option>
-                      <option value="Cloud Kitchen">Dedicated Satvik Cloud Kitchen</option>
-                      <option value="Restaurant">Pure Vegetarian / Jain Restaurant</option>
-                      <option value="Trust Kitchen">Dharamshala / Jain Trust Bhojanalaya</option>
+                      <option value="Home Kitchen">Home Kitchen / Tiffin Service</option>
+                      <option value="Cloud Kitchen">Cloud Kitchen / Delivery Only</option>
+                      <option value="Restaurant">Full-Service Restaurant / Café</option>
+                      <option value="Trust Kitchen">Pure Veg Specialty Kitchen</option>
                     </select>
                   </div>
                   <div>
@@ -691,17 +691,17 @@ export default function VendorRegister() {
               </div>
             )}
 
-            {/* STEP 3: JAIN FOOD DECLARATION */}
+            {/* STEP 3: QUALITY & HYGIENE DECLARATION */}
             {currentStep === 3 && (
               <div className="space-y-4">
                 <div className="flex justify-between items-center border-b pb-2">
-                  <h3 className="text-base font-bold text-maroon font-display">Step 3: Sacred Ahimsa Jain Food Declaration</h3>
-                  <span className="text-[10px] font-bold text-green-800 bg-green-100 px-2 py-0.5 rounded">Strict Ahimsa</span>
+                  <h3 className="text-base font-bold text-maroon font-display">Step 3: Kitchen Hygiene &amp; Quality Declaration</h3>
+                  <span className="text-[10px] font-bold text-green-800 bg-green-100 px-2 py-0.5 rounded">Verified Hygiene</span>
                 </div>
 
                 <div className="bg-cream/60 p-4 rounded-2xl border border-saffron/30 space-y-3">
                   <p className="text-gray-700 text-[11px] leading-relaxed">
-                    By submitting this registration, you affirm under legal and spiritual obligation that all meals cooked for customers will comply with the following vows:
+                    By submitting this registration, you affirm that your restaurant maintains clean food-handling standards and check the optional dietary tags you support:
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -712,7 +712,7 @@ export default function VendorRegister() {
                         onChange={(e) => updateField('noOnionGarlic', e.target.checked)}
                         className="rounded text-maroon focus:ring-maroon"
                       />
-                      <span className="font-semibold text-gray-800">Zero Onion & Garlic (Alliums)</span>
+                      <span className="font-semibold text-gray-800">Pure Veg Dedicated Option Available</span>
                     </label>
                     <label className="flex items-center space-x-2 bg-white p-2.5 rounded-xl border border-gray-200">
                       <input
@@ -721,7 +721,7 @@ export default function VendorRegister() {
                         onChange={(e) => updateField('noRootVegetables', e.target.checked)}
                         className="rounded text-maroon focus:ring-maroon"
                       />
-                      <span className="font-semibold text-gray-800">Zero Root Vegetables (Kandmool)</span>
+                      <span className="font-semibold text-gray-800">Hygienic Food-Grade Packaging</span>
                     </label>
                     <label className="flex items-center space-x-2 bg-white p-2.5 rounded-xl border border-gray-200">
                       <input
@@ -730,7 +730,7 @@ export default function VendorRegister() {
                         onChange={(e) => updateField('separateUtensils', e.target.checked)}
                         className="rounded text-maroon focus:ring-maroon"
                       />
-                      <span className="font-semibold text-gray-800">Segregated Cookware & Vessels</span>
+                      <span className="font-semibold text-gray-800">Sanitized Prep Counters &amp; Utensils</span>
                     </label>
                     <label className="flex items-center space-x-2 bg-white p-2.5 rounded-xl border border-gray-200">
                       <input
@@ -739,13 +739,13 @@ export default function VendorRegister() {
                         onChange={(e) => updateField('pureSatvik', e.target.checked)}
                         className="rounded text-maroon focus:ring-maroon"
                       />
-                      <span className="font-semibold text-gray-800">100% Pure Satvik Ingredients</span>
+                      <span className="font-semibold text-gray-800">100% Freshly Cooked Ingredients</span>
                     </label>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Cross-Contamination Prevention Method *</label>
+                  <label className="block text-gray-700 font-semibold mb-1">Food Safety &amp; Packaging Protocol *</label>
                   <textarea
                     rows={2}
                     value={formData.contaminationPrevention}
@@ -763,7 +763,7 @@ export default function VendorRegister() {
                       className="mt-0.5 rounded text-maroon focus:ring-maroon"
                     />
                     <span className="text-[11px] text-red-900 font-medium">
-                      I solemnly affirm that if any breach of Ahimsa principles is found in my kitchen, my account will be permanently blacklisted and reported to food safety authorities.
+                      I solemnly affirm that all dishes prepared in our restaurant adhere to FSSAI food safety norms, hygienic cooking practices, and accurate dietary labeling.
                     </span>
                   </label>
                 </div>

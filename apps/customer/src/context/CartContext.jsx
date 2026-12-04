@@ -95,7 +95,7 @@ export function CartProvider({ children }) {
 
   const performAddToCart = async (food, quantity = 1, options = {}) => {
     const foodId = food._id || food.foodItemId;
-    const vendorObj = typeof food.vendor === 'object' ? food.vendor : options.vendor || { _id: food.vendor, kitchenName: options.kitchenName || 'Jain Kitchen' };
+    const vendorObj = typeof food.vendor === 'object' ? food.vendor : options.vendor || { _id: food.vendor, kitchenName: options.kitchenName || 'Partner Kitchen' };
     const unitMrp = food.pricePaise || 0;
     const baseSelling = food.discountPricePaise || food.pricePaise || unitMrp;
     const customizations = Array.isArray(options.customizations) ? options.customizations : [];

@@ -28,7 +28,7 @@ export default function CartPage() {
             <ShoppingBag size={30} />
           </div>
           <h1 className="font-display font-black text-2xl text-[#24151A]">Your Cart is Empty</h1>
-          <p className="text-xs text-[#66565A]">Explore verified Pure Jain & Satvik restaurants nearby and add your favourite dishes.</p>
+          <p className="text-xs text-[#66565A]">Explore top restaurants nearby and add your favourite dishes.</p>
           <Link
             to="/restaurants"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-sm transition"
@@ -47,7 +47,7 @@ export default function CartPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="font-display font-black text-2xl sm:text-3xl text-[#24151A]">Your Food Cart ({itemCount})</h1>
-            <p className="text-xs text-[#66565A]">Freshly cooked Satvik food delivered to your doorstep</p>
+            <p className="text-xs text-[#66565A]">Freshly cooked food delivered hot to your doorstep</p>
           </div>
           <button
             type="button"
@@ -70,7 +70,7 @@ export default function CartPage() {
                     <p className="font-bold text-sm text-[#24151A]">{cart.vendor.kitchenName}</p>
                     <p className="text-xs text-[#66565A] flex items-center gap-1">
                       <ShieldCheck size={12} className="text-[#C94C5A]" />
-                      <span>100% Pure Jain & Segregated Cookware</span>
+                      <span>Hygienic Kitchen • Tamper-Evident Packaging</span>
                     </p>
                   </div>
                 </div>
@@ -150,7 +150,7 @@ export default function CartPage() {
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Enter code (e.g. JAIN10)"
+                      placeholder="Enter code (e.g. NOODLEFIRST)"
                       className="flex-1 px-3 py-2 rounded-xl border border-[#EBD0D4] text-xs font-mono uppercase"
                     />
                     <button
@@ -163,7 +163,7 @@ export default function CartPage() {
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {['JAIN10', 'SATVIK50', 'NOODLEFIRST'].map((c) => (
+                    {['NOODLEFIRST', 'FLAT50', 'WELCOME'].map((c) => (
                       <button
                         key={c}
                         type="button"
@@ -191,7 +191,7 @@ export default function CartPage() {
 
             <div className="p-4 rounded-2xl bg-white border border-[#F1D9DC] text-xs text-[#66565A] space-y-1.5">
               <p className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-                <CheckCircle2 size={14} /> 100% Satvik Pure Veg • Sealed Packaging
+                <CheckCircle2 size={14} /> Hygienic Kitchens • Sealed Packaging
               </p>
             </div>
           </div>

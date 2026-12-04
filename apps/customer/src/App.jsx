@@ -81,6 +81,7 @@ export default function App() {
                       </ProtectedCustomerRoute>
                     }
                   />
+                  <Route path="/quality-promise" element={<JainPromisePage />} />
                   <Route path="/jain-promise" element={<JainPromisePage />} />
                   <Route path="/how-it-works" element={<HowItWorksPage />} />
                   <Route path="/about" element={<AboutPage />} />

@@ -84,7 +84,7 @@ export default function AdminLayout({ children }) {
       id: 'vendors',
       title: 'C. VENDOR MANAGEMENT',
       items: [
-        { name: '9. Jain Kitchen Vendors', path: '/admin/vendors', icon: Store },
+        { name: '9. Partner Restaurants', path: '/admin/vendors', icon: Store },
         { name: '10. Registration Requests', path: '/admin/vendors?tab=requests', icon: FileCheck },
         { name: '11. Vendor Verification', path: '/admin/vendors?tab=verification', icon: ShieldCheck },
         { name: '12. Vendor Performance', path: '/admin/vendors?tab=performance', icon: TrendingUp },
@@ -103,9 +103,9 @@ export default function AdminLayout({ children }) {
     },
     {
       id: 'marketplace',
-      title: 'E. JAIN PURITY & SERVICE AREAS',
+      title: 'E. QUALITY AUDITS & SERVICE AREAS',
       items: [
-        { name: '20. Jain Purity Verifications', path: '/admin/jain-verifications', icon: ShieldCheck },
+        { name: '20. Kitchen Quality Audits', path: '/admin/jain-verifications', icon: ShieldCheck },
         { name: '21. City & PIN Service Areas', path: '/admin/service-areas', icon: MapPin },
         { name: '22. Kitchen Discovery Controls', path: '/admin/vendors', icon: Store }
       ]

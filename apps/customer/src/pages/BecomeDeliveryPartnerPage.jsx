@@ -45,7 +45,7 @@ export default function BecomeDeliveryPartnerPage() {
           Become a Noodle Delivery Partner
         </h1>
         <p className="text-sm text-[#66565A]">
-          Deliver fresh, sealed Pure Jain meals from neighborhood restaurants to homes in your city.
+          Deliver fresh, sealed restaurant orders from neighborhood kitchens to homes in your city.
         </p>
       </div>
 

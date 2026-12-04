@@ -329,7 +329,7 @@ export default function DeliveryRegister() {
     if (currentStep === 3) {
       if (formData.workMode === 'RESTAURANT_SPECIFIC') {
         if (!formData.selectedRestaurantIds || formData.selectedRestaurantIds.length === 0) {
-          return 'Please select at least one pure Jain restaurant to partner with.';
+          return 'Please select at least one restaurant to partner with.';
         }
         if (!formData.restaurantAgreementAccepted) {
           return 'Please confirm the agreement checkbox to partner with the selected restaurant(s).';
@@ -522,7 +522,7 @@ export default function DeliveryRegister() {
             className="h-14 w-auto mx-auto object-contain rounded-xl bg-white p-1 border-2 border-[#FCE8E8] mb-2 shadow-sm"
           />
           <h1 className="text-lg md:text-xl font-bold font-display">Delivery Partner Onboarding</h1>
-          <p className="text-xs text-[#FCE8E8] font-medium">Deliver Fresh Pure Jain Meals to Customers&apos; Doorsteps</p>
+          <p className="text-xs text-[#FCE8E8] font-medium">Deliver Hot &amp; Fresh Food to Customers&apos; Doorsteps</p>
         </div>
 
         {/* Stepper Progress - 5 Steps */}
@@ -683,7 +683,7 @@ export default function DeliveryRegister() {
                   required
                   value={formData.fullName}
                   onChange={(e) => handleChange('fullName', e.target.value)}
-                  placeholder="e.g. Ramesh Kumar Jain"
+                  placeholder="e.g. Vikram Verma"
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:border-maroon focus:outline-none"
                 />
               </div>
@@ -889,7 +889,7 @@ export default function DeliveryRegister() {
                   <span>Step 3: Work Details & Delivery Preferences</span>
                 </h2>
                 <p className="text-[11px] text-gray-500">
-                  Choose how you want to work: direct dedicated tie-up with specific Jain restaurants OR city-wide independent runner network.
+                  Choose how you want to work: direct dedicated tie-up with specific restaurants OR city-wide independent runner network.
                 </p>
               </div>
 
@@ -924,7 +924,7 @@ export default function DeliveryRegister() {
                   <p className={`text-[10.5px] leading-relaxed ${
                     formData.workMode === 'RESTAURANT_SPECIFIC' ? 'text-cream/90' : 'text-gray-500'
                   }`}>
-                    Work dedicatedly with one or multiple chosen Jain restaurants. Receive orders exclusively from them.
+                    Work dedicatedly with one or multiple chosen restaurants. Receive orders exclusively from them.
                   </p>
                 </button>
 
@@ -957,7 +957,7 @@ export default function DeliveryRegister() {
                   <p className={`text-[10.5px] leading-relaxed ${
                     formData.workMode === 'CITY_WIDE' ? 'text-white/90' : 'text-gray-500'
                   }`}>
-                    Work across all registered pure Jain kitchens in your city. Shared on-demand delivery pool with flexible hours.
+                    Work across all registered partner restaurants in your city. Shared on-demand delivery pool with flexible hours.
                   </p>
                 </button>
               </div>
@@ -969,7 +969,7 @@ export default function DeliveryRegister() {
                     <div>
                       <h4 className="font-bold text-xs text-gray-900 flex items-center space-x-1.5">
                         <Store size={14} className="text-maroon" />
-                        <span>Select Pure Jain Kitchen(s) to Partner With *</span>
+                        <span>Select Partner Restaurant(s) *</span>
                       </h4>
                       <p className="text-[10.5px] text-gray-500">
                         Select one or multiple kitchens where you will pick up food packages.
@@ -997,7 +997,7 @@ export default function DeliveryRegister() {
                     {restaurantsLoading ? (
                       <div className="py-8 text-center text-xs text-gray-400 flex items-center justify-center space-x-2">
                         <Loader2 size={16} className="animate-spin text-maroon" />
-                        <span>Fetching registered Jain kitchens...</span>
+                        <span>Fetching registered restaurants...</span>
                       </div>
                     ) : filteredRestaurants.length === 0 ? (
                       <div className="py-6 text-center text-xs text-gray-500 bg-white rounded-xl border">
@@ -1036,7 +1036,7 @@ export default function DeliveryRegister() {
                                   </span>
                                 </div>
                                 <p className="text-[10px] text-gray-500 truncate mt-0.5">
-                                  {rest.fullAddress || rest.city || 'Certified Jain Kitchen'}
+                                  {rest.fullAddress || rest.city || 'Partner Restaurant'}
                                 </p>
                                 <div className="flex items-center space-x-1 mt-1 flex-wrap gap-1">
                                   {(rest.servicePincodes || []).slice(0, 3).map((pin) => (
@@ -1092,7 +1092,7 @@ export default function DeliveryRegister() {
                       <span>City-Wide Operating Network Coverage</span>
                     </h4>
                     <p className="text-[10.5px] text-gray-500">
-                      Deliver across all participating Jain kitchens across neighborhoods in your operating city.
+                      Deliver across all participating partner restaurants across neighborhoods in your operating city.
                     </p>
                   </div>
 

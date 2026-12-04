@@ -40,7 +40,7 @@ export default function OrderConfirmationPage() {
             Order Placed Successfully!
           </h1>
           <p className="text-sm text-[#66565A]">
-            Thank you for ordering Pure Jain & Satvik meals with <strong>Noodle</strong>.
+            Thank you for ordering fresh food with <strong>Noodle</strong>.
           </p>
           {order && (
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FCE8E8] text-[#8F2638] font-mono font-bold text-xs">
@@ -57,7 +57,7 @@ export default function OrderConfirmationPage() {
                 <p className="font-bold text-[#8F2638] flex items-center gap-1.5">
                   <Store size={14} /> Restaurant
                 </p>
-                <p className="font-bold text-sm text-[#24151A]">{order.vendor?.kitchenName || 'Jain Kitchen'}</p>
+                <p className="font-bold text-sm text-[#24151A]">{order.vendor?.kitchenName || 'Partner Kitchen'}</p>
                 <p className="text-[#66565A]">Estimated delivery: ~{order.estimatedDeliveryMinutes || 35} mins</p>
               </div>
               <div className="p-4 rounded-2xl bg-[#FFF3F3] space-y-1">

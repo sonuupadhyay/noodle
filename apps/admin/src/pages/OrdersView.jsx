@@ -891,10 +891,10 @@ export default function OrdersView() {
                       {/* Assigned Kitchen */}
                       <td className="py-3 px-4">
                         <p className="font-medium text-gray-800">
-                          {ord.vendor?.kitchenName || 'Jain Kitchen'}
+                          {ord.vendor?.kitchenName || 'Partner Kitchen'}
                         </p>
                         <p className="text-[10px] text-gray-500">
-                          {ord.items?.length || 1} Pure Satvik items
+                          {ord.items?.length || 1} Menu items
                         </p>
                       </td>
 
@@ -1126,8 +1126,8 @@ export default function OrdersView() {
                 {inspectorTab === 'items' && (
                   <div className="space-y-4 text-xs">
                     <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>Satvik Ahimsa Pure Jain Preparation</span>
-                      <span className="text-green-700 font-bold">100% No Onion, No Garlic, Zero Root Veg</span>
+                      <span>Fresh Kitchen Preparation</span>
+                      <span className="text-green-700 font-bold">Hygienically Packed &amp; Sealed</span>
                     </div>
 
                     <div className="space-y-2 border border-gray-200 rounded-2xl p-6 bg-white shadow-xs">
@@ -1137,7 +1137,7 @@ export default function OrdersView() {
                             <p className="font-bold text-gray-900 text-sm">{item.name} × {item.quantity}</p>
                             <div className="flex items-center space-x-2 mt-1">
                               <span className="px-2 py-0.5 bg-green-100 text-green-800 font-bold text-[10px] rounded">
-                                Pure Jain
+                                Fresh Prep
                               </span>
                               {item.specialInstructions && (
                                 <span className="text-xs text-gray-500 italic">"{item.specialInstructions}"</span>
@@ -1161,7 +1161,7 @@ export default function OrdersView() {
                       <div className="flex justify-between items-start">
                         <div>
                           <h4 className="font-bold text-gray-900 text-base">
-                            {selectedOrder.vendor?.kitchenName || 'Jain Kitchen'}
+                            {selectedOrder.vendor?.kitchenName || 'Partner Kitchen'}
                           </h4>
                           <p className="text-gray-600 text-xs mt-1">Owner: <strong>{selectedOrder.vendor?.ownerName || 'Verified Partner'}</strong> • Phone: <strong>{selectedOrder.vendor?.phone || 'N/A'}</strong></p>
                           <p className="text-[11px] text-gray-400 mt-1">FSSAI Lic: {selectedOrder.vendor?.fssaiNumber || '22419098765432'}</p>

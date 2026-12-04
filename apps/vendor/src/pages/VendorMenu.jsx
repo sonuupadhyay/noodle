@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import { subscribeToVendorUpdates } from '../services/socket';
 import { compressImageFile, compressToDataUrl } from '../utils/imageCompressor';
 import {
   UtensilsCrossed,
@@ -71,7 +72,7 @@ export default function VendorMenu({ defaultTab }) {
     ingredients: '',
     mealTypes: ['Lunch', 'Dinner'],
     isBestseller: false,
-    jainTags: ['Pure Satvik', 'No Onion', 'No Garlic', 'No Root Vegetables']
+    jainTags: ['Freshly Cooked', 'Chef Special', 'Veg']
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -81,21 +82,21 @@ export default function VendorMenu({ defaultTab }) {
     'Lunch',
     'Dinner',
     'Snacks',
-    'Jain Thali',
-    'Sweets'
+    'Thali & Combos',
+    'Desserts & Sweets'
   ];
 
   const availableJainTags = [
-    'Pure Satvik',
-    'No Onion',
-    'No Garlic',
-    'No Root Vegetables',
-    'Temple Style',
-    'Swamivatsalya',
-    'Homemade',
+    'Pure Veg',
+    'Freshly Cooked',
+    'Chef Special',
+    'Bestseller',
+    'Spicy',
+    'Homestyle',
+    'Combos',
     'Less Oil',
-    'Less Spicy',
-    'Fasting Food'
+    'Healthy',
+    'No Onion & Garlic'
   ];
 
   const fetchMenu = async () => {
@@ -133,6 +134,10 @@ export default function VendorMenu({ defaultTab }) {
 
   useEffect(() => {
     fetchMenu();
+    const unsubscribe = subscribeToVendorUpdates(() => {
+      fetchMenu();
+    });
+    return unsubscribe;
   }, []);
 
   const handleImageUpload = async (e) => {
@@ -536,7 +541,7 @@ export default function VendorMenu({ defaultTab }) {
       ingredients: item.ingredients?.join(', ') || '',
       mealTypes: item.mealTypes?.length ? item.mealTypes : ['Lunch', 'Dinner'],
       isBestseller: Boolean(item.isBestseller),
-      jainTags: item.jainTags || ['Pure Satvik', 'No Onion', 'No Garlic']
+      jainTags: item.jainTags || ['Freshly Cooked', 'Veg']
     });
     setShowAddModal(true);
   };
@@ -607,12 +612,12 @@ export default function VendorMenu({ defaultTab }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">
-            {isCategoriesTab ? 'Pure Jain Food Categories' : 'Kitchen Menu & Food Catalog'}
+            {isCategoriesTab ? 'Food Categories' : 'Kitchen Menu & Food Catalog'}
           </h1>
           <p className="text-xs text-gray-500">
             {isCategoriesTab
-              ? 'Browse certified Jain Satvik categories, view active dishes per category, and add menu items'
-              : 'Manage pure Jain Satvik dishes, prices & instant availability'}
+              ? 'Browse menu categories, view active dishes per category, and add menu items'
+              : 'Manage dishes, pricing, offers & instant availability'}
           </p>
         </div>
         {isCategoriesTab ? (
@@ -658,7 +663,7 @@ export default function VendorMenu({ defaultTab }) {
               <div>
                 <h3 className="font-bold text-gray-900 text-base">No Food Categories Found</h3>
                 <p className="text-xs text-gray-500 mt-1">
-                  Create your first certified pure Jain Satvik category or load standard categories to start organizing your dishes.
+                  Create your first menu category or load standard categories to start organizing your dishes.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-3 pt-2">
@@ -713,8 +718,8 @@ export default function VendorMenu({ defaultTab }) {
                             <Trash2 size={14} />
                           </button>
                           <span className="text-[10px] font-bold text-green-800 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <span>🌿</span>
-                            <span>Satvik</span>
+                            <span>🍽️</span>
+                            <span>Active</span>
                           </span>
                         </div>
                       </div>
@@ -722,7 +727,7 @@ export default function VendorMenu({ defaultTab }) {
                       <div>
                         <h3 className="font-extrabold text-sm text-gray-900 group-hover:text-maroon transition">{c.name}</h3>
                         <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
-                          {c.description || 'Strictly prepared with pure Satvik ingredients with Zero Onion, Zero Garlic and Zero Root Vegetables.'}
+                          {c.description || 'Freshly prepared dishes and combos curated for doorstep delivery.'}
                         </p>
                       </div>
 
@@ -803,7 +808,7 @@ export default function VendorMenu({ defaultTab }) {
             onClick={() => handleOpenAddModal()}
             className="mt-3 px-4 py-2 bg-maroon text-white font-bold text-xs rounded-xl shadow"
           >
-            + Add First Satvik Dish
+            + Add First Dish
           </button>
         </div>
       ) : (
@@ -956,7 +961,7 @@ export default function VendorMenu({ defaultTab }) {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border space-y-4 text-xs max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b pb-3">
               <h3 className="font-bold text-base text-maroon font-display">
-                {editingItem ? 'Edit Dish Details' : 'Add New Pure Satvik Dish'}
+                {editingItem ? 'Edit Dish Details' : 'Add New Menu Dish'}
               </h3>
               <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600">
                 <X size={18} />
@@ -971,7 +976,7 @@ export default function VendorMenu({ defaultTab }) {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Shahi Jain Paneer Thali"
+                  placeholder="e.g. Royal Paneer Butter Masala Thali"
                   className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                 />
               </div>
@@ -1059,7 +1064,7 @@ export default function VendorMenu({ defaultTab }) {
                     <div className="flex items-center justify-between border-b border-saffron/30 pb-2">
                       <div className="flex items-center gap-1.5 text-maroon font-bold text-xs">
                         <Layers size={15} />
-                        <span>Add New Pure Jain Food Category</span>
+                        <span>Add New Food Category</span>
                       </div>
                       <button
                         type="button"
@@ -1080,7 +1085,7 @@ export default function VendorMenu({ defaultTab }) {
                           autoFocus
                           value={inlineCategoryName}
                           onChange={(e) => setInlineCategoryName(e.target.value)}
-                          placeholder="e.g. Jain Thali, Fasting Food, Travel Snacks, Sweets..."
+                          placeholder="e.g. Thalis & Bowls, Biryani, Snacks, Desserts..."
                           className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon text-xs font-medium bg-white"
                         />
                       </div>
@@ -1435,7 +1440,7 @@ export default function VendorMenu({ defaultTab }) {
               {/* Jain Ahimsa Declarations */}
               <div>
                 <label className="block text-gray-700 font-bold mb-1.5 uppercase text-[10px] tracking-wider">
-                  Select Ahimsa Compliance Badges:
+                  Select Dish Highlight Tags:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {availableJainTags.map((tag) => {
@@ -1492,9 +1497,9 @@ export default function VendorMenu({ defaultTab }) {
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-maroon font-display">
-                    {editingCategory ? 'Edit Food Category' : 'Create Pure Jain Food Category'}
+                    {editingCategory ? 'Edit Food Category' : 'Create Food Category'}
                   </h3>
-                  <p className="text-[10px] text-gray-500">Certified Satvik Menu Classification</p>
+                  <p className="text-[10px] text-gray-500">Menu Category Classification</p>
                 </div>
               </div>
               <button
@@ -1521,7 +1526,7 @@ export default function VendorMenu({ defaultTab }) {
                   autoFocus
                   value={categoryFormData.name}
                   onChange={(e) => setCategoryFormData({ ...categoryFormData, name: e.target.value })}
-                  placeholder="e.g. Jain Thali, Travel Snacks, Sweets, South Indian Satvik"
+                  placeholder="e.g. North Indian, Biryani, Chinese, Snacks, Desserts"
                   className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon font-medium text-gray-900"
                 />
               </div>
@@ -1532,7 +1537,7 @@ export default function VendorMenu({ defaultTab }) {
                   rows={2}
                   value={categoryFormData.description}
                   onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
-                  placeholder="Describe meals belonging in this category (e.g. Traditional thali with 4 rotis, paneer subzi, dal tadka with zero root veg)..."
+                  placeholder="Describe meals belonging in this category (e.g. Traditional thali with 4 rotis, paneer subzi, dal tadka, rice)..."
                   className="w-full p-2.5 border rounded-xl focus:outline-none focus:border-maroon"
                 />
               </div>
@@ -1615,7 +1620,7 @@ export default function VendorMenu({ defaultTab }) {
 
               <div className="p-2.5 bg-green-50 border border-green-200 rounded-xl text-[11px] text-green-800 flex items-center space-x-2">
                 <ShieldCheck size={16} className="text-green-700 shrink-0" />
-                <span>All dishes assigned to this category must follow 100% Satvik Jain Ahimsa preparation standards.</span>
+                <span>All dishes assigned to this category must meet platform food safety and packaging quality standards.</span>
               </div>
 
               <div className="flex items-center justify-end space-x-2 pt-2 border-t">

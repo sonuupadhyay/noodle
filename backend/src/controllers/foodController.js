@@ -10,15 +10,15 @@ export async function getCategories(req, res, next) {
     let categories = await FoodCategory.find({ isActive: true }).sort({ sortOrder: 1, name: 1 });
     if (!categories || categories.length === 0) {
       const defaults = [
-        { name: 'Jain Thali', slug: 'jain-thali', description: 'Complete traditional pure Satvik meal boxes', sortOrder: 1 },
-        { name: 'Breakfast', slug: 'breakfast', description: 'Fresh morning poha, upma, dhokla and herbal milk', sortOrder: 2 },
-        { name: 'Lunch', slug: 'lunch', description: 'Wholesome midday home-style Satvik meals', sortOrder: 3 },
-        { name: 'Dinner', slug: 'dinner', description: 'Light Satvik evening meals', sortOrder: 4 },
-        { name: 'Mini Meal', slug: 'mini-meal', description: 'Single-person portion combos and bowls', sortOrder: 5 },
-        { name: 'Snacks & Farsan', slug: 'snacks-farsan', description: 'Crispy khakhra, farsan, kachori and evening bites', sortOrder: 6 },
-        { name: 'Pure Mithai & Sweets', slug: 'sweets', description: 'Pure mawa, kesar and dry fruit sweets', sortOrder: 7 },
-        { name: 'Fasting & Tithi Food', slug: 'fasting-food', description: 'Tithi, Paryushan and vrat special Satvik dishes', sortOrder: 8 },
-        { name: 'Beverages & Chaas', slug: 'beverages-milk', description: 'Masala chaas, lassi, badam milk and fresh juices', sortOrder: 9 }
+        { name: 'Thalis & Combos', slug: 'jain-thali', description: 'Complete wholesome meal boxes and value combos', sortOrder: 1 },
+        { name: 'Breakfast', slug: 'breakfast', description: 'Fresh morning poha, upma, parathas, dosa and chai', sortOrder: 2 },
+        { name: 'Lunch', slug: 'lunch', description: 'Hearty midday curries, breads, rice bowls and meals', sortOrder: 3 },
+        { name: 'Dinner', slug: 'dinner', description: 'Chef-special evening meals and family platters', sortOrder: 4 },
+        { name: 'Biryani & Bowls', slug: 'mini-meal', description: 'Aromatic biryanis, pulao and single-person bowls', sortOrder: 5 },
+        { name: 'Snacks & Chaat', slug: 'snacks-farsan', description: 'Crispy samosas, chaat, sandwiches and street bites', sortOrder: 6 },
+        { name: 'Sweets & Desserts', slug: 'sweets', description: 'Traditional mithai, brownies, pastries and ice cream', sortOrder: 7 },
+        { name: 'Pizza & Fast Food', slug: 'fasting-food', description: 'Stone-baked pizzas, burgers, pastas and wraps', sortOrder: 8 },
+        { name: 'Beverages & Shakes', slug: 'beverages-milk', description: 'Cold coffee, thick shakes, masala chaas and fresh juices', sortOrder: 9 }
       ];
       await FoodCategory.insertMany(defaults);
       categories = await FoodCategory.find({ isActive: true }).sort({ sortOrder: 1, name: 1 });

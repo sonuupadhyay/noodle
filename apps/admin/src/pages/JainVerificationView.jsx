@@ -139,12 +139,12 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
           <h1 className="text-xl font-bold font-display text-[#8F2638]">
             {activeTab === 'service-areas'
               ? 'Marketplace Cities & PIN Code Service Areas'
-              : 'Pure Jain & Satvik Certification Governance'}
+              : 'Kitchen Hygiene & Quality Audit Governance'}
           </h1>
           <p className="text-xs text-[#66565A] mt-0.5">
             {activeTab === 'service-areas'
               ? 'Audit city coverage, active restaurants, and serviceable PIN codes across the Noodle marketplace'
-              : 'Verify kitchen Ahimsa standards, Satvik cooking checklists, and featured homepage spotlights'}
+              : 'Verify kitchen hygiene standards, food safety checklists, and featured homepage spotlights'}
           </p>
         </div>
 
@@ -159,7 +159,7 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
           >
             <span className="inline-flex items-center space-x-1.5">
               <ShieldCheck size={14} />
-              <span>Jain Purity Audits</span>
+              <span>Kitchen Audits</span>
             </span>
           </button>
           <button
@@ -273,7 +273,7 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
               {filteredVerifications.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-10 text-center text-[#66565A]">
-                    No Jain certification records matched.
+                    No kitchen quality audit records matched.
                   </td>
                 </tr>
               ) : (
@@ -295,7 +295,12 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="px-2.5 py-1 bg-[#FCE8E8] text-[#8F2638] rounded-full text-[10px] font-bold">
-                          {(cert.purityLevel || v.jainClassification || 'PURE_JAIN_SATVIK').replace(/_/g, ' ')}
+                          {({
+                            PURE_JAIN_SATVIK: 'Noodle Gold Verified',
+                            PURE_JAIN: 'Noodle Gold Verified',
+                            ZERO_ONION_GARLIC: 'Pure Veg & Diet Friendly',
+                            PURE_VEG_SATVIK: 'Standard Hygiene Certified'
+                          }[cert.purityLevel || v.jainClassification] || 'Verified Partner')}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
@@ -365,7 +370,7 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
           <form onSubmit={handleSaveCertification} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#F1D9DC] space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-[#F1D9DC] pb-3">
               <div>
-                <h3 className="font-bold text-base text-[#8F2638] font-display">Jain Purity Certification</h3>
+                <h3 className="font-bold text-base text-[#8F2638] font-display">Kitchen Quality Audit</h3>
                 <p className="text-[11px] text-[#66565A]">{selectedVendor.kitchenName}</p>
               </div>
               <button type="button" onClick={() => setSelectedVendor(null)} className="text-gray-400 hover:text-gray-700 font-bold">
@@ -388,15 +393,15 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-[#171219] mb-1">Purity Level</label>
+                <label className="block font-semibold text-[#171219] mb-1">Kitchen Tier</label>
                 <select
                   value={certForm.purityLevel}
                   onChange={(e) => setCertForm({ ...certForm, purityLevel: e.target.value })}
                   className="w-full p-2 border border-[#EBD0D4] rounded-xl bg-white"
                 >
-                  <option value="PURE_JAIN_SATVIK">Pure Jain Satvik</option>
-                  <option value="ZERO_ONION_GARLIC">Zero Onion & Garlic</option>
-                  <option value="PURE_VEG_SATVIK">Pure Veg Satvik</option>
+                  <option value="PURE_JAIN_SATVIK">Noodle Gold Verified</option>
+                  <option value="ZERO_ONION_GARLIC">Pure Veg &amp; Diet Friendly</option>
+                  <option value="PURE_VEG_SATVIK">Standard Hygiene Certified</option>
                 </select>
               </div>
             </div>
@@ -404,11 +409,11 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
             <div className="bg-[#FFF3F3] p-3 rounded-xl border border-[#F1D9DC] space-y-2">
               <p className="font-bold text-[#651B2B] text-[11px]">Mandatory Kitchen Verification Checklist</p>
               {[
-                ['noOnionGarlic', '100% Zero Onion & Zero Garlic Kitchen'],
-                ['noRootVegetables', 'Strict No Root Vegetables Policy'],
-                ['separateKitchen', 'Segregated Satvik Preparation Zone'],
-                ['dedicatedUtensils', 'Dedicated Pure Jain Utensils Only'],
-                ['freshOilOnly', 'Fresh Oil & Boiled/Filtered Water Standard']
+                ['noOnionGarlic', 'Verified Fresh Raw Ingredients & Storage'],
+                ['noRootVegetables', 'Tamper-Evident Packaging Compliance'],
+                ['separateKitchen', 'Clean Prep Counters & Sanitized Equipment'],
+                ['dedicatedUtensils', 'Segregated Vegetarian Cooking Stations'],
+                ['freshOilOnly', 'Fresh Oil & Filtered Water Standard']
               ].map(([key, label]) => (
                 <label key={key} className="flex items-center space-x-2 text-[#171219]">
                   <input

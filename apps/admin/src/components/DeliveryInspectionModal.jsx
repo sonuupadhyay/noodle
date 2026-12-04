@@ -497,7 +497,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                 {/* Ordered Food Items Table */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-                    <h3 className="font-sans text-sm font-bold text-slate-900">Food Items & Satvik Kitchen Preparation</h3>
+                    <h3 className="font-sans text-sm font-bold text-slate-900">Food Items &amp; Kitchen Preparation</h3>
                     <span className="text-xs text-slate-500">{data.order.items?.length || 0} Dishes</span>
                   </div>
                   <table className="w-full text-xs">

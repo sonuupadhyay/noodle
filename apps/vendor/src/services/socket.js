@@ -41,6 +41,8 @@ export function subscribeToVendorUpdates(callback) {
   };
 
   s.on('vendor_status_updated', handleUpdate);
+  s.on('food_updated', handleUpdate);
+  s.on('offer_updated', handleUpdate);
   s.on('order_created', handleUpdate);
   s.on('order_updated', handleUpdate);
   s.on('new_order_assigned', handleUpdate);
@@ -62,6 +64,8 @@ export function subscribeToVendorUpdates(callback) {
 
   return () => {
     s.off('vendor_status_updated', handleUpdate);
+    s.off('food_updated', handleUpdate);
+    s.off('offer_updated', handleUpdate);
     s.off('order_created', handleUpdate);
     s.off('order_updated', handleUpdate);
     s.off('new_order_assigned', handleUpdate);

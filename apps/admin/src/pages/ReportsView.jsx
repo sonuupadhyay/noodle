@@ -258,7 +258,7 @@ export default function ReportsView() {
         }
       } else {
         const exportCols = currentTabInfo.columns || [];
-        const filename = `jain_rail_bhojan_${activeTab}_${range}.xlsx`;
+        const filename = `noodle_${activeTab}_${range}.xlsx`;
         exportTableToExcel(filteredRecords, filename, activeTab.slice(0, 30), exportCols);
       }
     } catch (e) {
@@ -276,7 +276,7 @@ export default function ReportsView() {
       return;
     }
     const exportCols = currentTabInfo.columns || [];
-    const filename = `jain_rail_bhojan_${activeTab}_${range}.csv`;
+    const filename = `noodle_${activeTab}_${range}.csv`;
     exportTableToCSV(filteredRecords, filename, exportCols);
   };
 

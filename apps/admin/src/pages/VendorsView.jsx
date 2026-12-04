@@ -387,7 +387,7 @@ export default function VendorsView() {
         actorRole: 'Marketplace Customer',
         actorColor: 'blue',
         title: 'Order Placed & Address Verified',
-        description: `Customer ${order.deliveryAddress?.recipientName || order.customerName || 'Customer'} placed pure Jain meal order for ${[order.deliveryAddress?.locality, order.deliveryAddress?.city].filter(Boolean).join(', ') || 'Doorstep Delivery'}${order.deliveryAddress?.pincode ? ` (${order.deliveryAddress.pincode})` : ''}.`,
+        description: `Customer ${order.deliveryAddress?.recipientName || order.customerName || 'Customer'} placed food order for ${[order.deliveryAddress?.locality, order.deliveryAddress?.city].filter(Boolean).join(', ') || 'Doorstep Delivery'}${order.deliveryAddress?.pincode ? ` (${order.deliveryAddress.pincode})` : ''}.`,
         timestamp: findInHistory('ORDER_PLACED')?.timestamp || order.createdAt,
         state: 'COMPLETED',
         icon: User,
@@ -418,7 +418,7 @@ export default function VendorsView() {
       {
         id: 'VENDOR_ACCEPTED',
         actor: 'VENDOR',
-        actorRole: 'Jain Kitchen Partner',
+        actorRole: 'Restaurant Partner',
         actorColor: 'amber',
         title: 'Kitchen Order Ticket (KOT) Accepted',
         description: currentRank >= 3
@@ -428,49 +428,49 @@ export default function VendorsView() {
         state: currentRank > 3 ? 'COMPLETED' : currentRank === 3 ? 'ACTIVE' : 'PENDING',
         icon: ChefHat,
         details: [
-          { label: 'Kitchen Name', value: order.vendor?.kitchenName || 'Jain Kitchen' },
+          { label: 'Kitchen Name', value: order.vendor?.kitchenName || 'Partner Kitchen' },
           { label: 'Owner In-Charge', value: order.vendor?.ownerName || 'Kitchen Partner' },
-          { label: 'Food Items', value: `${order.items?.length || 1} Pure Satvik items` }
+          { label: 'Food Items', value: `${order.items?.length || 1} Menu items` }
         ]
       },
       {
         id: 'PREPARING',
         actor: 'VENDOR',
-        actorRole: 'Jain Kitchen Partner',
+        actorRole: 'Restaurant Partner',
         actorColor: 'amber',
-        title: 'Cooking & Pure Ahimsa Satvik Preparation',
+        title: 'Cooking & Hygienic Kitchen Preparation',
         description: currentRank >= 4
-          ? 'Chef cooking with segregated Satvik utensils, zero onion, zero garlic, zero root vegetables and pure cold-pressed groundnut oil.'
+          ? 'Chef cooking fresh to order using clean food-grade ingredients and sanitized kitchen counters.'
           : 'Scheduled for kitchen preparation upon customer order.',
         timestamp: findInHistory('PREPARING')?.timestamp || null,
         state: currentRank > 4 ? 'COMPLETED' : currentRank === 4 ? 'ACTIVE' : 'PENDING',
         icon: Clock,
         details: [
-          { label: 'Satvik Protocol', value: '100% Ahimsa Verified • Zero Root Veg' },
+          { label: 'Kitchen Standard', value: 'Freshly Cooked • Hygienic Prep' },
           { label: 'FSSAI License', value: order.vendor?.fssaiNumber || 'Verified on Record' }
         ]
       },
       {
         id: 'PACKED',
         actor: 'VENDOR',
-        actorRole: 'Jain Kitchen Partner',
+        actorRole: 'Restaurant Partner',
         actorColor: 'amber',
-        title: 'Food Packed & Ahimsa Sealed',
+        title: 'Food Packed & Sealed',
         description: currentRank >= 5
-          ? 'Food securely packed in hot-insulation food-grade containers, sealed with official Ahimsa tamper-proof tape.'
+          ? 'Food securely packed in food-grade insulated containers with tamper-evident seal.'
           : 'Awaiting packaging and tamper-evident sealing.',
         timestamp: findInHistory('PACKED')?.timestamp || null,
         state: currentRank > 5 ? 'COMPLETED' : currentRank === 5 ? 'ACTIVE' : 'PENDING',
         icon: ShieldCheck,
         details: [
-          { label: 'Packing Protocol', value: 'Insulated Container + Ahimsa Seal' },
+          { label: 'Packing Protocol', value: 'Insulated Container + Tamper Seal' },
           { label: 'Items Packed', value: order.items?.map((i) => `${i.name} (x${i.quantity})`).join(', ') }
         ]
       },
       {
         id: 'READY_FOR_PICKUP',
         actor: 'VENDOR',
-        actorRole: 'Jain Kitchen Partner',
+        actorRole: 'Restaurant Partner',
         actorColor: 'amber',
         title: 'Ready for Pickup & Runner Handover OTP Staged',
         description: currentRank >= 6
@@ -813,7 +813,7 @@ export default function VendorsView() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-sans text-lg sm:text-[19px] font-bold text-slate-900 tracking-tight">
-                Jain Kitchen Vendor Approvals & Audits
+                Restaurant Partner Approvals &amp; Audits
               </h1>
               <div className="inline-flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
                 <span className="relative flex h-2 w-2">
@@ -827,7 +827,7 @@ export default function VendorsView() {
               </div>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Audit owner details, FSSAI licenses, Satvik declarations, capacities & delivery service areas
+              Audit owner details, FSSAI licenses, hygiene declarations, capacities &amp; delivery service areas
             </p>
           </div>
         </div>
@@ -878,7 +878,7 @@ export default function VendorsView() {
           </div>
           <div className="flex items-baseline justify-between mt-1">
             <p className="text-2xl font-extrabold text-emerald-700 font-mono leading-none">{summaryStats.approved}</p>
-            <span className="text-[11px] text-emerald-700/80 font-medium">Satvik verified</span>
+            <span className="text-[11px] text-emerald-700/80 font-medium">Partner verified</span>
           </div>
         </button>
 
@@ -995,7 +995,7 @@ export default function VendorsView() {
             <RefreshCw size={30} className="mx-auto text-maroon animate-spin mb-3" />
             <p className="font-bold text-slate-800 text-sm">Connecting to Live Kitchen Stream...</p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Streaming verified Jain restaurants, local delivery coverage & food safety credentials.
+              Streaming verified restaurants, local delivery coverage &amp; food safety credentials.
             </p>
           </div>
         ) : error && vendors.length === 0 ? (
@@ -1022,7 +1022,7 @@ export default function VendorsView() {
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
               {search
                 ? `No kitchens matched "${search}". Try clearing your search filter.`
-                : 'All registered Jain home kitchens & restaurants will stream here in real time for executive audit and platform activation.'}
+                : 'All registered partner restaurants & cloud kitchens will stream here in real time for executive audit and platform activation.'}
             </p>
           </div>
         ) : (
@@ -1089,7 +1089,7 @@ export default function VendorsView() {
                             <div>
                               {isPureSatvik ? (
                                 <span className="inline-flex items-center text-emerald-700 font-semibold text-[11px] whitespace-nowrap">
-                                  <Check size={12} className="mr-1 shrink-0" /> Pure Satvik
+                                  <Check size={12} className="mr-1 shrink-0" /> Verified Kitchen
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center text-amber-700 font-semibold text-[11px] whitespace-nowrap">
@@ -1198,7 +1198,7 @@ export default function VendorsView() {
                           <span className="font-mono text-[11px] font-bold text-slate-800">{v.fssaiNumber || 'Pending'}</span>
                           {isPureSatvik ? (
                             <span className="text-emerald-700 font-semibold text-[11px] inline-flex items-center">
-                              <Check size={12} className="mr-0.5" /> Pure Satvik
+                              <Check size={12} className="mr-0.5" /> Verified Kitchen
                             </span>
                           ) : (
                             <span className="text-amber-700 font-semibold text-[11px]">Under Review</span>
@@ -1251,7 +1251,7 @@ export default function VendorsView() {
               <div>
                 <div className="flex items-center space-x-2">
                   <span className="text-[10px] tracking-widest uppercase font-bold text-saffron bg-black/30 px-2 py-0.5 rounded">
-                    Jain Kitchen Partner Audit Workstation
+                    Restaurant Partner Audit Workstation
                   </span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getStatusBadge(selectedVendor.status)}`}>
                     {selectedVendor.status.replace(/_/g, ' ')}
@@ -1361,7 +1361,7 @@ export default function VendorsView() {
                     <div>
                       <p className="font-bold text-sm tracking-wide">🎉 Kitchen Verified & Active on Noodle Marketplace!</p>
                       <p className="text-xs text-white/90">
-                        This restaurant is live and accepting pure Jain Satvik food orders across its serviceable neighborhoods.
+                        This restaurant is live and accepting food orders across its serviceable neighborhoods.
                       </p>
                     </div>
                   </div>
@@ -1384,7 +1384,7 @@ export default function VendorsView() {
                     <div>
                       <p className="font-bold text-sm">Awaiting Super Admin Verification</p>
                       <p className="text-xs text-white/90">
-                        Inspect pure Satvik declaration and FSSAI credentials below. Click "Approve & Activate Kitchen" to make this kitchen live.
+                        Inspect hygiene declaration and FSSAI credentials below. Click "Approve &amp; Activate Kitchen" to make this kitchen live.
                       </p>
                     </div>
                   </div>
@@ -1657,7 +1657,7 @@ export default function VendorsView() {
                     <span className="text-gray-400 text-[11px] block font-medium">Kitchen Trade Name & Type</span>
                     <p className="font-bold text-gray-900 text-sm">{selectedVendor.kitchenName}</p>
                     <span className="inline-block px-2 py-0.5 mt-1 bg-amber-50 text-amber-800 border border-amber-200 rounded font-semibold text-[10px]">
-                      {selectedVendor.kitchenType || 'Pure Jain Home Kitchen'}
+                      {selectedVendor.kitchenType || 'Partner Restaurant'}
                     </span>
                   </div>
 
@@ -1685,7 +1685,7 @@ export default function VendorsView() {
                   <div>
                     <span className="text-gray-400 text-[11px] block font-medium">Description / Food Background</span>
                     <p className="text-gray-700 text-xs italic bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      "{selectedVendor.kitchenDescription || selectedVendor.description || 'Authentic Jain kitchen preparing fresh, Satvik meals under strict spiritual and hygiene principles.'}"
+                      "{selectedVendor.kitchenDescription || selectedVendor.description || 'Partner kitchen preparing hot, freshly cooked meals under strict food safety standards.'}"
                     </p>
                   </div>
 
@@ -1718,44 +1718,44 @@ export default function VendorsView() {
                 </div>
               </div>
 
-              {/* CARD 3: 100% Jain Satvik Declaration (Step 3) */}
+              {/* CARD 3: Kitchen Hygiene & Quality Compliance (Step 3) */}
               <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm space-y-4">
                 <div className="flex items-center space-x-2 text-emerald-800 border-b border-emerald-100 pb-3">
                   <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
                     <FileCheck size={18} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-emerald-950">Step 3: Jain Satvik Food Compliance</h3>
-                    <p className="text-[11px] text-emerald-700">6 Pillars of Ahimsa & Pure Satvik Integrity</p>
+                    <h3 className="font-bold text-sm text-emerald-950">Step 3: Kitchen Quality &amp; Hygiene Charter</h3>
+                    <p className="text-[11px] text-emerald-700">Food Safety &amp; Preparation Checklist</p>
                   </div>
                 </div>
 
-                {/* 6 Strict Pillars Checklist */}
+                {/* 6 Checklist Pillars */}
                 <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>No Onion (Lahsuniya Nishedh)</span>
+                      <span>Fresh Raw Ingredients</span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>No Garlic (Pyaaz Nishedh)</span>
+                      <span>Sanitized Prep Counters</span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>Zero Root Vegetables</span>
+                      <span>Tamper-Evident Sealing</span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>Dedicated Separate Utensils</span>
+                      <span>Clean Dedicated Utensils</span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>Pure Satvik Ingredients</span>
+                      <span>Food-Grade Packaging</span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-emerald-900 font-semibold">
                       <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                      <span>Temple Style / Homemade</span>
+                      <span>Filtered Water &amp; Oils</span>
                     </div>
                   </div>
                 </div>
@@ -1764,13 +1764,13 @@ export default function VendorsView() {
                   <div>
                     <span className="text-gray-400 text-[10px] uppercase font-bold block">Cooking Practices</span>
                     <p className="text-gray-700 text-[11px] bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      {selectedVendor.jainDeclaration?.foodPrepPractices || 'Cooked fresh daily with pure cold-pressed groundnut oil, desi ghee and freshly grounded spices without any root extracts.'}
+                      {selectedVendor.jainDeclaration?.foodPrepPractices || 'Cooked fresh daily with quality produce, clean oils, and verified kitchen hygiene.'}
                     </p>
                   </div>
                   <div>
-                    <span className="text-gray-400 text-[10px] uppercase font-bold block">Contamination Prevention</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold block">Packaging &amp; Safety</span>
                     <p className="text-gray-700 text-[11px] bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      {selectedVendor.jainDeclaration?.contaminationPrevention || 'Completely segregated cooking vessels and serving containers reserved exclusively for Ahimsa Satvik meals.'}
+                      {selectedVendor.jainDeclaration?.contaminationPrevention || 'Clean prep surfaces and food-grade sealed containers for every doorstep order.'}
                     </p>
                   </div>
                   <div className="pt-2 border-t flex items-center justify-between text-[11px]">
@@ -2013,7 +2013,7 @@ export default function VendorsView() {
               ) : (
                 <button
                   disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedVendor._id, 'APPROVED', 'Super Admin verified all Jain food preparation protocols, FSSAI compliance and bank documentation')}
+                  onClick={() => handleStatusChange(selectedVendor._id, 'APPROVED', 'Super Admin verified food safety protocols, FSSAI compliance and bank documentation')}
                   className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs shadow-md flex items-center space-x-1.5 transition disabled:opacity-50"
                 >
                   <CheckCircle size={16} />
@@ -2267,7 +2267,7 @@ export default function VendorsView() {
                 <ShoppingBag size={48} className="text-gray-300 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-gray-800">No Orders Received Yet</h3>
                 <p className="text-xs text-gray-500 mt-1">
-                  When customers place pure Jain meal orders at this restaurant, they will appear here in real time with dynamic multi-actor status tracking.
+                  When customers place orders at this restaurant, they will appear here in real time with dynamic multi-actor status tracking.
                 </p>
               </div>
             ) : (
@@ -2508,7 +2508,7 @@ export default function VendorsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">Jain Kitchen</span>
+                  <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">Partner Kitchen</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                 </div>
                 <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
@@ -2546,14 +2546,14 @@ export default function VendorsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">Handover & Ahimsa Security</span>
+                  <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">Handover &amp; Delivery Security</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
                 </div>
                 <p className="font-bold text-gray-900 truncate text-xs mt-0.5">
                   Delivery OTP: <span className="font-mono text-emerald-700 font-bold">{selectedOrderForTimeline.deliveryOTP?.devDisplayOtp || 'Verified'}</span>
                 </p>
                 <p className="text-[11px] text-gray-600 truncate">
-                  Pure Ahimsa Tamper Seal • Satvik Compliant
+                  Tamper-Evident Seal • Verified Handover
                 </p>
               </div>
             </div>
@@ -2567,7 +2567,7 @@ export default function VendorsView() {
                 <div className="flex items-center space-x-2 text-xs text-gray-700">
                   <Layers size={16} className="text-maroon" />
                   <span className="font-semibold text-gray-900">Full Multi-Actor Real-Time Execution Trace</span>
-                  <span className="text-gray-500">(Customer ➔ Jain Restaurant ➔ Delivery Partner ➔ Doorstep Handover)</span>
+                  <span className="text-gray-500">(Customer ➔ Restaurant ➔ Delivery Partner ➔ Doorstep Handover)</span>
                 </div>
                 <div className="flex items-center space-x-3 text-[11px]">
                   <span className="flex items-center space-x-1 text-blue-700 font-medium">

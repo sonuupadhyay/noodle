@@ -70,7 +70,7 @@ export default function Header() {
                   Noodle
                 </span>
                 <span className="hidden sm:block text-[10px] font-medium text-[#94858A] mt-0.5">
-                  Pure Jain & Satvik Delivery
+                  Fast Home Food Delivery
                 </span>
               </div>
             </Link>
@@ -95,7 +95,7 @@ export default function Header() {
           <nav className="hidden lg:flex items-center space-x-1 text-[13px] xl:text-sm font-medium text-[#66565A]">
             <Link to="/" className={navLinkClass('/')}>{t('Home')}</Link>
             <Link to="/restaurants" className={navLinkClass('/restaurants')}>{t('Restaurants')}</Link>
-            <Link to="/jain-promise" className={navLinkClass('/jain-promise')}>{t('Jain Food Promise')}</Link>
+            <Link to="/quality-promise" className={navLinkClass('/quality-promise')}>{t('Quality Promise')}</Link>
             <Link to="/how-it-works" className={navLinkClass('/how-it-works')}>{t('How It Works')}</Link>
 
             <div
@@ -120,7 +120,7 @@ export default function Header() {
                       Become a Delivery Partner
                     </Link>
                     <Link to="/partners" className="block px-4 py-2.5 text-sm text-[#24151A] hover:bg-[#FFF3F3] hover:text-[#8F2638] font-medium">
-                      Verified Jain Kitchens
+                      Featured Restaurant Partners
                     </Link>
                   </div>
                 </div>
@@ -226,7 +226,7 @@ export default function Header() {
             </button>
             <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Home</Link>
             <Link to="/restaurants" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Explore Restaurants</Link>
-            <Link to="/jain-promise" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Jain Food Promise</Link>
+            <Link to="/quality-promise" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Quality Promise</Link>
             <Link to="/how-it-works" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">How It Works</Link>
             <Link to="/become-vendor" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Become a Restaurant Partner</Link>
             <Link to="/become-delivery-partner" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 rounded-lg hover:bg-[#FFF3F3] font-medium">Become a Delivery Partner</Link>
@@ -255,7 +255,7 @@ export default function Header() {
             <div className="px-6 py-4 border-b border-[#F1D9DC] flex items-center justify-between bg-[#FFF3F3]">
               <div>
                 <h3 className="font-bold text-base text-[#24151A]">Select Delivery Location</h3>
-                <p className="text-xs text-[#66565A]">Discover verified Jain restaurants delivering to your address</p>
+                <p className="text-xs text-[#66565A]">Discover top-rated restaurants delivering to your address</p>
               </div>
               <button type="button" onClick={closeLocationModal} className="p-2 rounded-full hover:bg-[#FCE8E8] text-[#66565A]">
                 <X size={18} />

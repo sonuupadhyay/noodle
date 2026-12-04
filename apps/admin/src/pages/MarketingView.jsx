@@ -358,11 +358,11 @@ export default function MarketingView() {
 
             <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Coupon Promo Code (e.g. JAINRAIL20)</label>
+                <label className="block font-semibold text-gray-700 mb-1">Coupon Promo Code (e.g. NOODLE20)</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. SATVIK15"
+                  placeholder="e.g. WELCOME50"
                   value={couponForm.code}
                   onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                   className="w-full px-3 py-2 border rounded-lg uppercase font-mono font-bold focus:ring-2 focus:ring-maroon focus:outline-none"
@@ -467,7 +467,7 @@ export default function MarketingView() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 100% Satvik Ahimsa Bhojan Delivered Fresh"
+                  placeholder="e.g. Flat 50% Off on Your First Noodle Order"
                   value={bannerForm.title}
                   onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
@@ -478,7 +478,7 @@ export default function MarketingView() {
                 <label className="block font-semibold text-gray-700 mb-1">Subtitle / Callout</label>
                 <input
                   type="text"
-                  placeholder="e.g. Pure Jain meals delivered at next junction"
+                  placeholder="e.g. Hot restaurant meals delivered to your home in 30 mins"
                   value={bannerForm.subtitle}
                   onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"

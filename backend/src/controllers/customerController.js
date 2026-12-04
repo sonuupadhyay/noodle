@@ -501,7 +501,7 @@ export async function getCoupons(req, res, next) {
     if (coupons.length === 0) {
       const defaultCoupons = [
         {
-          code: 'JAIN10',
+          code: 'WELCOME',
           discountType: 'PERCENTAGE',
           discountValue: 10,
           maxDiscountPaise: 10000,
@@ -511,7 +511,7 @@ export async function getCoupons(req, res, next) {
           isActive: true
         },
         {
-          code: 'SATVIK50',
+          code: 'FLAT50',
           discountType: 'FLAT',
           discountValue: 50,
           minOrderPaise: 25000,
@@ -530,7 +530,7 @@ export async function getCoupons(req, res, next) {
           isActive: true
         },
         {
-          code: 'PUREJAIN',
+          code: 'SAVE75',
           discountType: 'FLAT',
           discountValue: 75,
           minOrderPaise: 35000,

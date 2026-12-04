@@ -18,9 +18,9 @@ import api from '../services/api';
 import { getSocket } from '../services/socket';
 
 const RATING_LABELS = {
-  5: '5 - Exceptional Pure Satvik Taste & Ahimsa Purity',
-  4: '4 - Very Good & Fresh Jain Meal',
-  3: '3 - Satisfactory Pure Jain Meal',
+  5: '5 - Loved It! Outstanding Taste & Quality',
+  4: '4 - Very Good & Fresh Meal',
+  3: '3 - Good Overall Experience',
   2: '2 - Needs Improvement',
   1: '1 - Poor Experience'
 };
@@ -286,7 +286,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                 Rate This Product & Share Your Experience
               </h3>
               <p className="text-[11px] text-slate-500">
-                Help fellow Jain passengers choose authentic Ahimsa certified meals
+                Help fellow foodies choose great dishes and reliable restaurants
               </p>
             </div>
           </div>
@@ -445,7 +445,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                     type="text"
                     value={titleInput}
                     onChange={(e) => setTitleInput(e.target.value)}
-                    placeholder="e.g., Authentic Satvik taste delivered warm to my doorstep"
+                    placeholder="e.g., Fresh, flavorful and delivered super fast!"
                     className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800"
                     maxLength={100}
                   />
@@ -460,7 +460,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                     rows={3}
                     value={commentInput}
                     onChange={(e) => setCommentInput(e.target.value)}
-                    placeholder="Share your experience with the taste, pure Jain packaging, hygiene, and doorstep delivery..."
+                    placeholder="Share your experience with taste, portion size, packaging, and delivery..."
                     className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-hidden text-slate-800 resize-none leading-relaxed"
                     maxLength={1000}
                     required
@@ -655,7 +655,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
             <MessageSquare size={20} className="mx-auto text-slate-300" />
             <p className="text-xs font-bold text-slate-700">No reviews found for this filter</p>
             <p className="text-[11px] text-slate-400">
-              Be the first passenger to share a verified Ahimsa review!
+              Be the first customer to share a verified review!
             </p>
           </div>
         ) : (

@@ -175,7 +175,7 @@ export default function VendorDashboard() {
             </span>
             <span className="text-[11px] text-[#FCE8E8] font-semibold flex items-center space-x-1">
               <ShieldCheck size={13} />
-              <span>100% Satvik Ahimsa Verified</span>
+              <span>Noodle Verified Partner</span>
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold font-display">{vendor.kitchenName}</h1>
@@ -390,7 +390,7 @@ export default function VendorDashboard() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-4">
             <div>
               <h3 className="text-base font-bold font-display text-gray-900">Food Revenue & Order Volume Trends</h3>
-              <p className="text-xs text-gray-500">Trajectory of completed pure Jain meal orders across your delivery zones</p>
+              <p className="text-xs text-gray-500">Trajectory of completed food orders across your delivery zones</p>
             </div>
 
             <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold">
@@ -470,7 +470,7 @@ export default function VendorDashboard() {
         <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC] shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <div>
-              <h3 className="text-sm font-bold font-display text-gray-900">Top Best-Selling Satvik Dishes</h3>
+              <h3 className="text-sm font-bold font-display text-gray-900">Top Best-Selling Dishes</h3>
               <p className="text-[11px] text-gray-500">Most requested dishes by customers</p>
             </div>
             <Link to="/vendor/menu" className="text-[#8F2638] font-bold hover:underline">

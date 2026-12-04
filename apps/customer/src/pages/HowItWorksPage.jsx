@@ -7,25 +7,25 @@ export default function HowItWorksPage() {
     {
       num: '01',
       title: 'Set Your Delivery Location',
-      desc: 'Detect your current location with GPS or choose your city, locality, and PIN code to find nearby Jain restaurants.',
+      desc: 'Detect your current location with GPS or choose your city, locality, and PIN code to find nearby restaurants.',
       icon: MapPin
     },
     {
       num: '02',
-      title: 'Discover Pure Jain Kitchens',
-      desc: 'Filter restaurants by Pure Jain Certification, Zero Onion & Garlic, Satvik classification, ratings, and delivery time.',
+      title: 'Browse Top Local Menus',
+      desc: 'Filter restaurants by cuisine, Pure Veg preference, ratings, offers, and fastest delivery time.',
       icon: Search
     },
     {
       num: '03',
-      title: 'Customize & Order Fresh',
-      desc: 'Browse full menus, customize Thalis or combos, add to cart, and check out seamlessly to any saved home or work address.',
+      title: 'Customize & Order Hot',
+      desc: 'Browse full menus, customize Thalis, biryanis, or combos, add to cart, and check out seamlessly to any saved address.',
       icon: UtensilsCrossed
     },
     {
       num: '04',
-      title: 'Sealed Ahimsa Doorstep Delivery',
-      desc: 'Kitchens prepare your meal in segregated Satvik cookware, seal it safely, and deliver straight to your doorstep with OTP verification.',
+      title: 'Sealed Fast Doorstep Delivery',
+      desc: 'Kitchens cook your meal fresh to order, seal it hygienically, and deliver straight to your doorstep with live OTP handover.',
       icon: ShieldCheck
     }
   ];
@@ -40,7 +40,7 @@ export default function HowItWorksPage() {
           How Noodle Works
         </h1>
         <p className="text-sm text-[#66565A]">
-          Four simple steps to fresh, pure Jain Satvik food delivered right to your home.
+          Four simple steps to hot, delicious meals delivered right to your doorstep.
         </p>
       </div>
 
@@ -67,7 +67,7 @@ export default function HowItWorksPage() {
           to="/restaurants"
           className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#C94C5A] hover:bg-[#A93647] text-white font-bold text-sm shadow-sm transition"
         >
-          <span>Explore Jain Restaurants Now</span>
+          <span>Explore Restaurants Now</span>
           <ArrowRight size={16} />
         </Link>
       </div>

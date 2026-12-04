@@ -115,7 +115,7 @@ export default function VendorDocuments() {
     AADHAAR: 'Identity Document (Aadhaar / Voter ID)',
     KITCHEN_PHOTO: 'Hygienic Kitchen Inspection Photo',
     BANK_PROOF: 'Bank Cancelled Cheque / Statement',
-    AHIMSA_AFFIDAVIT: 'Signed Jain Ahimsa Purity Declaration'
+    AHIMSA_AFFIDAVIT: 'Signed Partner Hygiene & Quality Declaration'
   };
 
   return (
@@ -125,7 +125,7 @@ export default function VendorDocuments() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Legal Documents & Certifications Vault</h1>
           <p className="text-xs text-gray-500">
-            Upload and review mandatory FSSAI license, tax IDs, kitchen photos, and signed Jain Ahimsa affidavits
+            Upload and review mandatory FSSAI license, tax IDs, kitchen photos, and signed hygiene declarations
           </p>
         </div>
         <button
@@ -141,9 +141,9 @@ export default function VendorDocuments() {
       <div className="bg-cream/60 border border-saffron/40 p-4 rounded-xl flex items-start space-x-3 text-xs text-gray-700">
         <ShieldCheck className="text-green-700 shrink-0 mt-0.5" size={18} />
         <div>
-          <p className="font-bold text-gray-900">Mandatory FSSAI & Ahimsa Food Safety Protocol</p>
+          <p className="font-bold text-gray-900">Mandatory FSSAI &amp; Food Safety Protocol</p>
           <p className="mt-1 leading-relaxed">
-            All partner kitchens must maintain a valid 14-digit FSSAI license and an active signed Ahimsa Declaration. Documents uploaded are reviewed by the Super Admin team within 24 hours.
+            All partner kitchens must maintain a valid 14-digit FSSAI license and an active hygiene compliance declaration. Documents uploaded are reviewed by the Super Admin team within 24 hours.
           </p>
         </div>
       </div>
@@ -251,7 +251,7 @@ export default function VendorDocuments() {
                   <option value="AADHAAR">Owner Aadhaar / Identity Card</option>
                   <option value="KITCHEN_PHOTO">Hygienic Kitchen Facility Photo</option>
                   <option value="BANK_PROOF">Bank Passbook / Cancelled Cheque</option>
-                  <option value="AHIMSA_AFFIDAVIT">Signed Jain Ahimsa Declaration</option>
+                  <option value="AHIMSA_AFFIDAVIT">Signed Hygiene & Quality Declaration</option>
                 </select>
               </div>
 

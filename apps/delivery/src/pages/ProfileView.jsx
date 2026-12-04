@@ -291,7 +291,7 @@ export default function ProfileView() {
                 <div className="flex items-center justify-between border-b border-amber-100 pb-2.5">
                   <div className="flex items-center space-x-2 text-xs font-bold text-gray-900 uppercase tracking-wider">
                     <Store size={17} className="text-maroon" />
-                    <span>Mapped Jain Restaurant Details</span>
+                    <span>Mapped Partner Restaurant Details</span>
                   </div>
                   <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                     Dedicated Kitchen
@@ -365,7 +365,7 @@ export default function ProfileView() {
                           </span>
                           <span className="text-[10px] text-emerald-700 font-bold flex items-center">
                             <ShieldCheck size={11} className="mr-1 shrink-0" />
-                            100% Ahimsa Satvik Food
+                            Verified Hygienic Kitchen
                           </span>
                         </div>
                       </div>
@@ -404,7 +404,7 @@ export default function ProfileView() {
                         </div>
                       )}
 
-                      {/* Timings & Ahimsa Standard */}
+                      {/* Timings & Dispatch Standard */}
                       <div className="flex items-center justify-between text-[11px] text-amber-950/80 bg-amber-100/60 rounded-xl px-3 py-2 border border-amber-200">
                         <span className="flex items-center space-x-1.5 font-medium">
                           <Clock size={12} className="text-amber-800" />
@@ -422,7 +422,7 @@ export default function ProfileView() {
                   <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-200 text-center space-y-1.5">
                     <p className="text-xs font-bold text-gray-800">Dedicated Restaurant Mapped</p>
                     <p className="text-[11px] text-gray-500">
-                      Your fleet dispatch is dedicated to your registered Jain kitchen partner. Orders will be assigned exclusively from this kitchen.
+                      Your fleet dispatch is dedicated to your registered partner restaurant. Orders will be assigned exclusively from this kitchen.
                     </p>
                   </div>
                 )}

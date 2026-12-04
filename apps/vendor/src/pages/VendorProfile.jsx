@@ -249,7 +249,7 @@ export default function VendorProfile() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Kitchen Profile & Operational Settings</h1>
           <p className="text-xs text-gray-500">
-            Official business identity, verified address, delivery service areas, pricing & Ahimsa compliance details
+            Official business identity, verified address, delivery service areas, pricing &amp; hygiene compliance details
           </p>
         </div>
         {!editing ? (
@@ -280,7 +280,7 @@ export default function VendorProfile() {
         )}
       </div>
 
-      {/* Ahimsa Certification Banner */}
+      {/* Partner Verification Banner */}
       <div className="bg-gradient-to-r from-cream via-cream/80 to-white border-2 border-saffron/40 p-5 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start space-x-4">
           <div className="w-12 h-12 rounded-xl bg-maroon text-white flex items-center justify-center shrink-0 shadow-md">
@@ -288,13 +288,13 @@ export default function VendorProfile() {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h3 className="font-bold text-gray-900 text-sm">100% Ahimsa Pure Satvik Kitchen Certified</h3>
+              <h3 className="font-bold text-gray-900 text-sm">Verified Restaurant Partner</h3>
               <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full">
                 VERIFIED STATUS
               </span>
             </div>
             <p className="text-xs text-gray-600 mt-1 max-w-2xl leading-relaxed">
-              This kitchen is bound by the Sacred Jain Ahimsa Charter: Zero root vegetables (kandmool), zero onion & garlic, dedicated segregated cookware, and pure boiled/filtered cooking water.
+              This restaurant adheres to the Noodle Food Safety &amp; Quality Charter: hygienic preparation, fresh ingredients, accurate menus, and tamper-evident sealed packaging.
             </p>
           </div>
         </div>
@@ -404,7 +404,7 @@ export default function VendorProfile() {
               <label className="block font-semibold text-gray-700 mb-1">Cuisines (comma separated)</label>
               <input
                 type="text"
-                placeholder="e.g. Pure Jain, Satvik Thali, North Indian, Sweets"
+                placeholder="e.g. North Indian, Chinese, Pizza, Fast Food, Sweets"
                 value={formData.cuisines}
                 onChange={(e) => setFormData({ ...formData, cuisines: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
@@ -454,7 +454,7 @@ export default function VendorProfile() {
                 rows={2}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Tell customers about your pure Jain & Satvik culinary heritage..."
+                placeholder="Tell customers about your restaurant, specialties, and culinary style..."
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
               />
             </div>
@@ -698,7 +698,7 @@ export default function VendorProfile() {
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between py-1 border-b border-gray-100">
                 <span className="text-gray-400 font-medium">Kitchen Name</span>
-                <span className="font-bold text-gray-900">{vendor?.kitchenName || 'Jain Bhojanalaya'}</span>
+                <span className="font-bold text-gray-900">{vendor?.kitchenName || 'Partner Restaurant'}</span>
               </div>
               <div className="flex items-center justify-between py-1 border-b border-gray-100">
                 <span className="text-gray-400 font-medium">Owner / Chef</span>

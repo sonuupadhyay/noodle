@@ -14,6 +14,7 @@ import {
   Tag
 } from 'lucide-react';
 import api from '../services/api';
+import { subscribeToMarketplaceUpdates } from '../services/socket';
 import { useCart } from '../context/CartContext';
 import { useLocationContext } from '../context/LocationContext';
 
@@ -59,6 +60,12 @@ export default function CustomerDashboard() {
 
   useEffect(() => {
     loadAll();
+    const unsubscribe = subscribeToMarketplaceUpdates((evt) => {
+      if (['order_created', 'order_updated', 'order_status_updated', 'offer_updated'].includes(evt)) {
+        loadAll();
+      }
+    }, loadAll);
+    return unsubscribe;
   }, [loadAll]);
 
   const handleLogout = () => {
@@ -186,7 +193,7 @@ export default function CustomerDashboard() {
               <div className="bg-white p-10 rounded-3xl border border-[#F1D9DC] text-center space-y-3">
                 <p className="text-sm font-bold text-[#24151A]">You have not placed any orders yet.</p>
                 <Link to="/restaurants" className="inline-block px-5 py-2.5 rounded-xl bg-[#C94C5A] text-white text-xs font-bold">
-                  Explore Jain Restaurants
+                  Explore Restaurants
                 </Link>
               </div>
             ) : (
@@ -199,7 +206,7 @@ export default function CustomerDashboard() {
                         {ord.orderStatus}
                       </span>
                     </div>
-                    <h3 className="font-bold text-base text-[#24151A]">{ord.vendor?.kitchenName || 'Pure Jain Kitchen'}</h3>
+                    <h3 className="font-bold text-base text-[#24151A]">{ord.vendor?.kitchenName || 'Partner Kitchen'}</h3>
                     <p className="text-xs text-[#66565A]">
                       {(ord.items || []).map((i) => `${i.quantity}x ${i.name}`).join(', ')}
                     </p>
@@ -287,7 +294,7 @@ export default function CustomerDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {favoriteRestaurants.length === 0 ? (
               <div className="col-span-full bg-white p-10 rounded-3xl border border-[#F1D9DC] text-center text-xs text-[#66565A]">
-                Tap the heart icon on any Jain restaurant to bookmark it here.
+                Tap the heart icon on any restaurant to bookmark it here.
               </div>
             ) : (
               favoriteRestaurants.map((r) => (

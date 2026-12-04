@@ -354,10 +354,10 @@ export default function VendorLayout({ children }) {
               {(vendorUser.name || 'N')[0].toUpperCase()}
             </div>
             <div className="truncate flex-1">
-              <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Verified Jain Kitchen'}</p>
+              <p className="font-bold text-white text-xs truncate">{vendorUser.name || 'Partner Restaurant'}</p>
               <p className="text-[10px] text-[#F8D7DA] flex items-center space-x-1">
                 <ShieldCheck size={11} />
-                <span>{t('100% Ahimsa Satvik')}</span>
+                <span>{t('Verified Partner')}</span>
               </p>
             </div>
           </div>
@@ -417,8 +417,8 @@ export default function VendorLayout({ children }) {
               <Menu size={20} />
             </button>
             <span className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-semibold text-[#8F2638] bg-[#FCE8E8] px-3 py-1 rounded-full border border-[#F1D9DC]">
-              <span>🌿</span>
-              <span>{t('Pure Jain & Satvik Kitchen • No Onion • No Garlic • Zero Root Veg')}</span>
+              <span>🍽️</span>
+              <span>{t('Live Restaurant Partner Portal • Fast Doorstep Delivery')}</span>
             </span>
           </div>
 

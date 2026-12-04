@@ -83,7 +83,7 @@ export default function LanguagePopup() {
               <div className="font-bold text-base text-slate-900">English</div>
               <div className="text-[11px] font-semibold text-slate-500 mt-0.5">Continue in English</div>
               <div className="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-400">
-                Pure Jain Satvik Food Delivered Fresh
+                Fresh Food &amp; Restaurants Delivered Fast
               </div>
             </button>
 

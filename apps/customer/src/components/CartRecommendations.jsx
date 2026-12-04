@@ -53,7 +53,7 @@ export default function CartRecommendations({ onOpenReviews }) {
           candidates.slice(0, 6).map(f => ({
             ...f,
             recommendationScore: 10,
-            matchReason: f.matchReason || 'Recommended Jain Meal'
+            matchReason: f.matchReason || 'Recommended For You'
           }))
         );
       }
@@ -188,11 +188,11 @@ export default function CartRecommendations({ onOpenReviews }) {
               You May Also Like
             </h3>
             <span className="px-2 py-0.5 bg-brand-50 text-brand-700 border border-brand-200/70 rounded-full text-[10px] font-bold">
-              Pure Jain Ahimsa
+              Popular Pairings
             </span>
           </div>
           <p className="text-xs text-[#66565A] font-medium mt-1">
-            Explore more Pure Jain and Satvik dishes from this restaurant
+            Explore more bestselling dishes and add-ons from this restaurant
           </p>
         </div>
 
@@ -218,7 +218,7 @@ export default function CartRecommendations({ onOpenReviews }) {
       ) : recommendations.length === 0 ? (
         <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 text-center py-6 text-xs text-slate-500">
           <Sparkles className="mx-auto text-amber-500 mb-2" size={20} />
-          Fetching freshest Satvik recommendations for your journey...
+          Fetching the best pairings for your order...
         </div>
       ) : (
         /* Recommendations Responsive Grid */
@@ -285,7 +285,7 @@ export default function CartRecommendations({ onOpenReviews }) {
                   {/* Title & Category */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
-                      <span>{food.category?.name || 'Pure Jain Food'}</span>
+                      <span>{food.category?.name || 'Specials'}</span>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -315,13 +315,13 @@ export default function CartRecommendations({ onOpenReviews }) {
                       </p>
                     )}
 
-                    {/* Jain Dietary Badges */}
+                    {/* Dish Highlight Badges */}
                     <div className="flex flex-wrap gap-1 pt-1">
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        100% Satvik
+                        Pure Veg
                       </span>
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                        Zero Root Veg
+                        Bestseller
                       </span>
                     </div>
                   </div>

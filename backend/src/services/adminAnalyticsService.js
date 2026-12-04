@@ -1673,12 +1673,12 @@ export async function getEnterpriseReportsMaster({
     const dishMap = {};
     currentOrders.forEach((o) => {
       (o.items || []).forEach((item) => {
-        const name = item.name || 'Satvik Meal';
+        const name = item.name || 'Signature Dish';
         if (!dishMap[name]) {
           dishMap[name] = {
             name,
-            category: 'Jain Thali',
-            kitchenName: o.vendor?.kitchenName || 'Certified Kitchen',
+            category: 'Thalis & Combos',
+            kitchenName: o.vendor?.kitchenName || 'Partner Kitchen',
             quantitySold: 0,
             orderCount: 0,
             grossSalesPaise: 0,
@@ -1707,8 +1707,8 @@ export async function getEnterpriseReportsMaster({
       }));
 
     tabData = {
-      title: '60. Best-Selling Satvik Foods & Category Intelligence',
-      subtitle: 'Popularity rankings, dish demand, and customer feedback across authentic menu items',
+      title: '60. Best-Selling Foods & Category Intelligence',
+      subtitle: 'Popularity rankings, dish demand, and customer feedback across menu items',
       columns: [
         { key: 'rank', label: '#' },
         { key: 'name', label: 'Dish Name' },
@@ -1742,7 +1742,7 @@ export async function getEnterpriseReportsMaster({
           type: '3d-pie',
           series: [{ key: 'quantity', name: 'Servings' }],
           data: [
-            { label: 'Jain Thali', quantity: 65, color: '#1d4ed8' },
+            { label: 'Thalis & Bowls', quantity: 65, color: '#1d4ed8' },
             { label: 'Sweets & Desserts', quantity: 20, color: '#f59e0b' },
             { label: 'Breakfast & Snacks', quantity: 15, color: '#10b981' }
           ]
@@ -1759,17 +1759,17 @@ export async function getEnterpriseReportsMaster({
       : '64.5';
 
     const customerRecords = [
-      { metric: 'Total Registered Passengers', value: totalCustomersCount, detail: 'Cumulative customer profiles' },
+      { metric: 'Total Registered Customers', value: totalCustomersCount, detail: 'Cumulative customer profiles' },
       { metric: 'New Customer Registrations', value: newCustomersCount, detail: 'Acquired in selected time window' },
-      { metric: 'Active Ordering Passengers', value: activeCustomersSet.size, detail: 'Placed train orders in period' },
-      { metric: 'Repeat Journey Customers', value: repeatOrderCustomers, detail: 'Ordered on multiple train journeys' },
-      { metric: 'Passenger Retention Rate', value: `${repeatRate}%`, detail: 'Ahimsa meal trust loyalty rate' },
-      { metric: 'Average Customer Spend', value: `₹${(aovPaise / 100).toFixed(2)}`, detail: 'Average ticket size per journey' }
+      { metric: 'Active Ordering Customers', value: activeCustomersSet.size, detail: 'Placed orders in period' },
+      { metric: 'Repeat Customers', value: repeatOrderCustomers, detail: 'Ordered multiple times on Noodle' },
+      { metric: 'Customer Retention Rate', value: `${repeatRate}%`, detail: 'Marketplace loyalty rate' },
+      { metric: 'Average Customer Spend', value: `₹${(aovPaise / 100).toFixed(2)}`, detail: 'Average ticket size per order' }
     ];
 
     tabData = {
-      title: '58. Passenger Acquisition & Customer Growth Intelligence',
-      subtitle: 'Tracking registered train passengers, repeat journeys, and customer retention metrics',
+      title: '58. Customer Acquisition & Growth Intelligence',
+      subtitle: 'Tracking registered diners, repeat orders, and customer retention metrics',
       columns: [
         { key: 'metric', label: 'Customer Metric' },
         { key: 'value', label: 'Value' },
@@ -1779,19 +1779,19 @@ export async function getEnterpriseReportsMaster({
       charts: [
         {
           id: 'customer-type-pie',
-          title: 'New vs Returning Passengers (3D Extruded Donut)',
+          title: 'New vs Returning Customers (3D Extruded Donut)',
           type: '3d-donut',
-          series: [{ key: 'count', name: 'Passengers' }],
+          series: [{ key: 'count', name: 'Customers' }],
           data: [
-            { label: 'Returning Passengers', count: repeatOrderCustomers || 28, color: '#10b981' },
-            { label: 'First-time Passengers', count: newCustomersCount || 14, color: '#3b82f6' }
+            { label: 'Returning Customers', count: repeatOrderCustomers || 28, color: '#10b981' },
+            { label: 'First-time Customers', count: newCustomersCount || 14, color: '#3b82f6' }
           ]
         },
         {
           id: 'customer-growth-chart',
           title: 'Customer Acquisition Momentum (3D Bar Chart)',
           type: '3d-bar',
-          series: [{ key: 'count', name: 'Passengers', color: '#1d4ed8' }],
+          series: [{ key: 'count', name: 'Customers', color: '#1d4ed8' }],
           data: [
             { label: 'Q1', count: 18 },
             { label: 'Q2', count: 24 },
@@ -1906,8 +1906,8 @@ export async function getEnterpriseReportsMaster({
     }));
 
     tabData = {
-      title: 'Verified Customer Reviews & Purity Ratings',
-      subtitle: 'Aggregated taste, hygiene, and Satvik compliance ratings across restaurants',
+      title: 'Verified Customer Reviews & Quality Ratings',
+      subtitle: 'Aggregated taste, hygiene, and packaging ratings across restaurants',
       columns: [
         { key: 'kitchenName', label: 'Restaurant Name' },
         { key: 'city', label: 'City' },
@@ -2152,7 +2152,7 @@ export async function getVendorPerformanceBIDashboard({
 
   const foodCategoryMap = {};
   foodItems.forEach((f) => {
-    foodCategoryMap[f._id.toString()] = f.category?.name || 'Satvik Specialties';
+    foodCategoryMap[f._id.toString()] = f.category?.name || 'Specialties';
   });
 
   // Refund lookup by order ID (avoid double counting)
@@ -2353,7 +2353,7 @@ export async function getVendorPerformanceBIDashboard({
 
       (o.items || []).forEach((it) => {
         const fId = it.foodItem?.toString();
-        const cat = (fId && foodCategoryMap[fId]) ? foodCategoryMap[fId] : 'Jain Thali & Meals';
+        const cat = (fId && foodCategoryMap[fId]) ? foodCategoryMap[fId] : 'Thalis & Meals';
         const linePaise = it.subtotalPaise || ((it.pricePaise || 0) * (it.quantity || 1));
         if (!categoryMap[cat]) categoryMap[cat] = { label: cat, salesPaise: 0, units: 0 };
         categoryMap[cat].salesPaise += linePaise;
@@ -2863,7 +2863,7 @@ export async function getVendorPerformanceBIDashboard({
     categoryPerformance: {
       id: 'vp-category-performance',
       title: 'G. Food Category Performance',
-      subtitle: 'Revenue share across Satvik & Jain meal categories',
+      subtitle: 'Revenue share across food categories',
       type: '3d-donut',
       valuePrefix: '₹',
       series: [{ key: 'sales', name: 'Category Revenue (₹)' }],
@@ -3199,7 +3199,7 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
   const foodMetaMap = {};
   foodItems.forEach((f) => {
     const fId = f._id.toString();
-    foodCategoryMap[fId] = f.category?.name || 'Satvik Specialties';
+    foodCategoryMap[fId] = f.category?.name || 'Specialties';
     foodMetaMap[fId] = f;
   });
 
@@ -3304,8 +3304,8 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
 
       (o.items || []).forEach((it) => {
         const fId = it.foodItem?.toString() || it.name;
-        const fName = it.name || foodMetaMap[fId]?.name || 'Satvik Dish';
-        const catName = foodCategoryMap[fId] || 'Satvik Specialties';
+        const fName = it.name || foodMetaMap[fId]?.name || 'Chef Special';
+        const catName = foodCategoryMap[fId] || 'Specialties';
         const qty = it.quantity || 1;
         const linePaise = it.subtotalPaise || ((it.pricePaise || 0) * qty);
 
@@ -3336,7 +3336,7 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
       foodSalesAgg[fId] = {
         foodId: fId,
         name: f.name,
-        category: f.category?.name || 'Satvik Specialties',
+        category: f.category?.name || 'Specialties',
         unitsSold: 0,
         revenuePaise: 0,
         rating: f.rating?.average || 0
@@ -3422,8 +3422,8 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
       complaintsCount: complaints.length,
       reviews: reviews.slice(0, 15).map((r) => ({
         _id: r._id,
-        customerName: r.customer?.name || 'Jain Passenger',
-        foodName: r.foodItem?.name || 'Satvik Dish',
+        customerName: r.customer?.name || 'Verified Customer',
+        foodName: r.foodItem?.name || 'Menu Dish',
         rating: r.foodRating,
         comment: r.comment,
         vendorReply: r.vendorReply,

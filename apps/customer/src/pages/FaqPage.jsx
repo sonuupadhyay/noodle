@@ -3,11 +3,11 @@ import { ChevronDown } from 'lucide-react';
 
 const FAQS = [
   {
-    q: 'Are all restaurants on Noodle 100% Pure Jain?',
-    a: 'Every restaurant partner signs our Sacred Ahimsa Declaration and undergoes kitchen verification ensuring zero onion, zero garlic, zero root vegetables, and separate utensils for certified Jain dishes.'
+    q: 'Are restaurants on Noodle verified for quality and hygiene?',
+    a: 'Every partner restaurant on Noodle completes FSSAI compliance verification, kitchen hygiene checks, and tamper-evident packaging guidelines before onboarding.'
   },
   {
-    q: 'How do I check which Jain restaurants deliver to my home?',
+    q: 'How do I check which restaurants deliver to my home?',
     a: 'Use the Deliver To selector in the top header or Homepage to detect your GPS location or enter your city, locality, or 6-digit PIN code. Noodle only displays restaurants serviceable for your location.'
   },
   {
@@ -20,7 +20,7 @@ const FAQS = [
   },
   {
     q: 'How does doorstep OTP delivery work?',
-    a: 'When your fresh Jain meal is packed for delivery, a unique 4-digit OTP is displayed in your Order Tracking page to confirm safe handover at your doorstep.'
+    a: 'When your food order is packed for delivery, a unique 4-digit OTP is displayed in your Order Tracking page to confirm safe handover at your doorstep.'
   }
 ];
 
@@ -31,7 +31,7 @@ export default function FaqPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="text-center space-y-2">
         <h1 className="font-display font-black text-3xl text-[#24151A]">Frequently Asked Questions</h1>
-        <p className="text-sm text-[#66565A]">Everything you need to know about ordering Pure Jain food on Noodle.</p>
+        <p className="text-sm text-[#66565A]">Everything you need to know about ordering food online on Noodle.</p>
       </div>
 
       <div className="space-y-3">

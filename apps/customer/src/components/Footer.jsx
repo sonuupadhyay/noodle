@@ -18,12 +18,12 @@ export default function Footer() {
                   Noodle
                 </span>
                 <span className="text-[10px] font-mono font-bold text-[#FCE8E8] tracking-widest uppercase block mt-1">
-                  100% Pure Jain & Satvik Food Marketplace
+                  Fast Online Food Delivery Marketplace
                 </span>
               </div>
             </div>
             <p className="text-[#F8D7DA]/90 leading-relaxed max-w-sm text-xs">
-              "Pure Jain Food, Delivered Fresh to Your Doorstep." Discover trusted verified Jain restaurants and enjoy delicious Satvik meals prepared with zero onion, zero garlic, and zero root vegetables.
+              "Order Delicious Food, Delivered Fast to Your Doorstep." Discover top-rated neighborhood restaurants, cafés, and cloud kitchens with live order tracking and exclusive offers.
             </p>
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#8F2638]/60 border border-[#E8A0A8]/30 rounded-full text-[11px] font-mono text-[#FCE8E8]">
               <ShieldCheck size={14} className="text-[#E8A0A8]" />
@@ -35,10 +35,10 @@ export default function Footer() {
           <div>
             <h4 className="font-mono text-xs font-bold text-white uppercase tracking-[0.2em] mb-4">Customer Links</h4>
             <ul className="space-y-2.5 text-[#F8D7DA]/85">
-              <li><Link to="/restaurants" className="hover:text-white transition">Explore Jain Restaurants</Link></li>
-              <li><Link to="/jain-promise" className="hover:text-white transition">Our Sacred Jain Promise</Link></li>
+              <li><Link to="/restaurants" className="hover:text-white transition">Explore Restaurants</Link></li>
+              <li><Link to="/quality-promise" className="hover:text-white transition">Quality & Hygiene Promise</Link></li>
               <li><Link to="/how-it-works" className="hover:text-white transition">How Home Delivery Works</Link></li>
-              <li><Link to="/partners" className="hover:text-white transition">Verified Kitchen Partners</Link></li>
+              <li><Link to="/partners" className="hover:text-white transition">Featured Kitchen Partners</Link></li>
               <li><Link to="/faq" className="hover:text-white transition">Frequently Asked Questions</Link></li>
               <li><Link to="/login" className="hover:text-white transition">Customer Login</Link></li>
               <li><Link to="/register" className="hover:text-white transition">Create Account</Link></li>
@@ -64,11 +64,11 @@ export default function Footer() {
             <h4 className="font-mono text-xs font-bold text-white uppercase tracking-[0.2em] mb-4">Customer Helpline</h4>
             <div className="flex items-center space-x-2.5 text-white">
               <Phone size={14} className="text-[#E8A0A8] shrink-0" />
-              <span className="font-mono font-bold">+91 98200 12345 / 1800-JAIN-MEAL</span>
+              <span className="font-mono font-bold">+91 98200 12345 / 1800-NOODLE</span>
             </div>
             <div className="flex items-center space-x-2 text-[#F8D7DA]/90">
               <Mail size={14} className="text-[#E8A0A8] shrink-0" />
-              <span>support@noodlejain.com</span>
+              <span>support@noodlefood.com</span>
             </div>
             <div className="flex items-start space-x-2.5 text-[#F8D7DA]/90">
               <MapPin size={14} className="text-[#E8A0A8] shrink-0 mt-0.5" />
@@ -78,7 +78,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-[#E8A0A8] gap-4">
-          <p>© {new Date().getFullYear()} Noodle Marketplace. Pure Jain & Satvik Food Delivered Fresh.</p>
+          <p>© {new Date().getFullYear()} Noodle Marketplace. Fresh Food Delivered Fast.</p>
           <div className="flex flex-wrap gap-5 text-[#F8D7DA]/85">
             <Link to="/terms" className="hover:text-white transition">Terms & Conditions</Link>
             <Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link>

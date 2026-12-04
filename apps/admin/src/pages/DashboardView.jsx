@@ -346,7 +346,7 @@ export default function DashboardView() {
             </div>
           </div>
           <p className="text-xs text-gray-500">
-            Real-time neighborhood logistics, verified Jain kitchens, and live financial ledger control
+            Real-time neighborhood logistics, verified restaurant partners, and live financial ledger control
           </p>
         </div>
 
@@ -602,7 +602,7 @@ export default function DashboardView() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-bold text-gray-900 text-base">Order Volume & Revenue Trend</h3>
-                  <p className="text-xs text-gray-500">Live pure Jain meals delivered across city neighborhoods ({dateFilter})</p>
+                  <p className="text-xs text-gray-500">Live meals delivered across city neighborhoods ({dateFilter})</p>
                 </div>
                 <div className="text-[11px] text-gray-400 font-mono">Real-Time Feed</div>
               </div>
@@ -643,7 +643,7 @@ export default function DashboardView() {
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between">
               <div>
                 <h3 className="font-bold text-gray-900 text-base">Top Delivery Cities & Areas</h3>
-                <p className="text-xs text-gray-500 mb-4">Neighborhoods with highest Pure Jain demand</p>
+                <p className="text-xs text-gray-500 mb-4">Neighborhoods with highest food order demand</p>
 
                 {overviewData?.charts?.areaDistribution?.length > 0 ? (
                   <div className="h-64 w-full">
@@ -1008,7 +1008,7 @@ export default function DashboardView() {
             {/* Top Vendors Comparison Bar Chart */}
             <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
               <h3 className="font-bold text-gray-900 text-base mb-1">Top Vendors by Sales Volume</h3>
-              <p className="text-xs text-gray-500 mb-4">Leading Jain kitchens contributing to marketplace order volume</p>
+              <p className="text-xs text-gray-500 mb-4">Leading partner restaurants contributing to marketplace order volume</p>
               {salesData?.charts?.topVendors?.length > 0 ? (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">

@@ -136,7 +136,7 @@ export default function AssignmentsView() {
             <ShoppingBag size={40} className="mx-auto text-gray-300" />
             <p className="text-sm font-bold text-gray-700">No Assignments Found</p>
             <p className="text-xs text-gray-400 max-w-sm mx-auto">
-              When new Jain meals are ordered in your service zones, requests will ring here live.
+              When new orders are placed in your service zones, delivery requests will ring here live.
             </p>
           </div>
         ) : (

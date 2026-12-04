@@ -425,7 +425,7 @@ export async function createOrder(req, res, next) {
       recipient: order.customer,
       role: 'CUSTOMER',
       title: 'Order Confirmed!',
-      message: `Your Pure Jain order #${order.orderNumber} from ${vendor.kitchenName} is confirmed! Estimated delivery: ${estMins} mins.`,
+      message: `Your Noodle order #${order.orderNumber} from ${vendor.kitchenName} is confirmed! Estimated delivery: ${estMins} mins.`,
       type: 'ORDER_UPDATE',
       orderId: order._id
     });

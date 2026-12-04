@@ -385,7 +385,7 @@ export default function CheckoutPage() {
 
             <div className="p-4 rounded-2xl bg-[#FFF3F3] border border-[#F1D9DC] text-xs text-[#66565A] flex items-start gap-2">
               <ShieldCheck size={16} className="text-[#8F2638] shrink-0 mt-0.5" />
-              <span>Every meal is freshly prepared & sealed under Pure Jain Ahimsa kitchen guidelines.</span>
+              <span>Every meal is freshly prepared &amp; sealed under verified kitchen hygiene guidelines.</span>
             </div>
           </div>
         </div>

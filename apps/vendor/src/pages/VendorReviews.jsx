@@ -271,7 +271,7 @@ export default function VendorReviews() {
         <div>
           <h1 className="text-xl font-bold font-display text-[#8F2638]">Customer Reviews & Food Ratings</h1>
           <p className="text-xs text-gray-500">
-            Real-time customer feedback on taste, Satvik authenticity, packaging, and doorstep deliveries
+            Real-time customer feedback on taste, portion quality, packaging, and doorstep deliveries
           </p>
         </div>
         <button
@@ -305,7 +305,7 @@ export default function VendorReviews() {
             </div>
           </div>
           <p className="text-xs text-gray-600 mt-3 pt-3 border-t border-saffron/20 font-medium">
-            Based on {totalReviews} passenger ratings
+            Based on {totalReviews} customer ratings
           </p>
         </div>
 
@@ -313,11 +313,11 @@ export default function VendorReviews() {
         <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
           <div className="flex items-center space-x-2 text-green-700 font-bold text-xs">
             <ShieldCheck size={16} />
-            <span>Ahimsa Satvik Compliance</span>
+            <span>Hygiene &amp; Packaging Score</span>
           </div>
           <div className="mt-2">
             <p className="text-2xl font-bold text-green-800">100%</p>
-            <p className="text-[11px] text-gray-500 mt-1">Zero root veg, pure Ahimsa certified</p>
+            <p className="text-[11px] text-gray-500 mt-1">FSSAI verified &amp; sealed packaging</p>
           </div>
           <div className="w-full bg-green-100 h-1.5 rounded-full overflow-hidden mt-3">
             <div className="bg-green-600 h-full w-full rounded-full" />
@@ -502,7 +502,7 @@ export default function VendorReviews() {
               {r.title && <h4 className="font-bold text-gray-900 text-xs">{r.title}</h4>}
 
               <p className="text-xs text-gray-700 leading-relaxed font-medium italic">
-                "{r.comment || 'The food was exceptionally pure, warm, and authentic Jain Satvik bhojan.'}"
+                "{r.comment || 'The food arrived hot, fresh, and delicious right on time!'}"
               </p>
 
               {/* Uploaded Meal Photos */}
@@ -568,7 +568,7 @@ export default function VendorReviews() {
                         className="text-xs font-bold text-maroon hover:text-saffron flex items-center space-x-1"
                       >
                         <MessageSquare size={13} />
-                        <span>Respond to Passenger</span>
+                        <span>Respond to Customer</span>
                       </button>
                     )}
                   </div>
@@ -577,7 +577,7 @@ export default function VendorReviews() {
 
               {/* Live Reactions Bar */}
               <div className="flex items-center space-x-3 pt-1">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Passenger Reactions:</span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Customer Reactions:</span>
                 <div className="flex items-center space-x-2">
                   <button
                     type="button"
@@ -688,13 +688,13 @@ export default function VendorReviews() {
               {activeReplyId === r._id && (
                 <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2.5 animate-fadeIn">
                   <label className="block text-[11px] font-bold text-gray-700">
-                    {r.vendorReply ? 'Edit Kitchen Response to Passenger:' : 'Write Official Kitchen Response to Passenger:'}
+                    {r.vendorReply ? 'Edit Kitchen Response to Customer:' : 'Write Official Kitchen Response to Customer:'}
                   </label>
                   <textarea
                     rows={2}
                     value={replyTextMap[r._id] || ''}
                     onChange={(e) => setReplyTextMap((prev) => ({ ...prev, [r._id]: e.target.value }))}
-                    placeholder="Thank the passenger, address their feedback, and reaffirm your pure Ahimsa commitment..."
+                    placeholder="Thank the customer, address their feedback, and highlight your food quality commitment..."
                     className="w-full px-3 py-2 bg-white rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-maroon focus:outline-hidden text-gray-800 resize-none shadow-2xs"
                   />
                   <div className="flex items-center justify-end space-x-2">

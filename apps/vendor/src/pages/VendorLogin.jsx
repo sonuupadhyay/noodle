@@ -128,7 +128,7 @@ export default function VendorLogin() {
         />
         <h1 className="text-2xl font-bold font-display text-maroon">Noodle</h1>
         <p className="text-xs font-semibold text-saffron-dark uppercase tracking-wider mt-0.5">Kitchen Partner Operations</p>
-        <p className="text-xs text-gray-600 mt-1">Cook Pure Jain Food • Deliver Fresh Across Your City</p>
+        <p className="text-xs text-gray-600 mt-1">Cook Great Food • Deliver Fast Across Your City</p>
       </div>
 
       <div className="bg-white p-6 rounded-2xl shadow-md border border-saffron/30 my-6">
@@ -169,7 +169,7 @@ export default function VendorLogin() {
                 Mobile number <span className="font-mono font-bold text-gray-900">+91 {unregisteredPhone}</span> is not registered on Noodle Kitchen Partner Portal.
               </p>
               <p className="text-[11px] text-amber-800 font-medium mt-1">
-                New vendors must register their kitchen, FSSAI license & Ahimsa vow before logging in.
+                New partners must register their kitchen, FSSAI license &amp; hygiene declaration before logging in.
               </p>
             </div>
 
@@ -235,7 +235,7 @@ export default function VendorLogin() {
             </button>
 
             <div className="pt-2 text-center text-xs text-gray-600">
-              New Jain Food Partner?{' '}
+              New Restaurant Partner?{' '}
               <a href="/vendor/register" className="font-bold text-maroon hover:underline">
                 Register Kitchen Here →
               </a>
@@ -294,7 +294,7 @@ export default function VendorLogin() {
             </button>
 
             <div className="pt-2 text-center text-xs text-gray-600">
-              New Jain Food Partner?{' '}
+              New Restaurant Partner?{' '}
               <a href="/vendor/register" className="font-bold text-maroon hover:underline">
                 Register Kitchen Here →
               </a>
@@ -304,7 +304,7 @@ export default function VendorLogin() {
       </div>
 
       <div className="text-center pb-4 text-[11px] text-gray-500">
-        <p>Verified Jain Home Kitchens & Restaurants ERP</p>
+        <p>Verified Restaurant Partners &amp; Cloud Kitchens ERP</p>
       </div>
     </div>
   );

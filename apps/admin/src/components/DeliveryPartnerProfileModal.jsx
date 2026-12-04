@@ -153,7 +153,7 @@ export default function DeliveryPartnerProfileModal({
       const rec = res?.data ?? res;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
       doc.setFontSize(16);
-      doc.text('Jain Rail Bhojan — Official Delivery Settlement Receipt', 40, 48);
+      doc.text('Noodle — Official Delivery Settlement Receipt', 40, 48);
       doc.setFontSize(10);
       doc.text(`Receipt No: ${rec.receiptNumber}   |   Settlement ID: ${rec.settlementId}`, 40, 68);
       doc.text(`Verification Status: ${rec.verificationLabel}`, 40, 84);

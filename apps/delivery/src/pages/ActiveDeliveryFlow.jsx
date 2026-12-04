@@ -317,7 +317,7 @@ export default function ActiveDeliveryFlow() {
                     {item.quantity}x {item.name}
                   </span>
                   <span className="text-[10px] font-bold text-green-700 bg-green-50 px-1.5 py-0.5 rounded">
-                    Strict Jain Pure
+                    Fresh Prep
                   </span>
                 </div>
               ))}
@@ -348,7 +348,7 @@ export default function ActiveDeliveryFlow() {
             </div>
 
             <p className="text-xs text-gray-600 bg-gray-50 p-2 rounded-lg">
-              Address: {order.vendor?.address?.fullAddress || order.vendor?.address?.city || 'Verified Jain Kitchen Address'}
+              Address: {order.vendor?.address?.fullAddress || order.vendor?.address?.city || 'Partner Kitchen Address'}
             </p>
 
             {/* Developer Pickup OTP Helper */}
@@ -495,7 +495,7 @@ export default function ActiveDeliveryFlow() {
             </div>
             <h2 className="text-lg font-extrabold font-display">Delivery Completed Successfully!</h2>
             <p className="text-xs text-white/90">
-              The pure Jain meal was delivered safely to {addr.recipientName || order.customerName || 'the customer'} at {addr.locality || addr.city || 'their doorstep'}.
+              The food order was delivered safely to {addr.recipientName || order.customerName || 'the customer'} at {addr.locality || addr.city || 'their doorstep'}.
             </p>
             <div className="inline-block bg-white text-emerald-800 font-extrabold text-sm px-4 py-1.5 rounded-full shadow-md">
               +₹{((order.pricing?.deliveryPartnerPayablePaise ?? order.pricing?.deliveryFeePaise ?? order.deliveryEarningPaise ?? 0) / 100).toFixed(2)} Credited to Wallet

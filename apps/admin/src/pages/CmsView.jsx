@@ -122,7 +122,7 @@ export default function CmsView() {
     { id: 'all', label: '71. Website Pages', icon: Globe },
     { id: 'about', label: '72. About & Vision', icon: FileText },
     { id: 'how-it-works', label: '73. How It Works', icon: Layers },
-    { id: 'promise', label: '74. Jain Food Promise', icon: ShieldCheck },
+    { id: 'promise', label: '74. Quality & Hygiene Promise', icon: ShieldCheck },
     { id: 'faq', label: '75. FAQ Management', icon: HeadphonesIcon },
     { id: 'policies', label: '76. Policies & Terms', icon: FileText },
     { id: 'seo', label: '77. SEO Management', icon: Search }
@@ -133,7 +133,7 @@ export default function CmsView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Content Management System (CMS) & SEO</h1>
-          <p className="text-xs text-gray-500">Edit public portal static pages, Jain Food Promise declarations and SEO metadata</p>
+          <p className="text-xs text-gray-500">Edit public portal static pages, Quality Promise declarations and SEO metadata</p>
         </div>
       </div>
 
@@ -180,7 +180,7 @@ export default function CmsView() {
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-500 block uppercase">Meta Description</label>
-                    <p className="text-gray-600 text-[11px] line-clamp-2">{p.metaDescription || '100% Satvik Pure Jain food delivery directly to your doorstep.'}</p>
+                    <p className="text-gray-600 text-[11px] line-clamp-2">{p.metaDescription || 'Delicious meals delivered hot and fast from neighborhood restaurants to your doorstep.'}</p>
                   </div>
                   <button
                     onClick={() => {

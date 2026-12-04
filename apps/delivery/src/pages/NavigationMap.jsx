@@ -168,7 +168,7 @@ export default function NavigationMap() {
                 <span className="uppercase tracking-wider text-xs">Doorstep Delivery Guidelines</span>
               </div>
               <ul className="text-xs space-y-1.5 list-disc list-inside text-[#66565A] leading-relaxed">
-                <li>Always verify the sealed tamper-evident Ahimsa packaging before leaving the kitchen.</li>
+                <li>Always verify the sealed tamper-evident packaging before leaving the kitchen.</li>
                 <li>Drive safely and keep thermal insulation bags upright to prevent spillage.</li>
                 <li>Confirm customer name and 4-digit Delivery OTP at the doorstep before handover.</li>
                 <li>Keep your verified Noodle Delivery Fleet ID badge visible for gated societies.</li>
