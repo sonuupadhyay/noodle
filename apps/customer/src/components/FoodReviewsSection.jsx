@@ -378,7 +378,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
               <div className="p-4 bg-white/80 rounded-xl border border-slate-200 text-center space-y-2">
                 <Lock size={20} className="mx-auto text-slate-400" />
                 <p className="text-xs font-semibold text-slate-700">
-                  Please log in with your passenger account to write a verified review.
+                  Please log in with your customer account to write a verified review.
                 </p>
                 <a
                   href="/login"
@@ -513,7 +513,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                 <div className="flex items-center justify-between pt-2 border-t border-amber-200/50">
                   <div className="flex items-center space-x-1.5 text-[11px] text-emerald-700 font-semibold">
                     <ShieldCheck size={14} className="text-emerald-600" />
-                    <span>Verified Passenger Review</span>
+                    <span>Verified Customer Review</span>
                   </div>
 
                   <div className="flex items-center space-x-2">
@@ -558,7 +558,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
               Customer Ratings & Reviews
             </h4>
             <p className="text-[11px] text-slate-500">
-              Aggregated from authentic passenger feedback
+              Aggregated from authentic customer feedback
             </p>
           </div>
           <div className="flex items-center space-x-1 text-emerald-700 text-xs font-semibold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
@@ -648,7 +648,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
         {loadingReviews ? (
           <div className="py-8 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
             <Loader2 size={16} className="animate-spin text-brand-600" />
-            <span>Loading verified passenger reviews...</span>
+            <span>Loading verified customer reviews...</span>
           </div>
         ) : reviews.length === 0 ? (
           <div className="p-6 bg-slate-50/50 rounded-2xl border border-slate-200/80 text-center space-y-1">
@@ -669,7 +669,7 @@ export default function FoodReviewsSection({ foodItemId, foodName, vendorName, o
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-xs text-slate-900">
-                        {rev.customer?.name || 'Verified Passenger'}
+                        {rev.customer?.name || 'Verified Customer'}
                       </span>
                       {rev.isVerified && (
                         <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">

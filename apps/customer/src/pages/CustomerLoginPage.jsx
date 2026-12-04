@@ -110,8 +110,8 @@ export default function CustomerLoginPage() {
             alt="Noodle Logo" 
             className="h-16 w-auto object-contain mx-auto rounded-2xl bg-white p-1 shadow-xs border border-slate-200" 
           />
-          <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">Passenger Sign In</h2>
-          <p className="text-xs text-slate-500 font-medium">Access saved journeys, order history & family dietary preferences</p>
+          <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">Customer Sign In</h2>
+          <p className="text-xs text-slate-500 font-medium">Access saved delivery addresses, order history &amp; favourite restaurants</p>
         </div>
 
         {error && (

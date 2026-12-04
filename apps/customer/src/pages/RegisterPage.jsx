@@ -144,7 +144,7 @@ export default function RegisterPage() {
               {autoStatus === 'AUTO_LOGGING_IN' && (
                 <>
                   <Loader2 size={15} className="animate-spin text-brand-600 shrink-0" />
-                  <span>Verifying & Setting Up Your Passenger Dashboard...</span>
+                  <span>Verifying & Setting Up Your Customer Dashboard...</span>
                 </>
               )}
               {autoStatus === 'SUCCESS' && (

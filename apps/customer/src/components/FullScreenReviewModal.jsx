@@ -821,7 +821,7 @@ export default function FullScreenReviewModal({
                   Customer Reviews ({reviews.length})
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Real feedback with passenger photographs, vendor responses, and admin verifications
+                  Real feedback with customer photographs, restaurant responses, and admin verifications
                 </p>
               </div>
 
@@ -886,7 +886,7 @@ export default function FullScreenReviewModal({
                 <MessageSquare size={36} className="text-slate-300 mx-auto" />
                 <h4 className="font-bold text-slate-800 text-sm">No reviews found for this selection</h4>
                 <p className="text-xs text-slate-500">
-                  Be the first traveler to share your rating and review for this food!
+                  Be the first customer to share your rating and review for this dish!
                 </p>
               </div>
             ) : (
@@ -896,16 +896,16 @@ export default function FullScreenReviewModal({
                     key={rev._id}
                     className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3.5 hover:border-slate-300 transition"
                   >
-                    {/* Passenger Header */}
+                    {/* Customer Header */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#C94C5A] to-[#8F2638] text-white font-bold flex items-center justify-center text-sm shadow-xs uppercase">
-                          {(rev.customer?.name || 'P')[0]}
+                          {(rev.customer?.name || 'C')[0]}
                         </div>
                         <div>
                           <div className="flex items-center space-x-2">
                             <span className="font-bold text-sm text-slate-900">
-                              {rev.customer?.name || 'Passenger'}
+                              {rev.customer?.name || 'Customer'}
                             </span>
                             {rev.isVerified ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -1059,7 +1059,7 @@ export default function FullScreenReviewModal({
                       </div>
 
                       <span className="text-[11px] text-slate-400 font-medium">
-                        {(rev.reactionSummary?.total || 0)} passenger interactions
+                        {(rev.reactionSummary?.total || 0)} customer interactions
                       </span>
                     </div>
                   </div>
