@@ -5,8 +5,8 @@ export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT || '5000', 10),
   BRAND_NAME: process.env.BRAND_NAME || 'Noodle',
-  TAGLINE: process.env.TAGLINE || 'Pure Jain Food, Delivered Fresh to Your Doorstep.',
-  MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://pavitrajainmeal_db_user:ptOJG9EuG8QWRBno@cluster0.ozaohpo.mongodb.net/pavitrajainmeal?retryWrites=true&w=majority',
+  TAGLINE: process.env.TAGLINE || 'Craving Great Food, Delivered Hot & Fast to Your Door.',
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://upadhyayasonu41_db_user:rqiZTCdzQBLVxjPp@cluster0.euj7nfr.mongodb.net/upadhyayasonu41_db_user?retryWrites=true&w=majority',
   REDIS_URL: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
   
   JWT_SECRET: process.env.JWT_SECRET || 'pavitra_jwt_super_secure_2026_production_key_443',
