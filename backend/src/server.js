@@ -4,7 +4,7 @@ import app from './app.js';
 import { connectDB } from './config/db.js';
 import { ENV } from './config/env.js';
 import { logger } from './utils/logger.js';
-import { initSocket } from './utils/socket.js';
+import { attachSocketHandlers } from './utils/socket.js';
 import { ensureSuperAdmin } from './services/adminService.js';
 
 const server = http.createServer(app);
@@ -17,21 +17,7 @@ const io = new Server(server, {
   }
 });
 
-initSocket(io);
-
-io.on('connection', (socket) => {
-  logger.info(`Socket client connected: ${socket.id}`);
-
-  // Role / Room subscription
-  socket.on('join_room', (room) => {
-    socket.join(room);
-    logger.info(`Socket ${socket.id} joined room: ${room}`);
-  });
-
-  socket.on('disconnect', () => {
-    logger.info(`Socket client disconnected: ${socket.id}`);
-  });
-});
+attachSocketHandlers(io);
 
 export { io };
 

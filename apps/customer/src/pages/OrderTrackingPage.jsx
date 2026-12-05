@@ -6,10 +6,14 @@ import { getSocket } from '../services/socket';
 import { useCart } from '../context/CartContext';
 
 const ORDER_STAGES = [
-  { key: 'CONFIRMED', label: 'Order Confirmed', match: ['PENDING', 'ORDER_PLACED', 'PAYMENT_CONFIRMED', 'CONFIRMED', 'VENDOR_ACCEPTED'] },
-  { key: 'PREPARING', label: 'Preparing Fresh Meal', match: ['PREPARING'] },
-  { key: 'READY', label: 'Packed & Ready', match: ['PACKED', 'READY_FOR_PICKUP'] },
-  { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', match: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'] },
+  { key: 'PLACED', label: 'Order Placed', match: ['PENDING', 'ORDER_PLACED', 'PAYMENT_PENDING'] },
+  { key: 'CONFIRMED', label: 'Order Confirmed', match: ['PAYMENT_CONFIRMED', 'CONFIRMED'] },
+  { key: 'ACCEPTED', label: 'Restaurant Accepted', match: ['VENDOR_ACCEPTED'] },
+  { key: 'PREPARING', label: 'Food Preparation', match: ['PREPARING'] },
+  { key: 'READY', label: 'Food Ready', match: ['PACKED', 'READY_FOR_PICKUP'] },
+  { key: 'ASSIGNED', label: 'Partner Assigned', match: ['ASSIGNED_TO_DELIVERY_PARTNER'] },
+  { key: 'PICKED_UP', label: 'Picked Up', match: ['PICKED_UP'] },
+  { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', match: ['IN_TRANSIT', 'OUT_FOR_DELIVERY'] },
   { key: 'DELIVERED', label: 'Delivered', match: ['DELIVERED'] }
 ];
 
@@ -33,7 +37,10 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     fetchTracking();
     const sock = getSocket();
-    sock.emit('join_room', `order_${id}`);
+    const roomName = `order_${id}`;
+    const joinOrderRoom = () => sock.emit('join_room', roomName);
+    if (sock.connected) joinOrderRoom();
+    sock.on('connect', joinOrderRoom);
     const refresh = (payload) => {
       if (!payload?.orderId || String(payload.orderId) === String(id)) {
         fetchTracking();
@@ -41,10 +48,14 @@ export default function OrderTrackingPage() {
     };
     sock.on('order_updated', refresh);
     sock.on('order_status_updated', refresh);
+    sock.on('order-status-updated', refresh);
     sock.on('delivery_location_updated', refresh);
     return () => {
+      sock.emit('leave_room', roomName);
+      sock.off('connect', joinOrderRoom);
       sock.off('order_updated', refresh);
       sock.off('order_status_updated', refresh);
+      sock.off('order-status-updated', refresh);
       sock.off('delivery_location_updated', refresh);
     };
   }, [id, fetchTracking]);
@@ -88,7 +99,16 @@ export default function OrderTrackingPage() {
     );
   }
 
-  const currentStageIdx = ORDER_STAGES.findIndex((st) => st.match.includes(order.orderStatus));
+  const rawStageIdx = ORDER_STAGES.findIndex((st) => st.match.includes(order.orderStatus));
+  const currentStageIdx =
+    rawStageIdx !== -1
+      ? rawStageIdx
+      : order.deliveryPartner
+      ? 5
+      : 0;
+  // Treat assigned partner milestone as completed once partner exists even if orderStatus remained READY_FOR_PICKUP before pickup
+  const effectiveStageIdx =
+    order.orderStatus === 'READY_FOR_PICKUP' && order.deliveryPartner ? 5 : currentStageIdx;
   const isCancelled = ['CANCELLED', 'REJECTED', 'VENDOR_REJECTED', 'REFUNDED', 'REFUND_INITIATED'].includes(order.orderStatus);
   const canCancel = ['PENDING', 'ORDER_PLACED', 'PAYMENT_CONFIRMED', 'CONFIRMED', 'VENDOR_ACCEPTED', 'PREPARING'].includes(order.orderStatus);
 
@@ -139,22 +159,22 @@ export default function OrderTrackingPage() {
           </div>
         </div>
 
-        {/* 5-Stage Progress Stepper */}
+        {/* 9-Stage Standard Food Delivery Progress Stepper */}
         {!isCancelled && (
           <div className="bg-white p-6 rounded-3xl border border-[#F1D9DC]">
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-9 gap-3">
               {ORDER_STAGES.map((stage, idx) => {
-                const completed = currentStageIdx >= idx;
+                const completed = effectiveStageIdx >= idx;
                 return (
-                  <div key={stage.key} className="flex sm:flex-col items-center gap-3 sm:text-center">
+                  <div key={stage.key} className="flex sm:flex-col items-center gap-2 sm:text-center">
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition ${
+                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition shrink-0 ${
                         completed ? 'bg-[#C94C5A] text-white shadow-sm' : 'bg-[#FFF3F3] text-[#94858A] border border-[#F1D9DC]'
                       }`}
                     >
-                      {completed ? <CheckCircle2 size={16} /> : idx + 1}
+                      {completed ? <CheckCircle2 size={15} /> : idx + 1}
                     </div>
-                    <p className={`text-xs font-bold ${completed ? 'text-[#24151A]' : 'text-[#94858A]'}`}>{stage.label}</p>
+                    <p className={`text-[11px] font-bold leading-tight ${completed ? 'text-[#24151A]' : 'text-[#94858A]'}`}>{stage.label}</p>
                   </div>
                 );
               })}

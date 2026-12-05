@@ -18,7 +18,8 @@ export function getSocket() {
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 25,
-      reconnectionDelay: 1000
+      reconnectionDelay: 1000,
+      auth: (cb) => cb({ token: typeof window !== 'undefined' ? (localStorage.getItem('pjm_admin_token') || '') : '' })
     });
 
     socket.on('connect', () => {

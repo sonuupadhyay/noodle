@@ -54,7 +54,7 @@ test('Real-Time Admin Analytics & Business Intelligence Workflow Test', async (t
     assert.ok(typeof overview.kpis.netPlatformRevenuePaise === 'number');
     assert.ok(typeof overview.kpis.totalOrders === 'number');
     assert.ok(Array.isArray(overview.charts.salesAndOrdersTrend));
-    assert.ok(Array.isArray(overview.charts.stationDistribution));
+    assert.ok(Array.isArray(overview.charts.cityDistribution));
   });
 
   await t.test('3. Vendor Registration Analytics returns KPIs, trend buckets, and Excel table records', async () => {

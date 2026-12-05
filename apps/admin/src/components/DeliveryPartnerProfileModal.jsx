@@ -880,7 +880,6 @@ export default function DeliveryPartnerProfileModal({
                           <th className="px-3 py-2.5 text-left font-semibold">Locality</th>
                           <th className="px-3 py-2.5 text-left font-semibold">City</th>
                           <th className="px-3 py-2.5 text-center font-semibold">PIN Code</th>
-                          <th className="px-3 py-2.5 text-center font-semibold">Seat</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Delivery Date</th>
                           <th className="px-3 py-2.5 text-left font-semibold">Delivery Time</th>
                           <th className="px-3 py-2.5 text-right font-semibold">Delivery Charge</th>
@@ -903,7 +902,6 @@ export default function DeliveryPartnerProfileModal({
                               <td className="px-3 py-2.5">{row.locality || 'Local Area'}</td>
                               <td className="px-3 py-2.5 font-semibold">{row.city || 'City'}</td>
                               <td className="px-3 py-2.5 text-center font-mono">{row.pincode || '—'}</td>
-                              <td className="px-3 py-2.5 text-center font-mono">{row.seat || '—'}</td>
                               <td className="px-3 py-2.5 text-slate-600">{dObj ? dObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
                               <td className="px-3 py-2.5 text-slate-500 font-mono">{dObj ? dObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
                               <td className="px-3 py-2.5 text-right">{formatRupees(row.customerDeliveryChargePaise)}</td>
@@ -1099,7 +1097,7 @@ export default function DeliveryPartnerProfileModal({
                       {(profile.reviewsAndComplaints?.reviews || []).map((rv) => (
                         <div key={rv._id} className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
                           <div className="flex justify-between font-bold">
-                            <span>{rv.customer?.name || 'Passenger'} • {rv.vendor?.kitchenName || ''}</span>
+                            <span>{rv.customer?.name || 'Customer'} • {rv.vendor?.kitchenName || ''}</span>
                             <span className="text-amber-600">Delivery ★ {rv.deliveryRating} | Food ★ {rv.foodRating}</span>
                           </div>
                           <p className="text-slate-700 mt-1">{rv.comment || 'No written comment.'}</p>

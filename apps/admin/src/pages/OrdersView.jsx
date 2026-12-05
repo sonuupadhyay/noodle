@@ -456,7 +456,7 @@ export default function OrdersView() {
     { id: 'ASSIGNED_TO_DELIVERY_PARTNER', label: '11. Assigned Partner', count: statusCounts.assigned_to_delivery_partner, color: 'text-[#8F2638]' },
     { id: 'PICKED_UP', label: '12. Picked Up', count: statusCounts.picked_up, color: 'text-teal-700' },
     { id: 'IN_TRANSIT', label: '13. In Transit', count: statusCounts.in_transit, color: 'text-cyan-700' },
-    { id: 'OUT_FOR_DELIVERY', label: '14. Out for Delivery', count: statusCounts.out_for_delivery || statusCounts.near_station || 0, color: 'text-[#651B2B]' },
+    { id: 'OUT_FOR_DELIVERY', label: '14. Out for Delivery', count: statusCounts.out_for_delivery || 0, color: 'text-[#651B2B]' },
     { id: 'DELIVERED', label: '15. Delivered', count: statusCounts.delivered, color: 'text-green-700' },
     { id: 'CANCELLED', label: '16. Cancelled', count: statusCounts.cancelled, color: 'text-red-700' },
     { id: 'REFUND_PENDING', label: '17. Refund Pending', count: statusCounts.refund_pending, color: 'text-rose-700' },
@@ -579,7 +579,7 @@ export default function OrdersView() {
             <span>Out for Delivery</span>
             <Truck size={15} className="text-cyan-700" />
           </div>
-          <p className="text-xl font-black text-cyan-900 font-mono mt-1">{statusCounts.picked_up + statusCounts.in_transit + (statusCounts.out_for_delivery || statusCounts.near_station || 0)}</p>
+          <p className="text-xl font-black text-cyan-900 font-mono mt-1">{statusCounts.picked_up + statusCounts.in_transit + (statusCounts.out_for_delivery || 0)}</p>
           <p className="text-[10px] text-gray-400 mt-0.5">Active doorstep transit</p>
         </div>
 
@@ -1001,7 +1001,7 @@ export default function OrdersView() {
                   type="button"
                   onClick={() => window.print()}
                   className="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition text-xs font-bold flex items-center space-x-1.5"
-                  title="Print KOT / Passenger Receipt"
+                  title="Print KOT / Customer Receipt"
                 >
                   <Printer size={15} />
                   <span>Print Order / KOT</span>
@@ -1337,7 +1337,7 @@ export default function OrdersView() {
                           </div>
                         )}
                         <div className="flex justify-between pt-3 border-t font-bold text-base text-maroon font-sans">
-                          <span>Total Paid by Passenger:</span>
+                          <span>Total Paid by Customer:</span>
                           <span className="font-mono text-lg font-black">₹{((selectedOrder.pricing?.totalPayablePaise || 0) / 100).toFixed(2)}</span>
                         </div>
                       </div>

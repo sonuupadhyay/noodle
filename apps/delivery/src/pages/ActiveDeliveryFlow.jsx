@@ -128,7 +128,7 @@ export default function ActiveDeliveryFlow() {
         fetchOrder();
       }
     } catch (err) {
-      setError(err.message || 'Incorrect Delivery OTP. Please double check with passenger.');
+      setError(err.message || 'Incorrect Delivery OTP. Please double check with customer.');
     } finally {
       setActionLoading(false);
     }

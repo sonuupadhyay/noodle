@@ -98,7 +98,7 @@ export default {
           dark: '#FCEBEC',
           light: '#FFFAFA',
         },
-        railBlue: {
+        brandAccent: {
           DEFAULT: '#8F2638',
           light: '#C94C5A',
           dark: '#651B2B',

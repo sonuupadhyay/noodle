@@ -18,8 +18,18 @@ export function getSocket() {
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 25,
-      reconnectionDelay: 1000
+      reconnectionDelay: 1000,
+      auth: (cb) => cb({ token: typeof window !== 'undefined' ? (localStorage.getItem('pjm_customer_token') || '') : '' })
     });
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pjm_auth_changed', () => {
+        if (socket) {
+          socket.disconnect();
+          socket.connect();
+        }
+      });
+    }
 
     socket.on('connect', () => {
       console.log('🟢 Connected to Real-Time Customer Socket Stream:', socket.id);

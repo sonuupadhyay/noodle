@@ -241,7 +241,7 @@ export class OrderEngine {
   }
 
   /**
-   * Verify Delivery OTP given by passenger to delivery partner at platform
+   * Verify Delivery OTP given by customer to delivery partner at doorstep
    */
   async verifyDeliveryOTP(orderId, inputOtp, deliveryPartnerId) {
     const order = await Order.findById(orderId).select('+deliveryOTP.code');

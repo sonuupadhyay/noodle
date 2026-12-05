@@ -589,7 +589,7 @@ export default function VendorRegister() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-gray-700 font-semibold">State *</label>
-                      <span className="text-[10px] font-bold text-railBlue bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                      <span className="text-[10px] font-bold text-maroon bg-[#FFF3F3] px-2 py-0.5 rounded-full border border-[#F1D9DC]">
                         All 28 States & 8 UTs
                       </span>
                     </div>

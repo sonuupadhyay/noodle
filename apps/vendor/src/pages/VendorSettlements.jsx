@@ -553,7 +553,7 @@ export default function VendorSettlements() {
                     href={viewingReceipt.paymentProofUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center space-x-1 text-xs text-railBlue hover:underline font-bold"
+                    className="inline-flex items-center space-x-1 text-xs text-maroon hover:underline font-bold"
                   >
                     <span>Open Full Image / Document</span>
                     <ChevronRight size={13} />

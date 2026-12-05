@@ -234,7 +234,7 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
   let liveDeliveries = 0;
 
   const timeSeriesMap = {};
-  const stationMap = {};
+  const cityDistMap = {};
 
   ordersInRange.forEach((ord) => {
     const isPaid = ord.paymentStatus === 'PAID';
@@ -280,18 +280,18 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
     }
 
     // City distribution map
-    const stn = ord.deliveryAddress?.city || 'OTHER';
-    if (!stationMap[stn]) {
-      stationMap[stn] = { station: stn, name: stn, count: 0, revenue: 0 };
+    const cityKey = ord.deliveryAddress?.city || 'OTHER';
+    if (!cityDistMap[cityKey]) {
+      cityDistMap[cityKey] = { city: cityKey, area: cityKey, name: cityKey, count: 0, revenue: 0 };
     }
-    stationMap[stn].count += 1;
+    cityDistMap[cityKey].count += 1;
     if (isPaid || isDelivered) {
-      stationMap[stn].revenue += (ord.pricing?.totalPayablePaise || 0) / 100;
+      cityDistMap[cityKey].revenue += (ord.pricing?.totalPayablePaise || 0) / 100;
     }
   });
 
   const chartSeries = Object.values(timeSeriesMap).sort((a, b) => a.label.localeCompare(b.label));
-  const stationSeries = Object.values(stationMap).sort((a, b) => b.count - a.count).slice(0, 8);
+  const citySeries = Object.values(cityDistMap).sort((a, b) => b.count - a.count).slice(0, 8);
 
   const averageOrderValuePaise = completedOrders > 0 ? Math.round(grossOrderValuePaise / completedOrders) : 0;
 
@@ -324,7 +324,7 @@ export async function getOverviewAnalytics({ range, customStart, customEnd, vend
     },
     charts: {
       salesAndOrdersTrend: chartSeries,
-      stationDistribution: stationSeries
+      cityDistribution: citySeries
     }
   };
 }
@@ -524,7 +524,7 @@ export async function getVendorSalesAnalytics({
   search = '',
   orderStatus = 'ALL',
   paymentStatus = 'ALL',
-  station = 'ALL',
+  city = 'ALL',
   page = 1,
   limit = 20,
   sortField = 'createdAt',
@@ -613,8 +613,8 @@ export async function getVendorSalesAnalytics({
   if (paymentStatus && paymentStatus !== 'ALL') {
     tableFilter.paymentStatus = paymentStatus;
   }
-  if (station && station !== 'ALL') {
-    tableFilter['deliveryAddress.city'] = new RegExp(`^${station}$`, 'i');
+  if (city && city !== 'ALL') {
+    tableFilter['deliveryAddress.city'] = new RegExp(`^${city}$`, 'i');
   }
 
   if (search && search.trim()) {
@@ -914,10 +914,10 @@ export async function getEnterpriseReportsMaster({
   customEnd,
   tab = 'overview',
   city = 'ALL',
-  station = 'ALL',
+  area = 'ALL',
   vendorId,
   deliveryPartnerId,
-  trainNumber,
+  pincode,
   category = 'ALL',
   orderStatus = 'ALL',
   paymentStatus = 'ALL',
@@ -948,12 +948,13 @@ export async function getEnterpriseReportsMaster({
     currentMatch.deliveryPartner = new mongoose.Types.ObjectId(deliveryPartnerId);
     prevMatch.deliveryPartner = currentMatch.deliveryPartner;
   }
-  if (station && station !== 'ALL') {
-    currentMatch['deliveryAddress.city'] = new RegExp(`^${station.trim()}$`, 'i');
+  const activeCityFilter = city && city !== 'ALL' ? city : area;
+  if (activeCityFilter && activeCityFilter !== 'ALL') {
+    currentMatch['deliveryAddress.city'] = new RegExp(`^${activeCityFilter.trim()}$`, 'i');
     prevMatch['deliveryAddress.city'] = currentMatch['deliveryAddress.city'];
   }
-  if (trainNumber && trainNumber.trim()) {
-    currentMatch['deliveryAddress.pincode'] = trainNumber.trim();
+  if (pincode && pincode.trim()) {
+    currentMatch['deliveryAddress.pincode'] = pincode.trim();
     prevMatch['deliveryAddress.pincode'] = currentMatch['deliveryAddress.pincode'];
   }
   if (orderStatus && orderStatus !== 'ALL') {
@@ -1130,7 +1131,7 @@ export async function getEnterpriseReportsMaster({
   // --------------------------------------------------------------------------
   let tabData = {
     title: 'Platform Reports & Analytical Intelligence',
-    subtitle: 'Enterprise railway food delivery analytics',
+    subtitle: 'Enterprise food delivery marketplace analytics',
     records: [],
     columns: [],
     charts: []
@@ -1551,7 +1552,7 @@ export async function getEnterpriseReportsMaster({
         }
       ]
     };
-  } else if (tab === 'station' || tab === 'city') {
+  } else if (tab === 'city' || tab === 'area') {
     // 5. CITY / LOCALITY DEMAND REPORT
     const cityMap = {};
     currentOrders.forEach((o) => {
@@ -1961,15 +1962,19 @@ export async function getEnterpriseReportsMaster({
         },
         {
           id: 'overview-orders-column',
-          title: 'Station Order Distribution (3D Column Chart)',
+          title: 'City Order Distribution (3D Column Chart)',
           type: '3d-column',
           series: [{ key: 'orders', name: 'Orders', color: '#10b981' }],
-          data: [
-            { label: 'VGLJ', orders: 12 },
-            { label: 'JBP', orders: 9 },
-            { label: 'BPL', orders: 7 },
-            { label: 'ET', orders: 5 }
-          ]
+          data: Object.entries(
+            currentOrders.reduce((acc, o) => {
+              const cityLabel = o.deliveryAddress?.city || 'Local Hub';
+              acc[cityLabel] = (acc[cityLabel] || 0) + 1;
+              return acc;
+            }, {})
+          )
+            .map(([label, orders]) => ({ label, orders }))
+            .sort((a, b) => b.orders - a.orders)
+            .slice(0, 8)
         },
         {
           id: 'overview-status-pie',
@@ -2102,7 +2107,7 @@ export async function getVendorPerformanceBIDashboard({
   customEnd,
   vendorId = 'ALL',
   city = 'ALL',
-  station = 'ALL',
+  serviceCity = 'ALL',
   status = 'ALL',
   performance = 'ALL',
   search = '',
@@ -2163,12 +2168,12 @@ export async function getVendorPerformanceBIDashboard({
     if (oId) refundByOrderMap[oId] = (refundByOrderMap[oId] || 0) + (r.amountPaise || 0);
   });
 
-  // Pre-filter orders by vendorId / station / city if specified
+  // Pre-filter orders by vendorId / serviceCity / city if specified
   const matchesFilterScope = (ord) => {
     const vId = ord.vendor?.toString();
     const vObj = vendorMap[vId];
     if (vendorId && vendorId !== 'ALL' && vId !== vendorId) return false;
-    if (station && station !== 'ALL' && (ord.deliveryAddress?.city || '').toLowerCase() !== station.toLowerCase()) return false;
+    if (serviceCity && serviceCity !== 'ALL' && (ord.deliveryAddress?.city || '').toLowerCase() !== serviceCity.toLowerCase()) return false;
     if (city && city !== 'ALL' && (vObj?.address?.city || '').toLowerCase() !== city.toLowerCase()) return false;
     return true;
   };
@@ -2258,7 +2263,7 @@ export async function getVendorPerformanceBIDashboard({
   let prevRefundsPaise = 0;
 
   const dailyMap = {};
-  const stationMap = {};
+  const areaSalesMap = {};
   const categoryMap = {};
   const statusBuckets = { Completed: 0, Pending: 0, Preparing: 0, Cancelled: 0, Refunded: 0 };
 
@@ -2342,14 +2347,14 @@ export async function getVendorPerformanceBIDashboard({
       dailyMap[dateKey].commissionPaise += fin.platformCommissionPaise;
       dailyMap[dateKey].netEarningsPaise += fin.vendorEarningsPaise;
 
-      const stn = (o.deliveryAddress?.city || 'OTHER').toUpperCase();
-      if (!stationMap[stn]) {
-        stationMap[stn] = { station: stn, label: stn, salesPaise: 0, orders: 0, commissionPaise: 0, earningsPaise: 0 };
+      const areaKey = (o.deliveryAddress?.city || 'OTHER').toUpperCase();
+      if (!areaSalesMap[areaKey]) {
+        areaSalesMap[areaKey] = { area: areaKey, label: areaKey, salesPaise: 0, orders: 0, commissionPaise: 0, earningsPaise: 0 };
       }
-      stationMap[stn].salesPaise += fin.grossFoodSalesPaise;
-      stationMap[stn].orders += 1;
-      stationMap[stn].commissionPaise += fin.platformCommissionPaise;
-      stationMap[stn].earningsPaise += fin.vendorEarningsPaise;
+      areaSalesMap[areaKey].salesPaise += fin.grossFoodSalesPaise;
+      areaSalesMap[areaKey].orders += 1;
+      areaSalesMap[areaKey].commissionPaise += fin.platformCommissionPaise;
+      areaSalesMap[areaKey].earningsPaise += fin.vendorEarningsPaise;
 
       (o.items || []).forEach((it) => {
         const fId = it.foodItem?.toString();
@@ -2636,7 +2641,7 @@ export async function getVendorPerformanceBIDashboard({
       kitchenName: v.kitchenName,
       ownerName: v.ownerName || 'N/A',
       city: v.address?.city || 'N/A',
-      stations: v.serviceCities || [],
+      serviceCities: v.serviceCities || [],
       status: v.status,
       isActive: v.status === 'APPROVED',
       registrationDate: v.createdAt,
@@ -2721,8 +2726,8 @@ export async function getVendorPerformanceBIDashboard({
   if (city && city !== 'ALL') {
     filteredTableRows = filteredTableRows.filter((v) => v.city.toLowerCase() === city.toLowerCase());
   }
-  if (station && station !== 'ALL') {
-    filteredTableRows = filteredTableRows.filter((v) => v.stations.includes(station.toUpperCase()));
+  if (serviceCity && serviceCity !== 'ALL') {
+    filteredTableRows = filteredTableRows.filter((v) => v.serviceCities.some((sc) => sc.toUpperCase() === serviceCity.toUpperCase()));
   }
   if (status && status !== 'ALL') {
     if (status === 'ACTIVE') filteredTableRows = filteredTableRows.filter((v) => v.isActive);
@@ -2742,7 +2747,7 @@ export async function getVendorPerformanceBIDashboard({
       v.ownerName.toLowerCase().includes(q) ||
       v.city.toLowerCase().includes(q) ||
       v.vendorCode.toLowerCase().includes(q) ||
-      v.stations.some((s) => s.toLowerCase().includes(q))
+      v.serviceCities.some((s) => s.toLowerCase().includes(q))
     );
   }
 
@@ -2850,11 +2855,11 @@ export async function getVendorPerformanceBIDashboard({
         { key: 'sales', name: 'Food Sales (₹)', color: '#C94C5A' },
         { key: 'earnings', name: 'Vendor Earnings (₹)', color: '#10b981' }
       ],
-      data: Object.values(stationMap)
+      data: Object.values(areaSalesMap)
         .sort((a, b) => b.salesPaise - a.salesPaise)
         .map((s) => ({
-          label: s.station,
-          area: s.station,
+          label: s.area,
+          area: s.area,
           orders: s.orders,
           sales: Number((s.salesPaise / 100).toFixed(2)),
           earnings: Number((s.earningsPaise / 100).toFixed(2))
@@ -3093,7 +3098,7 @@ export async function getVendorPerformanceBIDashboard({
 
   // Distinct dropdown filter options from actual DB records
   const availableCities = [...new Set(allVendors.map((v) => v.address?.city).filter(Boolean))].sort();
-  const availableStations = [...new Set([
+  const availableServiceCities = [...new Set([
     ...allVendors.flatMap((v) => v.serviceCities || []),
     ...allOrders.map((o) => o.deliveryAddress?.city).filter(Boolean)
   ])].sort();
@@ -3132,7 +3137,7 @@ export async function getVendorPerformanceBIDashboard({
     filtersMeta: {
       vendors: allVendors.map((v) => ({ _id: v._id.toString(), kitchenName: v.kitchenName, city: v.address?.city || 'N/A', status: v.status })),
       cities: availableCities,
-      stations: availableStations
+      serviceCities: availableServiceCities
     },
     financialSummary: {
       grossFoodSalesPaise: kpiGrossFoodSalesPaise,
@@ -3472,7 +3477,7 @@ export async function getVendorPerformanceProfile({ vendorId, range = 'last30day
       hourlyHeatmap: {
         id: `vendor-${vendor._id}-hourly`,
         title: 'Hourly Order Peak Heatmap',
-        subtitle: 'Demand intensity across 24-hour railway schedule',
+        subtitle: 'Demand intensity across 24-hour ordering schedule',
         type: '3d-heatmap',
         valuePrefix: '₹',
         series: [{ key: 'sales', name: 'Sales (₹)' }],

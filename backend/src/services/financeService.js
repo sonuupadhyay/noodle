@@ -546,8 +546,8 @@ export class FinanceService {
         orderNumber: o?.orderNumber || '--',
         orderStatus: o?.orderStatus || '--',
         customer: {
-          name: payDoc?.customer?.name || o?.passengerName || o?.customer?.name || 'Passenger',
-          phone: payDoc?.customer?.phone || o?.passengerPhone || o?.customer?.phone || '--',
+          name: payDoc?.customer?.name || o?.customer?.name || o?.deliveryAddress?.recipientName || 'Customer',
+          phone: payDoc?.customer?.phone || o?.customer?.phone || o?.deliveryAddress?.phone || '--',
           email: payDoc?.customer?.email || o?.customer?.email || '--'
         },
         vendor: {
@@ -1024,7 +1024,7 @@ export class FinanceService {
         return {
           _id: o._id,
           orderNumber: o.orderNumber,
-          customerName: o.passengerName || o.customer?.name || 'Passenger',
+          customerName: o.customer?.name || o.deliveryAddress?.recipientName || 'Customer',
           vendorName: o.vendor?.kitchenName || 'Kitchen',
           orderStatus: o.orderStatus,
           totalPayablePaise: total,

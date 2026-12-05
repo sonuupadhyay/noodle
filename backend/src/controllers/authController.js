@@ -55,9 +55,6 @@ export async function sendOtp(req, res, next) {
     // Strict guard for Super Admin / Admin Login: must be an authorized administrator
     if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
       let user = await User.findOne({ phone });
-    if (!user && (phone === ENV.ADMIN_PHONE || phone === '8319955741')) {
-      user = await ensureSuperAdmin();
-    }
       if (!user && (phone === ENV.ADMIN_PHONE || phone === '8319955741')) {
         user = await ensureSuperAdmin();
       }
@@ -629,13 +626,20 @@ export async function adminLogin(req, res, next) {
       return sendError(res, 'Email/Phone and password are required.', 400);
     }
 
+    const rawIdentifier = String(emailOrPhone || '').trim();
+    const normalizedIdentifierPhone = normalizePhone(rawIdentifier);
+
     let user = await User.findOne({
-      $or: [{ email: emailOrPhone.toLowerCase() }, { phone: emailOrPhone }]
+      $or: [
+        { email: rawIdentifier.toLowerCase() },
+        { phone: rawIdentifier },
+        ...(isValidPhone(normalizedIdentifierPhone) ? [{ phone: normalizedIdentifierPhone }] : [])
+      ]
     }).select('+password');
 
-    if (!user && (emailOrPhone === ENV.ADMIN_PHONE || emailOrPhone === '8319955741')) {
+    if (!user && (normalizedIdentifierPhone === ENV.ADMIN_PHONE || normalizedIdentifierPhone === '8319955741')) {
       await ensureSuperAdmin();
-      user = await User.findOne({ phone: emailOrPhone }).select('+password');
+      user = await User.findOne({ phone: normalizedIdentifierPhone }).select('+password');
     }
 
     if (!user) {
@@ -649,7 +653,6 @@ export async function adminLogin(req, res, next) {
       'DELIVERY_MANAGER',
       'CUSTOMER_SUPPORT',
       'FINANCE_MANAGER',
-      'RAILWAY_OPERATIONS_MANAGER',
       'MARKETING_MANAGER'
     ];
 

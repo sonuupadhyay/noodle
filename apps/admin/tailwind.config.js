@@ -30,7 +30,7 @@ export default {
           dark: '#FCE8E8',    // Light Red Surface
           light: '#FFF3F3',   // Secondary Background
         },
-        railBlue: {
+        brandAccent: {
           DEFAULT: '#8F2638',
           light: '#C94C5A',
           dark: '#651B2B',

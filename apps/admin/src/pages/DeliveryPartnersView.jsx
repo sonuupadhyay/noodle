@@ -771,7 +771,7 @@ export default function DeliveryPartnersView() {
                 </div>
               </div>
 
-              {/* CARD 3: Bank Details & Station Coverage */}
+              {/* CARD 3: Bank Details & Delivery Coverage */}
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
                 <div className="flex items-center space-x-2 text-maroon border-b border-gray-100 pb-3">
                   <div className="p-1.5 rounded-lg bg-maroon/10">

@@ -723,7 +723,7 @@ export class PlatformFeeService {
       PlatformFeeTransaction.find()
         .populate('vendor', 'kitchenName ownerName status')
         .populate('customer', 'name phone')
-        .populate('order', 'orderNumber orderStatus paymentStatus deliveryStationCode')
+        .populate('order', 'orderNumber orderStatus paymentStatus deliveryAddress')
         .sort({ calculatedAt: -1 })
         .lean(),
       PlatformFeeAuditLog.find().sort({ createdAt: -1 }).limit(100).lean(),

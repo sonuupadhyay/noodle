@@ -46,7 +46,7 @@ export default function CustomersView() {
   const getTabFromUrl = () => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
-    if (tab === 'addresses' || tab === 'journeys') return 'addresses';
+    if (tab === 'addresses') return 'addresses';
     if (tab === 'reviews') return 'reviews';
     if (tab === 'complaints') return 'complaints';
     return 'directory';
@@ -336,8 +336,8 @@ export default function CustomersView() {
         setCustomerDetail(res.data);
       }
     } catch (err) {
-      console.error('Failed to load passenger dossier', err);
-      alert(err.message || 'Error loading passenger detail');
+      console.error('Failed to load customer dossier', err);
+      alert(err.message || 'Error loading customer detail');
     } finally {
       setDetailLoading(false);
     }
@@ -420,7 +420,7 @@ export default function CustomersView() {
         setCustomers(prev => prev.map(c => c._id === customerDetail.customer._id ? { ...c, profilePhoto: uploadedUrl } : c));
       }
     } catch (err) {
-      console.error('Failed to update passenger photo', err);
+      console.error('Failed to update customer photo', err);
       alert(err.message || 'Error uploading profile photo');
     } finally {
       setPhotoUploading(false);
@@ -886,7 +886,7 @@ export default function CustomersView() {
                     <div className="p-12 text-center text-xs text-gray-400">
                       <CheckCircle2 size={32} className="mx-auto text-green-500 mb-2" />
                       <p className="font-semibold text-gray-700">Zero Grievances</p>
-                      <p className="text-gray-400 mt-1">This passenger has not submitted any support tickets.</p>
+                      <p className="text-gray-400 mt-1">This customer has not submitted any support tickets.</p>
                     </div>
                   ) : (
                     <div className="p-4 space-y-3">
@@ -1189,7 +1189,7 @@ export default function CustomersView() {
                 </div>
               </div>
               <p className="text-[11px] text-gray-500 font-semibold pt-3 border-t border-gray-100 mt-3">
-                Total {adminReviewsStats?.totalReviews || adminReviews.length} passenger reviews
+                Total {adminReviewsStats?.totalReviews || adminReviews.length} customer reviews
               </p>
             </div>
 
@@ -1367,7 +1367,7 @@ export default function CustomersView() {
                   }`}
                 >
                   <div className="space-y-3">
-                    {/* Passenger & Rating Header */}
+                    {/* Customer & Rating Header */}
                     <div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
                       <div>
                         <div className="flex items-center space-x-2 flex-wrap gap-1">
@@ -1778,9 +1778,9 @@ export default function CustomersView() {
                     </tr>
                   ) : (
                     supportTickets.map((tItem) => {
-                      const passengerName = tItem.raisedBy?.name || tItem.customer?.name || tItem.customerName || 'Passenger';
-                      const passengerPhone = tItem.raisedBy?.phone || tItem.customer?.phone || '';
-                      const passengerEmail = tItem.raisedBy?.email || '';
+                      const customerName = tItem.raisedBy?.name || tItem.customer?.name || tItem.customerName || 'Customer';
+                      const customerPhone = tItem.raisedBy?.phone || tItem.customer?.phone || '';
+                      const customerEmail = tItem.raisedBy?.email || '';
                       const ticketCode = tItem.ticketNumber || `#${tItem._id?.slice(-6).toUpperCase()}`;
 
                       return (
@@ -1792,9 +1792,9 @@ export default function CustomersView() {
                             </span>
                           </td>
                           <td className="py-3 px-4">
-                            <p className="font-bold text-gray-900">{passengerName}</p>
-                            <p className="text-[10px] text-gray-500 font-mono">{passengerPhone}</p>
-                            {passengerEmail && <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{passengerEmail}</p>}
+                            <p className="font-bold text-gray-900">{customerName}</p>
+                            <p className="text-[10px] text-gray-500 font-mono">{customerPhone}</p>
+                            {customerEmail && <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{customerEmail}</p>}
                           </td>
                           <td className="py-3 px-4">
                             {tItem.order ? (
@@ -1897,9 +1897,9 @@ export default function CustomersView() {
 
             <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border text-[11px]">
               <div>
-                <span className="text-gray-400 block font-medium">Passenger</span>
+                <span className="text-gray-400 block font-medium">Customer</span>
                 <span className="font-bold text-gray-800 block">
-                  {selectedComplaint.raisedBy?.name || selectedComplaint.customer?.name || 'Passenger'}
+                  {selectedComplaint.raisedBy?.name || selectedComplaint.customer?.name || 'Customer'}
                 </span>
                 <span className="text-gray-500 font-mono block">
                   {selectedComplaint.raisedBy?.phone || selectedComplaint.customer?.phone || 'No phone'}

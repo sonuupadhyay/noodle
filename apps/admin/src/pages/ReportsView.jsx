@@ -523,7 +523,7 @@ export default function ReportsView() {
                 Executive KPI Cockpit (26 Real-Time Financial & Operational Metrics)
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">
-                Live aggregations calculated from actual MongoDB orders, kitchens, passengers and settlement ledgers
+                Live aggregations calculated from actual MongoDB orders, kitchens, customers and settlement ledgers
               </p>
             </div>
           </div>

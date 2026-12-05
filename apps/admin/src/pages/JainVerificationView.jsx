@@ -412,7 +412,7 @@ export default function JainVerificationView({ defaultTab = 'verifications' }) {
                 ['noOnionGarlic', 'Verified Fresh Raw Ingredients & Storage'],
                 ['noRootVegetables', 'Tamper-Evident Packaging Compliance'],
                 ['separateKitchen', 'Clean Prep Counters & Sanitized Equipment'],
-                ['dedicatedUtensils', 'Segregated Vegetarian Cooking Stations'],
+                ['dedicatedUtensils', 'Segregated Vegetarian Cooking Counters'],
                 ['freshOilOnly', 'Fresh Oil & Filtered Water Standard']
               ].map(([key, label]) => (
                 <label key={key} className="flex items-center space-x-2 text-[#171219]">

@@ -98,14 +98,14 @@ export default function SupportTicketsView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Customer & Operations Support Helpdesk</h1>
-          <p className="text-xs text-gray-500">Track and resolve passenger complaints, delivery delays, missing items & refund requests</p>
+          <p className="text-xs text-gray-500">Track and resolve customer complaints, delivery delays, missing items & refund requests</p>
         </div>
 
         <div className="relative">
           <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
           <input
             type="text"
-            placeholder="Search ticket #, passenger, topic..."
+            placeholder="Search ticket #, customer, topic..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8 pr-3 py-1.5 text-xs border rounded-lg w-64 focus:outline-none focus:ring-1 focus:ring-maroon bg-white"
@@ -164,7 +164,7 @@ export default function SupportTicketsView() {
                 filteredTickets.map((t) => (
                   <tr key={t._id} className="hover:bg-gray-50">
                     <td className="py-3 px-4 font-mono font-bold text-gray-900">{t.ticketNumber}</td>
-                    <td className="py-3 px-4 font-semibold text-gray-800">{t.raisedBy?.name || 'Passenger'} ({t.role || 'CUSTOMER'})</td>
+                    <td className="py-3 px-4 font-semibold text-gray-800">{t.raisedBy?.name || 'Customer'} ({t.role || 'CUSTOMER'})</td>
                     <td className="py-3 px-4 text-gray-700 font-medium">{t.category || 'General'}</td>
                     <td className="py-3 px-4 text-gray-900 max-w-xs truncate">{t.subject}</td>
                     <td className="py-3 px-4">
@@ -217,7 +217,7 @@ export default function SupportTicketsView() {
               <p><strong>Description:</strong> {selectedTicket.description}</p>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Resolution Note to Passenger</label>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Resolution Note to Customer</label>
               <textarea
                 rows={4}
                 value={resolutionText}

@@ -1119,7 +1119,7 @@ export default function VendorEarnings() {
                     </span>
                   </div>
                   <p className="text-[11px] text-gray-500 mt-0.5">
-                    Expected Clearance: <strong className="text-gray-800">{nextPayoutDateString}</strong> • All orders are verified via passenger OTP
+                    Expected Clearance: <strong className="text-gray-800">{nextPayoutDateString}</strong> • All orders are verified via customer OTP
                   </p>
                 </div>
               </div>

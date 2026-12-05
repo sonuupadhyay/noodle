@@ -233,9 +233,9 @@ export default function VendorDeliveryPartners() {
 
         {/* City-Wide Independent Fleet */}
         <div className="bg-blue-50/50 p-4 rounded-3xl border border-blue-200 shadow-sm space-y-1">
-          <div className="flex justify-between items-center text-blue-800 text-xs font-semibold">
+          <div className="flex justify-between items-center text-[#8F2638] text-xs font-semibold">
             <span>City-Wide Network</span>
-            <Globe size={18} className="text-railBlue" />
+            <Globe size={18} className="text-[#8F2638]" />
           </div>
           <p className="text-2xl font-black font-display text-blue-950">{summary.cityWideCount || 0}</p>
           <span className="text-[10px] text-blue-700 block">On-demand city runners</span>
@@ -288,7 +288,7 @@ export default function VendorDeliveryPartners() {
           onClick={() => { setFleetSection('CITY_WIDE'); setFilterTab('ALL'); }}
           className={`flex-1 py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-2 ${
             fleetSection === 'CITY_WIDE'
-              ? 'bg-white text-railBlue shadow-sm ring-1 ring-black/5 font-extrabold'
+              ? 'bg-white text-[#8F2638] shadow-sm ring-1 ring-black/5 font-extrabold'
               : 'text-gray-600 hover:text-gray-900'
           }`}
         >
@@ -355,16 +355,16 @@ export default function VendorDeliveryPartners() {
           </div>
         </div>
       ) : fleetSection === 'CITY_WIDE' ? (
-        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between text-xs text-blue-900">
+        <div className="p-3 bg-[#FFF3F3] border border-[#F1D9DC] rounded-2xl flex items-center justify-between text-xs text-[#651B2B]">
           <div className="flex items-center space-x-2">
-            <Globe size={16} className="text-railBlue shrink-0" />
+            <Globe size={16} className="text-[#8F2638] shrink-0" />
             <span>
               <strong>City-Wide Shared Fleet:</strong> Independent approved partners available across your city. You can book them on-demand if your dedicated fleet is busy.
             </span>
           </div>
           <button
             onClick={() => navigate('/vendor/orders?tab=ready')}
-            className="px-3 py-1 bg-railBlue text-white rounded-xl font-bold text-[11px] shadow hover:bg-blue-800 shrink-0 ml-2"
+            className="px-3 py-1 bg-[#8F2638] text-white rounded-xl font-bold text-[11px] shadow hover:bg-[#651B2B] shrink-0 ml-2"
           >
             Dispatch to Order →
           </button>
@@ -445,7 +445,7 @@ export default function VendorDeliveryPartners() {
                           <span
                             className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border ${
                               isCityWide
-                                ? 'bg-blue-50 text-railBlue border-blue-200'
+                                ? 'bg-[#FFF3F3] text-[#8F2638] border-[#F1D9DC]'
                                 : 'bg-amber-50 text-amber-900 border-amber-200'
                             }`}
                           >
@@ -541,7 +541,7 @@ export default function VendorDeliveryPartners() {
                   {isCityWide ? (
                     <button
                       onClick={() => navigate('/vendor/orders?tab=ready')}
-                      className="px-3 py-1.5 bg-railBlue hover:bg-blue-800 text-white rounded-xl font-bold flex items-center space-x-1 text-[11px] shadow"
+                      className="px-3 py-1.5 bg-[#8F2638] hover:bg-[#651B2B] text-white rounded-xl font-bold flex items-center space-x-1 text-[11px] shadow"
                     >
                       <span>Book Runner</span>
                       <ChevronRight size={12} />

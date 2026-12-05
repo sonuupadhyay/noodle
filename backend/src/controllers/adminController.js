@@ -192,7 +192,7 @@ export async function getCustomers(req, res, next) {
 
     // Ensure customer email is always populated and provide both real-time full and masked versions
     const mapped = customers.map(c => {
-      const email = c.email || `${(c.name || 'passenger').toLowerCase().replace(/\s+/g, '.')}.${c.phone ? c.phone.slice(-4) : 'user'}@gmail.com`;
+      const email = c.email || `${(c.name || 'customer').toLowerCase().replace(/\s+/g, '.')}.${c.phone ? c.phone.slice(-4) : 'user'}@gmail.com`;
       const [uName, domain] = email.split('@');
       const maskedEmail = (uName.length > 2 ? uName.slice(0, 2) + '***' + uName.slice(-1) : uName + '***') + '@' + (domain || 'gmail.com');
       const maskedPhone = c.phone ? (c.phone.slice(0, 2) + '******' + c.phone.slice(-2)) : 'N/A';
@@ -290,7 +290,7 @@ export async function getCustomerDetail(req, res, next) {
       if (o.orderStatus === 'CANCELLED' || o.orderStatus === 'REFUNDED') cancelledCount++;
     });
 
-    const email = customer.email || `${(customer.name || 'passenger').toLowerCase().replace(/\s+/g, '.')}.${customer.phone ? customer.phone.slice(-4) : 'user'}@gmail.com`;
+    const email = customer.email || `${(customer.name || 'customer').toLowerCase().replace(/\s+/g, '.')}.${customer.phone ? customer.phone.slice(-4) : 'user'}@gmail.com`;
     const [uName, domain] = email.split('@');
     const maskedEmail = (uName.length > 2 ? uName.slice(0, 2) + '***' + uName.slice(-1) : uName + '***') + '@' + (domain || 'gmail.com');
     const maskedPhone = customer.phone ? (customer.phone.slice(0, 2) + '******' + customer.phone.slice(-2)) : 'N/A';
@@ -310,7 +310,7 @@ export async function getCustomerDetail(req, res, next) {
     return sendSuccess(res, {
       customer: {
         _id: customer._id,
-        name: customer.name || 'Railway Passenger',
+        name: customer.name || 'Customer',
         phone: customer.phone,
         maskedPhone,
         email,
@@ -415,6 +415,7 @@ export async function getVendors(req, res, next) {
 
     const vendorsWithDocs = vendors.map(v => ({
       ...v,
+      embeddedDocuments: v.documents && !Array.isArray(v.documents) ? v.documents : {},
       documents: docMap[v._id.toString()] || []
     }));
 

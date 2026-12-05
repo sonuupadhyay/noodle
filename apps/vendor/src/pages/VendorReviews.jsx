@@ -419,7 +419,7 @@ export default function VendorReviews() {
         {loading ? (
           <div className="bg-white p-12 rounded-xl border text-center text-gray-400 text-sm">
             <RefreshCw size={24} className="animate-spin text-maroon mx-auto mb-2" />
-            <p>Loading passenger reviews...</p>
+            <p>Loading customer reviews...</p>
           </div>
         ) : filteredReviews.length === 0 ? (
           <div className="bg-white p-12 rounded-xl border border-dashed border-gray-300 text-center">
@@ -437,7 +437,7 @@ export default function VendorReviews() {
                 r.isReported ? 'border-rose-200 bg-rose-50/10' : 'border-gray-200 hover:border-saffron/40'
               }`}
             >
-              {/* Header row: Passenger info & Rating */}
+              {/* Header row: Customer info & Rating */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 rounded-full bg-cream text-maroon font-black flex items-center justify-center text-sm border border-saffron/30 shrink-0">

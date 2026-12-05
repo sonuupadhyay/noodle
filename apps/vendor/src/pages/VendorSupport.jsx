@@ -317,10 +317,10 @@ export default function VendorSupport() {
                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">{t.description}</p>
               </div>
 
-              {/* Passenger & Raised By info */}
+              {/* Customer & Raised By info */}
               {t.raisedBy && (
                 <div className="text-[11px] text-gray-500 bg-gray-50 p-2.5 rounded-xl border border-gray-100 flex items-center justify-between">
-                  <span>Customer: <strong>{t.raisedBy.name || 'Passenger'}</strong></span>
+                  <span>Customer: <strong>{t.raisedBy.name || 'Customer'}</strong></span>
                   <span className="font-mono">{t.raisedBy.phone ? t.raisedBy.phone.slice(0, 2) + '******' + t.raisedBy.phone.slice(-2) : 'Masked'}</span>
                 </div>
               )}

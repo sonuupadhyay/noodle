@@ -28,7 +28,7 @@ export default {
           pure: '#15803D',
           light: '#DCFCE7',
         },
-        railBlue: '#8F2638',
+        brandAccent: '#8F2638',
       }
     },
   },

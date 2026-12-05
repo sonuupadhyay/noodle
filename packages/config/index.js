@@ -22,10 +22,10 @@ export const brandColors = {
     dark: '#F7E7CD',
     light: '#FFFDF9',
   },
-  railBlue: {
-    DEFAULT: '#1E4FA3',
-    light: '#3B82F6',
-    dark: '#14356D',
+  brandAccent: {
+    DEFAULT: '#8F2638',
+    light: '#C94C5A',
+    dark: '#651B2B',
   },
   ink: {
     DEFAULT: '#2B2B2B',
@@ -36,12 +36,12 @@ export const brandColors = {
 };
 
 export const brandMeta = {
-  name: 'Pavitra Jain Meals',
-  altName: 'Jain Rail Bhojan',
-  tagline: 'Shuddh Jain Bhojan, Ab Har Railway Safar Mein.',
-  usp: 'Pure Jain Satvik Food Delivered During Your Train Journey.',
+  name: 'Noodle',
+  altName: 'Noodle — Pure Jain & Satvik Food Marketplace',
+  tagline: 'Craving Great Food, Delivered Hot & Fast to Your Door.',
+  usp: 'Pure Jain & Satvik Food Delivered Fresh to Your Doorstep.',
   phone: '+91 98200 12345',
-  email: 'support@pavitrajainmeals.com',
+  email: 'support@noodlefood.com',
   fssaiNumber: '10023022001234',
 };
 

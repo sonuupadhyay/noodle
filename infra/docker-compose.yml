@@ -10,7 +10,7 @@ services:
     volumes:
       - mongo_data:/data/db
     environment:
-      MONGO_INITDB_DATABASE: pavitra_jain_meals
+      MONGO_INITDB_DATABASE: noodle_marketplace
 
   redis:
     image: redis:7-alpine
@@ -30,9 +30,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
-      MONGODB_URI: mongodb://mongodb:27017/pavitra_jain_meals
+      MONGODB_URI: mongodb://mongodb:27017/noodle_marketplace
       REDIS_URL: redis://redis:6379
-      ROUNDPAY_MOCK_MODE: "true"
     depends_on:
       - mongodb
       - redis

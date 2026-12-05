@@ -432,7 +432,7 @@ export function RefundManagementPanel({ onUpdated }) {
                     <div className="text-[10px] text-maroon font-bold">Order #{r.orderNumber || r.order?.orderNumber || '--'}</div>
                   </td>
                   <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-900">{r.customer?.name || 'Passenger'}</div>
+                    <div className="font-semibold text-slate-900">{r.customer?.name || 'Customer'}</div>
                     <div className="text-[11px] text-slate-500">{r.reason}</div>
                   </td>
                   <td className="py-3 px-4 font-bold">{r.refundType || 'FULL'}</td>

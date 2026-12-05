@@ -62,7 +62,7 @@ export default function CartRecommendations({ onOpenReviews }) {
     }
   }, []);
 
-  // Fetch recommendations based on cart items, delivery station, and vendor
+  // Fetch recommendations based on cart items, delivery address, and vendor
   const fetchRecommendations = useCallback(async () => {
     if (!cart.items || cart.items.length === 0) {
       setRecommendations([]);

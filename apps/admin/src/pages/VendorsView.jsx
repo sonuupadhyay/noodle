@@ -87,24 +87,49 @@ export default function VendorsView() {
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineSecondsAgo, setTimelineSecondsAgo] = useState(0);
 
-  // Helper to reliably retrieve uploaded document URLs across direct fields and VendorDocument records
+  // Helper to reliably retrieve uploaded document URLs across direct fields, VendorSchema.documents object, and VendorDocument[] records
   const getVendorDoc = (vendor, type) => {
     if (!vendor) return '';
+    const docList = Array.isArray(vendor.documents) ? vendor.documents : [];
+    const embeddedDocs =
+      vendor.documents && !Array.isArray(vendor.documents)
+        ? vendor.documents
+        : vendor.embeddedDocuments && typeof vendor.embeddedDocuments === 'object'
+        ? vendor.embeddedDocuments
+        : {};
+
+    const findDocUrl = (...types) =>
+      docList.find((d) => types.includes(d?.documentType))?.documentUrl || '';
+
     if (type === 'OWNER_PHOTO') {
-      return vendor.profilePhoto || vendor.user?.profilePhoto || vendor.documents?.find((d) => d.documentType === 'OWNER_PHOTO')?.documentUrl || '';
+      return (
+        vendor.profilePhoto ||
+        vendor.user?.profilePhoto ||
+        embeddedDocs.ownerPhotoUrl ||
+        findDocUrl('OWNER_PHOTO')
+      );
     }
     if (type === 'KITCHEN_PHOTO') {
       const kPhoto = Array.isArray(vendor.kitchenPhotos) ? vendor.kitchenPhotos[0] : vendor.kitchenPhotos;
-      return kPhoto || vendor.documents?.find((d) => d.documentType === 'KITCHEN_PHOTOS' || d.documentType === 'KITCHEN_PHOTO')?.documentUrl || '';
+      const embKPhoto = Array.isArray(embeddedDocs.kitchenPhotos) ? embeddedDocs.kitchenPhotos[0] : embeddedDocs.kitchenPhotos;
+      return (
+        kPhoto ||
+        embKPhoto ||
+        findDocUrl('KITCHEN_PHOTOS', 'KITCHEN_PHOTO')
+      );
     }
     if (type === 'PAN_CARD') {
-      return vendor.panPhoto || vendor.documents?.find((d) => d.documentType === 'PAN_CARD')?.documentUrl || '';
+      return vendor.panPhoto || embeddedDocs.panDocUrl || findDocUrl('PAN_CARD');
     }
     if (type === 'FSSAI_CERTIFICATE') {
-      return vendor.fssaiPhoto || vendor.documents?.find((d) => d.documentType === 'FSSAI_CERTIFICATE' || d.documentType === 'FSSAI_LICENSE')?.documentUrl || '';
+      return (
+        vendor.fssaiPhoto ||
+        embeddedDocs.fssaiDocUrl ||
+        findDocUrl('FSSAI_CERTIFICATE', 'FSSAI_LICENSE')
+      );
     }
     if (type === 'GST_CERTIFICATE') {
-      return vendor.gstPhoto || vendor.documents?.find((d) => d.documentType === 'GST_CERTIFICATE')?.documentUrl || '';
+      return vendor.gstPhoto || embeddedDocs.gstDocUrl || findDocUrl('GST_CERTIFICATE');
     }
     return '';
   };
@@ -166,15 +191,36 @@ export default function VendorsView() {
   useEffect(() => {
     const s = getSocket();
 
+    const mergeVendorUpdate = (prevVendor, incomingVendor) => {
+      if (!incomingVendor || typeof incomingVendor !== 'object') return prevVendor;
+      const incomingDocs = incomingVendor.documents;
+      const nextDocuments = Array.isArray(incomingDocs)
+        ? incomingDocs
+        : Array.isArray(prevVendor?.documents)
+        ? prevVendor.documents
+        : [];
+      const nextEmbeddedDocs =
+        incomingDocs && !Array.isArray(incomingDocs)
+          ? { ...(prevVendor?.embeddedDocuments || {}), ...incomingDocs }
+          : prevVendor?.embeddedDocuments || {};
+
+      return {
+        ...prevVendor,
+        ...incomingVendor,
+        documents: nextDocuments,
+        embeddedDocuments: nextEmbeddedDocs
+      };
+    };
+
     const handleVendorRegistered = (newVendor) => {
       console.log('⚡ [Real-time] New vendor registered event:', newVendor);
       if (newVendor && newVendor._id) {
         setVendors((prev) => {
           const exists = prev.some((v) => v._id === newVendor._id);
           if (exists) {
-            return prev.map((v) => (v._id === newVendor._id ? { ...v, ...newVendor } : v));
+            return prev.map((v) => (v._id === newVendor._id ? mergeVendorUpdate(v, newVendor) : v));
           }
-          return [newVendor, ...prev];
+          return [mergeVendorUpdate({}, newVendor), ...prev];
         });
         setSecondsAgo(0);
         setError(null);
@@ -194,16 +240,16 @@ export default function VendorsView() {
           setVendors((prev) =>
             prev.map((v) => {
               if (v._id === vendorId) {
+                const merged = mergeVendorUpdate(v, update.vendor);
                 return {
-                  ...v,
-                  ...(update.vendor || {}),
-                  status: update.status || update.vendor?.status || v.status,
+                  ...merged,
+                  status: update.status || update.vendor?.status || merged.status,
                   jainDeclaration: {
-                    ...(v.jainDeclaration || {}),
+                    ...(merged.jainDeclaration || {}),
                     verifiedByAdmin:
                       update.jainVerified !== undefined
                         ? update.jainVerified
-                        : (update.status === 'APPROVED' ? true : v.jainDeclaration?.verifiedByAdmin)
+                        : (update.status === 'APPROVED' ? true : merged.jainDeclaration?.verifiedByAdmin)
                   }
                 };
               }
@@ -618,7 +664,7 @@ export default function VendorsView() {
       type: newStatus === 'APPROVED' ? 'success' : 'info',
       message:
         newStatus === 'APPROVED'
-          ? `⚡ Live Update: "${selectedVendor?.kitchenName || 'Kitchen'}" has been APPROVED and activated for passenger orders!`
+          ? `⚡ Live Update: "${selectedVendor?.kitchenName || 'Kitchen'}" has been APPROVED and activated for customer orders!`
           : `Kitchen status updated to ${newStatus}.`
     });
     setTimeout(() => setToast(null), 5000);
@@ -1072,7 +1118,7 @@ export default function VendorsView() {
                           </div>
                         </td>
 
-                        {/* City & Delivery Stations (Compact + Expandable) */}
+                        {/* City & Delivery Areas (Compact + Expandable) */}
                         <td className="py-3 px-2.5">
                           {renderAreaBadges(v)}
                         </td>
@@ -2738,7 +2784,7 @@ export default function VendorsView() {
           <footer className="bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-between text-xs text-gray-600 shrink-0">
             <div className="flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>All events synchronized with passenger app, vendor dashboard and delivery runner fleet in real time</span>
+              <span>All events synchronized with customer app, vendor dashboard and delivery runner fleet in real time</span>
             </div>
             <button
               onClick={() => setSelectedOrderForTimeline(null)}

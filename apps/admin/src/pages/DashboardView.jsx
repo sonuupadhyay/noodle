@@ -1218,7 +1218,7 @@ export default function DashboardView() {
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm text-center">
                   <p className="text-[11px] font-bold text-gray-400 uppercase">New Vendor Share</p>
-                  <p className="text-2xl font-black text-railBlue mt-1">{act.newVendorSalesSharePercent || 0}%</p>
+                  <p className="text-2xl font-black text-[#8F2638] mt-1">{act.newVendorSalesSharePercent || 0}%</p>
                 </div>
               </div>
             );

@@ -175,7 +175,7 @@ export default function MarketingView() {
         <div>
           <h1 className="text-xl font-bold font-display text-maroon">Marketing, Campaigns & Promotions</h1>
           <p className="text-xs text-gray-500">
-            Configure discount promo codes, festival specials, homepage promotional banners & passenger campaign messaging
+            Configure discount promo codes, festival specials, homepage promotional banners & customer campaign messaging
           </p>
         </div>
 
@@ -514,9 +514,9 @@ export default function MarketingView() {
                     onChange={(e) => setBannerForm({ ...bannerForm, targetAudience: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-maroon focus:outline-none"
                   >
-                    <option value="ALL">All Passengers</option>
-                    <option value="NEW_USERS">New Passengers</option>
-                    <option value="RETURNING">Returning Yatris</option>
+                    <option value="ALL">All Customers</option>
+                    <option value="NEW_USERS">New Customers</option>
+                    <option value="RETURNING">Returning Customers</option>
                   </select>
                 </div>
               </div>

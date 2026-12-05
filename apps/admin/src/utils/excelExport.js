@@ -166,7 +166,7 @@ export function exportMasterAnalyticsWorkbook(dataset, rangeLabel = 'All') {
       'Restaurant Name': s.restaurantName,
       'Customer Name': s.customerName,
       'Order Date': s.orderDate ? new Date(s.orderDate).toLocaleString('en-IN') : '',
-      'Delivery City / Area': s.area || s.city || s.station || 'N/A',
+      'Delivery City / Area': s.area || s.city || 'N/A',
       'Food Subtotal (₹)': `₹${s.foodSubtotal}`,
       'Discount (₹)': `₹${s.discount}`,
       'Delivery Charge (₹)': `₹${s.deliveryCharge}`,

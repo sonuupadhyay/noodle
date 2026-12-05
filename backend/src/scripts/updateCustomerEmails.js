@@ -6,9 +6,9 @@ async function run() {
 
   const emailMap = {
     '8887776665': 'ambar.jain@gmail.com',
-    '9988776602': 'ramesh.passenger@gmail.com',
-    '9693348326': 'passenger.8326@gmail.com',
-    '9999988888': 'passenger.8888@gmail.com',
+    '9988776602': 'ramesh.customer@gmail.com',
+    '9693348326': 'customer.8326@gmail.com',
+    '9999988888': 'customer.8888@gmail.com',
     '9630454545': 'arpita.jain@gmail.com'
   };
 
@@ -24,7 +24,7 @@ async function run() {
   const allCustomers = await User.find({ role: 'CUSTOMER' });
   for (const c of allCustomers) {
     if (!c.email) {
-      const generated = `${(c.name || 'passenger').toLowerCase().replace(/\s+/g, '.')}.${c.phone.slice(-4)}@gmail.com`;
+      const generated = `${(c.name || 'customer').toLowerCase().replace(/\s+/g, '.')}.${c.phone.slice(-4)}@gmail.com`;
       c.email = generated;
       await c.save();
       console.log(`Assigned default email to ${c.phone}: ${generated}`);

@@ -32,13 +32,6 @@ export function maskEmail(email = '') {
   return `${visible}${'*'.repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 }
 
-export function maskPnr(pnr = '') {
-  const s = String(pnr || '').trim();
-  if (!s) return 'Not Provided';
-  if (s.length <= 4) return 'XXXX';
-  return `${'X'.repeat(s.length - 4)}${s.slice(-4)}`;
-}
-
 export function maskIdentifier(val = '') {
   const s = String(val || '').trim();
   if (!s) return 'Not Submitted';
@@ -96,7 +89,7 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
     status = 'ALL',
     workMode = 'ALL',
     city = 'ALL',
-    station = 'ALL',
+    area = 'ALL',
     vehicleType = 'ALL',
     onlineStatus = 'ALL',
     dutyStatus = 'ALL'
@@ -108,11 +101,12 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
   if (onlineStatus === 'ONLINE') query.isOnline = true;
   if (onlineStatus === 'OFFLINE') query.isOnline = false;
   if (dutyStatus && dutyStatus !== 'ALL') query.dutyStatus = dutyStatus;
-  if (station && station !== 'ALL') {
+  const activeArea = city && city !== 'ALL' ? city : area;
+  if (activeArea && activeArea !== 'ALL') {
     query.$or = [
-      { operatingCity: new RegExp(station, 'i') },
-      { servicePincodes: station },
-      { serviceLocalities: new RegExp(station, 'i') }
+      { operatingCity: new RegExp(activeArea, 'i') },
+      { servicePincodes: activeArea },
+      { serviceLocalities: new RegExp(activeArea, 'i') }
     ];
   }
   if (vehicleType && vehicleType !== 'ALL') {
@@ -121,7 +115,7 @@ export async function getEnrichedDeliveryPartnersDirectory(filters = {}) {
 
   const partners = await DeliveryPartner.find(query)
     .populate('user', 'name phone email isActive profilePhotoUrl')
-    .populate('vendor', 'kitchenName ownerName stationCodes')
+    .populate('vendor', 'kitchenName ownerName serviceCities servicePincodes')
     .sort({ createdAt: -1 })
     .lean();
 
@@ -317,8 +311,8 @@ export async function getDeliveryPartnerFullProfile({
   customStart,
   customEnd,
   deliveryStatus = 'ALL',
-  stationCode = 'ALL',
-  trainNumber = '',
+  city = 'ALL',
+  pincode = '',
   customerSearch = '',
   vendorSearch = '',
   search = '',
@@ -368,7 +362,7 @@ export async function getDeliveryPartnerFullProfile({
       ...(assignmentOrderIds.length > 0 ? [{ _id: { $in: assignmentOrderIds } }] : [])
     ]
   })
-    .populate('vendor', 'kitchenName ownerName phone address stationCodes')
+    .populate('vendor', 'kitchenName ownerName phone address serviceCities servicePincodes')
     .populate('customer', 'name phone email')
     .sort({ createdAt: -1 })
     .lean();
@@ -497,7 +491,7 @@ export async function getDeliveryPartnerFullProfile({
   const qLower = search.trim().toLowerCase();
   const custLower = customerSearch.trim().toLowerCase();
   const vendLower = vendorSearch.trim().toLowerCase();
-  const areaTrim = (stationCode !== 'ALL' ? stationCode : trainNumber).trim().toLowerCase();
+  const areaTrim = (city !== 'ALL' ? city : pincode).trim().toLowerCase();
 
   let filteredHistory = allDeliveryRows.filter((row) => {
     if (dateStart && dateEnd) {
@@ -629,7 +623,7 @@ export async function getDeliveryPartnerFullProfile({
 
   // Analytics & 3D Charts Series
   const dailyMap = new Map();
-  const stationPerfMap = new Map();
+  const areaPerfMap = new Map();
   for (const r of filteredHistory) {
     const dayKey = new Date(r.orderDate).toISOString().slice(0, 10);
     if (!dailyMap.has(dayKey)) {
@@ -642,11 +636,11 @@ export async function getDeliveryPartnerFullProfile({
       d.earningsRupees += Math.round(r.deliveryFeeEarnedPaise / 100);
     }
 
-    const st = r.stationCode || 'UNK';
-    if (!stationPerfMap.has(st)) {
-      stationPerfMap.set(st, { station: st, deliveries: 0, completed: 0, earningsRupees: 0 });
+    const areaKey = r.city || r.locality || 'Local';
+    if (!areaPerfMap.has(areaKey)) {
+      areaPerfMap.set(areaKey, { area: areaKey, city: areaKey, deliveries: 0, completed: 0, earningsRupees: 0 });
     }
-    const sp = stationPerfMap.get(st);
+    const sp = areaPerfMap.get(areaKey);
     sp.deliveries += 1;
     if (r.deliveryStatus === 'DELIVERED') {
       sp.completed += 1;
@@ -655,7 +649,7 @@ export async function getDeliveryPartnerFullProfile({
   }
 
   const dailySeries = Array.from(dailyMap.values()).sort((a, b) => a.label.localeCompare(b.label));
-  const stationSeries = Array.from(stationPerfMap.values());
+  const areaSeries = Array.from(areaPerfMap.values());
   const statusBreakdown = [
     { name: 'Completed', value: periodMetrics.completed },
     { name: 'Active', value: periodMetrics.active },
@@ -803,7 +797,7 @@ export async function getDeliveryPartnerFullProfile({
     },
     analytics: {
       dailySeries,
-      stationSeries,
+      areaSeries,
       statusBreakdown,
       latestTrackingPings: trackingPings.slice(0, 20)
     },

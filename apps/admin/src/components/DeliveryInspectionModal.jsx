@@ -179,7 +179,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
     doc.setFontSize(10);
     doc.text(`Order: ${data.order.orderNumber} (${data.order.deliveryId})   |   Status: ${data.order.orderStatus}`, 40, 60);
     doc.text(`City: ${data.order.deliveryAddress?.city || 'Local'} • Locality: ${data.order.deliveryAddress?.locality || 'Home Delivery'} (${data.order.deliveryAddress?.pincode || ''})`, 40, 75);
-    doc.text(`Customer: ${data.customerAndJourney?.customerName || data.order.deliveryAddress?.recipientName || 'Customer'} • ${data.order.deliveryAddress?.street || 'Address on file'}`, 40, 90);
+    doc.text(`Customer: ${data.customer?.customerName || data.order.deliveryAddress?.recipientName || 'Customer'} • ${data.order.deliveryAddress?.street || 'Address on file'}`, 40, 90);
     doc.text(`Partner: ${data.partnerEarningsBreakdown.partnerName} (${data.partnerEarningsBreakdown.partnerCode})`, 40, 105);
 
     autoTable(doc, {
@@ -478,7 +478,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                       <p className="text-slate-500">Recipient</p>
-                      <p className="font-bold text-slate-900 mt-0.5">{data.order.deliveryAddress?.recipientName || data.customerAndJourney?.customerName || 'Customer'}</p>
+                      <p className="font-bold text-slate-900 mt-0.5">{data.order.deliveryAddress?.recipientName || data.customer?.customerName || 'Customer'}</p>
                       <p className="text-slate-600 truncate">{data.order.deliveryAddress?.phone || ''}</p>
                     </div>
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
@@ -568,8 +568,8 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
                     <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                       <p className="text-slate-500">Customer</p>
-                      <p className="font-bold text-slate-900">{data.order.deliveryAddress?.recipientName || data.customerAndJourney?.customerName || 'Customer'}</p>
-                      <p className="font-mono text-slate-600 mt-0.5">{data.order.deliveryAddress?.phone || data.customerAndJourney?.customerPhone}</p>
+                      <p className="font-bold text-slate-900">{data.order.deliveryAddress?.recipientName || data.customer?.customerName || 'Customer'}</p>
+                      <p className="font-mono text-slate-600 mt-0.5">{data.order.deliveryAddress?.phone || data.customer?.customerPhone}</p>
                     </div>
                     <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                       <p className="text-slate-500">Delivery Address</p>
@@ -733,7 +733,7 @@ export default function DeliveryInspectionModal({ orderId, onClose, availablePar
                           <option value="HANDOVER_DISPUTE">Handover Dispute</option>
                           <option value="PACKAGING_DAMAGE">Packaging Issue</option>
                           <option value="PARTNER_UNREACHABLE">Partner Unreachable</option>
-                          <option value="CUSTOMER_NO_SHOW">Passenger Unreachable</option>
+                          <option value="CUSTOMER_NO_SHOW">Customer Unreachable</option>
                         </select>
                         <select value={issuePriority} onChange={(e) => setIssuePriority(e.target.value)} className="px-2 py-1.5 rounded border border-rose-200 bg-white">
                           <option value="HIGH">Priority: HIGH</option>

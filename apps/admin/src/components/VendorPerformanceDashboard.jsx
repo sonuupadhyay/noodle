@@ -241,7 +241,7 @@ export default function VendorPerformanceDashboard({
     };
 
     const eventMappings = [
-      ['order_created', 'New passenger order received'],
+      ['order_created', 'New customer order received'],
       ['order_updated', 'Order status updated'],
       ['order_status_updated', 'Kitchen / delivery milestone updated'],
       ['order_delivered', 'Order delivered & payable credited'],
@@ -331,7 +331,7 @@ export default function VendorPerformanceDashboard({
     XLSX.utils.book_append_sheet(wb, monthlySheet, 'Monthly Sales');
 
     // 5. Area-Wise Sales
-    const areaSheet = XLSX.utils.json_to_sheet(data.charts?.areaSales?.data || data.charts?.stationSales?.data || []);
+    const areaSheet = XLSX.utils.json_to_sheet(data.charts?.areaSales?.data || []);
     XLSX.utils.book_append_sheet(wb, areaSheet, 'Area Wise Sales');
 
     // 6. Food Category Performance
@@ -778,9 +778,9 @@ export default function VendorPerformanceDashboard({
 
             {(chartGroup === 'ALL' || chartGroup === 'BREAKDOWN') && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {(charts.areaSales || charts.stationSales) && (
+                {charts.areaSales && (
                   <ThreeDChart
-                    {...(charts.areaSales || charts.stationSales)}
+                    {...charts.areaSales}
                     height={330}
                     onItemClick={(item) => (item?.area || item?.city) && setAreaFilter(item.area || item.city)}
                   />
@@ -1307,7 +1307,7 @@ export default function VendorPerformanceDashboard({
 
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
                     <h3 className="font-sans font-extrabold text-slate-900 border-b pb-2">
-                      Recent Passenger Feedback ({profileData.customerPerformance.reviewCount} reviews)
+                      Recent Customer Feedback ({profileData.customerPerformance.reviewCount} reviews)
                     </h3>
                     {profileData.customerPerformance.reviews.length === 0 ? (
                       <p className="text-slate-400 py-8 text-center">No customer reviews submitted yet for this kitchen.</p>

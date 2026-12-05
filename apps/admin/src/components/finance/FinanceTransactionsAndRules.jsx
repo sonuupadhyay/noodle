@@ -76,7 +76,7 @@ export function PaymentsTransactionsPanel() {
   const mappedExport = (data?.allTransactions || txRows).map((t) => ({
     transactionId: t.transactionId,
     orderNumber: t.orderNumber,
-    customerName: t.customer?.name || 'Passenger',
+    customerName: t.customer?.name || 'Customer',
     vendorName: t.vendor?.kitchenName || 'Kitchen',
     partnerName: t.deliveryPartner?.fullName || 'Unassigned',
     amountRupees: ((t.amountPaise || 0) / 100).toFixed(2),
@@ -486,9 +486,9 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     reason: ''
   });
   const [areaZone, setAreaZone] = useState('');
-  const [stationCharge, setStationCharge] = useState(50);
+  const [zoneCharge, setZoneCharge] = useState(50);
   const [peakWindow, setPeakWindow] = useState('');
-  const [trainSurcharge, setTrainSurcharge] = useState(20);
+  const [peakSurcharge, setPeakSurcharge] = useState(20);
 
   const loadDelivery = async () => {
     try {
@@ -535,7 +535,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     if (!areaZone.trim()) return;
     const next = [
       ...(data?.config?.areaCharges || []).filter((s) => s.area !== areaZone.trim()),
-      { area: areaZone.trim(), chargePaise: Math.round(Number(stationCharge) * 100), enabled: true }
+      { area: areaZone.trim(), chargePaise: Math.round(Number(zoneCharge) * 100), enabled: true }
     ];
     await api.put('/admin/finance/delivery-charges', { ...form, areaCharges: next, reason: `Zone charge added for ${areaZone}` });
     setAreaZone('');
@@ -546,7 +546,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
     if (!peakWindow.trim()) return;
     const next = [
       ...(data?.config?.peakCharges || []).filter((t) => t.window !== peakWindow.trim()),
-      { window: peakWindow.trim(), surchargePaise: Math.round(Number(trainSurcharge) * 100), enabled: true }
+      { window: peakWindow.trim(), surchargePaise: Math.round(Number(peakSurcharge) * 100), enabled: true }
     ];
     await api.put('/admin/finance/delivery-charges', { ...form, peakCharges: next, reason: `Peak surcharge added for ${peakWindow}` });
     setPeakWindow('');
@@ -646,7 +646,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
             <p className="font-bold text-slate-700">Locality / PIN Delivery Overrides</p>
             <div className="flex gap-2">
               <input type="text" value={areaZone} onChange={(e) => setAreaZone(e.target.value)} placeholder="City / PIN (e.g. 452001)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono w-40" />
-              <input type="number" min="0" value={stationCharge} onChange={(e) => setStationCharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
+              <input type="number" min="0" value={zoneCharge} onChange={(e) => setZoneCharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
               <button type="button" onClick={addAreaRule} className="px-3 py-1.5 rounded-lg bg-[#8F2638] text-white font-bold">Set Zone Fee</button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -662,7 +662,7 @@ export function DeliveryChargesPanel({ onConfigSaved }) {
             <p className="font-bold text-slate-700">Peak-Hour Surcharges</p>
             <div className="flex gap-2">
               <input type="text" value={peakWindow} onChange={(e) => setPeakWindow(e.target.value)} placeholder="Window (e.g. 19:00-21:00)" className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono w-40" />
-              <input type="number" min="0" value={trainSurcharge} onChange={(e) => setTrainSurcharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
+              <input type="number" min="0" value={peakSurcharge} onChange={(e) => setPeakSurcharge(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 w-24" />
               <button type="button" onClick={addPeakRule} className="px-3 py-1.5 rounded-lg bg-[#8F2638] text-white font-bold">Add Peak Fee</button>
             </div>
             <div className="flex flex-wrap gap-1.5">

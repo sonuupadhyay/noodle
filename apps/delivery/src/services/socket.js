@@ -38,7 +38,8 @@ export function getDeliverySocket() {
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 25,
-      reconnectionDelay: 1000
+      reconnectionDelay: 1000,
+      auth: (cb) => cb({ token: typeof window !== 'undefined' ? (localStorage.getItem('pjm_delivery_token') || '') : '' })
     });
 
     socket.on('connect', () => {

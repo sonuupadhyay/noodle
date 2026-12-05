@@ -5,7 +5,6 @@ export const ROLES = {
   DELIVERY_MANAGER: 'DELIVERY_MANAGER',
   CUSTOMER_SUPPORT: 'CUSTOMER_SUPPORT',
   FINANCE_MANAGER: 'FINANCE_MANAGER',
-  RAILWAY_OPERATIONS_MANAGER: 'RAILWAY_OPERATIONS_MANAGER',
   MARKETING_MANAGER: 'MARKETING_MANAGER',
   CUSTOMER: 'CUSTOMER',
   VENDOR: 'VENDOR',
@@ -22,7 +21,7 @@ export const ORDER_STATUS = {
   READY_FOR_PICKUP: 'READY_FOR_PICKUP',
   PICKED_UP: 'PICKED_UP',
   IN_TRANSIT: 'IN_TRANSIT',
-  ARRIVED_AT_STATION: 'ARRIVED_AT_STATION',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
   DELIVERED: 'DELIVERED',
   VENDOR_REJECTED: 'VENDOR_REJECTED',
   CANCELLED: 'CANCELLED',
@@ -41,7 +40,7 @@ export const ORDER_STATUS_FLOW = [
   'READY_FOR_PICKUP',
   'PICKED_UP',
   'IN_TRANSIT',
-  'ARRIVED_AT_STATION',
+  'OUT_FOR_DELIVERY',
   'DELIVERED'
 ];
 
@@ -82,7 +81,7 @@ export const FOOD_CATEGORIES = [
   'Mini Meal',
   'Kids Meal',
   'Senior Citizen Meal',
-  'Travel Snacks',
+  'Evening Snacks',
   'Sweets',
   'Fasting Food',
   'Festival Special'
@@ -90,12 +89,11 @@ export const FOOD_CATEGORIES = [
 
 export const DELIVERY_FAILURE_REASONS = [
   'Customer Not Reachable',
-  'Train Not Arrived',
-  'Train Arrived Early',
-  'Train Diverted',
-  'Platform Changed',
+  'Incorrect Delivery Address',
+  'Door or Gate Locked',
+  'Customer Cancelled at Door',
+  'Traffic or Weather Delay',
   'Customer Not Found',
-  'Station Access Issue',
   'Food Package Issue',
   'Other'
 ];

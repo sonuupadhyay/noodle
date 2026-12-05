@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import AdminLayout from './components/AdminLayout';
+import ErrorBoundary from './components/ErrorBoundary';
 import AdminLogin from './pages/AdminLogin';
 import DashboardView from './pages/DashboardView';
 import OrdersView from './pages/OrdersView';
@@ -27,9 +28,11 @@ function ProtectedRoute({ children }) {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <BrowserRouter>
-        <Routes>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <Routes>
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route
           path="/admin"
@@ -144,9 +147,11 @@ export default function App() {
           }
         />
         <Route path="*" element={<Navigate to="/admin" replace />} />
-      </Routes>
-    </BrowserRouter>
-  </LanguageProvider>
+            </Routes>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </LanguageProvider>
+    </ErrorBoundary>
   );
 }
 

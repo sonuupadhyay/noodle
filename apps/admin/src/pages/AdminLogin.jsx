@@ -15,33 +15,36 @@ import {
   KeyRound
 } from 'lucide-react';
 
+const DEFAULT_ADMIN_PHONE = import.meta.env.VITE_ADMIN_PHONE || '8319955741';
+
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [loginMode, setLoginMode] = useState('OTP'); // 'OTP' or 'PASSWORD'
 
   // OTP Login state
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(DEFAULT_ADMIN_PHONE);
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devOtp, setDevOtp] = useState('');
   const [autoStatus, setAutoStatus] = useState(''); // 'GENERATING_OTP' | 'FETCHING_OTP' | 'AUTO_LOGGING_IN' | 'SUCCESS'
 
   // Password Login state
-  const [emailOrPhone, setEmailOrPhone] = useState('');
+  const [emailOrPhone, setEmailOrPhone] = useState(DEFAULT_ADMIN_PHONE);
   const [password, setPassword] = useState('');
 
   // Shared UI state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Handle manual phone number entry (digits only, max 10)
+  // Handle manual phone number entry or paste (supports spaced formats like "831 995 5741" or "+91 ...")
   const handlePhoneChange = (e) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 10);
+    const digitsOnly = e.target.value.replace(/\D/g, '');
+    const raw = (digitsOnly.length > 10 && digitsOnly.startsWith('91') ? digitsOnly.slice(2) : digitsOnly).slice(0, 10);
     setPhone(raw);
     setError('');
 
-    // Trigger auto-login when 10 digits are reached
-    if (raw.length === 10 && !loading && !otpSent) {
+    // Trigger auto-login when 10 digits are entered
+    if (raw.length === 10 && !loading && !otpSent && raw !== phone) {
       triggerSendAndAutoLogin(raw);
     }
   };
@@ -242,12 +245,11 @@ export default function AdminLogin() {
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
                         autoFocus
                         value={phone}
                         onChange={handlePhoneChange}
                         disabled={loading}
-                        placeholder="Enter 10-digit mobile number"
+                        placeholder="8319955741"
                         className="w-full pl-24 pr-4 py-3 text-base font-semibold tracking-wider text-gray-900 border-2 border-[#EBD0D4] rounded-xl focus:outline-none focus:border-[#C94C5A] focus:ring-2 focus:ring-[#C94C5A]/20 transition disabled:bg-gray-100 placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                       />
                     </div>
